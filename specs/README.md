@@ -48,6 +48,13 @@ Feature specs live under `specs/<slice>-<name>/spec.md`. Status reflects **imple
 | 045 | Movements revamp | Implemented | [spec](./045-movements-revamp/spec.md) |
 | 046 | Bourse quick trade | Implemented | [spec](./046-bourse-quick-trade/spec.md) |
 | 047 | Original artwork | Planned | [spec](./047-original-artwork/spec.md) |
+| 048 | Battle wreckage | Planned | [spec](./048-battle-wreckage/spec.md) |
+| 049 | Exploration: sites, events and story chains | Planned | [spec](./049-exploration-sites-events/spec.md) |
+| 050 | Relics | Planned | [spec](./050-relics/spec.md) |
+| 051 | Lore and story content | Planned | [spec](./051-lore-and-story-content/spec.md) |
+| 052 | Quests and achievements | Planned | [spec](./052-quests-and-achievements/spec.md) |
+| 053 | World events | Planned | [spec](./053-world-events/spec.md) |
+| 054 | Player profiles | Planned | [spec](./054-player-profiles/spec.md) |
 
 **Merged slices** (stubs point to canonical spec): **003** → [002](./003-player-registration-signup/spec.md); **020** → [021](./020-system-player-observability/spec.md); **023** → [008](./023-technology-research-queue/spec.md).
 
