@@ -4,7 +4,7 @@
 
 ## Summary
 
-Relics are rare objects with strange powers, mixing pre-collapse human prototypes with fragments of a much older technology (decision « Relics » of [`docs/richness-decisions.md`](../../docs/richness-decisions.md)). The stories found while exploring ([`049`](../049-exploration-sites-events/spec.md)) explain how to get each one:
+Relics are rare objects with strange powers: prototypes from our own era and from the Collapse years, left behind by the AI and climate projects that led to the Collapse (decision « Relics » of [`docs/richness-decisions.md`](../../docs/richness-decisions.md)). The stories found while exploring ([`049`](../049-exploration-sites-events/spec.md)) explain how to get each one:
 
 - **Rebuild** relics are reconstituted from the **complete set of fragments** of their story chain in a new city building, the **« Reliquaire »**, at a high cost.
 - **Excavation** relics are **dug up at a private dig site** revealed by the last fragment of their chain, some of them **guarded** (Ash Liturgy cultists, Singularity machines) through a skirmish.
@@ -409,7 +409,7 @@ On the **Reliquaire** building details (`modules/building/details`) and as a sec
 
 ```
 ┌ RELIQUAIRE niv. 3 — Protection contre le vol : −24 % ────────────────┐
-│ [art 128] LE PRISME HALDEN                            Exemplaire 2/3 │
+│ [art 128] LE PRISME OSTREL                            Exemplaire 2/3 │
 │           Acquis le 12/11 par reconstitution                         │
 │  Passif  +25 % plasma dans la ville · Coût : +10 % consommation d'énergie │
 │  Actif   Surcharge — +4 h de production de plasma   [Activer · 300 💧] │

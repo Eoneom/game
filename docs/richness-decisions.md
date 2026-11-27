@@ -30,7 +30,8 @@ Beginner protection / vacation mode, resource sites to occupy, commander unit, a
 - Where: **visible « Sites d'intérêt »** on the map (bunkers, crashed convoys, collapsed towers…); sending troops there triggers events; sites **deplete after a few visits and new ones spawn**.
 - Authoring: **hand-written French texts stored as data files in the repo** (no runtime AI generation).
 - Content for the first release: **medium** — **6 relics** (one per faction flavour + neutral), **~40 site events**, **story quests for each chain**.
-- Lore premise: **both layers** — pre-collapse laboratories were studying **something older** (a forgotten civilisation buried under the old world, unearthed by the Collapse); relics mix human prototypes with that older technology, and the stories slowly reveal the link.
+- Lore premise: **the Collapse was caused by humans** — **global warming** and the **development of artificial intelligence** — the **consequence of what we are doing today**. Two layers of ruins: the **old layer is our own era** (data centres, AI labs, climate and geo-engineering projects, the heat that kept rising); the second layer is **the Collapse years** (last-ditch projects, runaway AIs, failed climate fixes). The Singularity faction descends from those AIs. There is **no non-human civilisation**. Relics are prototypes from those two eras.
+- Tone: **shown, not preached** — never a lecture; players piece it together from letters, logs, ads, messages and warnings found in the ruins. The realisation that « this was us » is the payoff of the Journal.
 
 ## Relics
 

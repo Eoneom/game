@@ -82,7 +82,7 @@ Read on evaluation by `ObjectiveStateQuery` (`app/query/objective/state.ts`), **
 | `in_alliance` | 1 when the player is an alliance member ([`033`](../033-alliances/spec.md)), else 0. |
 | `story:has_fragment:<fragment_id>` | 1 when the player owns that Journal fragment, else 0 ([`049`](../049-exploration-sites-events/spec.md) `StoryStatePort.hasFragment`). |
 | `story:site_visited:<site_code>` | 1 when the player has visited that site, else 0: a public site type (`bunker`…) or a chain site `<chain_id>.<step>` ([`049`](../049-exploration-sites-events/spec.md) `StoryStatePort.hasVisitedSite`). |
-| `story:fragment_count:<arc>` | Number of fragments of that Journal arc the player owns ([`049`](../049-exploration-sites-events/spec.md) `StoryStatePort.fragmentCount`), used by [`051`](../051-lore-and-story-content/spec.md)'s lore quests (`story:fragment_count:labs` ≥ 4…). |
+| `story:fragment_count:<arc>` | Number of fragments of that Journal arc the player owns ([`049`](../049-exploration-sites-events/spec.md) `StoryStatePort.fragmentCount`), used by [`051`](../051-lore-and-story-content/spec.md)'s lore quests (`story:fragment_count:before` ≥ 4…). |
 | `story:holds_relic:<relic_code>` | 1 when the player holds a copy of that relic (`held` or `in_transit`), else 0 ([`050`](../050-relics/spec.md) `StoryStatePort.holdsRelic`). |
 
 ```ts

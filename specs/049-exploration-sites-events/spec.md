@@ -80,10 +80,10 @@ _Avoid_: questline (quests are slice 052), storyline
 | `bunker` | « Bunker effondré » | ruins | 4 | 60 / 30 / 10 | Pre-collapse shelters, supplies, logs |
 | `convoy` | « Convoi échoué » | forest, ruins | 3 | 70 / 25 / 5 | Stranded trucks, cargo, scavengers |
 | `tower` | « Tour affaissée » | ruins | 4 | 60 / 30 / 10 | Collapsed towers, antennas, views |
-| `laboratory` | « Laboratoire scellé » | ruins | 3 | 30 / 50 / 20 | Halden labs — main source of chain starts |
+| `laboratory` | « Laboratoire scellé » | ruins | 3 | 30 / 50 / 20 | Ostrel labs and data centres of our era — main source of chain starts |
 | `grove` | « Bosquet muté » | forest | 4 | 60 / 30 / 10 | Mutated growth, mycelium, spores |
 | `depot` | « Dépôt militaire » | forest, ruins | 4 | 50 / 35 / 15 | Pre-collapse army caches, mines |
-| `ash_altar` | « Autel des cendres » | any | 3 | 0 / 60 / 40 | Ash Liturgy shrines — dangerous, Substrat hints |
+| `ash_altar` | « Autel des cendres » | any | 3 | 0 / 60 / 40 | Ash Liturgy shrines — dangerous, hints of the Collapse years and the Grand Feu |
 | `spring` | « Source souterraine » | lake, or a land cell next to a lake | 5 | 70 / 25 / 5 | Clean water, plasma seepage |
 
 Exact names, descriptions and art briefs: [`051`](../051-lore-and-story-content/spec.md).
@@ -194,7 +194,7 @@ The [`028`](../028-command-center-shelter/spec.md) rule, stated identically in e
 | Effect | Data | Rule |
 | --- | --- | --- |
 | `resources` | `{ plastic?, mushroom?, plasma?, water? }`, each `[min, max]` integers | Rolled uniformly, × tier reward multiplier, then **capped by the expedition's transport capacity** using `resource_transport_weight` (water weighs 2), in the order plastic → mushroom → plasma → water. Left-behind amounts are listed in the report (« Vos troupes ont dû laisser 420 plastique sur place »). Delivered by the return trip (base saga deposits up to warehouse capacity, as today). |
-| `fragment` | `{ id }` or `{ lore: 'labs' \| 'sleepers' }` or `{ chain_start: 'any' \| ChainId }` | Adds a Journal entry. `lore`: a random not-yet-owned fragment of that arc whose `conditions` hold. `chain_start`: the first fragment of a chain the player has not started (`any`: the player's faction-flavoured chain weighs ×2, see 051). Duplicate or nothing left → converted to `FRAGMENT_DUPLICATE_WATER` (**25** water × tier) with « Ce document, vous le connaissez déjà. ». |
+| `fragment` | `{ id }` or `{ lore: 'before' \| 'last_years' }` or `{ chain_start: 'any' \| ChainId }` | Adds a Journal entry. `lore`: a random not-yet-owned fragment of that arc whose `conditions` hold. `chain_start`: the first fragment of a chain the player has not started (`any`: the player's faction-flavoured chain weighs ×2, see 051). Duplicate or nothing left → converted to `FRAGMENT_DUPLICATE_WATER` (**25** water × tier) with « Ce document, vous le connaissez déjà. ». |
 | `reveal_site` | `{ chain, step, anchor }` | Creates the private `trace` (or `dig` for the last step of an excavation chain) site of that step for this player; the fragment granted by the same outcome references it. |
 | `troop_loss` | `{ ratio, roles? }` | Each eligible stack loses `floor(count × ratio × tier loss multiplier)` (ratio capped at 1); if the total is 0 and `ratio > 0`, the largest eligible stack loses 1. |
 | `skirmish` | `{ guardians: [{ code, count }], strategy?, on_win: Effect[], on_loss: Effect[] }` | `CombatService.simulateBattle` with the expedition's troops (all roles, as an attacker snapshot with the player's Arsenal modifiers, [`027`](../027-military-economy-technologies/spec.md)) against guardian stacks (counts × guardian multiplier; codes are existing units of any faction used as flavour, e.g. Ash Liturgy `penitent_horde` for cultists, Singularity `war_machine` for lab security machines, Confédération `legionnaire` for a village militia); attacker strategy = `strategy` or `balanced`, guardians `balanced`. Expedition losses = the simulation's losses. Attacker win → `on_win`, else `on_loss`. The round summaries go into the report. |
@@ -217,8 +217,8 @@ A small pool (`site_type: 'trouvaille'`, 6 events in 051) of one-outcome-list ev
 
 | Arc | Content | Unlock |
 | --- | --- | --- |
-| `labs` « Les Laboratoires » | Loose lore fragments about the pre-collapse Halden labs and the Collapse | From the start |
-| `sleepers` « Ce qui dormait » | Loose fragments about the older civilisation | Fragment `conditions`: own ≥ 4 `labs` fragments or ≥ 2 steps of any chain |
+| `before` « Le monde d'avant » | Loose lore fragments about the old layer: our own era (Ostrel's data centres and AI labs, ads, chats, weather bulletins, the rising heat) | From the start |
+| `last_years` « Les dernières années » | Loose fragments about the Collapse years (VARGA-7, the Projet Voile, blackouts, the night of the Collapse) | Fragment `conditions`: own ≥ 4 `before` fragments or ≥ 2 steps of any chain |
 | One per relic (6) | The relic's story chain, 5–7 fragments | First fragment from a `chain_start` outcome |
 | `world` « Chroniques du monde » | Shared entries unlocked for everyone by story world events ([`053`](../053-world-events/spec.md)) | Shown once the first entry is unlocked; not counted in `fragments_found` |
 
@@ -246,7 +246,7 @@ Quest definitions (`STORY_QUESTS`) are authored in [`051`](../051-lore-and-story
 | --- | --- |
 | `ObjectiveRecorder.count({ player_id, counter, delta })` | In the arrival / resolution transactions: `sites_explored` (+1 when an expedition arrives at a site and draws an event), `site_events_resolved` (+1 per resolution, timeout included), `fragments_found` (+1 per new fragment, duplicates excluded), `story_chains_completed` (+1 when `chain_progress` becomes `completed`; the only place this counter is incremented). |
 | `StoryStatePort` (`app/port/story-state.ts`) | `hasFragment({ player_id, fragment_id })` (`journal_fragment`), `hasVisitedSite({ player_id, site_code })` with `site_code` = a public type (`bunker`, any visit of that type, from `site_visit` ⋈ `site`) or a chain site `<chain_id>.<step>` (resolved step events), `fragmentCount({ player_id, arc })` for the `story:fragment_count:<arc>` metric used by [`051`](../051-lore-and-story-content/spec.md), `holdsRelic({ player_id, relic_code })` answered by [`050`](../050-relics/spec.md) (`false` until it ships). |
-| `startStoryQuest({ player_id, quest_code, at })` | Called in the same transaction when a chain starts (fragment 1 granted) with the `order` 1 quest of chain code `chain_<chain_id>` (e.g. `chain_mother_compass_01`), and when the first fragment of a lore arc is found with the `order` 1 quest of `lore_<arc>` (e.g. `lore_labs_01`); 052 starts the next ones on claim. No quest defined (before 051) → nothing happens. |
+| `startStoryQuest({ player_id, quest_code, at })` | Called in the same transaction when a chain starts (fragment 1 granted) with the `order` 1 quest of chain code `chain_<chain_id>` (e.g. `chain_mother_compass_01`), and when the first fragment of a lore arc is found with the `order` 1 quest of `lore_<arc>` (e.g. `lore_before_01`); 052 starts the next ones on claim. No quest defined (before 051) → nothing happens. |
 | `StoryGrantPort.grant({ player_id, grants })` (`app/port/story-grant.ts`) | `fragment` → grants that fragment (same rules as the `fragment` effect, chain fragments only if they are the player's next step); `site_reveal` → `reveal_site` for `<chain_id>.<step>` if it is the player's next step. Anything else is ignored and logged. |
 
 Plus the app events `journal:fragment-added` / `expedition:event-resolved` and a `JournalService.getProgress(player_id)` query (arc counts, chain steps).
@@ -269,7 +269,7 @@ apps/server/src/content/
     site-types.ts            SiteTypeDefinition[] (names, descriptions, terrain, visits, tier weights, spawn weight)
     events/<site_type>.ts    SiteEventDefinition[] per public site type, + trouvaille.ts
     chains/<chain_id>.ts     ChainDefinition (steps, trace events, fragments, dig event)
-    fragments/{labs,sleepers}.ts  FragmentDefinition[] (loose lore)
+    fragments/{before,last_years}.ts  FragmentDefinition[] (loose lore)
     index.ts                 registries (Map by id) built once at import
     schema.ts                types below
     content.spec.ts          validation tests
@@ -281,8 +281,8 @@ TypeScript (not JSON): type checking at build time, no file loading at runtime, 
 
 ```ts
 export type Stance = 'bold' | 'careful' | 'leave'
-export type ArcId = 'labs' | 'sleepers' | 'world' | ChainId
-export type ChainId = 'mother_compass' | 'strain_heart' | 'rampart_key' | 'first_ash_censer' | 'halden_prism' | 'sleeper_eye'
+export type ArcId = 'before' | 'last_years' | 'world' | ChainId
+export type ChainId = 'mother_compass' | 'strain_heart' | 'rampart_key' | 'first_ash_censer' | 'ostrel_prism' | 'varga_eye'
 
 export interface Range { 0: number, 1: number }   // [min, max], integers, min ≤ max
 
@@ -296,7 +296,7 @@ export type Condition =
 
 export type Effect =
   | { kind: 'resources', plastic?: Range, mushroom?: Range, plasma?: Range, water?: Range }
-  | { kind: 'fragment', id: string } | { kind: 'fragment', lore: 'labs' | 'sleepers' } | { kind: 'fragment', chain_start: 'any' | ChainId }
+  | { kind: 'fragment', id: string } | { kind: 'fragment', lore: 'before' | 'last_years' } | { kind: 'fragment', chain_start: 'any' | ChainId }
   | { kind: 'reveal_site', chain: ChainId, step: number, anchor: AnchorRule }
   | { kind: 'troop_loss', ratio: number, roles?: TroopRole[] }
   | { kind: 'skirmish', guardians: { code: TroopCode, count: number }[], strategy?: CombatStrategy, on_win: Effect[], on_loss: Effect[] }
@@ -332,7 +332,7 @@ export interface SiteEventDefinition {
 }
 
 export interface FragmentDefinition {
-  id: string                 // 'frag.labs.03', 'frag.halden_prism.2'
+  id: string                 // 'frag.before.3', 'frag.ostrel_prism.2'
   arc: ArcId
   order: number              // display order in the arc
   title: string
@@ -455,7 +455,7 @@ export interface JournalDataResponse {
     id: ArcId
     title: string
     kind: 'lore' | 'chain'
-    locked: boolean                    // sleepers before its condition
+    locked: boolean                    // last_years before its condition
     owned: number
     total: number
     chain: {
@@ -558,15 +558,15 @@ Jobs: `world.sites.maintain` (recurring 30 min, singleton), `expedition.event-ex
 | Item | Spec |
 | --- | --- |
 | Layer | New layer « Sites » (toggle in the toolbar, **on** by default; `layers` token `sites`), drawn between `overlay` and `markers` as one `Konva.Shape`. |
-| Public marker | Rounded square, 34 % of the cell, `site` colour token (new, ochre, distinct from the five relation colours), with a vector glyph per type (door for `bunker`, truck for `convoy`, broken tower, flask, leaf, crate, flame, droplet). Tier pips (1–3 dots) under it from zoom level 1 to 4. Visited by me → 50 % opacity. |
-| Private marker | Same square with a **gold double outline** and a « ✦ »; dig site: a pick glyph. Visible to the owner only. |
-| Surfacing marker | Pick glyph in a pulsing ochre ring, visible to everyone, with the world event countdown in the hover card (« Résurgence — L'Œil du Dormeur — 2 j 3 h »). |
+| Public marker | Rounded square, 34 % of the cell, `site` colour token (new, ochre, distinct from the five relation colours), with a vector icon per type (door for `bunker`, truck for `convoy`, broken tower, flask, leaf, crate, flame, droplet). Tier pips (1–3 dots) under it from zoom level 1 to 4. Visited by me → 50 % opacity. |
+| Private marker | Same square with a **gold double outline** and a « ✦ »; dig site: a pick icon. Visible to the owner only. |
+| Surfacing marker | Pick icon in a pulsing ochre ring, visible to everyone, with the world event countdown in the hover card (« Résurgence — L'Œil de Varga — 2 j 3 h »). |
 | Waiting expedition | The movement dot stays on the destination with the label « Sur site » (instead of an ETA). |
 | Hover card | Name, « Danger ●●○ », « Fouilles restantes : 2 », « Disparaît dans 2 j 4 h », « Déjà fouillé » when relevant; private: « Récit : La Boussole-Mère — étape 3 ». |
 | Cell menu | Cells with a site gain **« Explorer le site »** → `explore` (disabled « Déjà fouillé » after the player's visit; hidden on the route location's own cell). Explored empty cells keep « Fouiller la case » (`explore`, wreckage search, added by [`048`](../048-battle-wreckage/spec.md)). `mapCellActions` gating extended accordingly. |
 | Drawer | « Détails » shows a site block: art (128 px), name, type description (051), tier, visits, expiry, own pending expedition (« Vos troupes attendent : Décider ») and the « Explorer le site » action. |
 | Minimap | Private sites as gold dots; public sites are not drawn (density). |
-| Legend | « Sites d'intérêt » entry with the glyph set and the private outline. |
+| Legend | « Sites d'intérêt » entry with the icon set and the private outline. |
 
 ### Send wizard ([`045`](../045-movements-revamp/spec.md))
 
@@ -608,7 +608,7 @@ Empire entry **« Journal »** in the left column ([`041`](../041-app-shell-navi
 
 | Area | Content |
 | --- | --- |
-| Arc list (left) | Lore arcs then chain arcs, each with progress « 3 / 7 », a status (« Piste ouverte », « Schéma complet », « Relique exhumée ») and a locked state « ??? » for `sleepers` before its condition and for chains not started. |
+| Arc list (left) | Lore arcs then chain arcs, each with progress « 3 / 7 », a status (« Piste ouverte », « Schéma complet », « Relique exhumée ») and a locked state « ??? » for `last_years` before its condition and for chains not started. |
 | Arc page (right) | Ordered fragment slots: owned → title + source + date (unread dot), not owned → « Fragment manquant ». For chains: the open site with « Voir sur la carte » (map link `?x&y`), and the relic block of [`050`](../050-relics/spec.md) (rebuild progress or dig site). |
 | Fragment reader | Title, source line in small caps, text in a readable column (max 65 ch, `text-body`), « Fragment suivant ». |
 
@@ -653,7 +653,7 @@ The « Mouvements » card lists pending expeditions first with « Décider ».
 | Resolution | Player choice; timeout with stance, fallback order; unavailable choice refused; deterministic outcome per `(seed, choice)`; double choose refused. |
 | Effects | Resource ranges × tier; capacity cap order and water weight; left-behind amounts; troop loss rounding (min 1); all units dead → no return; skirmish win / loss paths with fixed stacks; recruits of the player's faction; deplete; delay; duplicate fragment → water. |
 | Chains | `chain_start` picks an unstarted chain (faction ×2); `reveal_site` anchor ring / terrain / direction / widening; rendered placeholders; one open private site per chain; relocation on outpost and city creation; step event always reaches the fragment; lost skirmish keeps the site. |
-| Journal | Progress counts; `sleepers` lock; unread / read; not-owned fragment refused; nothing leaks for locked slots. |
+| Journal | Progress counts; `last_years` lock; unread / read; not-owned fragment refused; nothing leaks for locked slots. |
 | Content | Every rule of [Validation tests](#validation-tests-contentspects) on the real content. |
 | API | Shapes of `/world/sites` (visibility of private sites, `visited_by_me`), `/expedition/event*`, `/journal*`; movement list fields. |
 | Reports | `expedition` metadata per effect; battle-like losses in `troops`. |
@@ -693,7 +693,7 @@ The « Mouvements » card lists pending expeditions first with « Décider ».
 
 | Area | Paths |
 | --- | --- |
-| Content | `apps/server/src/content/exploration/{schema,index,site-types}.ts`, `content/exploration/events/*.ts`, `content/exploration/chains/*.ts`, `content/exploration/fragments/{labs,sleepers}.ts`, `content/exploration/content.spec.ts` |
+| Content | `apps/server/src/content/exploration/{schema,index,site-types}.ts`, `content/exploration/events/*.ts`, `content/exploration/chains/*.ts`, `content/exploration/fragments/{before,last_years}.ts`, `content/exploration/content.spec.ts` |
 | Domain | `apps/server/src/core/site/{entity,spawner,service,error,constant}.ts`, `core/expedition/{entity,resolver,effects,draw,error,constant}.ts`, `core/journal/{entity,service,error}.ts` (+ specs) |
 | Commands / queries | `apps/server/src/app/command/troop/movement/finish/explore.ts`, `app/command/troop/movement/create.ts`, `app/command/site/{maintain,ensure,relocate}.ts`, `app/command/expedition/{choose,expire}.ts`, `app/query/world/sites.ts`, `app/query/expedition/*.ts`, `app/query/journal/*.ts`, `app/port/random.ts`, `app/port/relic-excavation.ts` (stub until 050), adapters of 052's `app/port/story-state.ts` and `app/port/story-grant.ts` |
 | Persistence | `apps/server/src/adapter/database/migrations/00027_exploration_sites.ts`, `adapter/database/repository/{site,site-event,journal}.ts`, `adapter/database/types.ts` |
