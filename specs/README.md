@@ -52,7 +52,7 @@ Feature specs live under `specs/<slice>-<name>/spec.md`. Status reflects **imple
 | 049 | Exploration: sites, events and story chains | Planned | [spec](./049-exploration-sites-events/spec.md) |
 | 050 | Relics | Planned | [spec](./050-relics/spec.md) |
 | 051 | Lore and story content | Planned | [spec](./051-lore-and-story-content/spec.md) |
-| 052 | Quests and achievements | Planned | [spec](./052-quests-and-achievements/spec.md) |
+| 052 | Quests and achievements | Implemented | [spec](./052-quests-and-achievements/spec.md) |
 | 053 | World events | Planned | [spec](./053-world-events/spec.md) |
 | 054 | Player profiles | Implemented | [spec](./054-player-profiles/spec.md) |
 

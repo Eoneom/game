@@ -466,6 +466,10 @@ All done on implementation (each spec links back to 045 where the row says).
 - **Row progress bars**: `departure_at` now exists (044), so rows could show a progress bar under the countdown (not done).
 - **Troop page « Envoyer »** (`…/send?troops=<code>:<count>`) and the 042 dashboard movements card can link to the wizard when built.
 
+## Objective counters ([`052`](../052-quests-and-achievements/spec.md))
+
+Only outbound arrivals count (`explorations_finished`, `outposts_founded`, `transports_delivered` / `resources_transported`, `spy_missions`, `reinforcements_arrived`, `wreckage_collected`); `is_return` trips and cancellations never do.
+
 ## Evidence index
 
 | Area | Paths |

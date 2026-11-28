@@ -57,6 +57,14 @@ Express + CORS + JSON body → `router()` → error middleware → `createServer
 
 `containers/` deployment manifests, CI workflows, marketing site.
 
+## Objectives ([`052`](../052-quests-and-achievements/spec.md))
+
+- `Factory.afterCommit(fn)` (`withTransaction` in `adapter/database/context.ts`): callbacks run in order after the outermost commit, are dropped on rollback, run at once outside a transaction; errors are logged.
+- New ports bound in `Factory`: `getObjectiveRecorder()` (`TransactionalObjectiveRecorder`; specs default to a no-op recorder in `test-support/vitest-setup.ts`), `getStoryStatePort()` (empty until 049 / 050), `getStoryGrantPort()` (logged no-op until 049); `getPlayerAchievementPort()` now reads 052's `listPublicAchievements`.
+- Boot: `assertStoryQuestsValid(STORY_QUESTS)` before connecting, `ensureObjectiveBackfill` right after the migrations and before the job queue starts (waits for 054's battle record backfill), `registerObjectiveListeners` before the HTTP server.
+- Queue `objective.recompute` (stately): the admin « Recalculer » for every human player.
+- `#content/*` import alias (`apps/server/src/content/`) for authored data files.
+
 ## Evidence index
 
 | Area | Paths |

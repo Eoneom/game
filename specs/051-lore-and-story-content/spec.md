@@ -480,6 +480,8 @@ PNG 1024², palette-quantised, ≤ 800 KB, subject centred (square crop, readabl
 | [`047`](../047-original-artwork/spec.md) | Site, relic and Reliquaire art added to the uniqueness test. |
 | `CONTEXT.md` | No new domain terms beyond 049 / 050 (in-world vocabulary stays in this spec). |
 
+> **Since [`052`](../052-quests-and-achievements/spec.md) (implemented)**: `apps/server/src/content/` and the `#content/*` alias exist; fill `STORY_QUESTS` (`#content/quests/story`, validated at boot: unique codes, contiguous `order` per chain, one final last step, known counters and metrics) and `STORY_QUEST_TEXTS` / `STORY_CHAIN_TITLES` (`#content/quests/story-texts`), which the server sends in `ObjectiveView.story` (`title`, `text`, `chain_title`).
+
 ## Evidence index (expected paths)
 
 | Area | Paths |

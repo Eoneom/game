@@ -387,6 +387,10 @@ Empire-wide route `/player/$playerId` and the empire entry « Mon profil » righ
 - **Decimal separator**: switch the client to French number formatting (« 12,4k », « ×1,2 ») in one pass, not per screen.
 - **Building / research queue mutations** (cancel, cancel queued) still refresh the left column through the WebSocket drop events and the 15 s polling only.
 
+## Objectives ([`052`](../052-quests-and-achievements/spec.md))
+
+Empire entry « Objectifs » → `/objectives`, first among the empire entries, with the claimable count badge (`NavEntryBadge` with the screen reader label « à récupérer »), hidden at 0.
+
 ## Evidence index
 
 | Area | Paths |

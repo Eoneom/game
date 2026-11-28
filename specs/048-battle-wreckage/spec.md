@@ -436,6 +436,8 @@ Migration `00024_battle_wreckage` (first in the implementation order given under
 
 > **Since [`054`](../054-player-profiles/spec.md) (implemented)**: `recordBattleStats` runs right after `creditMilitaryValue` in the outcome transaction; `loot_taken` counts the loot delivered home (field stack and temporary-outpost wins), never on a capture; wreckage changes no counter.
 
+> **Since [`052`](../052-quests-and-achievements/spec.md) (implemented)**: `finishTroopCollectMovement` counts `wreckage_collected` with what the collectors kept (remote pickup: the haul riding home; local pickup: what fit in the stock), in its transaction; « Récupération » tasks are drawn for players owning a carrier.
+
 ## Follow-ups
 
 - **Visual pass**: the marker glyph, the drawer block and the wizard capacity bar were not checked in a browser (running the app needs a signed-in player); verified through tests and the build only.

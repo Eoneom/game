@@ -525,6 +525,8 @@ The achievements built on these counters are private (052), consistent with reli
 
 > **Since [`048`](../048-battle-wreckage/spec.md) (implemented)**: relic `reveal_area` calls `revealWreckage` (`app/command/wreckage/reveal.ts`, source `exploration`). `WorldEventPort` exists in `app/port/world-event.ts` with `onWreckageEmptied` (bound to `NoopWorldEventPort` in `adapter/world-event.ts` through `Factory.getWorldEventPort()`); 050 adds `triggerStory` and `finish`. Loot is no longer taken on a capture, so relic theft stays independent of loot.
 
+> **Since [`052`](../052-quests-and-achievements/spec.md) (implemented)**: count `relics_obtained` and `relic_powers_used` with `Factory.getObjectiveRecorder().count` in the transaction of each fact, and implement `StoryStatePort.holdsRelic` (`app/port/story-state.ts`).
+
 ## Evidence index (expected paths)
 
 | Area | Paths |

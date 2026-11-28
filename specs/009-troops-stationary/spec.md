@@ -87,6 +87,10 @@ Tests: `apps/server/src/app/command/{city,outpost}/set-combat-strategy.spec.ts`,
 
 `packages/api-client/src/endpoints/troop/`.
 
+## Objective counter ([`052`](../052-quests-and-achievements/spec.md))
+
+`progressTroopRecruitment` counts `troops_recruited` with the units each progress adds to the stack, in its transaction.
+
 ## Evidence index
 
 | Area | Paths |

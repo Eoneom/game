@@ -111,6 +111,10 @@ The SPA stores the token, attaches it to API calls, and reconnects WebSocket on 
 
 `player.created_at` (`timestamptz not null default now()`) dates every Player: signup and system player creation get `now()` through the column default (`PlayerEntity.created_at`, never written by the repository). Migration `00025_player_profiles` backfilled existing players with their earliest trace (battle, report, alliance membership, chat message, letter), falling back to the migration time. Profiles show it as « Inscrit le <date> ».
 
+## Objectives ([`052`](../052-quests-and-achievements/spec.md))
+
+Bootstrapping a human Player also creates the first Guide step (`player_objective` row `guide_recycling`, `active`) and sets the `meta:backfill_version` counter, so the deployment backfill of 052 never runs for players created after it. System players (`ensureSystemPlayers`) get no objective. The displayed Title lives in `player.title_code` (`PUT /player/title`).
+
 ## Evidence index
 
 | Area | Paths |

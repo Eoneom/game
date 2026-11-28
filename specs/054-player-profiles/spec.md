@@ -391,6 +391,8 @@ bigint columns follow the 034 convention (`Int8` in `types.ts`, converted with `
 
 > **Since [`048`](../048-battle-wreckage/spec.md) (implemented)**: `recordBattleStats` goes right after `creditMilitaryValue` in `applyBattleOutcomes`, in the same `runCommand('combat:apply-outcomes')` transaction as the wreckage haul; wreckage changes no counter.
 
+> **Since [`052`](../052-quests-and-achievements/spec.md) (implemented)**: `PlayerAchievementPort` is bound to `ObjectivePlayerAchievementPort` (`listPublicAchievements`, private codes left out, empty for system players), `AchievementCode` is the catalogue union (`core/objective/constant/achievement.ts`), the « Succès » cards and the title show the French names, and the profile cache key is invalidated on `objective:updated` and on achievement tiers. Badge art and the compact catalogue card look are still to do.
+
 ## Implementation notes
 
 - **Battle rows were deleted at outcome time**: `battle.movement_id` referenced `movement(id)` with `ON DELETE CASCADE`, and `applyBattleOutcomes` deletes the attack movement, so the battle row (and its rounds) went with it and the `report_battle` insert that follows violated its foreign key. `00025_player_profiles` drops `battle_movement_id_fkey` (`report_battle.movement_id` never had one; `down` re-adds it `NOT VALID`). Without this, the backfill premise (« `battle` is never purged ») and `biggest_battle_id` could not hold. The local database had no battle at all, so nothing was lost.

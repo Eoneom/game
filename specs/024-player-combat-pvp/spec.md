@@ -539,6 +539,10 @@ See project `docs/combat-spec-interview.md` (max 5 open questions): exploration 
 | Web | Combat PNGs + `TroopTranslations`; troop list/detail `image.alt` uses FR name |
 | Sagas / jobs | `sagaFinishAttack`, `combat.round.advance` |
 
+## Objectives ([`052`](../052-quests-and-achievements/spec.md))
+
+`applyBattleOutcomes` calls `ObjectiveRecorder.notify` once per participant with its battle record deltas right after slice 054's `recordBattleStats` (system players skipped by the recorder); no `player_counter` row is written for battles.
+
 ## Evidence index
 
 | Area | Paths |

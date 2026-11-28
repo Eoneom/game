@@ -558,6 +558,8 @@ The page shows the calendar (timeline of the next 30 days), the active events wi
 
 > **Since [`054`](../054-player-profiles/spec.md) (implemented)**: horde battles go through `recordBattleStats` like any battle; pass `captured: false` and an empty `destroyed_defender_stacks` (`battleRecordDeltas`, `core/player/battle-record.ts`), and no loot (the horde's loot belongs to no one).
 
+> **Since [`052`](../052-quests-and-achievements/spec.md) (implemented)**: count `horde_waves_repelled`, `world_events_participated`, `caravan_sales` (and `water_earned` for caravan water) with `Factory.getObjectiveRecorder().count`; world event rewards are `player_objective` rows of kind `reward` (`world_event_id`, `status = 'completed'`, `expires_at` = +14 days) that the claim and « Tout récupérer » already handle; `start_story_quest_for_all` calls `startStoryQuest`. `server_counter` triggers sum `player_counter` codes.
+
 ## Vocabulary (to add to `CONTEXT.md` on implementation)
 
 **World event**:

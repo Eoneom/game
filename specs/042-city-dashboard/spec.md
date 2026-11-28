@@ -399,6 +399,10 @@ No energy, queues, defense or Bourse cards (outposts have none of these). The qu
 - **« Détail de la production »** uses `Button`, which takes no ARIA props, so it does not expose `aria-controls` / `aria-expanded` like the header resource button.
 - **Aggregate endpoint**: measure the first-visit requests before building `GET /city/:city_id/dashboard`.
 
+## Objectives strip ([`052`](../052-quests-and-achievements/spec.md))
+
+`modules/location/dashboard/objectives-strip.tsx`, `col-span-full` right after the « Attaques entrantes » row on the city and outpost dashboards: the current Guide step (progress, reward, « Récupérer » into the dashboard's city; on an outpost the button opens the city select), then « Tâches du jour n / 3 · Semaine n / 3 » with « Récupérer (n) » once the Guide is finished.
+
 ## Evidence index
 
 | Area | Paths |

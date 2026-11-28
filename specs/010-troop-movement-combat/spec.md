@@ -107,6 +107,10 @@ On success: `AppEvent.TroopMovementFinished`; if base saga created an outpost, a
 
 `packages/api-client/src/endpoints/troop/movement/` (`TroopGetMovementDataResponse.battle_id`; `kind`, `battle_id`, `troops`, `combat_strategy`, `movement_id`, estimate `modifiers` and the `MovementKind` export since [`045`](../045-movements-revamp/spec.md); `departure_at` on list and detail since [`044`](../044-world-map-revamp/spec.md)).
 
+## Objective counters ([`052`](../052-quests-and-achievements/spec.md))
+
+Outbound arrivals count in their transaction: `explore` → `explorations_finished`; `base` only when it creates an outpost → `outposts_founded`; `transport` → `transports_delivered` and `resources_transported` (what reached the stock, not the overflow riding home); a successful `spy` mission (intel report) → `spy_missions`; a stationed `reinforce` → `reinforcements_arrived` for the troops' owner. Return trips count nothing. Battle counts are slice 054's battle record (`ObjectiveRecorder.notify` after `recordBattleStats`).
+
 ## Evidence index
 
 | Area | Paths |

@@ -79,6 +79,16 @@ Client: `apps/web/src/helpers/websocket.ts` — connect/disconnect, parse `type`
 
 Communication reports are not pushed over WS (HTTP polling/React Query only). Letters and chat are ([`032`](../032-messaging/spec.md)).
 
+## Objectives ([`052`](../052-quests-and-achievements/spec.md))
+
+| `AppEvent` | WS `type` | Payload |
+| --- | --- | --- |
+| `ObjectiveProgressed` | — (internal, never forwarded; emitted after the commit by `ObjectiveRecorder`, consumed by the evaluation listener) | `{ player_id, deltas }` |
+| `ObjectiveUpdated` | `objective:updated` | `{ claimable_count }` |
+| `ObjectiveCompleted` | `objective:completed` | `{ kind, code, tier }` |
+
+The web invalidates `['objective']` and the profiles (`['player', 'profile']`) on `objective:updated`, shows the completion toasts (grouped beyond 3 within 2 s) and invalidates the profiles on achievement tiers.
+
 ## Evidence index
 
 | Area | Paths |

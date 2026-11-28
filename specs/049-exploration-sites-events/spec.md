@@ -691,6 +691,8 @@ The « Mouvements » card lists pending expeditions first with « Décider ».
 
 > **Since [`048`](../048-battle-wreckage/spec.md) (implemented)**: `revealWreckage({ player_ids, cell_ids, seen_at, source })` exists in `app/command/wreckage/reveal.ts`; plain `explore` arrivals already call it for the destination cell and store the wreckage seen in the exploration report's `resources`. Expeditions and `reveal_area` call the same helper (source `exploration`), and the expedition report carries `wreckage_seen`. « Fouiller la case » already exists in the cell menu and the send wizard.
 
+> **Since [`052`](../052-quests-and-achievements/spec.md) (implemented)**: call `Factory.getObjectiveRecorder().count` with `sites_explored`, `site_events_resolved`, `fragments_found`, `story_chains_completed` in the transaction of each fact; implement `StoryStatePort` (`app/port/story-state.ts`: `hasFragment`, `hasVisitedSite`, `fragmentCount`; today `EmptyStoryStatePort`) and `StoryGrantPort` (`app/port/story-grant.ts`, today `LoggingStoryGrantPort`), bind them in `Factory`, and call `startStoryQuest` (`app/command/objective/start-story-quest.ts`) inside the caller's transaction. Flip `SHIPPED_OBJECTIVE_FEATURES.exploration_sites` (`core/objective/constant/feature.ts`): Guide steps 11–12 open for players who reach them (players who already passed them keep them skipped) and « Fouilles » tasks become eligible.
+
 ## Evidence index (expected paths)
 
 | Area | Paths |

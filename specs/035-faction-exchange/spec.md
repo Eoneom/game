@@ -269,6 +269,10 @@ Part 2 delivers the order book, escrow of resources and carriers, matching, exch
 - **Admin observability** does not show orders or convoys.
 - **Web**: ~~no click-to-prefill from a book level~~ (done in [`046`](../046-bourse-quick-trade/spec.md): a level fills the quick trade's side and price); the price line has no axis or time scale (046 adds a time-span caption only).
 
+## Objective counters ([`052`](../052-quests-and-achievements/spec.md))
+
+Each fill counts `trades_filled` for both parties and `water_earned` (lots × price) for the seller, in the fill's transaction (`countExchangeFill` in `app/command/exchange/shared.ts`, called by `executeFill`). Objective rewards are credited with `stock.refund`, like deliveries.
+
 ## Evidence index — part 1 (water)
 
 | Area | Paths |

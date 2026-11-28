@@ -137,6 +137,10 @@ Web (slice [`029`](../029-city-defenses/spec.md)): the defender side adds a **Fo
 
 Evidence: `apps/web/src/modules/admin/combat-simulator/`, `apps/server/src/web/handler/admin/combat-simulator/`, `packages/api-client/src/endpoints/admin/combat-simulator.ts`.
 
+## Objectives ([`052`](../052-quests-and-achievements/spec.md))
+
+Admin routes `GET /admin/objective/player?name=`, `GET /admin/objective/stats`, `POST /admin/objective/recompute`, `POST /admin/objective/grant-achievement`, `POST /admin/objective/reset-tasks`, and the page `/admin/objectives` (linked from the operator console header): one player's counters, rows and achievements, the fixes, and the server-wide Guide funnel, 7-day task completion and achievement holders.
+
 ## Evidence index
 
 | Area | Paths |

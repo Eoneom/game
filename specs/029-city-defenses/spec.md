@@ -282,6 +282,10 @@ Migration (next free number):
 - **System AI and full cities**: `tryUpgrade` only starts an upgrade when the city is under its building level cap, so it does not yet start an Enceinte level in a full city (the server allows it).
 - **Battery plasma**: batteries read the stored stock, not a stock gathered up to the round time; gathering first would let them use plasma produced since the last gather pulse.
 
+## Objective counter ([`052`](../052-quests-and-achievements/spec.md))
+
+`progressDefenseBuild` counts `defenses_built` with the defenses each progress adds, in its transaction.
+
 ## Evidence index
 
 | Area | Paths |

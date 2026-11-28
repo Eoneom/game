@@ -79,6 +79,10 @@ Costs/durations: `technology_costs` in `apps/server/src/core/pricing/constant/te
 
 French UI: `apps/web/src/modules/technology/translations.ts` — **Expansion des avant-postes**, effect **+5 avant-postes max par niveau (base 15)**.
 
+## Objective counter ([`052`](../052-quests-and-achievements/spec.md))
+
+`finishTechnologyResearch` counts `research_finished` (one per finished level) through `ObjectiveRecorder.count` in its transaction, never when the level was already finished.
+
 ## Evidence index
 
 | Area | Paths |

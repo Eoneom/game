@@ -162,6 +162,10 @@ Hauled or collected wreckage is plain resources: it is not military value, and t
 - **Historical display names**: rows show current names and tags; a renamed alliance or a member who left shows today's data against past points.
 - **Capture loot is not military value**: resources looted or the captured city's buildings do not count as losses inflicted (buildings are never destroyed on capture, slice 024), though the defender's global score drops with the city.
 
+## Objectives ([`052`](../052-quests-and-achievements/spec.md))
+
+Battle achievements and tasks read slice 054's battle record (`BattleRecordPort`); the military credit is unchanged. `ObjectiveRecorder.notify` follows `recordBattleStats` in the outcome transaction.
+
 ## Evidence index
 
 | Area | Paths |

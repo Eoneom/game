@@ -67,3 +67,31 @@ _Avoid_: account, user page, card
 **Battle record**:
 A Player's battle counters (FR *palmarès*): attacks won, lost and drawn, defenses held and lost, units destroyed and lost, and the biggest battle.
 _Avoid_: stats, history, score
+
+**Objective**:
+Something the game asks a Player to achieve, tracked by the server: a Guide step, a Task, a Story quest or a world event reward to collect. Completed Objectives are claimed for their reward.
+_Avoid_: mission, goal, challenge
+
+**Guide**:
+The ordered line of Objectives that teaches a new Player the game, one step at a time (FR « Guide »).
+_Avoid_: tutorial, onboarding
+
+**Achievement**:
+A permanent, dated distinction earned automatically when a Counter reaches a threshold, in tiers bronze, silver, gold (FR « Succès »). Some are private.
+_Avoid_: trophy, badge (the badge is only its picture), medal
+
+**Task**:
+A daily or weekly Objective drawn for one Player among what they can currently do (FR « Tâche »).
+_Avoid_: daily, chore, bounty
+
+**Story quest**:
+An Objective that is one step of an authored story chain found through exploration (FR « Quête »).
+_Avoid_: mission, adventure
+
+**Counter**:
+A per-Player cumulative total of a game fact (buildings finished, attacks won…), the input of Objectives and Achievements. Never decreases.
+_Avoid_: stat, metric (a metric is read from the current state)
+
+**Title**:
+A cosmetic label a Player may display, unlocked by the gold tier of an Achievement.
+_Avoid_: rank (rankings are slice 034), badge

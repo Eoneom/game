@@ -59,6 +59,10 @@ Scheduling/cancel: `adapter/job-queue/building/finish-upgrade.ts`.
 
 `packages/api-client/src/endpoints/building/`.
 
+## Objective counter ([`052`](../052-quests-and-achievements/spec.md))
+
+`finishBuildingUpgrade` counts `buildings_finished` (one per finished level) through `ObjectiveRecorder.count` in its transaction, never on the « already finished » branch.
+
 ## Evidence index
 
 | Area | Paths |
