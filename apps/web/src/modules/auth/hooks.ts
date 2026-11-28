@@ -25,6 +25,29 @@ import { clearSystemPlayerObservabilityEvents } from '#admin/system-player-obser
 import { clearSystemPlayerStatsSnapshots } from '#admin/system-player-observability/stats-store'
 import { invalidateSession, isInvalidSessionError } from '#auth/session'
 
+/** Realtime listeners are module-wide: register them once, however many times a session starts (StrictMode mounts effects twice). */
+let realtimeListenersRegistered = false
+
+const connectRealtime = (token: string): void => {
+  if (!realtimeListenersRegistered) {
+    realtimeListenersRegistered = true
+    registerCityWsListeners()
+    registerBuildingWsListeners()
+    registerTechnologyWsListeners()
+    registerTroopWsListeners()
+    registerDefenseWsListeners()
+    registerOutpostWsListeners()
+    registerCommunicationWsListeners()
+    registerAllianceWsListeners()
+    registerExchangeWsListeners()
+    registerObjectiveWsListeners()
+    registerExpeditionWsListeners()
+    registerRelicWsListeners()
+    registerWorldEventWsListeners()
+  }
+  wsClient.connect(token)
+}
+
 const doLogin = async (playerName: string): Promise<string> => {
   const res = await client.player.login({ player_name: playerName })
   if (isError(res)) {
@@ -65,20 +88,7 @@ const startSession = async ({
   setToken(token)
   clearSystemPlayerObservabilityEvents()
   clearSystemPlayerStatsSnapshots()
-  registerCityWsListeners()
-  registerBuildingWsListeners()
-  registerTechnologyWsListeners()
-  registerTroopWsListeners()
-  registerDefenseWsListeners()
-  registerOutpostWsListeners()
-  registerCommunicationWsListeners()
-  registerAllianceWsListeners()
-  registerExchangeWsListeners()
-  registerObjectiveWsListeners()
-  registerExpeditionWsListeners()
-  registerRelicWsListeners()
-  registerWorldEventWsListeners()
-  wsClient.connect(token)
+  connectRealtime(token)
 }
 
 export const useLogin = () => {
@@ -161,21 +171,7 @@ export const useInitStoredToken = () => {
 
   useEffect(() => {
     if (!token) return
-    void (async () => {
-      registerCityWsListeners()
-      registerBuildingWsListeners()
-      registerTechnologyWsListeners()
-      registerTroopWsListeners()
-      registerDefenseWsListeners()
-      registerOutpostWsListeners()
-      registerCommunicationWsListeners()
-      registerAllianceWsListeners()
-      registerExchangeWsListeners()
-      registerExpeditionWsListeners()
-      registerRelicWsListeners()
-      registerWorldEventWsListeners()
-      wsClient.connect(token)
-    })()
+    connectRealtime(token)
   }, [])
 }
 

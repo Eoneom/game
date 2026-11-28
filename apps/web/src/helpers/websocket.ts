@@ -1,37 +1,34 @@
 type WsEventHandler<T = unknown> = (payload: T) => void
 
+/** Close code the server sends for a missing or unknown token: reconnecting would fail the same way. */
+const UNAUTHORIZED_CLOSE_CODE = 4001
+const RECONNECT_BASE_DELAY_MS = 1_000
+const RECONNECT_MAX_DELAY_MS = 30_000
+
 class WsClient {
   private ws: WebSocket | null = null
+  private token: string | null = null
+  private reconnectTimer: ReturnType<typeof setTimeout> | null = null
+  private reconnectAttempts = 0
   private handlers: Map<string, Array<WsEventHandler>> = new Map()
 
+  /**
+   * Opens the realtime connection for this token. Calling it again with the same token while a socket is open or
+   * opening does nothing (React runs mount effects twice in development); a different token replaces the socket.
+   */
   connect(token: string): void {
-    if (this.ws) {
-      this.ws.close()
-    }
-
-    this.ws = new WebSocket(`ws://localhost:3000?token=${token}`)
-
-    this.ws.onmessage = (event) => {
-      try {
-        const { type, ...payload } = JSON.parse(event.data as string)
-        this.handlers.get(type)?.forEach((handler) => handler(payload))
-      } catch {
-        // ignore malformed messages
-      }
-    }
-
-    this.ws.onerror = () => {
-      this.ws = null
-    }
-
-    this.ws.onclose = () => {
-      this.ws = null
-    }
+    if (this.ws && this.token === token) return
+    this.token = token
+    this.reconnectAttempts = 0
+    this.clearReconnect()
+    this.closeSocket()
+    this.open()
   }
 
   disconnect(): void {
-    this.ws?.close()
-    this.ws = null
+    this.token = null
+    this.clearReconnect()
+    this.closeSocket()
   }
 
   /** Returns a function that removes the handler (for component-scoped listeners). */
@@ -46,6 +43,60 @@ class WsClient {
       if (!handlers) return
       this.handlers.set(type, handlers.filter(candidate => candidate !== handler))
     }
+  }
+
+  private open(): void {
+    const token = this.token
+    if (!token) return
+    const socket = new WebSocket(`ws://localhost:3000?token=${token}`)
+    this.ws = socket
+
+    socket.onopen = () => {
+      if (this.ws === socket) this.reconnectAttempts = 0
+    }
+
+    socket.onmessage = (event) => {
+      try {
+        const { type, ...payload } = JSON.parse(event.data as string)
+        this.handlers.get(type)?.forEach((handler) => handler(payload))
+      } catch {
+        // ignore malformed messages
+      }
+    }
+
+    // A replaced socket must not touch the current one: only the socket in `this.ws` reacts to its own close.
+    socket.onclose = (event?: { code?: number }) => {
+      if (this.ws !== socket) return
+      this.ws = null
+      if (event?.code === UNAUTHORIZED_CLOSE_CODE) return
+      this.scheduleReconnect()
+    }
+  }
+
+  /** Server restart or network drop: try again with a growing delay (1 s, 2 s, 4 s … 30 s). */
+  private scheduleReconnect(): void {
+    if (!this.token || this.reconnectTimer) return
+    const delay = Math.min(RECONNECT_MAX_DELAY_MS, RECONNECT_BASE_DELAY_MS * 2 ** this.reconnectAttempts)
+    this.reconnectAttempts += 1
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = null
+      if (!this.ws) this.open()
+    }, delay)
+  }
+
+  private clearReconnect(): void {
+    if (this.reconnectTimer) clearTimeout(this.reconnectTimer)
+    this.reconnectTimer = null
+  }
+
+  private closeSocket(): void {
+    const socket = this.ws
+    this.ws = null
+    if (!socket) return
+    socket.onopen = null
+    socket.onmessage = null
+    socket.onclose = null
+    socket.close()
   }
 }
 

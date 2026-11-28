@@ -1,25 +1,27 @@
 import { wsClient } from './websocket'
 import type { Mock } from 'vitest'
-import { expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 type MockWsInstance = {
+  onopen: (() => void) | null
   onmessage: ((event: { data: string }) => void) | null
   onerror: (() => void) | null
-  onclose: (() => void) | null
+  onclose: ((event?: { code?: number }) => void) | null
   close: Mock
 }
 
 let mockWsInstance: MockWsInstance
 
 beforeEach(() => {
-  mockWsInstance = {
-    onmessage: null,
-    onerror: null,
-    onclose: null,
-    close: vi.fn(),
-  }
-
+  // A fresh instance per socket; `mockWsInstance` is always the latest one.
   global.WebSocket = vi.fn().mockImplementation(function () {
+    mockWsInstance = {
+      onopen: null,
+      onmessage: null,
+      onerror: null,
+      onclose: null,
+      close: vi.fn(),
+    }
     return mockWsInstance
   }) as unknown as typeof WebSocket
 
@@ -88,6 +90,62 @@ describe('WsClient', () => {
       expect(() => {
         mockWsInstance.onmessage?.({ data: 'not-valid-json' })
       }).not.toThrow()
+    })
+  })
+
+  describe('connection lifecycle', () => {
+    it('does nothing when connecting again with the same token (React mounts effects twice in development)', () => {
+      wsClient.connect('token')
+      const first = mockWsInstance
+
+      wsClient.connect('token')
+
+      expect(global.WebSocket).toHaveBeenCalledTimes(1)
+      expect(first.close).not.toHaveBeenCalled()
+    })
+
+    it('keeps the new socket when the replaced one finishes closing', () => {
+      wsClient.connect('token-1')
+      const first = mockWsInstance
+      wsClient.connect('token-2')
+      const second = mockWsInstance
+
+      first.onclose?.({ code: 1000 })
+      wsClient.disconnect()
+
+      expect(second.close).toHaveBeenCalledTimes(1)
+    })
+
+    it('reconnects with a growing delay after the server closes the socket', () => {
+      vi.useFakeTimers()
+      wsClient.connect('token')
+      mockWsInstance.onclose?.({ code: 1006 })
+
+      vi.advanceTimersByTime(999)
+      expect(global.WebSocket).toHaveBeenCalledTimes(1)
+      vi.advanceTimersByTime(1)
+      expect(global.WebSocket).toHaveBeenCalledTimes(2)
+
+      mockWsInstance.onclose?.({ code: 1006 })
+      vi.advanceTimersByTime(1_999)
+      expect(global.WebSocket).toHaveBeenCalledTimes(2)
+      vi.advanceTimersByTime(1)
+      expect(global.WebSocket).toHaveBeenCalledTimes(3)
+      vi.useRealTimers()
+    })
+
+    it('does not reconnect when the token is refused or after disconnect', () => {
+      vi.useFakeTimers()
+      wsClient.connect('bad-token')
+      mockWsInstance.onclose?.({ code: 4001 })
+      vi.advanceTimersByTime(60_000)
+      expect(global.WebSocket).toHaveBeenCalledTimes(1)
+
+      wsClient.connect('token')
+      wsClient.disconnect()
+      vi.advanceTimersByTime(60_000)
+      expect(global.WebSocket).toHaveBeenCalledTimes(2)
+      vi.useRealTimers()
     })
   })
 
