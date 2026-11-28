@@ -24,6 +24,8 @@ import {
   type TroopRecruitProgressJobData,
   COMBAT_ROUND_ADVANCE_QUEUE,
   type CombatRoundAdvanceJobData,
+  BATTLE_RECORD_BACKFILL_QUEUE,
+  type BattleRecordBackfillJobData,
   DEFENSE_BUILD_PROGRESS_QUEUE,
   type DefenseBuildProgressJobData,
 } from '#adapter/job-queue'
@@ -41,6 +43,7 @@ import { tickSystemPlayers } from '#app/command/player/system/tick'
 import { computeRankings } from '#app/command/ranking/compute'
 import { expireExchangeOrders } from '#app/command/exchange/expire'
 import { advanceCombatRound } from '#app/command/combat/advance-round'
+import { backfillBattleRecords } from '#app/command/player/backfill-battle-record'
 import { Factory } from '#adapter/factory'
 
 const asPgBossJobQueue = (queue: JobQueue): PgBossJobQueue => {
@@ -302,6 +305,17 @@ export const registerJobWorkers = async (jobQueue: JobQueue = Factory.getJobQueu
           round: data.round,
           advanced_at: job.startAfter.getTime(),
         })
+      }
+    }
+  )
+
+  await queue.work<BattleRecordBackfillJobData, void, { includeMetadata: true }>(
+    BATTLE_RECORD_BACKFILL_QUEUE,
+    { includeMetadata: true },
+    async (jobs) => {
+      for (const job of jobs) {
+        logger.info('processing battle record backfill', { job_id: job.id })
+        await backfillBattleRecords()
       }
     }
   )

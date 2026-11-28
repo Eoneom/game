@@ -81,7 +81,7 @@ export const allianceGetHandler = async (
   try {
     getPlayerIdFromContext(res)
     const {
-      alliance, member_count, chef
+      alliance, member_count, chef, members
     } = await new AllianceGetQuery().run({ alliance_id: String(req.params.alliance_id ?? '') })
 
     return res.json({
@@ -90,6 +90,7 @@ export const allianceGetHandler = async (
         ...allianceDetailsMapper(alliance),
         member_count,
         chef,
+        members,
       }
     })
   } catch (err) {

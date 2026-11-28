@@ -18,6 +18,7 @@ import {
   Insertable,
   Kysely,
   Selectable,
+  sql,
 } from 'kysely'
 
 export class PostgresBattleRepository implements BattleRepository {
@@ -138,6 +139,34 @@ export class PostgresBattleRepository implements BattleRepository {
       .executeTakeFirstOrThrow()
 
     return Number(result.count)
+  }
+
+  async listFinishedBefore({
+    before,
+    after_battle_id,
+    limit,
+  }: {
+    before: number
+    after_battle_id: string | null
+    limit: number
+  }): Promise<BattleEntity[]> {
+    let query = this.db
+      .selectFrom('battle')
+      .selectAll()
+      .where('status', '=', 'finished')
+      .where('finished_at', 'is not', null)
+      .where('finished_at', '<', toTimestampRequired(before))
+    if (after_battle_id) {
+      // Keyset on the stored values themselves, so the cursor never loses timestamp precision.
+      query = query.where(sql<boolean>`(battle.finished_at, battle.id) > (SELECT b.finished_at, b.id FROM battle b WHERE b.id = ${after_battle_id})`)
+    }
+    const rows = await query
+      .orderBy('finished_at', 'asc')
+      .orderBy('id', 'asc')
+      .limit(limit)
+      .execute()
+
+    return rows.map(row => this.buildFromRow(row, []))
   }
 
   private buildFromRow(

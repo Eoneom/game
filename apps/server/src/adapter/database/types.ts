@@ -172,6 +172,13 @@ export interface Defense {
   player_id: string;
 }
 
+export interface DataBackfill {
+  cursor: string | null;
+  cutoff_at: Timestamp;
+  done_at: Timestamp | null;
+  key: string;
+}
+
 export interface DefenseBuildQueue {
   city_id: string;
   count: number;
@@ -403,11 +410,28 @@ export interface SystemPlayerMemory {
 
 export interface Player {
   alliance_left_at: Timestamp | null;
+  created_at: Generated<Timestamp>;
   faction_code: string;
   id: Generated<string>;
   military_value: Generated<Int8>;
   name: string;
   system_controlled: boolean;
+}
+
+export interface PlayerBattleRecord {
+  attacks_drawn: Generated<number>;
+  attacks_lost: Generated<number>;
+  attacks_won: Generated<number>;
+  biggest_battle_id: string | null;
+  biggest_battle_value: Generated<Int8>;
+  cities_captured: Generated<number>;
+  defenses_held: Generated<number>;
+  defenses_lost: Generated<number>;
+  loot_taken: Generated<Int8>;
+  player_id: string;
+  units_destroyed: Generated<Int8>;
+  units_lost: Generated<Int8>;
+  updated_at: Generated<Timestamp>;
 }
 
 export interface PlayerBlock {
@@ -572,6 +596,7 @@ export interface DB {
   cell_wreckage: CellWreckage;
   chat_message: ChatMessage;
   city: City;
+  data_backfill: DataBackfill;
   defense: Defense;
   defense_build_queue: DefenseBuildQueue;
   exchange_carrier_reservation: ExchangeCarrierReservation;
@@ -592,6 +617,7 @@ export interface DB {
   "pgboss.version": PgbossVersion;
   "pgboss.warning": PgbossWarning;
   player: Player;
+  player_battle_record: PlayerBattleRecord;
   player_block: PlayerBlock;
   system_player_memory: SystemPlayerMemory;
   ranking_entry: RankingEntry;

@@ -24,6 +24,8 @@ export interface WorldTarget {
   /** City name; null for outposts. */
   name: string | null
   outpost_type: OutpostType | null
+  /** Owner of the city or outpost, for the profile link (slice 054). */
+  owner_player_id: string
   owner_name: string
   alliance_tag: string | null
   faction_code: FactionCode

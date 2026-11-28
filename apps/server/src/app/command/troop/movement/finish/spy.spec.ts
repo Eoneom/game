@@ -542,6 +542,7 @@ describe('finishTroopSpyMovement', () => {
       assert.deepStrictEqual(detected.report.troops, [])
       assert.deepStrictEqual(detected.metadata as ReportSpyDetectedMetadata, {
         spy_owner: {
+          id: 'spy-id',
           name: 'Espion',
           faction_code: FactionCode.THE_CONFEDERATION,
         },

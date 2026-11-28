@@ -2,6 +2,7 @@ import './load-env'
 
 import { generateWorld } from '#app/command/world/generate'
 import { ensureSystemPlayers } from '#app/command/player/ensure-system'
+import { ensureBattleRecordBackfill } from '#app/command/player/backfill-battle-record'
 import { Factory } from '#adapter/factory'
 import { migrateToLatest } from '#adapter/database/migrate'
 import { WorldError } from '#core/world/error'
@@ -27,6 +28,7 @@ import { now } from '#shared/time'
   await jobQueue.ensureChatCleanupScheduled({ execute_at: now() })
   await jobQueue.ensureRankingComputeScheduled({ execute_at: now() })
   await jobQueue.ensureExchangeOrderExpireScheduled({ execute_at: now() })
+  await ensureBattleRecordBackfill({ execute_at: now() })
 
   try {
     await generateWorld()

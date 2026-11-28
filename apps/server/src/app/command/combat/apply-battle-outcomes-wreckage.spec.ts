@@ -11,6 +11,7 @@ import {
   testResourceStock
 } from '#app/test-support/resource-stock'
 import { testWreckageRepositories } from '#app/test-support/wreckage'
+import { testBattleRecordRepository } from '#app/test-support/battle-record'
 import { CityEntity } from '#core/city/entity'
 import { BattleEntity } from '#core/combat/entity/battle'
 import {
@@ -193,6 +194,7 @@ describe('applyBattleOutcomes wreckage (slice 048)', () => {
         addMilitaryValue,
       },
       ...wreck.repositories,
+      ...testBattleRecordRepository().repositories,
     } as unknown as Repository)
   }
 

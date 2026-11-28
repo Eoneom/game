@@ -7,4 +7,9 @@ export interface BattleRepository {
   getByMovementId(movement_id: string): Promise<BattleEntity | null>
   /** Battles that targeted this city or outpost since `since` (ms), any status. */
   countByTargetSince(query: { target_id: string, since: number }): Promise<number>
+  /**
+   * Finished battles with `finished_at < before`, ordered by `(finished_at, id)`, strictly after the battle
+   * `after_battle_id` in that order (from the start when `null`); without round summaries (slice 054 backfill).
+   */
+  listFinishedBefore(query: { before: number, after_battle_id: string | null, limit: number }): Promise<BattleEntity[]>
 }

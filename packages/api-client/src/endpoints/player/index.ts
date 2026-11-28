@@ -5,6 +5,10 @@ import {
 } from './login'
 import { LogoutResponse } from './logout'
 import {
+  PlayerProfileRequest,
+  PlayerProfileResponse
+} from './profile'
+import {
   PlayerSearchRequest,
   PlayerSearchResponse
 } from './search'
@@ -30,6 +34,10 @@ export class PlayerEndpoint {
 
   logout(token: string): Promise<LogoutResponse> {
     return this.fetcher.post('/player/logout', { token })
+  }
+
+  getProfile(token: string, { player_id }: PlayerProfileRequest): Promise<PlayerProfileResponse> {
+    return this.fetcher.get(`/player/${encodeURIComponent(player_id)}/profile`, { token })
   }
 
   search(token: string, { q }: PlayerSearchRequest): Promise<PlayerSearchResponse> {

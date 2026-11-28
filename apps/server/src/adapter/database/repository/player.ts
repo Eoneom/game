@@ -132,7 +132,8 @@ export class PostgresPlayerRepository
       name: row.name,
       faction_code: row.faction_code as FactionCode,
       system_controlled: row.system_controlled,
-      alliance_left_at: fromTimestamp(row.alliance_left_at ?? null)
+      alliance_left_at: fromTimestamp(row.alliance_left_at ?? null),
+      created_at: fromTimestamp(row.created_at ?? null)
     })
   }
 

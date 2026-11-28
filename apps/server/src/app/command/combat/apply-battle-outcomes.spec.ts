@@ -23,6 +23,7 @@ import { DefenseCode } from '#core/defense/constant/code'
 import { JobQueue } from '#app/port/job-queue'
 import { AppService } from '#app/service'
 import { testWreckageRepositories } from '#app/test-support/wreckage'
+import { testBattleRecordRepository } from '#app/test-support/battle-record'
 import { MovementAction } from '#core/troop/constant/movement-action'
 import { OutpostType } from '#core/outpost/constant/type'
 
@@ -210,6 +211,7 @@ describe('applyBattleOutcomes loot', () => {
         addMilitaryValue: vi.fn().mockResolvedValue(undefined),
       },
       ...testWreckageRepositories().repositories,
+      ...testBattleRecordRepository().repositories,
     } as unknown as Repository)
   }
 

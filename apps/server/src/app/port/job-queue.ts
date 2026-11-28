@@ -199,6 +199,11 @@ export interface JobQueue {
     execute_at: number
   }): Promise<string | null>
 
+  /** Battle record backfill (slice 054), ensured at boot until it is done. */
+  ensureBattleRecordBackfillScheduled(args: {
+    execute_at: number
+  }): Promise<string | null>
+
   scheduleExchangeOrderExpire(args: {
     execute_at: number
   }): Promise<string | null>

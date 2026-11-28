@@ -12,8 +12,8 @@ type MilitaryCredit = {
   value: number
 }
 
-/** Resource value of destroyed troop and defense lines. */
-function lostValue(lines: BattleStack[]): number {
+/** Resource value of destroyed troop and defense lines (also the size of a battle in the battle record, slice 054). */
+export function lostValue(lines: BattleStack[]): number {
   return lines.reduce((sum, line) => {
     if (line.count <= 0) {
       return sum
@@ -43,6 +43,28 @@ function rawAttack(stack: BattleStack): number {
 /** Owner of a defender stack: reinforcement stacks carry `player_id`, everything else (defenses included) is the host's. */
 function defenderOwner(stack: BattleStack, host_player_id: string): string {
   return !isDefenseStack(stack) && stack.player_id ? stack.player_id : host_player_id
+}
+
+/**
+ * Raw attack per defender-side owner in the battle snapshot (survivors + losses = the stacks at battle start):
+ * reinforcement owners by `player_id`, everything else under the host.
+ */
+export function defenderAttackByOwner({
+  state_json,
+  host_player_id,
+}: {
+  state_json: BattleStateJson
+  host_player_id: string
+}): Map<string, number> {
+  const attack_by_owner = new Map<string, number>()
+  for (const stack of [
+    ...state_json.defender_stacks,
+    ...state_json.cumulative_defender_losses
+  ]) {
+    const owner = defenderOwner(stack, host_player_id)
+    attack_by_owner.set(owner, (attack_by_owner.get(owner) ?? 0) + rawAttack(stack))
+  }
+  return attack_by_owner
 }
 
 /**
@@ -117,19 +139,13 @@ export function militaryCredits({
     ]),
   }
 
-  const attack_by_owner = new Map<string, number>()
-  for (const stack of [
-    ...state_json.defender_stacks,
-    ...state_json.cumulative_defender_losses 
-  ]) {
-    const owner = defenderOwner(stack, defender_player_id)
-    attack_by_owner.set(owner, (attack_by_owner.get(owner) ?? 0) + rawAttack(stack))
-  }
-
   const defender_credits = splitDefenderCredit({
     value: lostValue(state_json.cumulative_attacker_losses),
     host_player_id: defender_player_id,
-    attack_by_owner,
+    attack_by_owner: defenderAttackByOwner({
+      state_json,
+      host_player_id: defender_player_id,
+    }),
   })
 
   return [

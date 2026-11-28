@@ -59,6 +59,10 @@ import { CellWreckageRepository } from '#app/port/repository/cell-wreckage'
 import { PostgresCellWreckageRepository } from '#adapter/database/repository/cell-wreckage'
 import { WreckageKnowledgeRepository } from '#app/port/repository/wreckage-knowledge'
 import { PostgresWreckageKnowledgeRepository } from '#adapter/database/repository/wreckage-knowledge'
+import { PlayerBattleRecordRepository } from '#app/port/repository/player-battle-record'
+import { PostgresPlayerBattleRecordRepository } from '#adapter/database/repository/player-battle-record'
+import { DataBackfillRepository } from '#app/port/repository/data-backfill'
+import { PostgresDataBackfillRepository } from '#adapter/database/repository/data-backfill'
 import {
   Kysely,
   sql
@@ -93,6 +97,8 @@ export class PostgresRepository implements Repository {
   exchange: ExchangeRepository
   cell_wreckage: CellWreckageRepository
   wreckage_knowledge: WreckageKnowledgeRepository
+  player_battle_record: PlayerBattleRecordRepository
+  data_backfill: DataBackfillRepository
 
   private db: Kysely<DB>
 
@@ -129,6 +135,8 @@ export class PostgresRepository implements Repository {
     this.exchange = new PostgresExchangeRepository()
     this.cell_wreckage = new PostgresCellWreckageRepository()
     this.wreckage_knowledge = new PostgresWreckageKnowledgeRepository()
+    this.player_battle_record = new PostgresPlayerBattleRecordRepository()
+    this.data_backfill = new PostgresDataBackfillRepository()
   }
 
   async connect(): Promise<void> {

@@ -1,4 +1,5 @@
 import { ReportEntity } from '#core/communication/report/entity'
+import { Resource } from '#shared/resource'
 import {
   BattleReportEntry,
   ReportRepository,
@@ -345,6 +346,34 @@ export class PostgresReportRepository
     })
   }
 
+  async listAttackerLootByBattleIds(battle_ids: string[]): Promise<{ battle_id: string, loot: Resource }[]> {
+    if (battle_ids.length === 0) {
+      return []
+    }
+    const rows = await this.db
+      .selectFrom('report_battle')
+      .innerJoin('report', 'report.id', 'report_battle.report_id')
+      .select([
+        'report_battle.battle_id',
+        'report.plastic',
+        'report.mushroom',
+        'report.plasma',
+        'report.water',
+      ])
+      .where('report_battle.battle_id', 'in', battle_ids)
+      .where('report_battle.perspective', '=', ReportPerspective.ATTACKER)
+      .execute()
+    return rows.map(row => ({
+      battle_id: row.battle_id,
+      loot: {
+        plastic: row.plastic,
+        mushroom: row.mushroom,
+        plasma: row.plasma,
+        water: row.water,
+      },
+    }))
+  }
+
   async getBattleMetadataByReportId(report_id: string): Promise<ReportBattleMetadata | null> {
     const row = await getReportBattleByReportId(this.db, report_id)
     if (!row) {
@@ -456,8 +485,17 @@ export class PostgresReportRepository
     if (!row) {
       return null
     }
+    const metadata = row.metadata_json as Record<string, unknown>
+    const spy_owner = metadata.spy_owner as Omit<ReportSpyDetectedMetadata['spy_owner'], 'id'> | undefined
     return {
-      ...(row.metadata_json as object),
+      ...metadata,
+      // `spy_detected`: the owner id comes from the row (reports written before slice 054 lack it in the JSON).
+      ...(spy_owner ? {
+        spy_owner: {
+          ...spy_owner,
+          id: row.spy_player_id
+        }
+      } : {}),
       target: row.target_json as SpyTarget,
     } as ReportSpyMetadata | ReportSpyDetectedMetadata
   }

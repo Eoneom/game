@@ -21,6 +21,7 @@ import { FactionCode } from '#core/faction/constant/code'
 import { PlayerEntity } from '#core/player/entity'
 import { TroopCode } from '#core/troop/constant/code'
 import { testWreckageRepositories } from '#app/test-support/wreckage'
+import { testBattleRecordRepository } from '#app/test-support/battle-record'
 
 vi.mock('#app/command/communication/report/create-battle', () => ({
   createBattleReports: vi.fn().mockResolvedValue({
@@ -44,6 +45,7 @@ describe('battle outcomes credit military value (slice 034)', () => {
   })
 
   let addMilitaryValue: MockInstance
+  let battleRecord: ReturnType<typeof testBattleRecordRepository>
 
   function setup({
     attacker_stacks,
@@ -87,6 +89,7 @@ describe('battle outcomes credit military value (slice 034)', () => {
     })
 
     addMilitaryValue = vi.fn().mockResolvedValue(undefined)
+    battleRecord = testBattleRecordRepository()
 
     vi.spyOn(Factory, 'getJobQueue').mockReturnValue({ cancelDefenseBuildProgress: vi.fn().mockResolvedValue(undefined) } as unknown as JobQueue)
     vi.spyOn(Factory, 'getRepository').mockReturnValue({
@@ -151,6 +154,7 @@ describe('battle outcomes credit military value (slice 034)', () => {
         addMilitaryValue,
       },
       ...testWreckageRepositories().repositories,
+      ...battleRecord.repositories,
     } as unknown as Repository)
   }
 
@@ -352,5 +356,123 @@ describe('battle outcomes credit military value (slice 034)', () => {
     })
 
     expect(addMilitaryValue).not.toHaveBeenCalled()
+  })
+
+  describe('battle record (slice 054)', () => {
+    const stacks = {
+      attacker_stacks: [
+        {
+          code: TroopCode.PENITENT_HORDE,
+          count: 6
+        }
+      ],
+      defender_stacks: [
+        {
+          code: TroopCode.LEGIONNAIRE,
+          count: 1
+        },
+        {
+          code: TroopCode.LEGIONNAIRE,
+          count: 3,
+          player_id: 'ally'
+        },
+      ],
+      cumulative_attacker_losses: [
+        {
+          code: TroopCode.PENITENT_HORDE,
+          count: 4
+        }
+      ],
+      cumulative_defender_losses: [
+        {
+          code: TroopCode.LEGIONNAIRE,
+          count: 2
+        }
+      ],
+    }
+
+    it('records the battle once, right after the military credit, and returns the deltas', async () => {
+      setup(stacks)
+
+      const result = await applyBattleOutcomes({
+        battle_id: 'battle-id',
+        winner: BattleWinner.DEFENDER,
+        finished_at: 2000,
+      })
+
+      const applyDeltas = battleRecord.repositories.player_battle_record.applyDeltas
+      expect(applyDeltas).toHaveBeenCalledTimes(1)
+      const last_credit = Math.max(...addMilitaryValue.mock.invocationCallOrder)
+      expect(applyDeltas.mock.invocationCallOrder[0]).toBeGreaterThan(last_credit)
+      expect(result.battle_record_deltas).toBe(applyDeltas.mock.calls[0][0])
+      expect(result.battle_record_deltas.map(delta => delta.player_id)).toEqual([
+        'attacker',
+        'host',
+        'ally'
+      ])
+      expect(result.battle_record_deltas[0]).toMatchObject({
+        attacks_lost: 1,
+        units_destroyed: 2,
+        units_lost: 4,
+        cities_captured: 0
+      })
+      // Raw attack at battle start: host 1 + 2 lost legionnaires, ally 3: the 4 kills split 2 / 2.
+      expect(result.battle_record_deltas[1]).toMatchObject({
+        defenses_held: 1,
+        units_destroyed: 2,
+        units_lost: 2
+      })
+      expect(result.battle_record_deltas[2]).toMatchObject({
+        defenses_held: 1,
+        units_destroyed: 2,
+        units_lost: 0
+      })
+    })
+
+    it('counts a city capture and records system players too', async () => {
+      setup({
+        ...stacks,
+        system_player_ids: [ 'host' ],
+      })
+
+      const result = await applyBattleOutcomes({
+        battle_id: 'battle-id',
+        winner: BattleWinner.ATTACKER,
+        finished_at: 2000,
+      })
+
+      expect(result.battle_record_deltas[0]).toMatchObject({
+        player_id: 'attacker',
+        attacks_won: 1,
+        cities_captured: 1,
+        // Defender losses + the standing stacks destroyed with the capture.
+        units_destroyed: 2 + 1 + 3,
+        loot_taken: 0,
+      })
+      expect(result.battle_record_deltas[1]).toMatchObject({
+        player_id: 'host',
+        defenses_lost: 1
+      })
+      // System players are never credited, but their record is kept.
+      expect(addMilitaryValue).not.toHaveBeenCalledWith(expect.objectContaining({ player_id: 'host' }))
+    })
+
+    it('only ever adds to the counters', async () => {
+      setup(stacks)
+
+      const result = await applyBattleOutcomes({
+        battle_id: 'battle-id',
+        winner: BattleWinner.DRAW,
+        finished_at: 2000,
+      })
+
+      for (const delta of result.battle_record_deltas) {
+        for (const value of Object.values(delta)) {
+          if (typeof value === 'number') {
+            expect(value).toBeGreaterThanOrEqual(0)
+          }
+        }
+      }
+    })
   })
 })

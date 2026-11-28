@@ -50,6 +50,8 @@ export type ReportSpyMetadata = SpyIntel & {
 /** `spy_detected` report metadata (target owner). */
 export type ReportSpyDetectedMetadata = {
   spy_owner: {
+    /** The spy's owner (slice 054 profile link); always read from `report_spy.spy_player_id`. */
+    id: string
     name: string
     faction_code: FactionCode
   }

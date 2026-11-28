@@ -26,6 +26,7 @@ import { TroopCode } from '#core/troop/constant/code'
 import { TroopEntity } from '#core/troop/entity'
 import { AppService } from '#app/service'
 import { testWreckageRepositories } from '#app/test-support/wreckage'
+import { testBattleRecordRepository } from '#app/test-support/battle-record'
 
 describe('battle outcomes with reinforcements (slice 033)', () => {
   const destination_cell = testCityCell({ cell_id: 'city-cell' })
@@ -178,6 +179,7 @@ describe('battle outcomes with reinforcements (slice 033)', () => {
       },
       report: { createBattleReports },
       ...testWreckageRepositories().repositories,
+      ...testBattleRecordRepository().repositories,
     } as unknown as Repository)
     return battle
   }

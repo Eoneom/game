@@ -44,6 +44,8 @@ export type ReportSpyMetadata = {
 /** `spy_detected` report (target owner). */
 export type ReportSpyDetectedMetadata = {
   spy_owner: {
+    /** The spy's owner, for the profile link (slice 054). */
+    id: string
     name: string
     faction_code: FactionCode
   }

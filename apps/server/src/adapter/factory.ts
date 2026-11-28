@@ -16,6 +16,10 @@ import { RateLimiter } from '#app/port/rate-limiter'
 import { RateLimiterInMemory } from '#adapter/rate-limiter'
 import { WorldEventPort } from '#app/port/world-event'
 import { NoopWorldEventPort } from '#adapter/world-event'
+import { BattleRecordPort } from '#app/port/battle-record'
+import { RepositoryBattleRecordPort } from '#adapter/battle-record'
+import { PlayerAchievementPort } from '#app/port/player-achievement'
+import { EmptyPlayerAchievementPort } from '#adapter/player-achievement'
 
 export class Factory {
   private static repository: Repository
@@ -24,6 +28,8 @@ export class Factory {
   private static jobQueue: JobQueue
   private static rateLimiter: RateLimiter
   private static worldEvent: WorldEventPort
+  private static battleRecord: BattleRecordPort
+  private static playerAchievement: PlayerAchievementPort
 
   static getRepository(): Repository {
     if (!this.repository) {
@@ -80,6 +86,24 @@ export class Factory {
     }
 
     return this.worldEvent
+  }
+
+  /** Battle record reads (slice 054), also used by slice 052. */
+  static getBattleRecordPort(): BattleRecordPort {
+    if (!this.battleRecord) {
+      this.battleRecord = new RepositoryBattleRecordPort()
+    }
+
+    return this.battleRecord
+  }
+
+  /** Public achievements shown on profiles (slice 054); an empty adapter until achievements ship (slice 052). */
+  static getPlayerAchievementPort(): PlayerAchievementPort {
+    if (!this.playerAchievement) {
+      this.playerAchievement = new EmptyPlayerAchievementPort()
+    }
+
+    return this.playerAchievement
   }
 
   static runInTransaction<T>(fn: () => Promise<T>): Promise<T> {

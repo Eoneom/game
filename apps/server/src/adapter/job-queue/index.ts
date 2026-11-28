@@ -63,6 +63,11 @@ export {
 } from '#adapter/job-queue/player/system-tick'
 
 export {
+  BATTLE_RECORD_BACKFILL_QUEUE,
+  type BattleRecordBackfillJobData
+} from '#adapter/job-queue/player/battle-record-backfill'
+
+export {
   COMBAT_ROUND_ADVANCE_QUEUE,
   type CombatRoundAdvanceJobData,
 } from '#adapter/job-queue/combat/advance-round'

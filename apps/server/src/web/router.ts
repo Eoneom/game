@@ -38,6 +38,7 @@ import { communicationMarkReportHandler } from '#web/handler/communication/repor
 import { communicationMarkAllReportsHandler } from '#web/handler/communication/report/mark-all'
 import { logoutHandler } from '#web/handler/player/logout'
 import { playerSearchHandler } from '#web/handler/player/search'
+import { playerProfileHandler } from '#web/handler/player/profile'
 import { communicationSendMailHandler } from '#web/handler/communication/mail/send'
 import { communicationListMailHandler } from '#web/handler/communication/mail/list'
 import { communicationGetMailHandler } from '#web/handler/communication/mail/get'
@@ -142,6 +143,7 @@ export const router = (): Router => {
 
   // Authenticated routes
   r.get('/player/search', authMiddleware, playerSearchHandler)
+  r.get('/player/:player_id/profile', authMiddleware, playerProfileHandler)
 
   r.get('/city', authMiddleware, cityListHandler)
   r.get('/city/:city_id', authMiddleware, cityGetHandler)

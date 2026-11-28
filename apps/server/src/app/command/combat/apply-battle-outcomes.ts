@@ -30,6 +30,11 @@ import { CityEntity } from '#core/city/entity'
 import { DefenseCode } from '#core/defense/constant/code'
 import { DefenseService } from '#core/defense/service'
 import { militaryCredits } from '#core/ranking/military'
+import {
+  BattleRecordDelta,
+  battleRecordDeltas,
+  isAttackerWin
+} from '#core/player/battle-record'
 import { OutpostEntity } from '#core/outpost/entity'
 import { OutpostType } from '#core/outpost/constant/type'
 import { ResourceStockEntity } from '#core/resources/resource-stock/entity'
@@ -48,10 +53,6 @@ export type BattleOutcomeFlags = {
 
 function troopStacks(stacks: BattleStack[]): TroopBattleStack[] {
   return stacks.filter(isTroopStack)
-}
-
-function hasCombat(stacks: BattleStack[]): boolean {
-  return troopStacks(stacks).some(s => s.count > 0 && combatRoleFor(s.code) === CombatRole.COMBAT)
 }
 
 /**
@@ -181,6 +182,34 @@ async function creditMilitaryValue({
 }
 
 /**
+ * Adds the battle to every participant's battle record (slice 054), system players included, in the outcome
+ * transaction right after the military credit. The record is the single source of battle statistics (slice 052
+ * reads it); wreckage changes no counter.
+ */
+async function recordBattleStats({
+  battle,
+  attacker_wins,
+  captured,
+  loot,
+}: {
+  battle: BattleEntity
+  attacker_wins: boolean
+  captured: boolean
+  loot: Resource
+}): Promise<BattleRecordDelta[]> {
+  const deltas = battleRecordDeltas({
+    battle,
+    attacker_wins,
+    captured,
+    // On an attacker win, whatever still stands on the defender side is destroyed with the capture (as the credit).
+    destroyed_defender_stacks: attacker_wins ? battle.state_json.defender_stacks : [],
+    loot,
+  })
+  await Factory.getRepository().player_battle_record.applyDeltas(deltas)
+  return deltas
+}
+
+/**
  * Who hauls the wreckage (slice 048): the attacker on `attacker_wins` (into the captured location, or home with its
  * carriers), the host when it wins while holding a city or outpost. A draw, or a host holding a field stack, hauls
  * nothing.
@@ -273,6 +302,8 @@ export type ApplyBattleOutcomesResult = {
   defender_report_id: string
   /** One `reinforcement` perspective report per reinforcement owner (slice 033). */
   reinforcement_reports: { player_id: string; report_id: string }[]
+  /** What the battle added to each participant's battle record (slice 054). */
+  battle_record_deltas: BattleRecordDelta[]
 }
 
 export async function applyBattleOutcomes({
@@ -321,7 +352,10 @@ export async function applyBattleOutcomes({
     const attacker_stacks = battle.state_json.attacker_stacks
     const defender_stacks = battle.state_json.defender_stacks
 
-    const attacker_wins = winner === BattleWinner.ATTACKER && hasCombat(attacker_stacks)
+    const attacker_wins = isAttackerWin({
+      winner,
+      attacker_stacks
+    })
     const retreat_attackers =
       winner === BattleWinner.DEFENDER
       || (winner === BattleWinner.DRAW && attacker_stacks.some(s => s.count > 0))
@@ -501,6 +535,12 @@ export async function applyBattleOutcomes({
       battle: finished_battle,
       attacker_wins,
     })
+    const battle_record_deltas = await recordBattleStats({
+      battle: finished_battle,
+      attacker_wins,
+      captured: attacker_wins && battle.target_kind === BattleTargetKind.CITY && Boolean(battle.target_id),
+      loot,
+    })
 
     const promises: Promise<unknown>[] = [
       ...troop_deletes.map(tid => repository.troop.delete(tid)),
@@ -554,6 +594,7 @@ export async function applyBattleOutcomes({
       attacker_report_id,
       defender_report_id,
       reinforcement_reports,
+      battle_record_deltas,
     }
   })
 }

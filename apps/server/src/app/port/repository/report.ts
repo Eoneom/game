@@ -7,6 +7,7 @@ import {
 } from '#core/intel/type'
 import { ReportTradeMetadata } from '#core/exchange/type'
 import { Coordinates } from '#core/world/value/coordinates'
+import { Resource } from '#shared/resource'
 
 /** One `spy` or `spy_detected` report with its `report_spy` row (slice 030). */
 export type SpyReportEntry = {
@@ -55,6 +56,12 @@ export type ReportRepository = GenericRepository<ReportEntity> & {
   getReinforcementOwnerByReportId(report_id: string): Promise<string | null>
 
   getBattleMetadataByReportId(report_id: string): Promise<ReportBattleMetadata | null>
+
+  /**
+   * Loot of each listed battle from its attacker-perspective report (`resources`), when that report still exists
+   * (read reports are purged after 30 days); battles without one are left out (slice 054 backfill).
+   */
+  listAttackerLootByBattleIds(battle_ids: string[]): Promise<{ battle_id: string, loot: Resource }[]>
 
   createSpyReports(entries: SpyReportEntry[]): Promise<void>
 

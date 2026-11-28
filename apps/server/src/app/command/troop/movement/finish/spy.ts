@@ -198,6 +198,7 @@ export async function finishTroopSpyMovement({
           target_player_id: target.defender_player_id,
           metadata: {
             spy_owner: {
+              id: spy_owner.id,
               name: spy_owner.name,
               faction_code: spy_owner.faction_code,
             },

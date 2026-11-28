@@ -503,6 +503,8 @@ describe('world map queries (slice 044)', () => {
       expect(targets[0]).toMatchObject({
         kind: 'city',
         name: 'Ville system-city',
+        // Owner id for the profile link (slice 054).
+        owner_player_id: 'system',
         outpost_type: null,
         size: 1,
         nearest: {
@@ -516,6 +518,7 @@ describe('world map queries (slice 044)', () => {
       })
       expect(targets[1]).toMatchObject({
         kind: 'outpost',
+        owner_player_id: 'enemy',
         name: null,
         outpost_type: OutpostType.PERMANENT,
         size: null

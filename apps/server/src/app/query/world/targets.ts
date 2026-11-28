@@ -38,6 +38,7 @@ interface WorldTarget {
   relation: 'system' | 'enemy'
   name: string | null
   outpost_type: OutpostType | null
+  owner_player_id: string
   owner_name: string
   alliance_tag: string | null
   faction_code: FactionCode
@@ -185,6 +186,7 @@ export class WorldTargetsQuery extends GenericQuery<WorldTargetsQueryRequest, Wo
       relation: city.relation,
       name: city.name,
       outpost_type: null,
+      owner_player_id: city.player_id,
       owner_name: city.owner_name,
       alliance_tag: city.alliance_tag,
       faction_code: city.faction_code,
@@ -206,6 +208,7 @@ export class WorldTargetsQuery extends GenericQuery<WorldTargetsQueryRequest, Wo
       relation: outpost.relation,
       name: null,
       outpost_type: outpost.type,
+      owner_player_id: outpost.player_id,
       owner_name: outpost.owner_name,
       alliance_tag: outpost.alliance_tag,
       faction_code: outpost.faction_code,
