@@ -64,6 +64,9 @@
       "#journal/*": [
         "./src/modules/journal/*"
       ],
+      "#relic/*": [
+        "./src/modules/relic/*"
+      ],
       "#outpost/*": [
         "./src/modules/outpost/*"
       ],

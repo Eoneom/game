@@ -23,6 +23,7 @@ import {
   SiteError,
   ExpeditionError,
   JournalError,
+  RelicError,
 } from '@eoneom/api-client'
 
 const FALLBACK_MESSAGE = 'Une erreur est survenue'
@@ -56,6 +57,7 @@ const ErrorTranslations: Record<string, string> = {
   [BuildingError.NOT_IN_PROGRESS]: 'Aucune construction en cours',
   [BuildingError.QUEUE_FULL]: 'La file de construction est pleine',
   [BuildingError.QUEUE_ITEM_NOT_FOUND]: 'Élément de file de construction introuvable',
+  [BuildingError.MAX_LEVEL_REACHED]: 'Ce bâtiment a atteint son niveau maximum',
 
   [ExchangeError.TRADING_POST_REQUIRED]: 'Il faut un comptoir d\'échange dans cette ville pour passer un ordre',
   [ExchangeError.ORDER_LIMIT_REACHED]: 'Cette ville a atteint sa limite d\'ordres ouverts (niveau du comptoir d\'échange)',
@@ -149,6 +151,32 @@ const ErrorTranslations: Record<string, string> = {
 
   [WreckageError.COLLECTOR_ONLY]: 'Seuls les transporteurs et les récupérateurs peuvent récupérer des épaves.',
   [WreckageError.CELL_NOT_EXPLORED]: 'Explorez d\'abord cette case.',
+
+  [RelicError.NOT_FOUND]: 'Relique introuvable',
+  [RelicError.UNKNOWN_RELIC]: 'Relique inconnue',
+  [RelicError.CHAIN_NOT_COMPLETED]: 'Le récit de cette relique n\'est pas complet',
+  [RelicError.NOT_REBUILDABLE]: 'Cette relique ne se reconstitue pas : elle se déterre',
+  [RelicError.RELIQUARY_LEVEL_TOO_LOW]: 'Le Reliquaire de cette ville n\'a pas le niveau requis',
+  [RelicError.REBUILD_IN_PROGRESS]: 'Une reconstitution est déjà en cours dans cette ville',
+  [RelicError.NO_COPY_LEFT]: 'Plus aucun exemplaire de cette relique dans le monde',
+  [RelicError.ALREADY_HELD]: 'Vous possédez déjà un exemplaire de cette relique',
+  [RelicError.HOLD_LIMIT_REACHED]: 'Vous portez déjà autant de reliques que possible',
+  [RelicError.NO_REBUILD]: 'Aucune reconstitution en cours dans cette ville',
+  [RelicError.NOT_HOLDER]: 'Cette relique ne vous appartient pas',
+  [RelicError.NOT_HELD]: 'La relique n\'est pas dans une de vos villes',
+  [RelicError.DORMANT]: 'Cette relique est en sommeil',
+  [RelicError.POWER_NOT_ACTIVE]: 'Ce pouvoir ne s\'active pas',
+  [RelicError.ON_COOLDOWN]: 'Ce pouvoir se recharge encore',
+  [RelicError.INVALID_TARGET]: 'Case cible invalide',
+  [RelicError.NOTHING_TO_STUDY]: 'Il n\'y a plus rien à apprendre de cette relique',
+  [RelicError.NOT_DORMANT]: 'Cette relique est déjà éveillée',
+  [RelicError.STUDY_IN_PROGRESS]: 'Une étude est déjà en cours dans ce Reliquaire',
+  [RelicError.NO_STUDY]: 'Aucune étude en cours pour cette relique',
+  [RelicError.TRANSFER_COOLDOWN]: 'Cette relique a été déplacée il y a peu',
+  [RelicError.INVALID_TRANSFER_TARGET]: 'Ville de destination invalide',
+  [RelicError.NOT_UNCLAIMED]: 'Cet exemplaire n\'est pas libre',
+  [RelicError.INVALID_CONTENT]: 'Contenu des reliques invalide',
+  [RelicError.SYSTEM_PLAYER]: 'Action impossible pour ce joueur',
 
   [SiteError.NOT_FOUND]: 'Site introuvable',
   [SiteError.ALREADY_VISITED]: 'Vous avez déjà fouillé ce site.',

@@ -6,6 +6,7 @@ import type { JournalDataResponse } from '@eoneom/api-client'
 import { formatDate } from '#helpers/transform'
 import { useOptionalLocation } from '#location/context'
 import { useJournal, useJournalFragment } from '#expedition/hooks'
+import { ChainRelicBlock, JournalRelicsTab } from '#journal/relics-tab'
 
 type Arc = JournalDataResponse['arcs'][number]
 
@@ -62,12 +63,13 @@ const Reader: React.FC<{ fragmentId: string, onSelect: (fragment: string | undef
   )
 }
 
-const ArcPage: React.FC<{ arc: Arc, onRead: (fragment: string) => void }> = ({ arc, onRead }) => (
+const ArcPage: React.FC<{ arc: Arc, onRead: (fragment: string) => void, onRelics: () => void }> = ({ arc, onRead, onRelics }) => (
   <div className="space-y-3">
     <header className="space-y-1">
       <h2 className="m-0 text-title text-amber">{arc.locked ? '???' : arc.title}</h2>
       <p className="m-0 text-meta text-label">{arc.owned} / {arc.total}{arcStatus(arc) ? ` · ${arcStatus(arc)}` : ''}</p>
     </header>
+    {arc.chain && !arc.locked && <ChainRelicBlock relicCode={arc.chain.relic} onOpen={onRelics} />}
     {arc.chain?.open_site && (
       <p className="m-0 text-body text-amber-dim">
         Piste ouverte : <span className="text-ink">{arc.chain.open_site.name}</span> ({arc.chain.open_site.coordinates.x}, {arc.chain.open_site.coordinates.y}){' '}
@@ -107,8 +109,10 @@ const ArcPage: React.FC<{ arc: Arc, onRead: (fragment: string) => void }> = ({ a
 export const JournalPage: React.FC<{
   arcId?: string
   fragmentId?: string
-  onSelect: (next: { arc?: string, fragment?: string }) => void
-}> = ({ arcId, fragmentId, onSelect }) => {
+  /** Slice 050: the « Reliques » tab. */
+  tab?: 'arcs' | 'relics'
+  onSelect: (next: { arc?: string, fragment?: string, tab?: 'relics' }) => void
+}> = ({ arcId, fragmentId, tab = 'arcs', onSelect }) => {
   const { data: journal, isPending } = useJournal()
   const arcs = journal?.arcs ?? []
   const selected = arcs.find(arc => arc.id === arcId) ?? arcs.find(arc => arc.fragments.some(fragment => fragment.id === fragmentId)) ?? arcs[0]
@@ -121,8 +125,29 @@ export const JournalPage: React.FC<{
           <p className="m-0 text-meta text-label"><span className="font-mono text-amber">{journal.unread_count}</span> non lu{journal.unread_count > 1 ? 's' : ''}</p>
         )}
       </header>
-      {isPending && <p className="m-0 text-body text-label">Chargement…</p>}
-      {journal && (
+      <div role="tablist" aria-label="Sections du Journal" className="flex gap-2">
+        {([
+          [ 'arcs', 'Récits' ],
+          [ 'relics', 'Reliques' ],
+        ] as const).map(([ id, label ]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            onClick={() => onSelect(id === 'relics' ? { tab: 'relics' } : {})}
+            className={classNames(
+              'cursor-pointer rounded-sm border px-3 py-1 text-meta uppercase tracking-wide',
+              tab === id ? 'border-amber text-amber' : 'border-rust/40 text-amber-dim hover:border-rust'
+            )}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {tab === 'relics' && <JournalRelicsTab />}
+      {tab === 'arcs' && isPending && <p className="m-0 text-body text-label">Chargement…</p>}
+      {tab === 'arcs' && journal && (
         <div className="grid gap-4 md:grid-cols-[16rem_1fr]">
           <nav aria-label="Arcs du Journal">
             <ul className="m-0 list-none space-y-1 p-0">
@@ -149,7 +174,7 @@ export const JournalPage: React.FC<{
           <div className="surface-panel border-edge p-4">
             {fragmentId
               ? <Reader fragmentId={fragmentId} onSelect={fragment => onSelect({ arc: selected?.id, fragment })} />
-              : selected && <ArcPage arc={selected} onRead={fragment => onSelect({ arc: selected.id, fragment })} />}
+              : selected && <ArcPage arc={selected} onRead={fragment => onSelect({ arc: selected.id, fragment })} onRelics={() => onSelect({ tab: 'relics' })} />}
           </div>
         </div>
       )}

@@ -18,6 +18,19 @@ export interface MapCellContext {
   outpostCapacity?: { count: number; limit: number }
   /** A site visible to the viewer on the cell (slice 049). */
   site?: { kind: 'public' | 'trace' | 'dig' | 'surfacing'; visited_by_me: boolean } | null
+  /** Cell-target relic powers ready now: awake held copies, off cooldown (slice 050). */
+  relicPowers?: MapRelicPower[]
+}
+
+/** A relic power the viewer may use on a cell (« Relevé », « Regard »). */
+export interface MapRelicPower {
+  copy_id: string
+  power_id: string
+  /** Power name, « ??? » while unrevealed. */
+  name: string
+  relic_name: string
+  /** « 500 eau » */
+  cost: string
 }
 
 export interface MapCellAction {
@@ -30,6 +43,8 @@ export interface MapCellAction {
   disabledReason?: string
   /** Short explanation under the label. */
   hint?: string
+  /** « Utiliser une relique ici » (slice 050): asks for a confirmation, then activates the power on the cell. */
+  relic?: MapRelicPower
 }
 
 export const SAME_FACTION_NOTICE = 'Aucune action possible sur un emplacement de votre faction'
@@ -40,6 +55,7 @@ export const SEARCH_CELL_HINT = 'Révèle les épaves éventuelles'
 const EXPLORE_SITE_LABEL = 'Explorer le site'
 const SITE_VISITED_REASON = 'Déjà fouillé'
 const SITE_BASE_REASON = 'Impossible sur un site d\'intérêt'
+const RELIC_USE_LABEL = 'Utiliser une relique ici'
 
 export const movementLimitReason = ({ used, limit }: { used: number; limit: number }): string =>
   `Mouvements ${used} / ${limit} — limite atteinte`
@@ -129,6 +145,16 @@ export const mapCellActions = (context: MapCellContext): { actions: MapCellActio
   if (context.explored && context.knownWreckage) {
     actions.push(send(MovementAction.COLLECT, 'Récupérer'))
     if (notice === SAME_FACTION_NOTICE || notice === CURRENT_LOCATION_NOTICE) notice = undefined
+  }
+
+  // « Utiliser une relique ici » (slice 050): any cell, one entry per ready cell-target power.
+  for (const power of context.relicPowers ?? []) {
+    actions.push({
+      key: `relic:${power.copy_id}:${power.power_id}`,
+      label: RELIC_USE_LABEL,
+      hint: `${power.relic_name} — ${power.name}${power.cost ? ` · ${power.cost}` : ''}`,
+      relic: power,
+    })
   }
 
   return { actions: actions.map(withCap), notice }

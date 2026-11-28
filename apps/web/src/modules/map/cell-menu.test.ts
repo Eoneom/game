@@ -150,4 +150,17 @@ describe('map cell menu: sites of interest (slice 049)', () => {
   it('hides it on the route location\'s own cell', () => {
     expect(summary(context({ isOrigin: true, site: { kind: 'public', visited_by_me: false } }))).toEqual([])
   })
+
+  it('offers « Utiliser une relique ici » for each ready cell-target power, even with the movement cap reached (slice 050)', () => {
+    const power = { copy_id: 'copy-1', power_id: 'compass.survey', name: 'Relevé', relic_name: 'La Boussole-Mère', cost: '500 eau' }
+    const { actions } = mapCellActions(context({ explored: false, movementCapacity: { used: 5, limit: 5 }, relicPowers: [ power ] }))
+    const relic = actions.find(action => action.relic)
+    expect(relic).toMatchObject({
+      label: 'Utiliser une relique ici',
+      hint: 'La Boussole-Mère — Relevé · 500 eau',
+      relic: power,
+    })
+    expect(relic?.disabledReason).toBeUndefined()
+    expect(mapCellActions(context({ isOrigin: true, relicPowers: [ power ] })).actions.map(action => action.label)).toEqual([ 'Utiliser une relique ici' ])
+  })
 })

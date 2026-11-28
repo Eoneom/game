@@ -32,6 +32,10 @@ export const appliedBonuses = (modifiers: Estimate['modifiers'], troops: Troops)
     modifiers.carrier_capacity_multiplier > 1 && roles.includes(TroopRole.CARRIER)
       ? `+${percent(modifiers.carrier_capacity_multiplier)} % capacité des transporteurs`
       : null,
+    // Slice 050: relic speed (« Couloir de vent », « Périmètre »…), a bonus or a malus.
+    modifiers.relic_speed_multiplier !== undefined && modifiers.relic_speed_multiplier !== 1
+      ? `Reliques : ${modifiers.relic_speed_multiplier > 1 ? '+' : '−'}${Math.abs(Math.round((modifiers.relic_speed_multiplier - 1) * 100))} % vitesse`
+      : null,
   ].filter((bonus): bonus is string => bonus !== null)
 }
 

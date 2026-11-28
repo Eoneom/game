@@ -29,6 +29,7 @@ export const building_family: Record<Exclude<BuildingCode, BuildingCode.CITY_WAL
   [BuildingCode.COMMAND_CENTER]: BuildingFamily.MILITARY,
   [BuildingCode.RESEARCH_LAB]: BuildingFamily.SPECIAL,
   [BuildingCode.TRADING_POST]: BuildingFamily.SPECIAL,
+  [BuildingCode.RELIQUARY]: BuildingFamily.SPECIAL,
 }
 
 const buildingFamilyOf = (code: BuildingCode): BuildingFamily | undefined =>

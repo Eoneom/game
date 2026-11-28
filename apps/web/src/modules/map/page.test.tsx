@@ -91,6 +91,10 @@ vi.mock('#expedition/hooks', async importOriginal => ({
   useWorldSites: () => ({ data: data.sites }),
 }))
 
+vi.mock('#relic/hooks', () => ({
+  useRelics: () => ({ data: undefined }),
+  useActivateRelic: () => ({ mutate: vi.fn(), isPending: false }),
+}))
 vi.mock('#movement/send', () => ({
   MovementSendWizard: ({ state, origin }: { state: unknown; origin: unknown }) => (
     <div data-testid="wizard">{JSON.stringify({ origin, state })}</div>

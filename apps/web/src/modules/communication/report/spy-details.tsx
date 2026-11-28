@@ -104,6 +104,13 @@ export const SpyReportDetails: React.FC<{ report: Report, spy: ReportSpyMetadata
       {spy.scouts_lost > 0 && <p className="details-meta">Éclaireurs perdus : {spy.scouts_lost}</p>}
       {spy.success && <SpyIntel spy={spy} />}
       {spy.success && spyWreckageLine(spy.wreckage) && <p className="details-meta">{spyWreckageLine(spy.wreckage)}</p>}
+      {spy.success && spy.relics && (
+        <p className="details-meta">
+          {spy.relics.length > 0
+            ? <>Reliques dans la ville : {spy.relics.map(relic => `✦ ${relic.name}`).join(', ')}</>
+            : 'Aucune relique dans la ville.'}
+        </p>
+      )}
     </LayoutDetailsContent>
   )
 }

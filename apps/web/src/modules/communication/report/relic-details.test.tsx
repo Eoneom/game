@@ -1,0 +1,53 @@
+import React from 'react'
+import { describe, expect, it, vi } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import { ReportType, type ReportRelicMetadata } from '@eoneom/api-client'
+
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({ children, to }: { children: React.ReactNode; to: string }) => <a href={to}>{children}</a>,
+}))
+
+import { RelicReportDetails, battleRelicLines, relicReportLines } from '#communication/report/relic-details'
+import type { Report } from '#types'
+
+const city = { id: 'c1', name: 'Cendrelune', coordinates: { x: 10, y: 12 } }
+const base: ReportRelicMetadata = {
+  event: 'stolen',
+  relic: { code: 'ostrel_prism', name: 'Le Prisme Ostrel' },
+  copy_index: 2,
+  city,
+  theft: { role: 'victim', battle_report_id: 'b1', p_theft: 0.57, roll: 0.31, no_refuge: true },
+}
+
+describe('relic reports (slice 050)', () => {
+  it('tells a theft from the victim side, with the odds and the battle report', () => {
+    const report = { id: 'r1', type: ReportType.RELIC, relic: base } as unknown as Report
+    render(<RelicReportDetails report={report} relic={base} />)
+    expect(screen.getByRole('heading', { name: 'Relique — Le Prisme Ostrel' })).toBeInTheDocument()
+    expect(screen.getByText('Le Prisme Ostrel vous a été volée à la chute de Cendrelune (10, 12).')).toBeInTheDocument()
+    expect(screen.getByText('Plus aucun refuge : aucune autre ville ne pouvait l\'accueillir.')).toBeInTheDocument()
+    expect(screen.getByText('Risque de vol : 57 % · tirage : 31 %.')).toBeInTheDocument()
+    expect(screen.getByText('Voir le rapport de bataille')).toBeInTheDocument()
+  })
+
+  it('words every event', () => {
+    expect(relicReportLines({ ...base, event: 'rebuilt', theft: undefined })).toEqual([ 'Le Prisme Ostrel a été reconstituée à Cendrelune (10, 12).' ])
+    expect(relicReportLines({ ...base, event: 'dispersed', theft: undefined, reason: 'rebuild_city_captured' })[1])
+      .toBe('La ville de la reconstitution est tombée : le travail est perdu.')
+    expect(relicReportLines({ ...base, event: 'power_revealed', theft: undefined, by: 'study', power: { id: 'prism.resonance', name: 'Résonance' } }))
+      .toEqual([ 'Un pouvoir de Le Prisme Ostrel s\'est révélé au terme d\'une étude : « Résonance ».' ])
+    expect(relicReportLines({ ...base, event: 'world_effect', theft: undefined, power: { id: 'heart.swarm', name: 'Essaimage' }, effects: { sites_spawned: 3 } }))
+      .toEqual([ '« Essaimage » de Le Prisme Ostrel a agi.', '3 sites d\'intérêt sont apparus non loin.' ])
+  })
+
+  it('lists the relics of a captured city in the battle report', () => {
+    expect(battleRelicLines([
+      { code: 'ostrel_prism', name: 'Le Prisme Ostrel', result: 'stolen', p_theft: 0.57, roll: 0.31 },
+      { code: 'mother_compass', name: 'La Boussole-Mère', result: 'dispersed', p_theft: 0, roll: 0 },
+    ])).toEqual([
+      'Le Prisme Ostrel : volée (risque 57 %, tirage 31 %)',
+      'La Boussole-Mère : perdue dans les ruines',
+    ])
+    expect(battleRelicLines(undefined)).toEqual([])
+  })
+})

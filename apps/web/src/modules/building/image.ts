@@ -11,6 +11,8 @@ const placeholder_image_src: Partial<Record<BuildingCode, string>> = {
   [BuildingCode.CITY_WALL]: '/buildings/plastic_warehouse.png',
   [BuildingCode.WATER_PURIFIER]: '/buildings/recycling_plant.png',
   [BuildingCode.TRADING_POST]: '/buildings/plastic_warehouse.png',
+  // Slice 050: `/buildings/reliquary.png` (brief in slice 051 §9) is not drawn yet.
+  [BuildingCode.RELIQUARY]: '/buildings/research_lab.png',
 }
 
 export const buildingImageSrc = (code: BuildingCode): string => {

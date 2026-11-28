@@ -43,6 +43,7 @@ export const IntelSummary: React.FC<{ intel: WorldTargetIntel; attack: number; n
     <div className="space-y-1">
       <p className="m-0 text-meta text-label">
         Rapport niv. {intel.tier} · il y a <ReportAgeBadge recordedAt={intel.recorded_at} now={now} />
+        {(intel.relic_count ?? 0) > 0 && <span className="ml-2 text-amber" title="Reliques repérées par ce rapport">✦</span>}
       </p>
       <p className="m-0 font-mono text-meta tabular-nums text-ink">
         {formatStrength({ ...intel.estimated, defenses_known: intel.defenses_known })}

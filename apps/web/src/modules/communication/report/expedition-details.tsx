@@ -130,7 +130,11 @@ export const ExpeditionOutcome: React.FC<{ expedition: ReportExpeditionMetadata;
       )}
       {expedition.relic && (
         <p className="m-0 text-body text-amber-dim">
-          {expedition.relic.result === 'claimed' ? `Relique exhumée : ${expedition.relic.name}.` : 'Quelqu\'un est passé avant vous. Il ne reste que l\'empreinte.'}
+          {expedition.relic.result === 'claimed'
+            ? `Relique exhumée : ${expedition.relic.name}.`
+            : expedition.relic.result === 'blocked'
+              ? `${expedition.relic.name} reste dans le sol : vous ne pouvez pas la porter.`
+              : 'Quelqu\'un est passé avant vous. Il ne reste que l\'empreinte.'}
         </p>
       )}
     </div>

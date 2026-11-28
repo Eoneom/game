@@ -24,6 +24,7 @@ import { Route as InboxMailRouteImport } from './routes/inbox/mail'
 import { Route as ExpeditionSiteEventIdRouteImport } from './routes/expedition/$siteEventId'
 import { Route as AllianceAllianceIdRouteImport } from './routes/alliance/$allianceId'
 import { Route as AdminSystemPlayersRouteImport } from './routes/admin/system-players'
+import { Route as AdminRelicsRouteImport } from './routes/admin/relics'
 import { Route as AdminObjectivesRouteImport } from './routes/admin/objectives'
 import { Route as AdminCombatSimulatorRouteImport } from './routes/admin/combat-simulator'
 import { Route as SharedReportRouteImport } from './routes/_shared/report'
@@ -128,6 +129,11 @@ const AllianceAllianceIdRoute = AllianceAllianceIdRouteImport.update({
 const AdminSystemPlayersRoute = AdminSystemPlayersRouteImport.update({
   id: '/system-players',
   path: '/system-players',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminRelicsRoute = AdminRelicsRouteImport.update({
+  id: '/relics',
+  path: '/relics',
   getParentRoute: () => AdminRouteRoute,
 } as any)
 const AdminObjectivesRoute = AdminObjectivesRouteImport.update({
@@ -309,6 +315,7 @@ export interface FileRoutesByFullPath {
   '/report': typeof SharedReportRoute
   '/admin/combat-simulator': typeof AdminCombatSimulatorRoute
   '/admin/objectives': typeof AdminObjectivesRoute
+  '/admin/relics': typeof AdminRelicsRoute
   '/admin/system-players': typeof AdminSystemPlayersRoute
   '/alliance/$allianceId': typeof AllianceAllianceIdRoute
   '/expedition/$siteEventId': typeof ExpeditionSiteEventIdRoute
@@ -352,6 +359,7 @@ export interface FileRoutesByTo {
   '/report': typeof SharedReportRoute
   '/admin/combat-simulator': typeof AdminCombatSimulatorRoute
   '/admin/objectives': typeof AdminObjectivesRoute
+  '/admin/relics': typeof AdminRelicsRoute
   '/admin/system-players': typeof AdminSystemPlayersRoute
   '/alliance/$allianceId': typeof AllianceAllianceIdRoute
   '/expedition/$siteEventId': typeof ExpeditionSiteEventIdRoute
@@ -401,6 +409,7 @@ export interface FileRoutesById {
   '/_shared/report': typeof SharedReportRoute
   '/admin/combat-simulator': typeof AdminCombatSimulatorRoute
   '/admin/objectives': typeof AdminObjectivesRoute
+  '/admin/relics': typeof AdminRelicsRoute
   '/admin/system-players': typeof AdminSystemPlayersRoute
   '/alliance/$allianceId': typeof AllianceAllianceIdRoute
   '/expedition/$siteEventId': typeof ExpeditionSiteEventIdRoute
@@ -451,6 +460,7 @@ export interface FileRouteTypes {
     | '/report'
     | '/admin/combat-simulator'
     | '/admin/objectives'
+    | '/admin/relics'
     | '/admin/system-players'
     | '/alliance/$allianceId'
     | '/expedition/$siteEventId'
@@ -494,6 +504,7 @@ export interface FileRouteTypes {
     | '/report'
     | '/admin/combat-simulator'
     | '/admin/objectives'
+    | '/admin/relics'
     | '/admin/system-players'
     | '/alliance/$allianceId'
     | '/expedition/$siteEventId'
@@ -542,6 +553,7 @@ export interface FileRouteTypes {
     | '/_shared/report'
     | '/admin/combat-simulator'
     | '/admin/objectives'
+    | '/admin/relics'
     | '/admin/system-players'
     | '/alliance/$allianceId'
     | '/expedition/$siteEventId'
@@ -701,6 +713,13 @@ declare module '@tanstack/react-router' {
       path: '/system-players'
       fullPath: '/admin/system-players'
       preLoaderRoute: typeof AdminSystemPlayersRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/relics': {
+      id: '/admin/relics'
+      path: '/relics'
+      fullPath: '/admin/relics'
+      preLoaderRoute: typeof AdminRelicsRouteImport
       parentRoute: typeof AdminRouteRoute
     }
     '/admin/objectives': {
@@ -940,6 +959,7 @@ const SharedRouteRouteWithChildren = SharedRouteRoute._addFileChildren(
 interface AdminRouteRouteChildren {
   AdminCombatSimulatorRoute: typeof AdminCombatSimulatorRoute
   AdminObjectivesRoute: typeof AdminObjectivesRoute
+  AdminRelicsRoute: typeof AdminRelicsRoute
   AdminSystemPlayersRoute: typeof AdminSystemPlayersRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
@@ -947,6 +967,7 @@ interface AdminRouteRouteChildren {
 const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminCombatSimulatorRoute: AdminCombatSimulatorRoute,
   AdminObjectivesRoute: AdminObjectivesRoute,
+  AdminRelicsRoute: AdminRelicsRoute,
   AdminSystemPlayersRoute: AdminSystemPlayersRoute,
   AdminIndexRoute: AdminIndexRoute,
 }

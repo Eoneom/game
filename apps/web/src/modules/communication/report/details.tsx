@@ -24,6 +24,7 @@ import {
   explorationWreckageLine,
 } from '#communication/report/wreckage'
 import { ExpeditionReportDetails } from '#communication/report/expedition-details'
+import { RelicReportDetails, battleRelicLines } from '#communication/report/relic-details'
 import {
   ExchangeResourceLabels,
   ExchangeSideLabels,
@@ -72,6 +73,10 @@ export const ReportDetails: React.FC<Props> = ({ report }) => {
 
   if (report.type === ReportType.EXPEDITION && report.expedition) {
     return <ExpeditionReportDetails report={report} expedition={report.expedition} />
+  }
+
+  if (report.type === ReportType.RELIC && report.relic) {
+    return <RelicReportDetails report={report} relic={report.relic} />
   }
 
   if (report.type === ReportType.COLLECT) {
@@ -280,6 +285,7 @@ export const ReportDetails: React.FC<Props> = ({ report }) => {
           {battle.outcome.attacker_retreated && <li>Retraite de l&apos;attaquant</li>}
           {regrowth.map(line => <li key={line}>{line}</li>)}
           {confederation_lines.map(line => <li key={line}>{line}</li>)}
+          {battleRelicLines(battle.outcome.relics).map(line => <li key={line}>Relique — {line}</li>)}
         </ul>
       </LayoutDetailsContent>
     )

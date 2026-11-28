@@ -5,6 +5,7 @@ import {
   isConsumingBuilding,
   isEnergyBuilding,
   isProductionBuilding,
+  isReliquaryBuilding,
   isShelterBuilding,
   isTradingPostBuilding,
   isWarehouseBuilding
@@ -20,6 +21,7 @@ import { BuildingDetailsSection } from '#building/details/section'
 import { BuildingDetailsMetadataCommandCenter } from '#building/details/metadata/command-center'
 import { BuildingDetailsMetadataShelter } from '#building/details/metadata/shelter'
 import { BuildingDetailsMetadataTradingPost } from '#building/details/metadata/trading-post'
+import { BuildingDetailsMetadataReliquary } from '#building/details/metadata/reliquary'
 
 interface Props {
   building: Building
@@ -38,6 +40,23 @@ export const BuildingDetailsMetadata: React.FC<Props> = ({ building }) => {
       <BuildingDetailsMetadataProduction
         currentProduction={building.metadata.current_production}
         nextProduction={building.metadata.next_production}
+      />
+      <BuildingDetailsSection>
+        <BuildingDetailsMetadataConsumption
+          currentConsumption={building.metadata.current_consumption}
+          nextConsumption={building.metadata.next_consumption}
+        />
+      </BuildingDetailsSection>
+    </>
+  }
+
+  if (isReliquaryBuilding(building)) {
+    return <>
+      <BuildingDetailsMetadataReliquary
+        currentTheftProtection={building.metadata.current_theft_protection}
+        nextTheftProtection={building.metadata.next_theft_protection}
+        level={building.level}
+        maxLevel={building.metadata.max_level}
       />
       <BuildingDetailsSection>
         <BuildingDetailsMetadataConsumption

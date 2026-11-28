@@ -14,7 +14,8 @@ import { BuildingDetailsWarning } from '#building/details/warning'
 import { isLevelCappedBuilding } from '#building/layer'
 import { useGetCity } from '#city/hooks'
 import { EntityThumb } from '#ui/entity-thumb'
-import { isCommandCenterBuilding, isConsumingBuilding, isProductionBuilding } from '@eoneom/api-client'
+import { BuildingCode, isCommandCenterBuilding, isConsumingBuilding, isProductionBuilding, isReliquaryBuilding } from '@eoneom/api-client'
+import { RelicPanel } from '#relic/panel'
 
 interface Props {
   cityId: string
@@ -26,7 +27,7 @@ export const BuildingDetails: React.FC<Props> = ({ cityId, building }) => {
   const { name, description, effect } = BuildingTranslations[building.code]
   const capped = isLevelCappedBuilding(building.code)
   const energyUpgradeWarning =
-    isProductionBuilding(building) || isConsumingBuilding(building) || isCommandCenterBuilding(building)
+    isProductionBuilding(building) || isConsumingBuilding(building) || isCommandCenterBuilding(building) || isReliquaryBuilding(building)
       ? building.metadata.energy_upgrade_warning
       : false
 
@@ -59,5 +60,11 @@ export const BuildingDetails: React.FC<Props> = ({ cityId, building }) => {
         <p className="description">{description}</p>
       </BuildingDetailsSection>
     </LayoutDetailsContent>
+
+    {building.code === BuildingCode.RELIQUARY && (
+      <LayoutDetailsContent>
+        <RelicPanel cityId={cityId} />
+      </LayoutDetailsContent>
+    )}
   </>
 }

@@ -10,7 +10,9 @@ import { MovementSendWizard } from '#movement/send'
 import { MovementSendState, parseMovementSendSearch, SendableAction } from '#movement/send/search'
 import { MovementOrigin, usePathNavigate } from '#movement/navigation'
 import { MapCanvas } from '#map/canvas'
-import { MapCellAction, MapCellMenu, mapCellActions } from '#map/cell-menu'
+import { MapCellAction, MapCellMenu, MapRelicPower, mapCellActions } from '#map/cell-menu'
+import { useRelics } from '#relic/hooks'
+import { RelicUseConfirm, readyCellPowers } from '#relic/map-use'
 import { MapDrawer } from '#map/drawer'
 import { MapDrawerCell } from '#map/drawer/cell'
 import { MapDrawerMovement } from '#map/drawer/movement'
@@ -267,6 +269,11 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
     setDrawer({ kind: 'send', state: parseMovementSendSearch({ step: 'ordre', x: destination.x, y: destination.y, action }) })
   }
 
+  // Slice 050: cell-target relic powers ready now, and the confirmation of one used on a cell.
+  const { data: relics } = useRelics()
+  const relicPowers = readyCellPowers(relics, now)
+  const [ relicUse, setRelicUse ] = useState<{ power: MapRelicPower, coordinates: Coordinates } | null>(null)
+
   const cellContext = (coordinates: Coordinates) => {
     const { city: cityMarker, outpost: outpostMarker } = settlementsAt(coordinates, markers)
     const result = mapCellActions({
@@ -277,6 +284,7 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
       espionageLevel,
       knownWreckage: Boolean(wreckageAt(knownWreckage, coordinates)),
       site: siteAt(sites, coordinates) ?? null,
+      relicPowers,
       movementCapacity: capacity,
       outpostCapacity: outposts ? { count: outposts.outposts.length, limit: outposts.count_limit } : undefined,
     })
@@ -284,6 +292,11 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
   }
 
   const runAction = (coordinates: Coordinates) => (action: MapCellAction) => {
+    if (action.relic) {
+      setMenuOpen(false)
+      setRelicUse({ power: action.relic, coordinates })
+      return
+    }
     if (action.settleOutpostId) {
       navigate({ to: `/outpost/${action.settleOutpostId}` })
       return
@@ -472,6 +485,9 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
               site={hover.kind === 'cell' && layers.sites ? siteAt(sites, hover.coordinates) : undefined}
               now={now}
             />
+          )}
+          {relicUse && (
+            <RelicUseConfirm power={relicUse.power} coordinates={relicUse.coordinates} onClose={() => setRelicUse(null)} />
           )}
           {menuContext && selected && (
             <MapCellMenu

@@ -112,8 +112,23 @@ export const outpostProductionRows = (outpost: Outpost): ProductionBreakdownRow[
   },
 ]
 
+/** One « Relique » line (slice 050): `name` is `null` for a power not yet revealed. */
+interface RelicProductionLine {
+  relic_code: string
+  power_id: string
+  name: string | null
+  resource: ProductionResource
+  multiplier: number
+}
+
+/** « Relique — Le Prisme Ostrel : +25 % plasma », or « Influence inconnue (relique) : … ». */
+const relicProductionLineText = (line: RelicProductionLine): string =>
+  `${line.name ? `Relique — ${line.name}` : 'Influence inconnue (relique)'} : ${formatTechnologyBonus(line.multiplier)} ${RESOURCE_LABELS[line.resource].toLowerCase()}`
+
 interface Props {
   rows: ProductionBreakdownRow[]
+  /** City relic lines (slice 050), already included in the faction column and « Actuelle ». */
+  relicLines?: RelicProductionLine[]
   /** `production_energy_ratio` (cities); omitted for outposts, which hides the « Énergie » column. */
   energyRatio?: number
 }
@@ -125,7 +140,7 @@ const cellClass = 'px-3 py-2 text-right font-mono text-body tabular-nums'
  * Per-hour production breakdown (slice 041): Actuelle = base × terrain × faction × techno × énergie.
  * Replaces the former production / terrain readout.
  */
-export const ProductionBreakdownTable: React.FC<Props> = ({ rows, energyRatio }) => {
+export const ProductionBreakdownTable: React.FC<Props> = ({ rows, relicLines, energyRatio }) => {
   const showEnergy = energyRatio !== undefined
   const energyPercent = showEnergy ? Math.round(energyRatio * 100) : 100
   const energyShort = showEnergy && energyRatio < 1
@@ -174,8 +189,11 @@ export const ProductionBreakdownTable: React.FC<Props> = ({ rows, energyRatio })
         </tbody>
       </table>
       <p className="m-0 text-meta text-amber-dim">
-        Actuelle = base × terrain × faction × techno{showEnergy ? ' × énergie' : ''} (valeurs arrondies par le serveur).
+        Actuelle = base × terrain × faction{relicLines?.length ? ' × relique' : ''} × techno{showEnergy ? ' × énergie' : ''} (valeurs arrondies par le serveur).
       </p>
+      {relicLines?.map(line => (
+        <p key={`${line.power_id}-${line.resource}`} className="m-0 text-meta text-amber">{relicProductionLineText(line)}</p>
+      ))}
       {energyShort ? (
         <p className="m-0 text-meta text-danger">
           Production réduite à {energyPercent} % par manque d&apos;énergie.

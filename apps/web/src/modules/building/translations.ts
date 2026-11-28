@@ -73,6 +73,11 @@ export const BuildingTranslations: Record<BuildingCode, BuildingTranslation> = {
     name: 'Comptoir d\'échange',
     description: 'Un guichet blindé, des registres et des coursiers : de quoi traiter avec les autres colonies de la faction sans quitter ses murs.',
     effect: 'Donne accès à la bourse de faction. Chaque niveau permet un ordre ouvert de plus dans la ville'
+  },
+  [BuildingCode.RELIQUARY]: {
+    name: 'Reliquaire',
+    description: 'Une chambre forte creusée sous la ville, des établis de laboratoire et des fentes de lumière : on y garde, on y étudie et on y reconstitue ce que les ruines ont laissé de plus étrange.',
+    effect: 'Protège les reliques de la ville contre le vol (8 % par niveau). Niveau 2 : étudier leurs pouvoirs inconnus. Niveau 3 : reconstituer une relique. Niveau 5 : éveiller une relique en sommeil. Niveau maximum 5'
   }
 }
 
