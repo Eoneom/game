@@ -357,6 +357,10 @@ Content components are unchanged (`building/details/index.tsx`, `technology/deta
 - **Decimal separator**: cards inherit the client-wide dot decimals (041 follow-up).
 - **Details list styles**: `LayoutDetailsContent` still forces `list-disc` / `pl-4` on nested lists such as the defense stats grid (pre-existing); building metadata sections add a top border right under the action block's bottom border.
 
+## Game shell ([`057`](../057-game-shell/spec.md))
+
+The catalogues open in the main panel (two card columns at 640 px, three at 960 px) and the selected entry in the detail panel next to it: the selection moved from `?code=` to `detail=building:<code>` (`technology:`, `troop:`, `defense:`), opening adds a history entry so Back closes the detail. Older `?code=` links redirect (`beforeLoad`). `LayoutPage` takes `detail={{ title, open }}` and portals the details into the detail panel inside the shell (the grid layout is unchanged outside it). A finished item glows once on its card when its panel is open, and the dock counts it while the panel is closed.
+
 ## Evidence index
 
 | Area | Paths |

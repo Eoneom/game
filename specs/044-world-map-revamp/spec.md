@@ -578,6 +578,10 @@ Layer « Événements » (`events` in `layers`, on by default): storm regions ha
 
 `GET /world/terrain` now sends base64 terrain, altitude and feature arrays (gzip, ETag `seed:generator_version`, immutable under `?key=`); the terrain layer draws a shaded relief (terrain colour × hillshade from the north-west, rivers, dry riverbeds and roads as lines, bridges and dams as marks) from one pre-rendered 400 × 400 canvas the minimap reuses (half a pixel per cell). Two farther zoom levels (81 and 161 rows) show markers as dots without labels. The hover card and the drawer show the terrain, the altitude band, the features and the four coefficients; the legend lists terrains and features; the « Bonus de terrain » overlay gains « Eau » and « Solaire ». Selected and hovered movements and the wizard's planned route are drawn (`layers/path.tsx`).
 
+## Game shell ([`057`](../057-game-shell/spec.md))
+
+The map is the world behind every panel (`modules/map/world.tsx` wraps `MapPage` with the current location): `x`, `y`, `zoom`, `layers` are root route search params kept across panels (`retainSearchParams`), and the map routes render the bare world. The toolbar is a floating strip at the top-left (layers behind « Calques », « Mes emplacements » moved to the HUD switcher); legend and minimap stack at the bottom-left. The drawer became the detail panel driven by `detail=cell:x:y`, `movement:<id>`, `incoming:<id>`, `send:x:y[:action]` and `targets` (`drawer/index.tsx` deleted). Jumps centre their target in the part of the world the panels leave visible (`viewport.centerForVisibleArea`). Movements are tokens travelling along their path (`map/token.ts`, `layers/movements.tsx`, redrawn every animation frame or once per second under reduced motion), with the path ahead dashed; the straight arrows, `arrowOffsets`, `arrowSegments` and the selected or hovered full route are gone.
+
 ## Evidence index
 
 | Area | Paths |

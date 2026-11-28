@@ -619,6 +619,10 @@ _Avoid_: broadcast, notification, alert
 
 Environmental region radii are × 2.5 (13–20, admin 5–38) and a region centre is never a water cell. Horde origins are passable land; each wave movement stores its path (arrival stays fixed). Placement cells (`listCellsForPlacement`) carry the terrain; caravans and crashed convoys stand on passable land.
 
+## Game shell ([`057`](../057-game-shell/spec.md))
+
+The shell banner (`ui/world-event-banner`) is replaced by HUD badges of the active events (« Tempête radioactive · 3 h 12 », « Nuit des cendres · vague 3/6 », top two by `bannerPriority`, the full `bannerLine` on hover, a click opens Événements). Announcements, waves and tiers are radio messages (« MONDE », waves « ALERTE »). The « Événements » dock icon shows a dot while an event is active.
+
 ## Evidence index
 
 | Area | Paths |

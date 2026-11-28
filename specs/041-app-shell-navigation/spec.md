@@ -399,6 +399,10 @@ Empire entry « Journal » right after « Rapports », badge = unread fragments 
 
 Shell banner `ui/world-event-banner` (32 px strip under the header: top-priority event, « +N », « Détails » → `/events`, « × » per event and status in `localStorage`, never for an active horde); empire entry « Événements » after « Objectifs » with a red dot while an event is active; the header resource panel's breakdown shows a « Tempête radioactive −30 % » line (`GET /city/:city_id` `world_event`); the incoming attacks badge says « Horde — vague k/n ».
 
+## Game shell ([`057`](../057-game-shell/spec.md))
+
+The world map becomes the layout of every player screen: the HUD (`ui/shell/hud.tsx`) replaces the header — location switcher in place of the « Emplacements » column, live resource counters with hourly rates whose click opens this slice's resource panel (`ui/header/resources/panel.tsx`, now `align="left"`), world event and guild badges, the incoming-attack indicator, the clock — and the icon dock (`ui/shell/dock.tsx`) replaces the left column. `ui/header/index.tsx`, `ui/header/{title,incoming}`, `ui/header/resources/{index,item}`, `ui/nav/menu` and `ui/nav/location` are deleted; the activity lines of the left column are gone (the city dashboard keeps the queues, the dock shows « finished, not seen » badges). The chat bar stays at the bottom, collapsed to one line with the last message heard and an unread count, 320 px open. Skip link and `main#workspace` stay (the world area).
+
 ## Evidence index
 
 | Area | Paths |

@@ -482,6 +482,10 @@ Send wizard action « Vendre à la caravane » on an active caravan's cell: carr
 
 The recap shows « Itinéraire : 34 cases, dont 12 de route » from the estimate; in the map drawer the planned path is drawn while the wizard is open. Movement details show the route length in cells.
 
+## Game shell ([`057`](../057-game-shell/spec.md))
+
+« Déplacements » is a main panel; the selected movement is `detail=movement:<id>` (`incoming:<id>` for an attack) and the world draws it in the detail panel. `…/world/movement/$movementId` redirects there. The send wizard opens in the main panel from « Déplacements » and in the detail panel from the map; since `x` / `y` are also the world's view on every route, the wizard route reads them as a destination only next to `step` or `action` (`send/route.tsx`), and it always writes `step`.
+
 ## Evidence index
 
 | Area | Paths |

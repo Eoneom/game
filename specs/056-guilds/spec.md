@@ -346,6 +346,10 @@ None blocking. Two observations: transports cannot deliver into another player's
 - Catalogue queue limits on the web ignore the Bâtisseurs and Méthode extra slots (the server accepts them).
 - Guild emblems: glyph placeholders on the web. Exclusive art is done in [`047`](../047-original-artwork/spec.md) (`/guilds/<faction>/<code>.png`, viewer's faction via `apps/web/src/modules/guild/art.ts`).
 
+## Game shell ([`057`](../057-game-shell/spec.md))
+
+The header emblem became the HUD guild badge: glyph, « Élan +N % » and the time to the next fade at 04:00 Paris. The « Guildes » dock icon counts the taken jobs to deliver; a delivered job bursts on it. Job notifications are « GUILDE » radio messages.
+
 ## Evidence index
 
 | Area | Path |

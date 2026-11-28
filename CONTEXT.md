@@ -203,3 +203,27 @@ _Avoid_: quest, mission, contract, task (a task is an Objective)
 **Boost** (FR « élan »):
 A Guild's temporary empire-wide bonus, bought in steps with Water, losing one step per day at 04:00.
 _Avoid_: buff, power-up
+
+**World** (FR « monde »):
+The full-screen world map behind every panel of the game screen. See [`specs/057`](specs/057-game-shell/spec.md).
+_Avoid_: background, desktop, map page
+
+**Main panel** (FR « panneau principal »):
+The framed panel showing one screen (Bâtiments, Bourse, Rapports…) over the World. One at a time.
+_Avoid_: page, window, modal
+
+**Detail panel** (FR « panneau de détail »):
+The framed panel next to the Main panel showing one selected item (a building, a report, a cell, a movement).
+_Avoid_: drawer, sidebar, popup
+
+**HUD**:
+The bar across the top of the game screen: location switcher, resources, world event and guild badges, incoming attacks, clock.
+_Avoid_: header, toolbar
+
+**Dock**:
+The vertical icon bar on the left of the game screen.
+_Avoid_: menu, sidebar, navbar
+
+**Radio message** (FR « message radio »):
+An alert or confirmation shown as an intercepted radio transmission on a channel (ALERTE, RAPPORT, CHANTIER, MONDE, GUILDE, INFO). Replaces toasts.
+_Avoid_: toast, notification, popup

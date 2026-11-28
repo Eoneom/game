@@ -411,6 +411,10 @@ No energy, queues, defense or Bourse cards (outposts have none of these). The qu
 
 « Attaques entrantes » rows tag horde attacks « Horde — vague k/n »; the production card shows a « Tempête −30 % » chip when the city is inside a storm.
 
+## Game shell ([`057`](../057-game-shell/spec.md))
+
+The dashboard is the « Ville » main panel (640 px, « Élargir » 960 px) over the world; login lands on it (`/` → `/city/$cityId/base`, the last city played or the first one) with the map centred on the city in the part the panel leaves visible. The production card still opens the resource panel, now hanging from the HUD counters.
+
 ## Evidence index
 
 | Area | Paths |

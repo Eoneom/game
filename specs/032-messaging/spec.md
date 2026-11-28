@@ -210,6 +210,10 @@ Migration (next free number):
 
 `chat_message.author_id` is nullable and `chat_message.kind` is `player` (default) or `system`. `postWorldEventAnnouncement` stores a `system` message in `global` (no rate limit, no block filter) and fans it out after the commit; history keeps announcements whatever the viewer blocked; reporting one answers `communication:report-invalid`. The web renders them with the label « Annonce », no author menu.
 
+## Game shell ([`057`](../057-game-shell/spec.md))
+
+The chat bar spans the bottom of the world, collapsed to one line with the last message heard on any channel and an unread count, 320 px open (`h-80`); radio messages stack above it. A new letter is an « INFO » radio message opening `/inbox/mail?detail=mail:<id>`; letters, the compose form and the blocked list open in the detail panel.
+
 ## Evidence index
 
 | Area | Paths |

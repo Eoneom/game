@@ -270,6 +270,10 @@ Each batch updates the checklist rows of this spec and the « Artwork » follow-
 
 > **Since [`050`](../050-relics/spec.md) and [`056`](../056-guilds/spec.md)**: the six relics, the Reliquaire, the ten site pictures of [`051`](../051-lore-and-story-content/spec.md) and the 66 guild exclusive pictures are drawn and covered by the uniqueness test (see [Implementation notes](#implementation-notes)).
 
+## Game shell ([`057`](../057-game-shell/spec.md))
+
+The 9-slice frame art and the missing dock icons were planned with this pipeline; it needs `NANOBANANA_API_KEY` or `GEMINI_API_KEY`, so slice 057 ships the CSS fallback frames and inline SVG dock icons, and leaves the art as a follow-up.
+
 ## Evidence index
 
 | Area | Paths |

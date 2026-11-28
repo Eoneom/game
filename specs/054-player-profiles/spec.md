@@ -429,6 +429,10 @@ Horde battles go through `recordBattleStats` like any battle against a system pl
 
 Profiles show the player's guild (in their faction's name) and the guild jobs delivered.
 
+## Game shell ([`057`](../057-game-shell/spec.md))
+
+Inside the shell `PlayerLink` opens the profile in the detail panel (`detail=player:<id>`, drawn by the shell next to any main panel: Classements, Alliance, reports…); `/player/$playerId` stays the main panel (« Profil » in the dock for the own profile).
+
 ## Evidence index
 
 | Area | Paths |
