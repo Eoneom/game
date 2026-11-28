@@ -199,7 +199,7 @@ export const MovementSendStepOrder: React.FC<Props> = ({
         </section>
       )}
 
-      {action === MovementAction.TRANSPORT && (
+      {(action === MovementAction.TRANSPORT || action === MovementAction.CARAVAN) && (
         <MovementSendResources
           cargo={cargo}
           max={cargoMax}

@@ -20,6 +20,8 @@ export interface MapCellContext {
   site?: { kind: 'public' | 'trace' | 'dig' | 'surfacing'; visited_by_me: boolean } | null
   /** Cell-target relic powers ready now: awake held copies, off cooldown (slice 050). */
   relicPowers?: MapRelicPower[]
+  /** An active merchant caravan stands on the cell (slice 053). */
+  caravan?: boolean
 }
 
 /** A relic power the viewer may use on a cell (« Relevé », « Regard »). */
@@ -145,6 +147,12 @@ export const mapCellActions = (context: MapCellContext): { actions: MapCellActio
   if (context.explored && context.knownWreckage) {
     actions.push(send(MovementAction.COLLECT, 'Récupérer'))
     if (notice === SAME_FACTION_NOTICE || notice === CURRENT_LOCATION_NOTICE) notice = undefined
+  }
+
+  // « Vendre à la caravane » (slice 053): on the active caravan's cell, first.
+  if (context.caravan && !context.isOrigin) {
+    actions.unshift(send(MovementAction.CARAVAN, 'Vendre à la caravane', undefined, 'Premier arrivé, premier servi'))
+    if (notice === SAME_FACTION_NOTICE) notice = undefined
   }
 
   // « Utiliser une relique ici » (slice 050): any cell, one entry per ready cell-target power.

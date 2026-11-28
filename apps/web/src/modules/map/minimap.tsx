@@ -19,6 +19,9 @@ interface Props {
   threatened: Coordinates[]
   /** The viewer's private sites as gold dots (slice 049); public sites are left out (density). */
   privateSites?: Coordinates[]
+  /** World event regions (outlines) and points (dots), slice 053. */
+  eventRegions?: { center: Coordinates; radius: number; color: string }[]
+  eventPoints?: Coordinates[]
   onRecenter: (center: MapPoint) => void
 }
 
@@ -27,7 +30,10 @@ interface Props {
  * allied (green) locations, incoming attack targets (red ring). The visible window is an HTML rectangle on top;
  * clicking or dragging recentres the main map.
  */
-export const MapMinimap: React.FC<Props> = ({ view, terrain, explored, own, allied, threatened, privateSites = [], onRecenter }) => {
+const NO_REGIONS: NonNullable<Props['eventRegions']> = []
+const NO_POINTS: Coordinates[] = []
+
+export const MapMinimap: React.FC<Props> = ({ view, terrain, explored, own, allied, threatened, privateSites = [], eventRegions = NO_REGIONS, eventPoints = NO_POINTS, onRecenter }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [ hidden, setHidden ] = useState(false)
   const dragging = useRef(false)
@@ -63,6 +69,12 @@ export const MapMinimap: React.FC<Props> = ({ view, terrain, explored, own, alli
     allied.forEach(coordinates => dot(coordinates, RELATION_STYLES.ally.fill))
     own.forEach(coordinates => dot(coordinates, RELATION_STYLES.mine.fill))
     privateSites.forEach(coordinates => dot(coordinates, PRIVATE_SITE_OUTLINE))
+    for (const region of eventRegions) {
+      ctx.strokeStyle = region.color
+      ctx.lineWidth = 1
+      ctx.strokeRect((region.center.x - region.radius - 1) * CELL_PX, (WORLD_SIZE - region.center.y - region.radius) * CELL_PX, (region.radius * 2 + 1) * CELL_PX, (region.radius * 2 + 1) * CELL_PX)
+    }
+    eventPoints.forEach(coordinates => dot(coordinates, '#7dcea0'))
     ctx.strokeStyle = DANGER_COLOR
     ctx.lineWidth = 1.5
     for (const coordinates of threatened) {
@@ -70,7 +82,7 @@ export const MapMinimap: React.FC<Props> = ({ view, terrain, explored, own, alli
       ctx.arc((coordinates.x - 0.5) * CELL_PX, (WORLD_SIZE - coordinates.y + 0.5) * CELL_PX, 5, 0, Math.PI * 2)
       ctx.stroke()
     }
-  }, [ terrain, explored, own, allied, threatened, privateSites, hidden ])
+  }, [ terrain, explored, own, allied, threatened, privateSites, eventRegions, eventPoints, hidden ])
 
   const recenterAt = (event: React.PointerEvent<HTMLDivElement>) => {
     const rect = event.currentTarget.getBoundingClientRect()

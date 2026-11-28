@@ -2,6 +2,7 @@ import React from 'react'
 import { Link } from '@tanstack/react-router'
 
 import { useListIncomingMovements } from '#troop/hooks'
+import { WORLD_EVENT_COPY } from '#world-event/translations'
 
 interface Props {
   cityId?: string
@@ -25,7 +26,9 @@ export const HeaderIncomingAttacks: React.FC<Props> = ({ cityId, outpostId }) =>
     children: React.ReactNode
   }>
 
-  const label = `${movements.length} attaque${movements.length > 1 ? 's' : ''} entrante${movements.length > 1 ? 's' : ''}`
+  // Horde attacks of a « Nuit des cendres » are labelled « Horde — vague k/n » (slice 053).
+  const horde = movements.find(movement => movement.world_event_id)
+  const label = `${movements.length} attaque${movements.length > 1 ? 's' : ''} entrante${movements.length > 1 ? 's' : ''}${horde ? ` · ${WORLD_EVENT_COPY.hordeTag(horde.horde_wave)}` : ''}`
   const className = 'inline-block shrink-0 rounded-sm border border-danger bg-danger-deep/50 px-2 py-0.5 text-caption uppercase tracking-wide text-amber'
 
   if (cityId) {

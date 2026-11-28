@@ -53,6 +53,8 @@ interface Props {
   espionageLevel: number
   /** « Récupérer » (slice 048): how old the amounts are, or first come first served for visible wreckage. */
   wreckageNote?: string | null
+  /** « Vendre à la caravane » (slice 053): water earned if every lot sells. */
+  caravanRevenue?: number | null
   warnings: React.ComponentProps<typeof MovementCreateWarning>
   limitReached: boolean
   sending: boolean
@@ -77,6 +79,7 @@ export const MovementSendStepSummary: React.FC<Props> = ({
   estimate,
   espionageLevel,
   wreckageNote = null,
+  caravanRevenue = null,
   warnings,
   limitReached,
   sending,
@@ -103,8 +106,14 @@ export const MovementSendStepSummary: React.FC<Props> = ({
         </ul>
       </section>
 
-      {action === MovementAction.TRANSPORT && (
+      {(action === MovementAction.TRANSPORT || action === MovementAction.CARAVAN) && (
         <p className="m-0 text-body text-amber-dim">Cargaison : <CargoIcons resources={cargo} /></p>
+      )}
+      {caravanRevenue !== null && (
+        <p className="m-0 text-body text-amber-dim">
+          Recette estimée : <span className="text-amber">{caravanRevenue.toLocaleString('fr-FR')} eau pure</span>
+          <span className="block text-meta text-label">Vente non garantie si d'autres arrivent avant vous : premier arrivé, premier servi.</span>
+        </p>
       )}
       {action === MovementAction.ATTACK && (
         <p className="m-0 text-body text-amber-dim">Stratégie : <span className="text-amber">{CombatStrategyLabels[strategy]}</span></p>

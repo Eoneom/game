@@ -59,6 +59,15 @@ const SITE_ALREADY_VISITED = 'Vous avez déjà fouillé ce site.'
 const SITE_BASE_REFUSED = 'Impossible sur un site d\'intérêt'
 const SITE_EXPLORE_HINT = 'Vos troupes attendront vos ordres sur place.'
 
+/** An active merchant caravan on the destination (slice 053). */
+interface CaravanOptions {
+  caravan?: { remaining_lots: number, player_remaining_lots: number } | null
+}
+
+const CARAVAN_SOLD_OUT = 'La caravane n\'achète plus rien (demande épuisée ou votre part atteinte).'
+const CARAVAN_HINT = 'Premier arrivé, premier servi'
+const CARRIERS_ONLY = 'Seuls les transporteurs peuvent vendre à la caravane.'
+
 /** What the viewer knows of a cell's wreckage, for « Récupérer » (slice 048). */
 interface WreckageOptions {
   /** A record of the viewer, or visible event wreckage, on the destination. */
@@ -99,11 +108,14 @@ export const actionChoices = ({
   requested,
   local = false,
   site = null,
+  caravan = null,
 }: {
   kind: DestinationKind
   espionage_level: number
-} & WreckageOptions & SiteOptions): ActionChoice[] => {
+} & WreckageOptions & SiteOptions & CaravanOptions): ActionChoice[] => {
   const actions: SendableAction[] = local ? [] : [ ...actionsForDestination(kind) ]
+  // « Vendre à la caravane » (slice 053): first, on the active caravan's cell.
+  if (caravan && !local) actions.unshift(MovementAction.CARAVAN)
   // « Explorer le site » (slice 049): offered on any cell with a visible site, first.
   if (site && !local) {
     const index = actions.indexOf(MovementAction.EXPLORE)
@@ -112,6 +124,15 @@ export const actionChoices = ({
   }
   if (offersCollect({ kind, wreckage_known, requested })) actions.push(MovementAction.COLLECT)
   return actions.map(action => {
+    if (action === MovementAction.CARAVAN) {
+      const sold_out = Boolean(caravan && (caravan.remaining_lots <= 0 || caravan.player_remaining_lots <= 0))
+      return {
+        action,
+        label: MovementActionLabels[action],
+        disabled_reason: sold_out ? CARAVAN_SOLD_OUT : undefined,
+        hint: sold_out ? undefined : CARAVAN_HINT,
+      }
+    }
     if (site && action === MovementAction.EXPLORE) {
       const visited = site.kind === 'public' && site.visited_by_me
       return {
@@ -140,13 +161,14 @@ export const resolveAction = ({
   wreckage_known,
   local,
   site,
+  caravan,
 }: {
   requested: SendableAction | undefined
   kind: DestinationKind | undefined
   espionage_level: number
-} & Omit<WreckageOptions, 'requested'> & SiteOptions): SendableAction | undefined => {
+} & Omit<WreckageOptions, 'requested'> & SiteOptions & CaravanOptions): SendableAction | undefined => {
   if (!kind) return undefined
-  const enabled = actionChoices({ kind, espionage_level, wreckage_known, requested, local, site }).filter(choice => !choice.disabled_reason)
+  const enabled = actionChoices({ kind, espionage_level, wreckage_known, requested, local, site, caravan }).filter(choice => !choice.disabled_reason)
   if (requested && enabled.some(choice => choice.action === requested)) return requested
   return enabled.length === 1 ? enabled[0].action : undefined
 }
@@ -165,6 +187,9 @@ export const troopRestriction = (action: SendableAction | undefined, code: Troop
   }
   if (action === MovementAction.COLLECT && role !== TroopRole.CARRIER && role !== TroopRole.SALVAGER) {
     return COLLECTORS_ONLY
+  }
+  if (action === MovementAction.CARAVAN && role !== TroopRole.CARRIER) {
+    return CARRIERS_ONLY
   }
   return null
 }
@@ -213,6 +238,11 @@ export const orderBlockers = ({
   }
   if (action === MovementAction.COLLECT && troops.some(troop => troopRestriction(action, troop.code))) {
     return [ COLLECTORS_ONLY ]
+  }
+  if (action === MovementAction.CARAVAN) {
+    if (troops.some(troop => troopRestriction(action, troop.code))) return [ CARRIERS_ONLY ]
+    if (cargo_load <= 0) return [ 'Choisissez des lots à vendre.' ]
+    if (cargo_load > transport_capacity) return [ 'La cargaison dépasse la capacité de transport.' ]
   }
   if (action === MovementAction.TRANSPORT) {
     if (cargo_load <= 0) return [ 'Choisissez des ressources à transporter.' ]

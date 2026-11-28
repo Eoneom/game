@@ -310,7 +310,8 @@ export const objectiveTitle = (objective: { kind: ObjectiveKind, code: string, s
   case 'story':
     return objective.story?.title ?? objective.code
   case 'reward':
-    return OBJECTIVE_COPY.eventReward
+    // World event rewards (slice 053).
+    return objective.code === 'ash_night' ? 'Nuit des cendres — récompense' : OBJECTIVE_COPY.eventReward
   }
 }
 

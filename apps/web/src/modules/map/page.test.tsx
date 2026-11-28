@@ -91,6 +91,11 @@ vi.mock('#expedition/hooks', async importOriginal => ({
   useWorldSites: () => ({ data: data.sites }),
 }))
 
+vi.mock('#world-event/hooks', async importOriginal => ({
+  ...await importOriginal<typeof import('#world-event/hooks')>(),
+  useWorldEvents: () => ({ data: { current: [], recent: [] } }),
+}))
+
 vi.mock('#relic/hooks', () => ({
   useRelics: () => ({ data: undefined }),
   useActivateRelic: () => ({ mutate: vi.fn(), isPending: false }),
@@ -242,7 +247,7 @@ describe('MapPage (slice 044)', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Coordonnées entre 1 et 100')
 
     fireEvent.click(screen.getByRole('checkbox', { name: 'Cibles et menaces' }))
-    expect(onSearchChange).toHaveBeenCalledWith({ layers: 'movements,targets,wreckage,sites' })
+    expect(onSearchChange).toHaveBeenCalledWith({ layers: 'movements,targets,wreckage,sites,events' })
   })
 
   it('writes the centre and zoom to the URL once the view settles', async () => {

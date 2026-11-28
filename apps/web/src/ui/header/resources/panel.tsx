@@ -201,7 +201,7 @@ export const HeaderResourcePanel = React.forwardRef<HTMLDivElement, Props>(({ ci
         <section aria-labelledby={`${RESOURCE_PANEL_ID}-production`}>
           <h3 id={`${RESOURCE_PANEL_ID}-production`} className={sectionTitleClass}>Détail de la production (par heure)</h3>
           {city ? (
-            <ProductionBreakdownTable rows={cityProductionRows(city)} relicLines={city.relic_production_lines} energyRatio={city.production_energy_ratio} />
+            <ProductionBreakdownTable rows={cityProductionRows(city)} relicLines={city.relic_production_lines} energyRatio={city.production_energy_ratio} worldEvent={city.world_event} />
           ) : outpost ? (
             <ProductionBreakdownTable rows={outpostProductionRows(outpost)} />
           ) : null}

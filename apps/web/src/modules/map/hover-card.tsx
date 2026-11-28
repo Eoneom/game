@@ -1,5 +1,5 @@
 import React from 'react'
-import { Coordinates, WorldSite, WorldTargetIntel, WorldWreckageKnowledge } from '@eoneom/api-client'
+import { Coordinates, WorldEventView, WorldSite, WorldTargetIntel, WorldWreckageKnowledge } from '@eoneom/api-client'
 
 import { allianceDisplayName } from '#alliance/translations'
 import { FactionTranslations } from '#faction/translations'
@@ -10,6 +10,7 @@ import { MapArrow, formatCountdown } from '#map/movements'
 import { ExploredCell, formatCoefficient, formatReportAge } from '#map/overlays'
 import { wreckageHoverLine } from '#map/wreckage'
 import { siteLines } from '#expedition/translations'
+import { worldEventHoverLine } from '#world-event/map'
 
 export type MapHoverTarget =
   | { kind: 'cell'; coordinates: Coordinates }
@@ -29,13 +30,15 @@ interface Props {
   wreckage?: WorldWreckageKnowledge
   /** The site visible to the viewer on the hovered cell (slice 049). */
   site?: WorldSite
+  /** World events over the hovered cell (slice 053). */
+  events?: WorldEventView[]
   now: number
 }
 
 const CARD_WIDTH = 256
 
 /** HTML tooltip of the map (slice 044): settlement, movement or empty cell. */
-export const MapHoverCard: React.FC<Props> = ({ target, anchor, stage, terrain, explored, intel, wreckage, site, now }) => {
+export const MapHoverCard: React.FC<Props> = ({ target, anchor, stage, terrain, explored, intel, wreckage, site, events = [], now }) => {
   const left = anchor.x + 8 + CARD_WIDTH > stage.width ? Math.max(0, anchor.x - CARD_WIDTH - 8) : anchor.x + 8
   const top = Math.max(0, Math.min(anchor.y, stage.height - 140))
   const coordinates = `(${target.coordinates.x}, ${target.coordinates.y})`
@@ -79,6 +82,7 @@ export const MapHoverCard: React.FC<Props> = ({ target, anchor, stage, terrain, 
           ? <p className="m-0 font-mono tabular-nums">▣ {formatCoefficient(explored.plastic)} · ◍ {formatCoefficient(explored.mushroom)}</p>
           : <p className="m-0">Inexplorée</p>}
         {wreckage && <p className="m-0 text-amber-dim">{wreckageHoverLine(wreckage, now)}</p>}
+        {events.map(event => <p key={event.id} className="m-0 text-amber">{worldEventHoverLine(event, now)}</p>)}
         {site && (
           <>
             <p className="m-0 text-body font-semibold text-ink">{site.name}</p>

@@ -14,6 +14,8 @@ export const ReportTypeLabels: Record<ReportType, string> = {
   [ReportType.COLLECT]: 'Récupération',
   [ReportType.EXPEDITION]: 'Rapport d\'expédition',
   [ReportType.RELIC]: 'Relique',
+  [ReportType.WORLD_EVENT]: 'Événement',
+  [ReportType.CARAVAN]: 'Caravane marchande',
 }
 
 export type BattleResultKind = 'victory' | 'defeat' | 'draw'

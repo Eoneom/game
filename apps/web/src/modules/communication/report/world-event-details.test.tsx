@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest'
+import { caravanReportLines, worldEventReportLines } from '#communication/report/world-event-details'
+
+describe('world event and caravan reports (slice 053)', () => {
+  it('summarises a horde for its participant, rewards included', () => {
+    const lines = worldEventReportLines({
+      world_event_id: 'e',
+      kind: 'horde',
+      code: 'ash_night',
+      waves_held: 5,
+      waves_lost: 1,
+      score: 312,
+      rank: 3,
+      alliance_rank: 1,
+      destroyed_ratio: 0.72,
+      tier: 2,
+      rewards: [ { label: 'Palier Argent', resources: { plastic: 4000, mushroom: 3000, plasma: 40, water: 8 } } ],
+    })
+    expect(lines[0]).toBe('Vagues tenues : 5 · vagues perdues : 1.')
+    expect(lines[1]).toContain('rang 3')
+    expect(lines[2]).toContain('palier Argent')
+    expect(lines[3]).toMatch(/^Palier Argent : .* à récupérer dans « Objectifs »\.$/)
+  })
+
+  it('lists the touched locations of an environmental notice', () => {
+    const lines = worldEventReportLines({
+      world_event_id: 'e',
+      kind: 'environment',
+      code: 'radioactive_storm',
+      region: { center: { x: 42, y: 57 }, radius: 6 },
+      ends_at: 0,
+      locations: [ { name: 'Aube', coordinates: { x: 40, y: 55 } } ],
+    })
+    expect(lines[0]).toBe('Tempête radioactive s\'abat sur vos emplacements, autour de (42, 57) (rayon 6).')
+    expect(lines[1]).toBe('Aube (40, 55)')
+  })
+
+  it('writes the caravan receipt, unsold lots and a late arrival', () => {
+    expect(caravanReportLines({ world_event_id: 'e', resource: 'plastic' as never, lots_sold: 10, price: 15, water: 150, unsold_lots: 5 })).toEqual([
+      '10 lots vendus à 15 eau pièce : 150 eau pure.',
+      '5 lots invendus repartent avec vos transporteurs.',
+    ])
+    expect(caravanReportLines({ world_event_id: null, resource: 'plastic' as never, lots_sold: 0, price: 0, water: 0, unsold_lots: 5 }))
+      .toEqual([ 'La caravane était repartie. Tout repart avec vos transporteurs.' ])
+  })
+})

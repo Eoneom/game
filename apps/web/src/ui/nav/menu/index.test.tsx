@@ -29,6 +29,8 @@ let claimableObjectives = 0
 let unreadFragments = 0
 const outpostType = { value: OutpostType.PERMANENT }
 
+let worldEvents: { current: { status: string }[], recent: [] } = { current: [], recent: [] }
+
 vi.mock('@tanstack/react-router', () => ({
   Link: ({
     to,
@@ -75,6 +77,10 @@ vi.mock('#troop/hooks', () => ({
 }))
 vi.mock('#objective/hooks', () => ({ useObjectiveOverview: () => ({ data: { claimable_count: claimableObjectives } }) }))
 vi.mock('#expedition/hooks', () => ({ useJournal: () => ({ data: { arcs: [], unread_count: unreadFragments } }) }))
+vi.mock('#world-event/hooks', async importOriginal => ({
+  ...await importOriginal<typeof import('#world-event/hooks')>(),
+  useWorldEvents: () => ({ data: worldEvents }),
+}))
 vi.mock('#alliance/hooks', () => ({ useMyAlliance: () => ({ data: { alliance: null, cooldown_until: null, viewer_player_id: 'me' } }) }))
 
 import { NavMenu } from './index'
@@ -206,7 +212,9 @@ describe('NavMenu', () => {
     const { unmount } = renderMenu()
     expect(entry('Objectifs')).toHaveAttribute('href', '/objectives')
     const links = screen.getAllByRole('link').map(link => link.textContent)
-    expect(links.indexOf('Objectifs')).toBe(links.indexOf('Rapports') - 1)
+    // « Événements » (slice 053) sits between « Objectifs » and « Rapports ».
+    expect(links.indexOf('Objectifs')).toBe(links.indexOf('Événements') - 1)
+    expect(links.indexOf('Événements')).toBe(links.indexOf('Rapports') - 1)
     expect(screen.queryByText(/à récupérer/)).not.toBeInTheDocument()
     unmount()
 
@@ -214,6 +222,17 @@ describe('NavMenu', () => {
     pathname = '/objectives'
     renderMenu()
     expect(entry('Objectifs 2 à récupérer')).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('marks « Événements » with a red dot while an event is active (slice 053)', () => {
+    const { unmount } = renderMenu()
+    expect(screen.queryByText('événement en cours')).not.toBeInTheDocument()
+    unmount()
+
+    worldEvents = { current: [ { status: 'active' } ], recent: [] }
+    renderMenu()
+    expect(entry('Événements événement en cours')).toHaveAttribute('href', '/events')
+    worldEvents = { current: [], recent: [] }
   })
 
   it('shows the admin entry only to admins', () => {

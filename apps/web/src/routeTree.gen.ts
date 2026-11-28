@@ -13,6 +13,7 @@ import { Route as RankingRouteImport } from './routes/ranking'
 import { Route as ObjectivesRouteImport } from './routes/objectives'
 import { Route as JournalRouteImport } from './routes/journal'
 import { Route as ExchangeRouteImport } from './routes/exchange'
+import { Route as EventsRouteImport } from './routes/events'
 import { Route as AdminRouteRouteImport } from './routes/admin/route'
 import { Route as SharedRouteRouteImport } from './routes/_shared/route'
 import { Route as AllianceIndexRouteImport } from './routes/alliance/index'
@@ -23,6 +24,7 @@ import { Route as InboxReportRouteImport } from './routes/inbox/report'
 import { Route as InboxMailRouteImport } from './routes/inbox/mail'
 import { Route as ExpeditionSiteEventIdRouteImport } from './routes/expedition/$siteEventId'
 import { Route as AllianceAllianceIdRouteImport } from './routes/alliance/$allianceId'
+import { Route as AdminWorldEventsRouteImport } from './routes/admin/world-events'
 import { Route as AdminSystemPlayersRouteImport } from './routes/admin/system-players'
 import { Route as AdminRelicsRouteImport } from './routes/admin/relics'
 import { Route as AdminObjectivesRouteImport } from './routes/admin/objectives'
@@ -77,6 +79,11 @@ const ExchangeRoute = ExchangeRouteImport.update({
   path: '/exchange',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EventsRoute = EventsRouteImport.update({
+  id: '/events',
+  path: '/events',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminRouteRoute = AdminRouteRouteImport.update({
   id: '/admin',
   path: '/admin',
@@ -125,6 +132,11 @@ const AllianceAllianceIdRoute = AllianceAllianceIdRouteImport.update({
   id: '/alliance/$allianceId',
   path: '/alliance/$allianceId',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AdminWorldEventsRoute = AdminWorldEventsRouteImport.update({
+  id: '/world-events',
+  path: '/world-events',
+  getParentRoute: () => AdminRouteRoute,
 } as any)
 const AdminSystemPlayersRoute = AdminSystemPlayersRouteImport.update({
   id: '/system-players',
@@ -306,6 +318,7 @@ const CityCityIdWorldMovementMovementIdRoute =
 export interface FileRoutesByFullPath {
   '/': typeof SharedIndexRoute
   '/admin': typeof AdminRouteRouteWithChildren
+  '/events': typeof EventsRoute
   '/exchange': typeof ExchangeRoute
   '/journal': typeof JournalRoute
   '/objectives': typeof ObjectivesRoute
@@ -317,6 +330,7 @@ export interface FileRoutesByFullPath {
   '/admin/objectives': typeof AdminObjectivesRoute
   '/admin/relics': typeof AdminRelicsRoute
   '/admin/system-players': typeof AdminSystemPlayersRoute
+  '/admin/world-events': typeof AdminWorldEventsRoute
   '/alliance/$allianceId': typeof AllianceAllianceIdRoute
   '/expedition/$siteEventId': typeof ExpeditionSiteEventIdRoute
   '/inbox/mail': typeof InboxMailRoute
@@ -352,6 +366,7 @@ export interface FileRoutesByFullPath {
   '/outpost/$outpostId/world/movement/send': typeof OutpostOutpostIdWorldMovementSendRoute
 }
 export interface FileRoutesByTo {
+  '/events': typeof EventsRoute
   '/exchange': typeof ExchangeRoute
   '/journal': typeof JournalRoute
   '/objectives': typeof ObjectivesRoute
@@ -361,6 +376,7 @@ export interface FileRoutesByTo {
   '/admin/objectives': typeof AdminObjectivesRoute
   '/admin/relics': typeof AdminRelicsRoute
   '/admin/system-players': typeof AdminSystemPlayersRoute
+  '/admin/world-events': typeof AdminWorldEventsRoute
   '/alliance/$allianceId': typeof AllianceAllianceIdRoute
   '/expedition/$siteEventId': typeof ExpeditionSiteEventIdRoute
   '/inbox/mail': typeof InboxMailRoute
@@ -400,6 +416,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_shared': typeof SharedRouteRouteWithChildren
   '/admin': typeof AdminRouteRouteWithChildren
+  '/events': typeof EventsRoute
   '/exchange': typeof ExchangeRoute
   '/journal': typeof JournalRoute
   '/objectives': typeof ObjectivesRoute
@@ -411,6 +428,7 @@ export interface FileRoutesById {
   '/admin/objectives': typeof AdminObjectivesRoute
   '/admin/relics': typeof AdminRelicsRoute
   '/admin/system-players': typeof AdminSystemPlayersRoute
+  '/admin/world-events': typeof AdminWorldEventsRoute
   '/alliance/$allianceId': typeof AllianceAllianceIdRoute
   '/expedition/$siteEventId': typeof ExpeditionSiteEventIdRoute
   '/inbox/mail': typeof InboxMailRoute
@@ -451,6 +469,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/admin'
+    | '/events'
     | '/exchange'
     | '/journal'
     | '/objectives'
@@ -462,6 +481,7 @@ export interface FileRouteTypes {
     | '/admin/objectives'
     | '/admin/relics'
     | '/admin/system-players'
+    | '/admin/world-events'
     | '/alliance/$allianceId'
     | '/expedition/$siteEventId'
     | '/inbox/mail'
@@ -497,6 +517,7 @@ export interface FileRouteTypes {
     | '/outpost/$outpostId/world/movement/send'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/events'
     | '/exchange'
     | '/journal'
     | '/objectives'
@@ -506,6 +527,7 @@ export interface FileRouteTypes {
     | '/admin/objectives'
     | '/admin/relics'
     | '/admin/system-players'
+    | '/admin/world-events'
     | '/alliance/$allianceId'
     | '/expedition/$siteEventId'
     | '/inbox/mail'
@@ -544,6 +566,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_shared'
     | '/admin'
+    | '/events'
     | '/exchange'
     | '/journal'
     | '/objectives'
@@ -555,6 +578,7 @@ export interface FileRouteTypes {
     | '/admin/objectives'
     | '/admin/relics'
     | '/admin/system-players'
+    | '/admin/world-events'
     | '/alliance/$allianceId'
     | '/expedition/$siteEventId'
     | '/inbox/mail'
@@ -594,6 +618,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   SharedRouteRoute: typeof SharedRouteRouteWithChildren
   AdminRouteRoute: typeof AdminRouteRouteWithChildren
+  EventsRoute: typeof EventsRoute
   ExchangeRoute: typeof ExchangeRoute
   JournalRoute: typeof JournalRoute
   ObjectivesRoute: typeof ObjectivesRoute
@@ -636,6 +661,13 @@ declare module '@tanstack/react-router' {
       path: '/exchange'
       fullPath: '/exchange'
       preLoaderRoute: typeof ExchangeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/events': {
+      id: '/events'
+      path: '/events'
+      fullPath: '/events'
+      preLoaderRoute: typeof EventsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin': {
@@ -707,6 +739,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/alliance/$allianceId'
       preLoaderRoute: typeof AllianceAllianceIdRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/admin/world-events': {
+      id: '/admin/world-events'
+      path: '/world-events'
+      fullPath: '/admin/world-events'
+      preLoaderRoute: typeof AdminWorldEventsRouteImport
+      parentRoute: typeof AdminRouteRoute
     }
     '/admin/system-players': {
       id: '/admin/system-players'
@@ -961,6 +1000,7 @@ interface AdminRouteRouteChildren {
   AdminObjectivesRoute: typeof AdminObjectivesRoute
   AdminRelicsRoute: typeof AdminRelicsRoute
   AdminSystemPlayersRoute: typeof AdminSystemPlayersRoute
+  AdminWorldEventsRoute: typeof AdminWorldEventsRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
 
@@ -969,6 +1009,7 @@ const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminObjectivesRoute: AdminObjectivesRoute,
   AdminRelicsRoute: AdminRelicsRoute,
   AdminSystemPlayersRoute: AdminSystemPlayersRoute,
+  AdminWorldEventsRoute: AdminWorldEventsRoute,
   AdminIndexRoute: AdminIndexRoute,
 }
 
@@ -1107,6 +1148,7 @@ const OutpostOutpostIdRouteRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   SharedRouteRoute: SharedRouteRouteWithChildren,
   AdminRouteRoute: AdminRouteRouteWithChildren,
+  EventsRoute: EventsRoute,
   ExchangeRoute: ExchangeRoute,
   JournalRoute: JournalRoute,
   ObjectivesRoute: ObjectivesRoute,

@@ -15,6 +15,8 @@ import { useMyAlliance } from '#alliance/hooks'
 import { useObjectiveOverview } from '#objective/hooks'
 import { OBJECTIVE_COPY } from '#objective/translations'
 import { useJournal } from '#expedition/hooks'
+import { activeEvents, useWorldEvents } from '#world-event/hooks'
+import { WORLD_EVENT_COPY } from '#world-event/translations'
 import { formatCoordinates } from '#helpers/transform'
 import { NavEntry, NavEntryBadge, NavEntryCount } from '#ui/nav/menu/entry'
 import {
@@ -69,6 +71,8 @@ export const NavMenu: React.FC = () => {
   const claimableObjectives = objectives?.claimable_count ?? 0
   const { data: journal } = useJournal()
   const unreadFragments = journal?.unread_count ?? 0
+  const { data: worldEvents } = useWorldEvents()
+  const eventActive = activeEvents(worldEvents?.current).length > 0
 
   const isCurrent = (href: string) => pathname === href || pathname.startsWith(`${href}/`)
   const isExact = (href: string) => pathname === href || pathname === `${href}/`
@@ -237,6 +241,16 @@ export const NavMenu: React.FC = () => {
             label={OBJECTIVE_COPY.navEntry}
             current={isCurrent('/objectives')}
             right={claimableObjectives ? <NavEntryBadge count={claimableObjectives} srLabel={OBJECTIVE_COPY.navBadge} /> : undefined}
+          />
+          <NavEntry
+            to="/events"
+            label={WORLD_EVENT_COPY.navEntry}
+            current={isCurrent('/events')}
+            right={eventActive ? (
+              <span className="inline-block size-2 rounded-full bg-danger">
+                <span className="sr-only">{WORLD_EVENT_COPY.navActive}</span>
+              </span>
+            ) : undefined}
           />
           <NavEntry
             to="/inbox/report"

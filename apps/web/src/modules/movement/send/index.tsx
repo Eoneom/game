@@ -24,6 +24,8 @@ import {
   restrictSelection,
 } from '#movement/send/actions'
 import { cargoLoad, cargoMaximums, fitCargo } from '#movement/send/cargo'
+import { caravanAt, useWorldEvents } from '#world-event/hooks'
+import { caravanCargo, caravanCargoMaximums, caravanRevenue } from '#world-event/caravan'
 import { pushRecentTarget, readRecentTargets, RecentTarget } from '#movement/send/recent-targets'
 import {
   EMPTY_CARGO,
@@ -109,7 +111,11 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
   const allowLocal = Boolean(wreckageAt(knownWreckage, originCoordinates)) || state.action === MovementAction.COLLECT
   // Slice 049: a visible site turns the explore into an expedition.
   const site = destinationInfo?.site ?? null
-  const wreckageOptions = { wreckage_known: Boolean(wreckageEntry), local, site }
+  // Slice 053: an active merchant caravan on the destination offers « Vendre à la caravane ».
+  const { data: worldEvents } = useWorldEvents()
+  const caravanEvent = caravanAt(worldEvents?.current, destination)
+  const caravan = caravanEvent?.caravan ?? null
+  const wreckageOptions = { wreckage_known: Boolean(wreckageEntry), local, site, caravan }
   const stance = state.stance ?? 'careful'
 
   // Carriers reserved for the faction exchange stay in the city but cannot move (slice 035).
@@ -132,6 +138,8 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
   const troops = selectedTroopList(selection)
 
   const isTransport = action === MovementAction.TRANSPORT
+  const isCaravan = action === MovementAction.CARAVAN && caravan !== null
+  const carriesCargo = isTransport || isCaravan
   const stock = {
     plastic: city?.plastic ?? outpost?.plastic ?? 0,
     mushroom: city?.mushroom ?? outpost?.mushroom ?? 0,
@@ -145,13 +153,14 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
       origin: originCoordinates,
       destination,
       troops,
-      resources: isTransport ? state.cargo : undefined,
+      resources: carriesCargo ? state.cargo : undefined,
       action,
     }
     : null)
   const estimate = troops.length ? estimateQuery.data : undefined
   const transportCapacity = estimate?.transport_capacity ?? 0
-  const cargo = isTransport ? fitCargo({ cargo: state.cargo, stock, capacity: transportCapacity }) : EMPTY_CARGO
+  const fitted = carriesCargo ? fitCargo({ cargo: state.cargo, stock, capacity: transportCapacity }) : EMPTY_CARGO
+  const cargo = isCaravan && caravan ? caravanCargo({ cargo: fitted, caravan }) : fitted
   const load = cargoLoad(cargo)
   const blockers = orderBlockers({ action, selection, cargo_load: load, transport_capacity: transportCapacity })
   const strategy = state.strategy ?? CombatStrategy.BALANCED
@@ -190,7 +199,7 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
     update({
       action: next,
       troops: restricted.selection,
-      cargo: next === MovementAction.TRANSPORT ? state.cargo : EMPTY_CARGO,
+      cargo: next === MovementAction.TRANSPORT || next === MovementAction.CARAVAN ? state.cargo : EMPTY_CARGO,
       strategy: next === MovementAction.ATTACK ? state.strategy : undefined,
     })
   }
@@ -202,7 +211,7 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
       origin: originCoordinates,
       destination,
       troops,
-      resources: isTransport ? cargo : undefined,
+      resources: carriesCargo ? cargo : undefined,
       combat_strategy: action === MovementAction.ATTACK ? strategy : undefined,
       site_stance: action === MovementAction.EXPLORE && site ? stance : undefined,
     }, {
@@ -298,8 +307,10 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
           }}
           notice={notice}
           cargo={cargo}
-          cargoMax={cargoMaximums({ cargo, stock, capacity: transportCapacity })}
-          showWater={origin.kind === 'city'}
+          cargoMax={isCaravan && caravan
+            ? caravanCargoMaximums({ max: cargoMaximums({ cargo, stock, capacity: transportCapacity }), caravan })
+            : cargoMaximums({ cargo, stock, capacity: transportCapacity })}
+          showWater={origin.kind === 'city' && !isCaravan}
           transportCapacity={transportCapacity}
           cargoLoad={load}
           onCargoChange={next => update({ cargo: next })}
@@ -324,6 +335,7 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
           distance={originCoordinates && destination ? cellDistance(originCoordinates, destination) : 0}
           estimate={estimate}
           espionageLevel={espionageLevel}
+          caravanRevenue={isCaravan && caravan ? caravanRevenue({ cargo, caravan }) : null}
           wreckageNote={action === MovementAction.COLLECT && wreckageEntry
             ? wreckageEntry.visible || wreckageEntry.seen_at === null
               ? 'Premier arrivé, premier servi.'

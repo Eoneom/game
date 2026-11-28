@@ -25,6 +25,7 @@ import {
 } from '#communication/report/wreckage'
 import { ExpeditionReportDetails } from '#communication/report/expedition-details'
 import { RelicReportDetails, battleRelicLines } from '#communication/report/relic-details'
+import { CaravanReportDetails, WorldEventReportDetails } from '#communication/report/world-event-details'
 import {
   ExchangeResourceLabels,
   ExchangeSideLabels,
@@ -77,6 +78,14 @@ export const ReportDetails: React.FC<Props> = ({ report }) => {
 
   if (report.type === ReportType.RELIC && report.relic) {
     return <RelicReportDetails report={report} relic={report.relic} />
+  }
+
+  if (report.type === ReportType.WORLD_EVENT && report.world_event) {
+    return <WorldEventReportDetails report={report} metadata={report.world_event} />
+  }
+
+  if (report.type === ReportType.CARAVAN && report.caravan) {
+    return <CaravanReportDetails report={report} caravan={report.caravan} />
   }
 
   if (report.type === ReportType.COLLECT) {
@@ -187,6 +196,7 @@ export const ReportDetails: React.FC<Props> = ({ report }) => {
     return (
       <LayoutDetailsContent>
         <h1>{ReportTypeLabels[report.type]}</h1>
+        {battle.outcome.world_event && <p className="details-meta text-danger">{battle.outcome.world_event.label}</p>}
         <p className="details-meta">
           {formatCoordinates(report.origin)} → {formatCoordinates(report.destination)}
         </p>
@@ -280,7 +290,7 @@ export const ReportDetails: React.FC<Props> = ({ report }) => {
         {battle.outcome.wreckage && <BattleWreckageSection wreckage={battle.outcome.wreckage} report={report} />}
         <ul className="mt-4 text-body text-amber-dim">
           {battle.outcome.occupied && <li>Occupation réussie</li>}
-          {battle.outcome.loot_applied && <li>Butin prélevé</li>}
+          {battle.outcome.loot_applied && <li>{battle.outcome.world_event ? 'Butin emporté par la horde' : 'Butin prélevé'}</li>}
           {battle.outcome.destroyed_temp_outpost && <li>Avant-poste temporaire détruit</li>}
           {battle.outcome.attacker_retreated && <li>Retraite de l&apos;attaquant</li>}
           {regrowth.map(line => <li key={line}>{line}</li>)}

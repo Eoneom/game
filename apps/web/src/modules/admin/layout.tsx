@@ -49,6 +49,12 @@ export const AdminShell: React.FC<{ children: React.ReactNode }> = ({ children }
             Reliques
           </RouterLink>
           <RouterLink
+            to="/admin/world-events"
+            className="rounded-sm border border-rust/50 px-2 py-1 text-meta text-amber-dim transition hover:border-amber/40 hover:text-amber"
+          >
+            Événements mondiaux
+          </RouterLink>
+          <RouterLink
             to="/inbox/report"
             className="rounded-sm border border-rust/50 px-2 py-1 text-meta text-amber-dim transition hover:border-amber/40 hover:text-amber"
           >

@@ -8,6 +8,7 @@ import { MovementOrigin, movementListPath } from '#movement/navigation'
 import { troopKeys, useListIncomingMovements } from '#troop/hooks'
 import { DashboardCard, DashboardLink } from '#location/dashboard/card'
 import { useCountdownRefetch } from '#location/dashboard/refetch'
+import { WORLD_EVENT_COPY } from '#world-event/translations'
 
 const ENTRANTS_TAB = { tab: 'entrants' }
 
@@ -51,6 +52,7 @@ export const IncomingAlert: React.FC<{ location: MovementOrigin }> = ({ location
           <span aria-hidden className="text-danger">⚠ </span>
           {attacks.length} attaque{plural} vers {target}
           {' · '}première arrivée <FirstArrival arriveAt={first.arrive_at} />
+          {first.world_event_id ? <> · <span className="font-semibold text-danger">{WORLD_EVENT_COPY.hordeTag(first.horde_wave)}</span></> : null}
           {first.attacker ? (
             <> · <span className="text-amber">{first.attacker.name}</span> <span className="text-label">({FactionTranslations[first.attacker.faction_code].name})</span></>
           ) : null}

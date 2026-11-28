@@ -3,6 +3,7 @@ import React, { useState } from 'react'
 import { PRIVATE_SITE_OUTLINE, RELATION_ORDER, RELATION_STYLES, SITE_COLOR, WRECKAGE_COLOR, movementLegend, terrainLegend } from '#map/helper'
 import { TERRAIN_BIN_BOUNDS, TERRAIN_METRIC_LABELS, TERRAIN_RAMPS, terrainBinLabel } from '#map/overlays'
 import { MapLayers } from '#map/search'
+import { EVENT_POINT_COLOR, MIST_COLOR, STORM_COLOR } from '#map/layers/events'
 
 const SEEN_KEY = 'eoneom.map.legend-seen'
 
@@ -113,6 +114,16 @@ export const MapLegend: React.FC<Props> = ({ layers }) => {
             <li className="flex items-center gap-2"><Swatch color={SITE_COLOR} />Bunker, convoi, tour, laboratoire, bosquet, dépôt, autel, source</li>
             <li className="flex items-center gap-2"><span aria-hidden className="inline-block h-3.5 w-3.5 shrink-0 border-2 border-double" style={{ borderColor: PRIVATE_SITE_OUTLINE, background: SITE_COLOR }} />✦ Piste ou site de fouille (vous seul)</li>
             <li>●○○ Danger · estompé : déjà fouillé</li>
+          </ul>
+        </>
+      )}
+      {layers.events && (
+        <>
+          <h3 className="m-0 mt-3 text-meta font-semibold text-label">Événements</h3>
+          <ul className="m-0 list-none space-y-1 p-0">
+            <li className="flex items-center gap-2"><span aria-hidden className="inline-block h-3.5 w-3.5 shrink-0 border-2" style={{ borderColor: STORM_COLOR, background: 'repeating-linear-gradient(45deg, rgba(255,106,85,0.35) 0 2px, transparent 2px 5px)' }} />Tempête radioactive</li>
+            <li className="flex items-center gap-2"><Swatch color={MIST_COLOR} />Brume</li>
+            <li className="flex items-center gap-2"><Swatch color={EVENT_POINT_COLOR} />◆ Caravane, convoi écrasé, Résurgence</li>
           </ul>
         </>
       )}

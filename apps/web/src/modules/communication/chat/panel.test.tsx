@@ -75,6 +75,20 @@ describe('ChatPanel', () => {
     expect(screen.getAllByText('10:05', { selector: 'time' })).toHaveLength(2)
   })
 
+  it('shows world event announcements as « Annonce » without an author menu (slice 053)', () => {
+    historyPages = [ {
+      messages: [ { id: 's1', kind: 'system', author: null, body: 'La caravane est repartie.', created_at: new Date('2026-11-27T10:05:00').getTime() } ],
+      has_more: false,
+      viewer_player_id: 'me',
+    } ]
+    render(<ChatPanel />)
+    fireEvent.click(screen.getByRole('button', { name: /Discussion/ }))
+
+    expect(screen.getByText('Annonce')).toBeInTheDocument()
+    expect(screen.getByText('La caravane est repartie.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Annonce' })).not.toBeInTheDocument()
+  })
+
   it('loads older messages with « charger plus »', () => {
     render(<ChatPanel />)
     fireEvent.click(screen.getByRole('button', { name: /Discussion/ }))

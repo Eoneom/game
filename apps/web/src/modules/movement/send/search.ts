@@ -19,6 +19,7 @@ export const SENDABLE_ACTIONS: readonly SendableAction[] = [
   MovementAction.SPY,
   MovementAction.REINFORCE,
   MovementAction.COLLECT,
+  MovementAction.CARAVAN,
 ]
 
 export type TroopSelection = Partial<Record<TroopCode, number>>

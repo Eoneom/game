@@ -50,8 +50,24 @@ const ActivityDot: React.FC<{ label: string }> = ({ label }) => (
   />
 )
 
+/** A world event announcement (slice 053): « Annonce », amber text, no author menu. */
+const SystemMessageRow: React.FC<{ message: CommunicationChatMessage }> = ({ message }) => (
+  <li className="relative flex gap-2 text-meta leading-snug">
+    <time className="shrink-0 font-mono text-caption text-label" dateTime={new Date(message.created_at).toISOString()}>
+      {formatChatTime(message.created_at)}
+    </time>
+    <div className="min-w-0">
+      <span className="font-semibold uppercase tracking-wide text-danger">Annonce</span>
+      <span className="text-amber-dim"> : </span>
+      <span className="whitespace-pre-wrap break-words text-amber">{message.body}</span>
+    </div>
+  </li>
+)
+
+type PlayerChatMessage = CommunicationChatMessage & { author: NonNullable<CommunicationChatMessage['author']> }
+
 const ChatMessageRow: React.FC<{
-  message: CommunicationChatMessage
+  message: PlayerChatMessage
   isOwn: boolean
   menuOpen: boolean
   onToggleMenu: () => void
@@ -157,7 +173,7 @@ export const ChatPanel: React.FC = () => {
 
   useEffect(() => {
     return wsClient.on<ChatMessageEventPayload>(AppEvent.ChatMessage, ({ channel, message }) => {
-      if (message.author.id === viewerIdRef.current) return
+      if (message.author?.id === viewerIdRef.current) return
       const { open, tab } = panelRef.current
       if (open && tab === channel) return
       setUnseen(current => ({ ...current, [channel]: true }))
@@ -275,25 +291,27 @@ export const ChatPanel: React.FC = () => {
                 <p className="m-0 text-meta text-label">Aucun message pour le moment.</p>
               )}
               <ul className="m-0 flex list-none flex-col gap-1 p-0">
-                {messages.map(message => (
+                {messages.map(message => !message.author || message.kind === 'system' ? (
+                  <SystemMessageRow key={message.id} message={message} />
+                ) : (
                   <ChatMessageRow
                     key={message.id}
-                    message={message}
-                    isOwn={message.author.id === viewerId}
+                    message={message as PlayerChatMessage}
+                    isOwn={(message as PlayerChatMessage).author.id === viewerId}
                     menuOpen={menuMessageId === message.id}
                     onToggleMenu={() => setMenuMessageId(current => current === message.id ? null : message.id)}
                     onProfile={() => {
                       setMenuMessageId(null)
-                      navigate({ to: '/player/$playerId', params: { playerId: message.author.id } })
+                      navigate({ to: '/player/$playerId', params: { playerId: (message as PlayerChatMessage).author.id } })
                     }}
                     onWrite={() => {
                       setMenuMessageId(null)
-                      navigate({ to: '/inbox/mail', search: { view: 'compose', to: message.author.name } })
+                      navigate({ to: '/inbox/mail', search: { view: 'compose', to: (message as PlayerChatMessage).author.name } })
                     }}
                     onBlock={() => {
                       setMenuMessageId(null)
-                      if (window.confirm(`Bloquer ${message.author.name} ? Vous ne verrez plus ses messages.`)) {
-                        blockPlayer.mutate(message.author.name)
+                      if (window.confirm(`Bloquer ${(message as PlayerChatMessage).author.name} ? Vous ne verrez plus ses messages.`)) {
+                        blockPlayer.mutate((message as PlayerChatMessage).author.name)
                       }
                     }}
                     onReport={() => {

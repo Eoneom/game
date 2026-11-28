@@ -131,6 +131,8 @@ interface Props {
   relicLines?: RelicProductionLine[]
   /** `production_energy_ratio` (cities); omitted for outposts, which hides the « Énergie » column. */
   energyRatio?: number
+  /** A world event over the city (slice 053), already included in the faction column and « Actuelle ». */
+  worldEvent?: { code: string, multiplier: number } | null
 }
 
 const headClass = 'px-3 py-2 text-right text-caption uppercase tracking-wider text-label'
@@ -140,7 +142,13 @@ const cellClass = 'px-3 py-2 text-right font-mono text-body tabular-nums'
  * Per-hour production breakdown (slice 041): Actuelle = base × terrain × faction × techno × énergie.
  * Replaces the former production / terrain readout.
  */
-export const ProductionBreakdownTable: React.FC<Props> = ({ rows, relicLines, energyRatio }) => {
+const WORLD_EVENT_LINE_NAMES: Record<string, string> = { radioactive_storm: 'Tempête radioactive' }
+
+/** « Tempête radioactive −30 % ». */
+const worldEventLineText = (event: { code: string, multiplier: number }): string =>
+  `${WORLD_EVENT_LINE_NAMES[event.code] ?? 'Événement'} ${formatTechnologyBonus(event.multiplier).replace('-', '−')}`
+
+export const ProductionBreakdownTable: React.FC<Props> = ({ rows, relicLines, energyRatio, worldEvent = null }) => {
   const showEnergy = energyRatio !== undefined
   const energyPercent = showEnergy ? Math.round(energyRatio * 100) : 100
   const energyShort = showEnergy && energyRatio < 1
@@ -189,11 +197,12 @@ export const ProductionBreakdownTable: React.FC<Props> = ({ rows, relicLines, en
         </tbody>
       </table>
       <p className="m-0 text-meta text-amber-dim">
-        Actuelle = base × terrain × faction{relicLines?.length ? ' × relique' : ''} × techno{showEnergy ? ' × énergie' : ''} (valeurs arrondies par le serveur).
+        Actuelle = base × terrain × faction{relicLines?.length ? ' × relique' : ''}{worldEvent ? ' × événement' : ''} × techno{showEnergy ? ' × énergie' : ''} (valeurs arrondies par le serveur).
       </p>
       {relicLines?.map(line => (
         <p key={`${line.power_id}-${line.resource}`} className="m-0 text-meta text-amber">{relicProductionLineText(line)}</p>
       ))}
+      {worldEvent ? <p className="m-0 text-meta text-danger">{worldEventLineText(worldEvent)}</p> : null}
       {energyShort ? (
         <p className="m-0 text-meta text-danger">
           Production réduite à {energyPercent} % par manque d&apos;énergie.

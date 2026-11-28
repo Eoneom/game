@@ -177,3 +177,28 @@ describe('send wizard: expeditions (slice 049)', () => {
     expect(resolveAction({ requested: EXPLORE, kind: 'unexplored', espionage_level: 0, site: { kind: 'public', visited_by_me: true } })).toBeUndefined()
   })
 })
+
+describe('« Vendre à la caravane » (slice 053)', () => {
+  const caravan = { remaining_lots: 50, player_remaining_lots: 10 }
+
+  it('is offered first on the caravan cell, and preselected when asked', () => {
+    const choices = actionChoices({ kind: 'empty', espionage_level: 0, caravan })
+    expect(choices[0]).toMatchObject({ action: MovementAction.CARAVAN, label: 'Vendre à la caravane', hint: 'Premier arrivé, premier servi' })
+    expect(resolveAction({ requested: MovementAction.CARAVAN, kind: 'empty', espionage_level: 0, caravan })).toBe(MovementAction.CARAVAN)
+    expect(actionChoices({ kind: 'empty', espionage_level: 0 }).some(choice => choice.action === MovementAction.CARAVAN)).toBe(false)
+  })
+
+  it('is disabled once the player share or the demand is spent', () => {
+    const [ choice ] = actionChoices({ kind: 'empty', espionage_level: 0, caravan: { remaining_lots: 50, player_remaining_lots: 0 } })
+    expect(choice.disabled_reason).toBeTruthy()
+  })
+
+  it('takes carriers only and needs lots within capacity', () => {
+    expect(troopRestriction(MovementAction.CARAVAN, TroopCode.LIGHT_TRANSPORTER)).toBeNull()
+    expect(troopRestriction(MovementAction.CARAVAN, TroopCode.LEGIONNAIRE)).toBeTruthy()
+    const carriers = { [TroopCode.LIGHT_TRANSPORTER]: 2 }
+    expect(orderBlockers({ action: MovementAction.CARAVAN, selection: carriers, cargo_load: 0, transport_capacity: 100 })).toEqual([ 'Choisissez des lots à vendre.' ])
+    expect(orderBlockers({ action: MovementAction.CARAVAN, selection: carriers, cargo_load: 200, transport_capacity: 100 })).toEqual([ 'La cargaison dépasse la capacité de transport.' ])
+    expect(orderBlockers({ action: MovementAction.CARAVAN, selection: carriers, cargo_load: 100, transport_capacity: 100 })).toEqual([])
+  })
+})

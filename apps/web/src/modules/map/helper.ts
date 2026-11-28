@@ -79,6 +79,7 @@ export const MOVEMENT_STYLES: Record<MovementAction, MovementStyle> = {
   [MovementAction.EXCHANGE]: { color: '#e8c547', width: 1.5, dash: [] },
   // « Récupérer » (slice 048): copper dotted arrow.
   [MovementAction.COLLECT]: { color: '#c97a3d', width: 2, dash: [ 2, 4 ] },
+  [MovementAction.CARAVAN]: { color: '#7dcea0', width: 2, dash: [ 6, 3 ] },
 }
 
 /** Copper of the « Épaves » markers (slice 048). */
@@ -95,6 +96,7 @@ export const movementLegend: { key: string; label: string; style: MovementStyle 
   { key: 'base', label: 'Base / retour', style: MOVEMENT_STYLES[MovementAction.BASE] },
   { key: 'exchange', label: 'Convoi de bourse', style: MOVEMENT_STYLES[MovementAction.EXCHANGE] },
   { key: 'collect', label: 'Récupération', style: MOVEMENT_STYLES[MovementAction.COLLECT] },
+  { key: 'caravan', label: 'Vente à la caravane', style: MOVEMENT_STYLES[MovementAction.CARAVAN] },
   { key: 'incoming', label: 'Attaque entrante', style: INCOMING_STYLE },
 ]
 

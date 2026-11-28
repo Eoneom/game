@@ -67,6 +67,9 @@
       "#relic/*": [
         "./src/modules/relic/*"
       ],
+      "#world-event/*": [
+        "./src/modules/world-event/*"
+      ],
       "#outpost/*": [
         "./src/modules/outpost/*"
       ],

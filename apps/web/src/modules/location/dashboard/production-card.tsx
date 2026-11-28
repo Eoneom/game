@@ -13,6 +13,7 @@ import { IconPlastic } from '#ui/icon/plastic'
 import { IconWater } from '#ui/icon/water'
 import type { City, Outpost } from '#types'
 import { DashboardCard, queryCardState } from '#location/dashboard/card'
+import { WORLD_EVENT_COPY } from '#world-event/translations'
 
 /** Fill from 90 % shows in danger (slice 042). */
 const WAREHOUSE_DANGER_PERCENT = 90
@@ -148,6 +149,13 @@ export const CityProductionCard: React.FC<{ cityId: string }> = ({ cityId }) => 
     >
       {city ? (
         <>
+          {city.world_event?.code === 'radioactive_storm' ? (
+            <p className="m-0 mb-2">
+              <span className="inline-block rounded-sm border border-danger px-1.5 py-0.5 text-caption uppercase tracking-wider text-danger">
+                {WORLD_EVENT_COPY.stormChip}
+              </span>
+            </p>
+          ) : null}
           <StockTable rows={cityRows(city)} />
           {city.production_energy_ratio < 1 ? (
             <p className="m-0 mt-2 text-meta text-danger">

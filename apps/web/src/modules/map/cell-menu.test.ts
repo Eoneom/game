@@ -164,3 +164,11 @@ describe('map cell menu: sites of interest (slice 049)', () => {
     expect(mapCellActions(context({ isOrigin: true, relicPowers: [ power ] })).actions.map(action => action.label)).toEqual([ 'Utiliser une relique ici' ])
   })
 })
+
+describe('caravan cell (slice 053)', () => {
+  it('offers « Vendre à la caravane » first on the active caravan cell', () => {
+    const { actions } = mapCellActions(context({ caravan: true }))
+    expect(actions[0]).toMatchObject({ action: MovementAction.CARAVAN, label: 'Vendre à la caravane' })
+    expect(mapCellActions(context()).actions.some(action => action.action === MovementAction.CARAVAN)).toBe(false)
+  })
+})

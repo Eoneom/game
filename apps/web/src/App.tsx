@@ -9,6 +9,7 @@ import { NavLocation } from '#ui/nav/location'
 import { ResourcePanelProvider } from '#ui/header/resources/context'
 import { FxLayer } from '#ui/fx'
 import { ChatPanel } from '#communication/chat/panel'
+import { WorldEventBanner } from '#ui/world-event-banner'
 import { useAuth } from '#auth/context'
 import { useClearInvalidSession, useInitStoredToken } from '#auth/hooks'
 import { isInvalidSessionError } from '#auth/session'
@@ -59,6 +60,7 @@ const App: React.FC = () => {
         <a className="skip-link" href="#workspace" onClick={focusWorkspace}>Aller au contenu</a>
         <div className="app-shell relative flex h-full flex-col overflow-hidden animate-boot-sweep motion-reduce:animate-none">
           <Header />
+          <WorldEventBanner />
           <div className="app-body relative z-10 flex min-h-0 flex-1 overflow-hidden">
             <NavMenu />
             <main

@@ -71,31 +71,37 @@ describe('map URL (slice 044)', () => {
   it('round-trips the layers, the default being left out', () => {
     expect(parseLayers(undefined)).toEqual(DEFAULT_MAP_LAYERS)
     expect(serializeLayers(DEFAULT_MAP_LAYERS)).toBeUndefined()
-    const layers = { movements: false, terrain: 'mushroom' as const, targets: true, wreckage: false, sites: false }
+    const layers = { movements: false, terrain: 'mushroom' as const, targets: true, wreckage: false, sites: false, events: false }
     expect(serializeLayers(layers)).toBe('terrain:mushroom,targets')
     expect(parseLayers('terrain:mushroom,targets')).toEqual(layers)
-    expect(parseLayers('terrain')).toEqual({ movements: false, terrain: 'plastic', targets: false, wreckage: false, sites: false })
-    expect(parseLayers('')).toEqual({ movements: false, terrain: null, targets: false, wreckage: false, sites: false })
-    expect(serializeLayers({ movements: false, terrain: null, targets: false, wreckage: false, sites: false })).toBe('')
+    expect(parseLayers('terrain')).toEqual({ movements: false, terrain: 'plastic', targets: false, wreckage: false, sites: false, events: false })
+    expect(parseLayers('')).toEqual({ movements: false, terrain: null, targets: false, wreckage: false, sites: false, events: false })
+    expect(serializeLayers({ movements: false, terrain: null, targets: false, wreckage: false, sites: false, events: false })).toBe('')
   })
 
   it('round-trips the « Épaves » token, on by default (slice 048)', () => {
     expect(DEFAULT_MAP_LAYERS.wreckage).toBe(true)
-    expect(parseLayers('wreckage')).toEqual({ movements: false, terrain: null, targets: false, wreckage: true, sites: false })
-    expect(serializeLayers({ ...DEFAULT_MAP_LAYERS, wreckage: false, sites: false })).toBe('movements')
-    expect(serializeLayers({ movements: true, terrain: null, targets: true, wreckage: true, sites: false })).toBe('movements,targets,wreckage')
-    expect(parseLayers('movements,targets,wreckage')).toEqual({ movements: true, terrain: null, targets: true, wreckage: true, sites: false })
+    expect(parseLayers('wreckage')).toEqual({ movements: false, terrain: null, targets: false, wreckage: true, sites: false, events: false })
+    expect(serializeLayers({ ...DEFAULT_MAP_LAYERS, wreckage: false, sites: false, events: false })).toBe('movements')
+    expect(serializeLayers({ movements: true, terrain: null, targets: true, wreckage: true, sites: false, events: false })).toBe('movements,targets,wreckage')
+    expect(parseLayers('movements,targets,wreckage')).toEqual({ movements: true, terrain: null, targets: true, wreckage: true, sites: false, events: false })
   })
 
   it('round-trips the « Sites » token, on by default (slice 049)', () => {
     expect(DEFAULT_MAP_LAYERS.sites).toBe(true)
-    expect(parseLayers('sites')).toEqual({ movements: false, terrain: null, targets: false, wreckage: false, sites: true })
-    expect(serializeLayers({ ...DEFAULT_MAP_LAYERS, sites: false })).toBe('movements,wreckage')
+    expect(parseLayers('sites')).toEqual({ movements: false, terrain: null, targets: false, wreckage: false, sites: true, events: false })
+    expect(serializeLayers({ ...DEFAULT_MAP_LAYERS, sites: false, events: false })).toBe('movements,wreckage')
+  })
+
+  it('round-trips the « Événements » token, on by default (slice 053)', () => {
+    expect(DEFAULT_MAP_LAYERS.events).toBe(true)
+    expect(parseLayers('events')).toEqual({ movements: false, terrain: null, targets: false, wreckage: false, sites: false, events: true })
+    expect(serializeLayers({ ...DEFAULT_MAP_LAYERS, events: false })).toBe('movements,wreckage,sites')
   })
 
   it('ignores invalid values', () => {
     expect(parseLayers('bogus')).toEqual(DEFAULT_MAP_LAYERS)
-    expect(parseLayers('movements,bogus,terrain:lava')).toEqual({ movements: true, terrain: 'plastic', targets: false, wreckage: false, sites: false })
+    expect(parseLayers('movements,bogus,terrain:lava')).toEqual({ movements: true, terrain: 'plastic', targets: false, wreckage: false, sites: false, events: false })
     expect(validateMapSearch({ x: '12', y: '7', zoom: '5', layers: 'targets,movements' })).toEqual({ x: 12, y: 7, zoom: 5, layers: 'movements,targets' })
     expect(validateMapSearch({ x: 0, y: 7, zoom: 9, layers: 'nope' })).toEqual({ x: undefined, y: undefined, zoom: undefined, layers: undefined })
     expect(validateMapSearch({ x: 12, zoom: 'abc' })).toEqual({ x: undefined, y: undefined, zoom: undefined, layers: undefined })

@@ -24,6 +24,7 @@ import {
   ExpeditionError,
   JournalError,
   RelicError,
+  WorldEventError,
 } from '@eoneom/api-client'
 
 const FALLBACK_MESSAGE = 'Une erreur est survenue'
@@ -152,6 +153,16 @@ const ErrorTranslations: Record<string, string> = {
   [WreckageError.COLLECTOR_ONLY]: 'Seuls les transporteurs et les récupérateurs peuvent récupérer des épaves.',
   [WreckageError.CELL_NOT_EXPLORED]: 'Explorez d\'abord cette case.',
 
+  [WorldEventError.NOT_FOUND]: 'Événement introuvable',
+  [WorldEventError.WRONG_KIND]: 'Cet événement n\'est pas une Nuit des cendres',
+  [WorldEventError.NOT_ACTIVE]: 'Cet événement n\'est plus dans cet état',
+  [WorldEventError.CARAVAN_NOT_HERE]: 'Aucune caravane ne stationne sur cette case',
+  [WorldEventError.CARAVAN_WRONG_RESOURCE]: 'La caravane n\'achète que des lots entiers de sa ressource',
+  [WorldEventError.CARAVAN_CARRIERS_ONLY]: 'Seuls des transporteurs peuvent vendre à la caravane',
+  [WorldEventError.INVALID_SCHEDULE]: 'Calendrier ou paramètres invalides',
+  [WorldEventError.OVERLAP]: 'Un autre événement occupe déjà ce créneau ou cette région',
+  [WorldEventError.INVALID_STORY_EVENTS]: 'Contenu des chroniques invalide',
+  [CommunicationError.REPORT_INVALID]: 'Une annonce ne peut pas être signalée',
   [RelicError.NOT_FOUND]: 'Relique introuvable',
   [RelicError.UNKNOWN_RELIC]: 'Relique inconnue',
   [RelicError.CHAIN_NOT_COMPLETED]: 'Le récit de cette relique n\'est pas complet',

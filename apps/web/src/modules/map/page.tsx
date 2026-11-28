@@ -33,6 +33,8 @@ import { isWreckageFresh, useWorldWreckage, wreckageAt } from '#map/wreckage'
 import { SitesLayer } from '#map/layers/sites'
 import { siteAt, useWorldSites } from '#expedition/hooks'
 import { MapMinimap } from '#map/minimap'
+import { EventsLayer, MIST_COLOR, STORM_COLOR } from '#map/layers/events'
+import { caravanAt, regionEventsAt, useWorldEvents } from '#world-event/hooks'
 import { arrowOffsets, arrowSegments, toMapArrows } from '#map/movements'
 import { combatAttack } from '#map/overlays'
 import { MapLayers, MapSearch, parseLayers, serializeLayers } from '#map/search'
@@ -109,6 +111,7 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
   const { data: troops } = useListTroops(origin.kind === 'city' ? { cityId: origin.id } : { outpostId: origin.id })
   const { data: knownWreckage } = useWorldWreckage()
   const { data: sites } = useWorldSites()
+  const { data: worldEvents } = useWorldEvents()
   const targetsQuery = useWorldTargets(layers.targets)
   const targets = layers.targets ? targetsQuery.data?.targets ?? null : null
 
@@ -144,6 +147,14 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
   const privateSites = useMemo(() => [ ...(sites?.values() ?? []) ]
     .filter(site => site.kind === 'trace' || site.kind === 'dig')
     .map(site => site.coordinates), [ sites ])
+
+  // « Événements » (slice 053): announced and active regions and points; the minimap always shows them.
+  const currentEvents = useMemo(() => worldEvents?.current ?? [], [ worldEvents ])
+  const shownEvents = layers.events ? currentEvents : []
+  const eventRegions = useMemo(() => currentEvents.flatMap(event => event.region
+    ? [ { ...event.region, color: event.code === 'radioactive_storm' ? STORM_COLOR : MIST_COLOR } ]
+    : []), [ currentEvents ])
+  const eventPoints = useMemo(() => currentEvents.flatMap(event => event.point && !event.region ? [ event.point ] : []), [ currentEvents ])
 
   // URL: x, y, zoom once the view settles after a player action; layers at once.
   useEffect(() => {
@@ -285,6 +296,7 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
       knownWreckage: Boolean(wreckageAt(knownWreckage, coordinates)),
       site: siteAt(sites, coordinates) ?? null,
       relicPowers,
+      caravan: Boolean(caravanAt(currentEvents, coordinates)),
       movementCapacity: capacity,
       outpostCapacity: outposts ? { count: outposts.outposts.length, limit: outposts.count_limit } : undefined,
     })
@@ -455,6 +467,7 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
               wreckage={wreckageMarkers}
               now={now}
             />
+            <EventsLayer view={view} events={shownEvents} />
             <SitesLayer view={view} sites={shownSites} showPips={zoom <= 4} />
             <MarkersLayer markers={screen} showLabels={view.cellSize >= LABEL_MIN_CELL_PX} />
             <MovementsLayer
@@ -483,6 +496,9 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
               intel={hoverIntel}
               wreckage={hover.kind === 'movement' ? undefined : wreckageAt(knownWreckage, hover.coordinates)}
               site={hover.kind === 'cell' && layers.sites ? siteAt(sites, hover.coordinates) : undefined}
+              events={hover.kind === 'cell' && layers.events
+                ? shownEvents.filter(event => sameCell(event.point, hover.coordinates)).concat(regionEventsAt(shownEvents, hover.coordinates))
+                : undefined}
               now={now}
             />
           )}
@@ -513,6 +529,8 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
             allied={allied}
             threatened={threatened}
             privateSites={privateSites}
+            eventRegions={eventRegions}
+            eventPoints={eventPoints}
             onRecenter={navigateView(panTo)}
           />
           <MapLegend layers={layers} />
