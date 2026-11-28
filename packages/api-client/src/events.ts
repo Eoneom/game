@@ -163,3 +163,27 @@ export type RelicWorldEffectEventPayload = {
   relic_code: string
   message: string
 }
+
+/** A world event was announced, started, finished or cancelled; sent to every connected player (slice 053). */
+export type WorldEventUpdatedEventPayload = {
+  world_event_id: string
+  kind: string
+  code: string
+  status: string
+}
+
+/** A horde wave was spawned: arrivals between `arrive_from` and `arrive_to` (slice 053). */
+export type WorldEventHordeWaveEventPayload = {
+  world_event_id: string
+  wave: number
+  wave_count: number
+  arrive_from: number
+  arrive_to: number
+}
+
+/** The horde server ratio moved; at most every 30 s per event (slice 053). */
+export type WorldEventScoreUpdatedEventPayload = {
+  world_event_id: string
+  destroyed_ratio: number
+  tier: number
+}

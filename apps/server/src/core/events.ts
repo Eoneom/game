@@ -50,4 +50,10 @@ export enum AppEvent {
   RelicAwakened = 'relic:awakened',
   /** Broadcast to every connected player, with a flavour line only (never the holder). */
   RelicWorldEffect = 'relic:world-effect',
+  /** Slice 053: a world event was announced, started, finished or cancelled (every connected human player). */
+  WorldEventUpdated = 'world-event:updated',
+  /** A horde wave was spawned (everyone). */
+  WorldEventHordeWave = 'world-event:horde-wave',
+  /** The horde server ratio moved; throttled to once per 30 s per event in `ws.ts`. */
+  WorldEventScoreUpdated = 'world-event:score-updated',
 }

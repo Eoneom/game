@@ -18,7 +18,8 @@ import { getAdminPlayerNamesFromEnv } from '#adapter/admin/player-names'
 import { RateLimiter } from '#app/port/rate-limiter'
 import { RateLimiterInMemory } from '#adapter/rate-limiter'
 import { WorldEventPort } from '#app/port/world-event'
-import { NoopWorldEventPort } from '#adapter/world-event'
+import { createWorldEventService } from '#adapter/world-event'
+import type { WorldEventService } from '#app/service/world-event'
 import { BattleRecordPort } from '#app/port/battle-record'
 import { RepositoryBattleRecordPort } from '#adapter/battle-record'
 import { PlayerAchievementPort } from '#app/port/player-achievement'
@@ -52,7 +53,7 @@ export class Factory {
   private static eventBus: AppEventBus
   private static jobQueue: JobQueue
   private static rateLimiter: RateLimiter
-  private static worldEvent: WorldEventPort
+  private static worldEvent: WorldEventService
   private static battleRecord: BattleRecordPort
   private static playerAchievement: PlayerAchievementPort
   private static objectiveRecorder: ObjectiveRecorder
@@ -113,10 +114,15 @@ export class Factory {
     return this.rateLimiter
   }
 
-  /** World event hooks (slice 053); a no-op adapter until world events ship. */
+  /** World event hooks called by earlier slices (048 wreckage, 050 relics), bound to `WorldEventService` (slice 053). */
   static getWorldEventPort(): WorldEventPort {
+    return this.getWorldEventService()
+  }
+
+  /** World events (slice 053): the port plus the environment hooks served from the modifier cache. */
+  static getWorldEventService(): WorldEventService {
     if (!this.worldEvent) {
-      this.worldEvent = new NoopWorldEventPort()
+      this.worldEvent = createWorldEventService()
     }
 
     return this.worldEvent

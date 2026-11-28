@@ -27,6 +27,8 @@ type MovementEntityProps = BaseEntity & {
   site_event_id?: string | null
   /** An attack hidden from its target's incoming list (relic « Nuit sans étoiles », slice 050). */
   concealed?: boolean
+  /** A horde movement of a world event (slice 053): never counted toward Harrow's cap, never stationed. */
+  world_event_id?: string | null
 }
 
 export class MovementEntity extends BaseEntity {
@@ -43,6 +45,7 @@ export class MovementEntity extends BaseEntity {
   readonly site_stance: Stance | null
   readonly site_event_id: string | null
   readonly concealed: boolean
+  readonly world_event_id: string | null
 
   private constructor({
     id,
@@ -64,6 +67,7 @@ export class MovementEntity extends BaseEntity {
     site_stance = null,
     site_event_id = null,
     concealed = false,
+    world_event_id = null,
   }: MovementEntityProps) {
     super({ id })
 
@@ -80,6 +84,7 @@ export class MovementEntity extends BaseEntity {
     this.site_stance = site_stance
     this.site_event_id = site_event_id
     this.concealed = concealed
+    this.world_event_id = world_event_id
   }
 
   static create(props: MovementEntityProps): MovementEntity {

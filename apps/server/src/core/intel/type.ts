@@ -90,6 +90,9 @@ export type IncomingAttack = {
     faction_code: FactionCode
   }
   troops: { code: TroopCode; count: number }[]
+  /** Horde movement of a world event (slice 053), with its wave. */
+  world_event_id?: string | null
+  horde_wave?: { wave: number, wave_count: number } | null
 }
 
 /** Incoming attack as the defender sees it at its live `detection` level. */
@@ -102,4 +105,7 @@ export type IncomingAttackView = {
   attacker?: IncomingAttack['attacker']
   unit_count?: number
   troops?: IncomingAttack['troops']
+  /** Always shown: a horde is announced to everyone (slice 053). */
+  world_event_id: string | null
+  horde_wave: { wave: number, wave_count: number } | null
 }

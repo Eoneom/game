@@ -10,4 +10,6 @@ export enum MovementAction {
   EXCHANGE = 'exchange',
   /** « Récupérer »: carriers and salvagers pick up a cell's wreckage and bring it home (slice 048). */
   COLLECT = 'collect',
+  /** « Vendre à la caravane »: carriers sell lots to a merchant caravan world event for water (slice 053). */
+  CARAVAN = 'caravan',
 }

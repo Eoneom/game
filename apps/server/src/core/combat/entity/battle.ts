@@ -23,6 +23,8 @@ type BattleEntityProps = BaseEntityProps & {
   round_summaries: BattleRoundSummary[]
   started_at: number
   finished_at: number | null
+  /** Horde battle of a world event (slice 053): copied from the movement. */
+  world_event_id?: string | null
 }
 
 export class BattleEntity extends BaseEntity {
@@ -41,6 +43,7 @@ export class BattleEntity extends BaseEntity {
   readonly round_summaries: BattleRoundSummary[]
   readonly started_at: number
   readonly finished_at: number | null
+  readonly world_event_id: string | null
 
   private constructor(props: BattleEntityProps) {
     super({ id: props.id })
@@ -59,6 +62,7 @@ export class BattleEntity extends BaseEntity {
     this.round_summaries = props.round_summaries
     this.started_at = props.started_at
     this.finished_at = props.finished_at
+    this.world_event_id = props.world_event_id ?? null
   }
 
   static create(props: BattleEntityProps): BattleEntity {

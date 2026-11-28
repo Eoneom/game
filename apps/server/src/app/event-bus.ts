@@ -70,13 +70,15 @@ type MailReceivedPayload = {
 
 export type ChatMessageView = {
   id: string
+  /** `system` = world event announcement with no author (slice 053). */
+  kind: 'player' | 'system'
   author: {
     id: string
     name: string
     faction_code: FactionCode
     /** Author's alliance tag, shown as `[TAG] Name` (slice 033). */
     alliance_tag: string | null
-  }
+  } | null
   body: string
   created_at: number
 }
@@ -247,6 +249,28 @@ type RelicWorldEffectPayload = {
   message: string
 }
 
+/** Slice 053 world events, broadcast to every connected player. */
+type WorldEventUpdatedPayload = {
+  world_event_id: string
+  kind: string
+  code: string
+  status: string
+}
+
+type WorldEventHordeWavePayload = {
+  world_event_id: string
+  wave: number
+  wave_count: number
+  arrive_from: number
+  arrive_to: number
+}
+
+type WorldEventScoreUpdatedPayload = {
+  world_event_id: string
+  destroyed_ratio: number
+  tier: number
+}
+
 export type TroopRecruitmentUpdatedPayload = {
   city_id: string
   player_id: string
@@ -343,6 +367,9 @@ export type AppEventMap = {
   [AppEvent.RelicStudyFinished]: RelicCopyCityPayload
   [AppEvent.RelicAwakened]: RelicAwakenedPayload
   [AppEvent.RelicWorldEffect]: RelicWorldEffectPayload
+  [AppEvent.WorldEventUpdated]: WorldEventUpdatedPayload
+  [AppEvent.WorldEventHordeWave]: WorldEventHordeWavePayload
+  [AppEvent.WorldEventScoreUpdated]: WorldEventScoreUpdatedPayload
   [AppEvent.TroopRecruitmentUpdated]: TroopRecruitmentUpdatedPayload
   [AppEvent.TroopQueueItemDropped]: TroopQueueItemDroppedPayload
   [AppEvent.DefenseBuildUpdated]: DefenseBuildUpdatedPayload

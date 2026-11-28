@@ -77,6 +77,8 @@ import { JournalRepository } from '#app/port/repository/journal'
 import { PostgresJournalRepository } from '#adapter/database/repository/journal'
 import { RelicRepository } from '#app/port/repository/relic'
 import { PostgresRelicRepository } from '#adapter/database/repository/relic'
+import { WorldEventRepository } from '#app/port/repository/world-event'
+import { PostgresWorldEventRepository } from '#adapter/database/repository/world-event'
 import {
   Kysely,
   sql
@@ -120,6 +122,7 @@ export class PostgresRepository implements Repository {
   site_event: SiteEventRepository
   journal: JournalRepository
   relic: RelicRepository
+  world_event: WorldEventRepository
 
   private db: Kysely<DB>
 
@@ -165,6 +168,7 @@ export class PostgresRepository implements Repository {
     this.site_event = new PostgresSiteEventRepository()
     this.journal = new PostgresJournalRepository()
     this.relic = new PostgresRelicRepository()
+    this.world_event = new PostgresWorldEventRepository()
   }
 
   async connect(): Promise<void> {

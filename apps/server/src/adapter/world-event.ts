@@ -1,19 +1,26 @@
 import { Factory } from '#adapter/factory'
-import { WorldEventPort } from '#app/port/world-event'
-import type { RelicCode } from '#core/journal/constant/arc'
+import { WorldEventService } from '#app/service/world-event'
 
-/** Until world events ship (slice 053), nothing reacts: wreckage, relic story triggers and surfacing ends are logged. */
-export class NoopWorldEventPort implements WorldEventPort {
-  async onWreckageEmptied(): Promise<void> {
-    // No world events yet.
-  }
-
-  async triggerStory(params: { code: string, relic_code: RelicCode, power_id: string, at: number }): Promise<{ fired: boolean }> {
-    Factory.getLogger('adapter:world-event').info('story world event not triggered (world events not shipped)', params)
-    return { fired: false }
-  }
-
-  async finish(params: { world_event_id: string, at: number }): Promise<void> {
-    Factory.getLogger('adapter:world-event').info('world event finish ignored (world events not shipped)', params)
-  }
-}
+/**
+ * Binds `WorldEventService` (slice 053) to the commands it serves. The commands are loaded on first use, so the
+ * factory does not pull the whole world event engine (and what it imports) when it loads.
+ */
+export const createWorldEventService = (): WorldEventService => new WorldEventService({
+  triggerStory: async params => (await import('#app/command/world-event/story')).triggerStoryEvent(params),
+  finish: async ({
+    world_event_id,
+    at,
+  }) => (await import('#app/command/world-event/lifecycle')).finishWorldEventEarly({
+    world_event_id,
+    at,
+  }),
+  onWreckageEmptied: async ({
+    world_event_id,
+    at,
+  }) => (await import('#app/command/world-event/lifecycle')).finishWorldEventEarly({
+    world_event_id,
+    at,
+    expected_code: 'crashed_convoy',
+  }),
+  reload: () => Factory.getRepository().world_event.listByStatuses([ 'active' ]),
+})

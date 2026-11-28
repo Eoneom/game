@@ -56,6 +56,7 @@ describe('postCommunicationChatMessage', () => {
     expect(stored.body).toBe('salut')
     expect(message).toEqual({
       id: stored.id,
+      kind: 'player',
       author: {
         id: author.id,
         name: 'Alice',

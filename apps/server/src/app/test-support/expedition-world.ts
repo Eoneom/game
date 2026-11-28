@@ -46,6 +46,8 @@ export const fixedRandom = ({
  * explore movement, sites, site events, the Journal and reports. Installs itself through `Factory` / `AppService` spies.
  */
 export class ExpeditionWorld {
+  /** Story quest codes started (slice 051 §7). */
+  readonly story_quests: string[] = []
   readonly player_id = id()
   faction_code = FactionCode.THE_CONFEDERATION
   system_controlled = false
@@ -364,6 +366,14 @@ export class ExpeditionWorld {
         }),
         listWorldEntries: vi.fn(async () => []),
         unlockWorldEntry: vi.fn(async () => undefined),
+      },
+      // Story quests started by chain starts and lore arcs (slice 051 §7).
+      player_objective: {
+        create: vi.fn(async (row: { code: string }) => {
+          this.story_quests.push(row.code)
+          return row.code
+        }),
+        listByPlayer: vi.fn(async () => []),
       },
     } as unknown as Repository
   }

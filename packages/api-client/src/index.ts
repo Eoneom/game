@@ -16,6 +16,7 @@ import { ExpeditionEndpoint } from './endpoints/expedition'
 import { JournalEndpoint } from './endpoints/journal'
 import { RelicEndpoint } from './endpoints/relic'
 import { AdminEndpoint } from './endpoints/admin'
+import { WorldEventEndpoint } from './endpoints/world-event'
 import { Fetcher } from './fetcher'
 export { TechnologyCode } from '@server-core/technology/constant/code'
 export { BuildingCode } from '@server-core/building/constant/code'
@@ -76,6 +77,7 @@ export type { ReportSpyMetadata, ReportSpyDetectedMetadata, ReportSpyTarget } fr
 export type { ReportTradeMetadata, ReportTradeCity } from './types/report-trade'
 export type { ReportExpeditionMetadata, ReportExpeditionRound } from './types/report-expedition'
 export type { ReportRelicMetadata, ReportRelicEvent, ReportBattleRelic } from './types/report-relic'
+export type { ReportWorldEventMetadata, ReportCaravanMetadata } from './types/report-world-event'
 export { resource_transport_weight } from '@server-core/troop/constant/transport-weight'
 export { AuthError } from '@server-core/auth/error'
 export { BuildingError } from '@server-core/building/error'
@@ -109,6 +111,13 @@ export { SiteError } from '@server-core/site/error'
 export { ExpeditionError } from '@server-core/expedition/error'
 export { JournalError } from '@server-core/journal/error'
 export { RelicError } from '@server-core/relic/error'
+export { WorldEventError } from '@server-core/world-event/error'
+export {
+  SCHEDULED_WORLD_EVENT_CODES,
+  WORLD_EVENT_KINDS,
+  type WorldEventCode,
+  type WorldEventKind,
+} from '@server-core/world-event/constant/code'
 export { RELIC_CODES, CHAIN_IDS } from '@server-core/journal/constant/arc'
 export {
   RELIC_HOLD_LIMIT,
@@ -151,6 +160,7 @@ export class Client {
   public journal: JournalEndpoint
   public relic: RelicEndpoint
   public admin: AdminEndpoint
+  public worldEvent: WorldEventEndpoint
 
   constructor({ base_url }: { base_url: string }) {
     this.fetcher = new Fetcher({ base_url })
@@ -173,5 +183,6 @@ export class Client {
     this.journal = new JournalEndpoint({ fetcher: this.fetcher })
     this.relic = new RelicEndpoint({ fetcher: this.fetcher })
     this.admin = new AdminEndpoint({ fetcher: this.fetcher })
+    this.worldEvent = new WorldEventEndpoint({ fetcher: this.fetcher })
   }
 }

@@ -159,6 +159,7 @@ describe('cityGetHandler', () => {
           plastic: 0.9,
           mushroom: 1.1
         },
+        world_event: null,
         warehouses_capacity: {
           plastic: 2000,
           mushroom: 2000

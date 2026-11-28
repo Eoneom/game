@@ -31,6 +31,8 @@ export const troopListIncomingMovementHandler = async (
           ...(movement.attacker ? { attacker: movement.attacker } : {}),
           ...(movement.unit_count !== undefined ? { unit_count: movement.unit_count } : {}),
           ...(movement.troops ? { troops: movement.troops } : {}),
+          world_event_id: movement.world_event_id,
+          horde_wave: movement.horde_wave,
         })),
       }
     })

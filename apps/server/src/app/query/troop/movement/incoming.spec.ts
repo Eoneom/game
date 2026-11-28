@@ -130,6 +130,8 @@ describe('TroopMovementIncomingQuery', () => {
           },
         },
         arrive_at: 50_000,
+        world_event_id: null,
+        horde_wave: null,
       },
     ])
     expect(listIncomingAttacks).toHaveBeenCalledWith({ player_id })

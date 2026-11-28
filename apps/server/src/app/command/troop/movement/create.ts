@@ -34,6 +34,8 @@ import { TroopCount } from '#core/troop/type'
 import { WorldService } from '#core/world/service'
 import { Coordinates } from '#core/world/value/coordinates'
 import { Resource } from '#shared/resource'
+import { exchange_lot_size } from '#core/exchange/constant/lot'
+import { WorldEventError } from '#core/world-event/error'
 import { now } from '#shared/time'
 
 export interface CreateTroopMovementParams {
@@ -126,6 +128,16 @@ export async function createTroopMovement({
       TroopService.assertCollectArmy({ move_troops })
     }
 
+    if (action === MovementAction.CARAVAN) {
+      // « Vendre à la caravane » (slice 053): carriers only, whole lots of the demanded resource, to an active caravan.
+      await assertCaravanDestination({
+        destination,
+        resources,
+        at: now(),
+      })
+      TroopService.assertCaravanArmy({ move_troops })
+    }
+
     // Slice 049: an explore to a cell with a visible site is an expedition; public sites refuse temporary outposts.
     const expedition_site = action === MovementAction.EXPLORE
       ? await resolveExpeditionSite({
@@ -198,7 +210,7 @@ export async function createTroopMovement({
     }
 
     let updated_stock = null
-    if (action === MovementAction.TRANSPORT) {
+    if (action === MovementAction.TRANSPORT || action === MovementAction.CARAVAN) {
       const stock = await repository.resource_stock.getByCellId({ cell_id: origin_cell.id })
       updated_stock = stock.purchase({ resource: resources })
     }
@@ -243,6 +255,8 @@ export async function createTroopMovement({
       relic_speed_multiplier,
       // The owner recall of a reinforcement is a trip home (« Retours », slice 045).
       is_return: is_foreign_city,
+      // Storm and mist regions slow movements leaving or entering them (slice 053), fixed at creation.
+      duration_multiplier: Factory.getWorldEventService().getMovementDurationMultiplier(origin, destination, now()),
       // A pickup on the origin's own cell takes a fixed time (slice 048).
       duration_ms: action === MovementAction.COLLECT && distance === 0
         ? TroopService.getLocalCollectDuration()
@@ -351,6 +365,7 @@ export async function createTroopMovement({
         target_city_id: attack_target.target_kind === BattleTargetKind.CITY ? attack_target.target_id : null,
         movement_id: movement.id,
         arrive_at,
+        coordinates: destination,
       })
     }
 
@@ -416,6 +431,35 @@ async function assertNoPublicSite({
   }
 }
 
+/**
+ * A caravan sale (slice 053) goes to an active « Caravane marchande » with whole lots of its resource only.
+ * The movement does not carry the event id: the sale finds the caravan by destination at arrival.
+ */
+async function assertCaravanDestination({
+  destination,
+  resources,
+  at,
+}: {
+  destination: Coordinates
+  resources: Resource
+  at: number
+}): Promise<void> {
+  const caravans = await Factory.getRepository().world_event.listByStatuses([ 'active' ])
+  const caravan = caravans.find(event => event.code === 'merchant_caravan'
+    && event.point?.x === destination.x
+    && event.point?.y === destination.y
+    && event.ends_at > at)
+  if (!caravan || !caravan.params.resource) {
+    throw new Error(WorldEventError.CARAVAN_NOT_HERE)
+  }
+  const resource = caravan.params.resource
+  const lot = exchange_lot_size[resource]
+  const others = (Object.keys(resources) as (keyof Resource)[]).filter(key => key !== resource && resources[key] !== 0)
+  if (others.length > 0 || resources[resource] <= 0 || resources[resource] % lot !== 0) {
+    throw new Error(WorldEventError.CARAVAN_WRONG_RESOURCE)
+  }
+}
+
 /** `collect` needs the destination cell explored by the player (slice 048). */
 async function assertCollectDestination({
   player_id,
@@ -466,19 +510,25 @@ async function assertRecallDestination({
 
 /**
  * Warns the defender of a new attack once they have `detection` ≥ 1 (slice 030), relic detection bonus of the
- * targeted city included (slice 050). Concealed attacks never reach here.
+ * targeted city included (slice 050). Concealed attacks never reach here; attacks into the mist stay hidden
+ * (slice 053). Also used by horde waves.
  */
-async function notifyIncomingAttack({
+export async function notifyIncomingAttack({
   defender_player_id,
   target_city_id,
   movement_id,
   arrive_at,
+  coordinates,
 }: {
   defender_player_id: string
   target_city_id: string | null
   movement_id: string
   arrive_at: number
+  coordinates: Coordinates
 }): Promise<void> {
+  if (Factory.getWorldEventService().isMisted(coordinates, now())) {
+    return
+  }
   const levels = await AppService.getTechnologyLevels({
     player_id: defender_player_id,
     codes: [ TechnologyCode.DETECTION ]

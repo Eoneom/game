@@ -253,6 +253,8 @@ export async function createCarriersReturnTrip({
     resources,
     propulsion_level,
     non_combat_speed_multiplier: logistics.non_combat_speed,
+    // Storm and mist regions (slice 053).
+    duration_multiplier: Factory.getWorldEventService().getMovementDurationMultiplier(attack_movement.destination, attack_movement.origin, start_at),
     is_return: true,
   })
 

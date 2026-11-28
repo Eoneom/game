@@ -13,4 +13,6 @@ export enum CommunicationError {
   CHANNEL_FORBIDDEN = 'communication:channel-forbidden',
   CHAT_MESSAGE_NOT_FOUND = 'communication:chat-message-not-found',
   BLOCK_INVALID = 'communication:block-invalid',
+  /** System announcements (slice 053) cannot be reported. */
+  REPORT_INVALID = 'communication:report-invalid',
 }

@@ -48,10 +48,14 @@ export class PostgresChatMessageRepository
       .selectFrom('chat_message')
       .selectAll()
       .where('channel', '=', channel_key)
-      .where('author_id', 'not in', eb => eb
-        .selectFrom('player_block')
-        .select('blocked_id')
-        .where('blocker_id', '=', viewer_id))
+      // Announcements (slice 053) have no author and are never filtered by blocks.
+      .where(eb => eb.or([
+        eb('author_id', 'is', null),
+        eb('author_id', 'not in', eb
+          .selectFrom('player_block')
+          .select('blocked_id')
+          .where('blocker_id', '=', viewer_id)),
+      ]))
 
     if (before) {
       // Row comparison on (created_at, id): stable order when two messages share a timestamp.
@@ -101,6 +105,7 @@ export class PostgresChatMessageRepository
       author_id: row.author_id,
       body: row.body,
       created_at: fromTimestampRequired(row.created_at),
+      kind: row.kind === 'system' ? 'system' : 'player',
     })
   }
 
@@ -111,6 +116,7 @@ export class PostgresChatMessageRepository
       author_id: entity.author_id,
       body: entity.body,
       created_at: toTimestampRequired(entity.created_at),
+      kind: entity.kind,
     }
   }
 }

@@ -129,6 +129,7 @@ export interface Battle {
   target_id: string | null;
   target_kind: string;
   winner: string | null;
+  world_event_id: string | null;
 }
 
 export interface BattleRound {
@@ -158,11 +159,12 @@ export interface ChainProgress {
 }
 
 export interface ChatMessage {
-  author_id: string;
+  author_id: string | null;
   body: string;
   channel: string;
   created_at: Timestamp;
   id: Generated<string>;
+  kind: Generated<string>;
 }
 
 export interface City {
@@ -285,6 +287,7 @@ export interface Movement {
   site_stance: string | null;
   started_at: Generated<Timestamp>;
   water: Generated<number>;
+  world_event_id: string | null;
 }
 
 export interface Outpost {
@@ -619,11 +622,27 @@ export interface ReportBattle {
   winner: string;
 }
 
+export interface ReportCaravan {
+  lots_sold: number;
+  price: number;
+  report_id: string;
+  resource: string;
+  unsold_lots: number;
+  water: number;
+  world_event_id: string | null;
+}
+
 export interface ReportRelic {
   copy_id: string;
   metadata_json: Json;
   relic_code: string;
   report_id: string;
+}
+
+export interface ReportWorldEvent {
+  metadata_json: Json;
+  report_id: string;
+  world_event_id: string;
 }
 
 export interface ReportExpedition {
@@ -767,6 +786,44 @@ export interface WreckageKnowledge {
   source: string;
 }
 
+export interface WorldEvent {
+  announce_at: Timestamp;
+  code: string;
+  created_at: Generated<Timestamp>;
+  created_by_player_id: string | null;
+  ends_at: Timestamp;
+  finished_at: Timestamp | null;
+  id: Generated<string>;
+  kind: string;
+  params_json: Generated<Json>;
+  point_x: number | null;
+  point_y: number | null;
+  region_radius: number | null;
+  region_x: number | null;
+  region_y: number | null;
+  source: string;
+  starts_at: Timestamp;
+  state_json: Generated<Json>;
+  status: string;
+}
+
+export interface WorldEventParticipant {
+  horde_value_destroyed: Generated<Int8>;
+  lots_sold: Generated<number>;
+  player_id: string;
+  rewarded_at: Timestamp | null;
+  score: Generated<Int8>;
+  waves_held: Generated<number>;
+  waves_lost: Generated<number>;
+  world_event_id: string;
+}
+
+export interface WorldEventSettings {
+  anchor_at: Timestamp;
+  id: number;
+  scheduler_enabled: Generated<boolean>;
+}
+
 export interface DB {
   abuse_report: AbuseReport;
   alliance: Alliance;
@@ -822,10 +879,12 @@ export interface DB {
   relic_study: RelicStudy;
   relic_world_trigger: RelicWorldTrigger;
   report_expedition: ReportExpedition;
+  report_caravan: ReportCaravan;
   report_relic: ReportRelic;
   report_reinforcement: ReportReinforcement;
   report_spy: ReportSpy;
   report_trade: ReportTrade;
+  report_world_event: ReportWorldEvent;
   report_troop: ReportTroop;
   resource_stock: ResourceStock;
   site: Site;
@@ -835,6 +894,9 @@ export interface DB {
   technology_research_queue: TechnologyResearchQueue;
   troop: Troop;
   troop_recruit_queue: TroopRecruitQueue;
+  world_event: WorldEvent;
+  world_event_participant: WorldEventParticipant;
+  world_event_settings: WorldEventSettings;
   world_journal_entry: WorldJournalEntry;
   wreckage_knowledge: WreckageKnowledge;
 }

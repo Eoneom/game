@@ -10,6 +10,10 @@ import {
 import { ReportTradeMetadata } from '#core/exchange/type'
 import type { ReportExpeditionMetadata } from '#core/expedition/report'
 import type { ReportRelicMetadata } from '#core/relic/report'
+import type {
+  ReportCaravanMetadata,
+  ReportWorldEventMetadata,
+} from '#core/world-event/type'
 import {
   getReportSpyByReportId,
   insertReportSpyRow,
@@ -278,16 +282,18 @@ export class PostgresReportRepository
     defender_metadata,
     reinforcement_reports = [],
   }: {
-    attacker_report: ReportEntity
+    attacker_report: ReportEntity | null
     defender_report: ReportEntity
     attacker_metadata: ReportBattleMetadata
     defender_metadata: ReportBattleMetadata
     reinforcement_reports?: BattleReportEntry[]
   }): Promise<void> {
     await withTransaction(async () => {
-      await this.create(attacker_report)
+      if (attacker_report) {
+        await this.create(attacker_report)
+        await this.insertBattleMetadata(attacker_report.id, attacker_metadata)
+      }
       await this.create(defender_report)
-      await this.insertBattleMetadata(attacker_report.id, attacker_metadata)
       await this.insertBattleMetadata(defender_report.id, defender_metadata)
       for (const entry of reinforcement_reports) {
         await this.create(entry.report)
@@ -590,6 +596,80 @@ export class PostgresReportRepository
       copy_id: row.copy_id,
       metadata: row.metadata_json as unknown as ReportRelicMetadata,
     }
+  }
+
+  async createWorldEventReport({
+    report,
+    world_event_id,
+    metadata,
+  }: { report: ReportEntity, world_event_id: string, metadata: ReportWorldEventMetadata }): Promise<void> {
+    await withTransaction(async () => {
+      await this.create(report)
+      await this.db
+        .insertInto('report_world_event')
+        .values({
+          report_id: report.id,
+          world_event_id,
+          metadata_json: JSON.stringify(metadata),
+        })
+        .execute()
+    })
+  }
+
+  async getWorldEventByReportId(report_id: string): Promise<{ world_event_id: string, metadata: ReportWorldEventMetadata } | null> {
+    const row = await this.db
+      .selectFrom('report_world_event')
+      .select([
+        'world_event_id',
+        'metadata_json',
+      ])
+      .where('report_id', '=', report_id)
+      .executeTakeFirst()
+    return row
+      ? {
+        world_event_id: row.world_event_id,
+        metadata: row.metadata_json as unknown as ReportWorldEventMetadata,
+      }
+      : null
+  }
+
+  async createCaravanReport({
+    report,
+    metadata,
+  }: { report: ReportEntity, metadata: ReportCaravanMetadata }): Promise<void> {
+    await withTransaction(async () => {
+      await this.create(report)
+      await this.db
+        .insertInto('report_caravan')
+        .values({
+          report_id: report.id,
+          world_event_id: metadata.world_event_id,
+          resource: metadata.resource,
+          lots_sold: metadata.lots_sold,
+          price: metadata.price,
+          water: metadata.water,
+          unsold_lots: metadata.unsold_lots,
+        })
+        .execute()
+    })
+  }
+
+  async getCaravanByReportId(report_id: string): Promise<ReportCaravanMetadata | null> {
+    const row = await this.db
+      .selectFrom('report_caravan')
+      .selectAll()
+      .where('report_id', '=', report_id)
+      .executeTakeFirst()
+    return row
+      ? {
+        world_event_id: row.world_event_id,
+        resource: row.resource as ReportCaravanMetadata['resource'],
+        lots_sold: row.lots_sold,
+        price: row.price,
+        water: row.water,
+        unsold_lots: row.unsold_lots,
+      }
+      : null
   }
 
   async getTradeByReportId(report_id: string): Promise<{ counterparty_player_id: string, metadata: ReportTradeMetadata } | null> {

@@ -8,7 +8,10 @@ import {
   isChatChannel
 } from '#core/communication/chat/channel'
 import { ChatMessageEntity } from '#core/communication/chat/entity'
-import { CHAT_RATE_LIMIT_WINDOW_MS } from '#core/communication/constant/limits'
+import {
+  CHAT_BODY_MAX_LENGTH,
+  CHAT_RATE_LIMIT_WINDOW_MS,
+} from '#core/communication/constant/limits'
 import { CommunicationError } from '#core/communication/error'
 import { CommunicationService } from '#core/communication/service'
 import { AppEvent } from '#core/events'
@@ -72,6 +75,7 @@ export async function postCommunicationChatMessage({
 
     const view: ChatMessageView = {
       id: entity.id,
+      kind: 'player',
       author: {
         id: author.id,
         name: author.name,
@@ -102,5 +106,42 @@ export async function postCommunicationChatMessage({
     message
   })
 
+  return message
+}
+
+/**
+ * A world event announcement (slice 053): a `system` message in the global channel with no author, fanned out to
+ * everyone (no rate limit, no block filter). Runs in the caller's transaction; the event goes out after the commit.
+ */
+export async function postWorldEventAnnouncement({
+  body,
+  at,
+}: {
+  body: string
+  at: number
+}): Promise<ChatMessageView> {
+  const entity = ChatMessageEntity.create({
+    id: id(),
+    channel: ChatChannel.GLOBAL,
+    author_id: null,
+    body: body.slice(0, CHAT_BODY_MAX_LENGTH),
+    created_at: at,
+    kind: 'system',
+  })
+  await Factory.getRepository().chat_message.create(entity)
+  const message: ChatMessageView = {
+    id: entity.id,
+    kind: 'system',
+    author: null,
+    body: entity.body,
+    created_at: entity.created_at,
+  }
+  Factory.afterCommit(() => Factory.getEventBus().emit(AppEvent.ChatMessage, {
+    channel: ChatChannel.GLOBAL,
+    faction_code: null,
+    member_ids: null,
+    excluded_player_ids: [],
+    message,
+  }))
   return message
 }

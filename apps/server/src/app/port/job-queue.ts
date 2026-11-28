@@ -1,4 +1,5 @@
 import type { DefenseCode } from '#core/defense/constant/code'
+import type { WorldEventStatus } from '#core/world-event/constant/code'
 
 export type PendingBuildingUpgrade = {
   player_id: string
@@ -257,6 +258,17 @@ export interface JobQueue {
 
   /** `relic.rebuild-finish`, `relic.study-finish`, `relic.effect-end`, `relic.world-trigger`, `relic.transfer-arrive`. */
   scheduleRelicJob(args: RelicJobData & { execute_at: number }): Promise<string | null>
+
+  /** World event scheduler (slice 053, queue `world-event.tick`), self-rescheduling; ensured at boot. */
+  scheduleWorldEventTick(args: { execute_at: number }): Promise<string | null>
+
+  ensureWorldEventTickScheduled(args: { execute_at: number }): Promise<string | null>
+
+  /** One exact transition of a world event (queue `world-event.transition`). */
+  scheduleWorldEventTransition(args: { world_event_id: string, to: WorldEventStatus, execute_at: number }): Promise<string | null>
+
+  /** Spawn of one horde wave (queue `world-event.horde.wave`). */
+  scheduleHordeWave(args: { world_event_id: string, wave: number, execute_at: number }): Promise<string | null>
 
   scheduleCombatRoundAdvance(args: {
     battle_id: string

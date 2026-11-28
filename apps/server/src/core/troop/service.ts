@@ -12,6 +12,7 @@ import { TechnologyService } from '#core/technology/service'
 import { CombatError } from '#core/combat/error'
 import { AllianceError } from '#core/alliance/error'
 import { WreckageError } from '#core/wreckage/error'
+import { WorldEventError } from '#core/world-event/error'
 import {
   EarningTroopCode,
   troop_earnings
@@ -258,6 +259,8 @@ export class TroopService {
     exchange_trade_id = null,
     is_return = false,
     duration_ms,
+    duration_multiplier = 1,
+    arrive_at: fixed_arrive_at,
   }: {
     troops: TroopCount[]
     start_at: number
@@ -280,6 +283,10 @@ export class TroopService {
     is_return?: boolean
     /** Fixed duration instead of the distance formula (local wreckage pickup, slice 048). */
     duration_ms?: number
+    /** World event region multiplier (storm, mist; slice 053), fixed at creation. */
+    duration_multiplier?: number
+    /** Fixed arrival (horde movements, slice 053): overrides every duration rule. */
+    arrive_at?: number
   }): { movement: MovementEntity; arrive_at: number } {
     const duration = duration_ms ?? this.getMovementDuration({
       distance,
@@ -287,9 +294,10 @@ export class TroopService {
       propulsion_level,
       non_combat_speed_multiplier,
       relic_speed_multiplier,
+      duration_multiplier,
     })
 
-    const arrive_at = start_at + duration
+    const arrive_at = fixed_arrive_at ?? start_at + duration
     const movement = MovementEntity.create({
       id: id(),
       player_id,
@@ -363,6 +371,14 @@ export class TroopService {
     }
   }
 
+  /** A caravan sale (slice 053) is made by carriers only. */
+  static assertCaravanArmy({ move_troops }: { move_troops: TroopCount[] }): void {
+    const moving = move_troops.filter(troop => troop.count > 0)
+    if (moving.length === 0 || !moving.every(troop => this.roleFor(troop.code) === TroopRole.CARRIER)) {
+      throw new Error(WorldEventError.CARAVAN_CARRIERS_ONLY)
+    }
+  }
+
   static getTotalTransportCapacity({
     troops,
     carrier_capacity_multiplier = 1,
@@ -409,7 +425,8 @@ export class TroopService {
       throw new Error(TroopError.TRANSPORT_RESOURCES_REQUIRED)
     }
 
-    if (action === MovementAction.TRANSPORT) {
+    // A caravan sale carries its lots like a transport (slice 053).
+    if (action === MovementAction.TRANSPORT || action === MovementAction.CARAVAN) {
       if (!has_resources) {
         throw new Error(TroopError.TRANSPORT_RESOURCES_REQUIRED)
       }
@@ -443,6 +460,7 @@ export class TroopService {
     propulsion_level = 0,
     non_combat_speed_multiplier = 1,
     relic_speed_multiplier = 1,
+    duration_multiplier = 1,
   }: {
     distance: number
     troop_codes: TroopCode[]
@@ -451,6 +469,8 @@ export class TroopService {
     non_combat_speed_multiplier?: number
     /** Relic speed multiplier (slice 050), already resolved for this movement. */
     relic_speed_multiplier?: number
+    /** World event region multiplier on the duration (slice 053). */
+    duration_multiplier?: number
   }): number {
     const slowest_speed = this.getSlowestSpeed({
       troop_codes,
@@ -458,7 +478,7 @@ export class TroopService {
       non_combat_speed_multiplier,
       relic_speed_multiplier,
     })
-    return scaleGameDurationMs(distance / slowest_speed)
+    return scaleGameDurationMs(distance / slowest_speed * duration_multiplier)
   }
 
   /**

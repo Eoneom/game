@@ -162,6 +162,8 @@ export const sagaFinishAttack = async ({
     round_summaries: [],
     started_at: arrived_at,
     finished_at: null,
+    // Horde battle of a world event (slice 053).
+    world_event_id: movement.world_event_id,
   })
 
   await repository.battle.create(battle)

@@ -29,6 +29,13 @@ import {
   AdminRelicAssignRequest,
   AdminRelicsResponse,
 } from './relics'
+import {
+  AdminHordePreviewResponse,
+  AdminWorldEventCreateRequest,
+  AdminWorldEventResponse,
+  AdminWorldEventSchedulerResponse,
+  AdminWorldEventsResponse,
+} from './world-events'
 
 export class AdminEndpoint {
   private fetcher: Fetcher
@@ -116,5 +123,33 @@ export class AdminEndpoint {
       token,
       body,
     })
+  }
+
+  getWorldEvents(token: string): Promise<AdminWorldEventsResponse> {
+    return this.fetcher.get('/admin/world-event', { token })
+  }
+
+  createWorldEvent(token: string, body: AdminWorldEventCreateRequest): Promise<AdminWorldEventResponse> {
+    return this.fetcher.post('/admin/world-event', { token, body })
+  }
+
+  startWorldEventNow(token: string, { world_event_id }: { world_event_id: string }): Promise<AdminWorldEventResponse> {
+    return this.fetcher.post(`/admin/world-event/${encodeURIComponent(world_event_id)}/start-now`, { token })
+  }
+
+  endWorldEventNow(token: string, { world_event_id }: { world_event_id: string }): Promise<AdminWorldEventResponse> {
+    return this.fetcher.post(`/admin/world-event/${encodeURIComponent(world_event_id)}/end-now`, { token })
+  }
+
+  cancelWorldEvent(token: string, { world_event_id }: { world_event_id: string }): Promise<AdminWorldEventResponse> {
+    return this.fetcher.post(`/admin/world-event/${encodeURIComponent(world_event_id)}/cancel`, { token })
+  }
+
+  setWorldEventScheduler(token: string, body: { enabled: boolean }): Promise<AdminWorldEventSchedulerResponse> {
+    return this.fetcher.put('/admin/world-event/scheduler', { token, body })
+  }
+
+  getHordePreview(token: string, { difficulty }: { difficulty?: number } = {}): Promise<AdminHordePreviewResponse> {
+    return this.fetcher.get(`/admin/world-event/horde-preview${difficulty !== undefined ? `?difficulty=${difficulty}` : ''}`, { token })
   }
 }

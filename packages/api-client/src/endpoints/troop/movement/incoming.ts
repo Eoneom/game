@@ -30,6 +30,9 @@ export interface TroopIncomingMovement {
     code: TroopCode
     count: number
   }[]
+  /** Horde movement of a world event (slice 053): « Horde — vague k/n ». */
+  world_event_id?: string | null
+  horde_wave?: { wave: number, wave_count: number } | null
 }
 
 export interface TroopListIncomingMovementDataResponse {

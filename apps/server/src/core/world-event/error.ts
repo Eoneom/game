@@ -1,0 +1,12 @@
+/** Relative imports only: shared with the API client (slice 053). */
+export enum WorldEventError {
+  NOT_FOUND = 'world-event:not-found',
+  WRONG_KIND = 'world-event:wrong-kind',
+  NOT_ACTIVE = 'world-event:not-active',
+  CARAVAN_NOT_HERE = 'world-event:caravan-not-here',
+  CARAVAN_WRONG_RESOURCE = 'world-event:caravan-wrong-resource',
+  CARAVAN_CARRIERS_ONLY = 'world-event:caravan-carriers-only',
+  INVALID_SCHEDULE = 'world-event:invalid-schedule',
+  OVERLAP = 'world-event:overlap',
+  INVALID_STORY_EVENTS = 'world-event:invalid-story-events',
+}

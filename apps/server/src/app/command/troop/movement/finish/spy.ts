@@ -211,7 +211,8 @@ export async function finishTroopSpyMovement({
       return { outcome: 'failure' }
     }
 
-    const tier = IntelService.getSpyReportTier({ gap })
+    // A mission into the mist reports one tier lower (slice 053).
+    const tier = IntelService.getSpyReportTier({ gap: gap - Factory.getWorldEventService().getEspionagePenalty(movement.destination, arrived_at) })
     const intel = await collectSpyIntel({
       target,
       tier 

@@ -35,6 +35,12 @@ import {
   SITE_EVENT_EXPIRE_QUEUE,
   type SiteEventExpireJobData,
   RELIC_JOB_QUEUES,
+  WORLD_EVENT_HORDE_WAVE_QUEUE,
+  WORLD_EVENT_TICK_QUEUE,
+  WORLD_EVENT_TRANSITION_QUEUE,
+  type WorldEventHordeWaveJobData,
+  type WorldEventTickJobData,
+  type WorldEventTransitionJobData,
 } from '#adapter/job-queue'
 import { finishRelicRebuild } from '#app/command/relic/rebuild'
 import { finishRelicStudy } from '#app/command/relic/study'
@@ -62,6 +68,9 @@ import { backfillBattleRecords } from '#app/command/player/backfill-battle-recor
 import { recomputeAllObjectives } from '#app/command/objective/admin'
 import { maintainSites } from '#app/command/site/maintain'
 import { expireSiteEvent } from '#app/command/expedition/resolve'
+import { tickWorldEvents } from '#app/command/world-event/tick'
+import { transitionWorldEvent } from '#app/command/world-event/lifecycle'
+import { spawnHordeWave } from '#app/command/world-event/horde'
 import { Factory } from '#adapter/factory'
 
 const asPgBossJobQueue = (queue: JobQueue): PgBossJobQueue => {
@@ -430,6 +439,70 @@ export const registerJobWorkers = async (jobQueue: JobQueue = Factory.getJobQueu
       }
     )
   }
+
+  // Slice 053: world events. Each job re-checks the event's status under lock.
+  await queue.work<WorldEventTickJobData, void, { includeMetadata: true }>(
+    WORLD_EVENT_TICK_QUEUE,
+    { includeMetadata: true },
+    async (jobs) => {
+      for (const job of jobs) {
+        logger.info('processing world event tick', { job_id: job.id })
+        await tickWorldEvents({ at: Math.max(Date.now(), job.startAfter.getTime()) })
+      }
+    }
+  )
+
+  await queue.work<WorldEventTransitionJobData, void, { includeMetadata: true }>(
+    WORLD_EVENT_TRANSITION_QUEUE,
+    { includeMetadata: true },
+    async (jobs) => {
+      for (const job of jobs) {
+        const data = job.data
+        if (!data || data.to === 'scheduled') {
+          logger.warn('world event transition job missing data', { job_id: job.id })
+          continue
+        }
+        logger.info('processing world event transition', {
+          job_id: job.id,
+          ...data,
+        })
+        try {
+          await transitionWorldEvent({
+            world_event_id: data.world_event_id,
+            to: data.to,
+            at: Math.max(Date.now(), job.startAfter.getTime()),
+          })
+        } catch (err) {
+          logger.error('world event transition failed', {
+            job_id: job.id,
+            err,
+          })
+        }
+      }
+    }
+  )
+
+  await queue.work<WorldEventHordeWaveJobData, void, { includeMetadata: true }>(
+    WORLD_EVENT_HORDE_WAVE_QUEUE,
+    { includeMetadata: true },
+    async (jobs) => {
+      for (const job of jobs) {
+        if (!job.data) {
+          logger.warn('horde wave job missing data', { job_id: job.id })
+          continue
+        }
+        logger.info('processing horde wave', {
+          job_id: job.id,
+          ...job.data,
+        })
+        await spawnHordeWave({
+          world_event_id: job.data.world_event_id,
+          wave: job.data.wave,
+          at: Math.max(Date.now(), job.startAfter.getTime()),
+        })
+      }
+    }
+  )
 
   logger.info('job workers registered')
 }

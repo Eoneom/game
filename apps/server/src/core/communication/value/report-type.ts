@@ -16,4 +16,8 @@ export enum ReportType {
   EXPEDITION = 'expedition',
   /** A relic acquired, lost, moved, awakened or one of its powers revealed or fired (slice 050). */
   RELIC = 'relic',
+  /** A world event result or notice: horde summary, environment notice, story text (slice 053). */
+  WORLD_EVENT = 'world_event',
+  /** A sale to a merchant caravan (slice 053). */
+  CARAVAN = 'caravan',
 }

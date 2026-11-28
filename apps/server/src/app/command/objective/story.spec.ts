@@ -50,14 +50,18 @@ const QUESTS: StoryQuestDefinition[] = [
 
 describe('story quests (slice 052 contract)', () => {
   let world: ObjectiveWorld
+  // Slice 051 ships real quests: they are set aside while these fixtures run.
+  let authored: StoryQuestDefinition[] = []
 
   beforeEach(() => {
     world = new ObjectiveWorld().install()
+    authored = story_content.STORY_QUESTS.splice(0)
     story_content.STORY_QUESTS.push(...QUESTS)
   })
 
   afterEach(() => {
     story_content.STORY_QUESTS.splice(0)
+    story_content.STORY_QUESTS.push(...authored)
     vi.restoreAllMocks()
   })
 

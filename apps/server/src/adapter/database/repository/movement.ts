@@ -45,6 +45,8 @@ export class PostgresMovementRepository
       .where('player_id', '=', player_id)
       // Exchange convoys and their return trips never count toward the cap (slice 035).
       .where('exchange_trade_id', 'is', null)
+      // Horde movements (slice 053) belong to a world event, never to Harrow's cap.
+      .where('world_event_id', 'is', null)
       .executeTakeFirstOrThrow()
 
     return Number(result.count)
@@ -112,6 +114,7 @@ export class PostgresMovementRepository
       site_stance: row.site_stance as Stance | null,
       site_event_id: row.site_event_id,
       concealed: row.concealed,
+      world_event_id: row.world_event_id,
     })
   }
 
@@ -136,6 +139,7 @@ export class PostgresMovementRepository
       site_stance: entity.site_stance,
       site_event_id: entity.site_event_id,
       concealed: entity.concealed,
+      world_event_id: entity.world_event_id,
     }
   }
 }

@@ -67,6 +67,7 @@ describe('CommunicationChatHistoryQuery', () => {
     expect(result.messages).toEqual([
       {
         id: 'm3',
+        kind: 'player',
         author: {
           id: author.id,
           name: 'Bob',

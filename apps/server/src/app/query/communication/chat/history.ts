@@ -71,7 +71,7 @@ export class CommunicationChatHistoryQuery extends GenericQuery<CommunicationCha
     })
     const page = rows.slice(0, page_size)
 
-    const author_ids = [ ...new Set(page.map(message => message.author_id)) ]
+    const author_ids = [ ...new Set(page.flatMap(message => message.author_id ? [ message.author_id ] : [])) ]
     const [
       authors,
       tags
@@ -89,6 +89,18 @@ export class CommunicationChatHistoryQuery extends GenericQuery<CommunicationCha
     ]))
 
     const messages = page.flatMap((message): ChatMessageView[] => {
+      // World event announcements (slice 053).
+      if (message.kind === 'system' || message.author_id === null) {
+        return [
+          {
+            id: message.id,
+            kind: 'system',
+            author: null,
+            body: message.body,
+            created_at: message.created_at,
+          },
+        ]
+      }
       const author = author_by_id.get(message.author_id)
       if (!author) {
         return []
@@ -96,6 +108,7 @@ export class CommunicationChatHistoryQuery extends GenericQuery<CommunicationCha
       return [
         {
           id: message.id,
+          kind: 'player',
           author: {
             id: author.id,
             name: author.name,

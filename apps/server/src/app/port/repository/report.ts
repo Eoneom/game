@@ -9,6 +9,10 @@ import { ReportTradeMetadata } from '#core/exchange/type'
 import { Coordinates } from '#core/world/value/coordinates'
 import type { ReportExpeditionMetadata } from '#core/expedition/report'
 import type { ReportRelicMetadata } from '#core/relic/report'
+import type {
+  ReportCaravanMetadata,
+  ReportWorldEventMetadata,
+} from '#core/world-event/type'
 import { Resource } from '#shared/resource'
 
 /** One `spy` or `spy_detected` report with its `report_spy` row (slice 030). */
@@ -44,7 +48,8 @@ export type BattleReportEntry = {
 
 export type ReportRepository = GenericRepository<ReportEntity> & {
   createBattleReports(args: {
-    attacker_report: ReportEntity
+    /** `null` for a horde battle: Harrow gets no report (slice 053). */
+    attacker_report: ReportEntity | null
     defender_report: ReportEntity
     attacker_metadata: ReportBattleMetadata
     defender_metadata: ReportBattleMetadata
@@ -78,6 +83,16 @@ export type ReportRepository = GenericRepository<ReportEntity> & {
   createRelicReport(entry: { report: ReportEntity, copy_id: string, metadata: ReportRelicMetadata }): Promise<void>
 
   getRelicByReportId(report_id: string): Promise<{ copy_id: string, metadata: ReportRelicMetadata } | null>
+
+  /** A `world_event` report with its `report_world_event` row (slice 053). */
+  createWorldEventReport(entry: { report: ReportEntity, world_event_id: string, metadata: ReportWorldEventMetadata }): Promise<void>
+
+  getWorldEventByReportId(report_id: string): Promise<{ world_event_id: string, metadata: ReportWorldEventMetadata } | null>
+
+  /** A `caravan` report with its `report_caravan` row (slice 053). */
+  createCaravanReport(entry: { report: ReportEntity, metadata: ReportCaravanMetadata }): Promise<void>
+
+  getCaravanByReportId(report_id: string): Promise<ReportCaravanMetadata | null>
 
   getTradeByReportId(report_id: string): Promise<{ counterparty_player_id: string, metadata: ReportTradeMetadata } | null>
 

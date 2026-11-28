@@ -22,6 +22,10 @@ import { gameTimeScale } from '#shared/game-time-scale'
 import { launchServer } from '#web/http'
 import { registerJobWorkers } from '#adapter/job-queue/register-workers'
 import { now } from '#shared/time'
+import { STORY_EVENTS } from '#content/world-events/story'
+import { STORY_EVENT_TEXTS } from '#content/world-events/story-texts'
+import { storyEventProblems } from '#core/world-event/story'
+import { WorldEventError } from '#core/world-event/error'
 
 (async () => {
   const repository = Factory.getRepository()
@@ -43,6 +47,19 @@ import { now } from '#shared/time'
   if (relic_problems.length > 0) {
     logger.error('invalid relic content', { problems: relic_problems })
     throw new Error(RelicError.INVALID_CONTENT)
+  }
+  // Story world events (slices 051 / 053): relics, journal entries and quests must exist.
+  const story_problems = storyEventProblems(STORY_EVENTS, STORY_EVENT_TEXTS, {
+    relic_powers: Object.fromEntries(RELIC_CONTENT.relics.map(relic => [
+      relic.code,
+      relic.powers.map(power => power.id),
+    ])),
+    journal_entries: EXPLORATION_CONTENT.source.world_entries.map(entry => entry.id),
+    quest_codes: STORY_QUESTS.map(quest => quest.code),
+  })
+  if (story_problems.length > 0) {
+    logger.error('invalid story world events', { problems: story_problems })
+    throw new Error(WorldEventError.INVALID_STORY_EVENTS)
   }
   await repository.connect()
   await migrateToLatest()
@@ -84,6 +101,14 @@ import { now } from '#shared/time'
   } catch (err: any) {
     logger.error(err.message)
   }
+
+  // Slice 053: world events. `WORLD_EVENT_SCHEDULER_ENABLED=false` forces the pause (tests, dev).
+  if (process.env.WORLD_EVENT_SCHEDULER_ENABLED === 'false') {
+    await repository.world_event.setSchedulerEnabled(false)
+    logger.warn('world event scheduler paused by WORLD_EVENT_SCHEDULER_ENABLED=false')
+  }
+  await Factory.getWorldEventService().reloadModifiers()
+  await jobQueue.ensureWorldEventTickScheduled({ execute_at: now() })
 
   await jobQueue.ensureSystemPlayerTickScheduled({
     execute_at: now(),

@@ -44,6 +44,20 @@ import {
   adminRelicsListHandler,
 } from '#web/handler/admin/relics'
 import {
+  worldEventGetHandler,
+  worldEventHordeHandler,
+  worldEventListHandler,
+} from '#web/handler/world-event'
+import {
+  adminWorldEventCancelHandler,
+  adminWorldEventCreateHandler,
+  adminWorldEventEndNowHandler,
+  adminWorldEventHordePreviewHandler,
+  adminWorldEventSchedulerHandler,
+  adminWorldEventStartNowHandler,
+  adminWorldEventsListHandler,
+} from '#web/handler/admin/world-event'
+import {
   expeditionEventChooseHandler,
   expeditionEventGetHandler,
   expeditionEventListHandler,
@@ -263,6 +277,9 @@ export const router = (): Router => {
   r.get('/expedition/event', authMiddleware, expeditionEventListHandler)
   r.get('/expedition/event/:site_event_id', authMiddleware, expeditionEventGetHandler)
   r.post('/expedition/event/:site_event_id/choose', authMiddleware, expeditionEventChooseHandler)
+  r.get('/world-event', authMiddleware, worldEventListHandler)
+  r.get('/world-event/:world_event_id', authMiddleware, worldEventGetHandler)
+  r.get('/world-event/:world_event_id/horde', authMiddleware, worldEventHordeHandler)
   r.get('/journal', authMiddleware, journalOverviewHandler)
   r.get('/journal/fragment/:fragment_id', authMiddleware, journalFragmentHandler)
   r.get('/relic', authMiddleware, relicOverviewHandler)
@@ -342,6 +359,13 @@ export const router = (): Router => {
   r.post('/admin/sites/spawn', authMiddleware, adminMiddleware, adminSiteSpawnHandler)
   r.delete('/admin/sites/:site_id', authMiddleware, adminMiddleware, adminSiteDeleteHandler)
   r.post('/admin/expedition/event/:site_event_id/resolve', authMiddleware, adminMiddleware, adminExpeditionResolveHandler)
+  r.get('/admin/world-event', authMiddleware, adminMiddleware, adminWorldEventsListHandler)
+  r.post('/admin/world-event', authMiddleware, adminMiddleware, adminWorldEventCreateHandler)
+  r.get('/admin/world-event/horde-preview', authMiddleware, adminMiddleware, adminWorldEventHordePreviewHandler)
+  r.put('/admin/world-event/scheduler', authMiddleware, adminMiddleware, adminWorldEventSchedulerHandler)
+  r.post('/admin/world-event/:world_event_id/start-now', authMiddleware, adminMiddleware, adminWorldEventStartNowHandler)
+  r.post('/admin/world-event/:world_event_id/end-now', authMiddleware, adminMiddleware, adminWorldEventEndNowHandler)
+  r.post('/admin/world-event/:world_event_id/cancel', authMiddleware, adminMiddleware, adminWorldEventCancelHandler)
   r.get('/admin/relics', authMiddleware, adminMiddleware, adminRelicsListHandler)
   r.post('/admin/relics/:copy_id/release', authMiddleware, adminMiddleware, adminRelicReleaseHandler)
   r.post('/admin/relics/:copy_id/assign', authMiddleware, adminMiddleware, adminRelicAssignHandler)

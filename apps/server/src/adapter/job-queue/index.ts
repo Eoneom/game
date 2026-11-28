@@ -90,6 +90,15 @@ export {
 export { RELIC_JOB_QUEUES } from '#adapter/job-queue/relic/jobs'
 
 export {
+  WORLD_EVENT_HORDE_WAVE_QUEUE,
+  WORLD_EVENT_TICK_QUEUE,
+  WORLD_EVENT_TRANSITION_QUEUE,
+  type WorldEventHordeWaveJobData,
+  type WorldEventTickJobData,
+  type WorldEventTransitionJobData,
+} from '#adapter/job-queue/world-event/jobs'
+
+export {
   JobQueue,
   createJobQueue
 } from '#adapter/job-queue/job-queue'

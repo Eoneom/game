@@ -234,6 +234,8 @@ describe('IntelService', () => {
         id: 'movement-id',
         target: attack.target,
         arrive_at: 1_000,
+        world_event_id: null,
+        horde_wave: null,
       })
     })
 
@@ -276,11 +278,13 @@ describe('IntelService', () => {
           'arrive_at',
           'attacker',
           'departure_at',
+          'horde_wave',
           'id',
           'origin',
           'target',
           'troops',
-          'unit_count' 
+          'unit_count',
+          'world_event_id',
         ])
       }
     })

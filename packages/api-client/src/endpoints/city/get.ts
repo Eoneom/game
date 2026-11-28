@@ -50,6 +50,8 @@ export interface CityGetDataResponse {
    * « Relique » lines of the production breakdown (slice 050), present when relic effects touch this city. `name` is
    * `null` for a hidden power the player has not revealed (« Influence inconnue »).
    */
+  /** World event over the city (slice 053): « Tempête radioactive −30 % ». */
+  world_event?: { code: string, multiplier: number } | null
   relic_production_lines?: {
     relic_code: string
     power_id: string

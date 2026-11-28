@@ -15,6 +15,25 @@ import {
 import { TechnologyCode } from '#core/technology/constant/code'
 import { RelicModifiers } from '#core/relic/modifiers'
 import { Coordinates } from '#core/world/value/coordinates'
+import type { WorldEventRecord } from '#core/world-event/type'
+import { waveCount } from '#core/world-event/horde'
+import { gameTimeScale } from '#shared/game-time-scale'
+
+/** The wave of a horde movement: the spawned wave whose arrival window holds the movement's arrival. */
+const hordeWave = (hordes: WorldEventRecord[], world_event_id: string | null, arrive_at: number): { wave: number, wave_count: number } | null => {
+  const event = world_event_id ? hordes.find(candidate => candidate.id === world_event_id) : undefined
+  if (!event) {
+    return null
+  }
+  const waves = event.state.waves ?? []
+  const entry = waves.find(candidate => candidate.arrive_from <= arrive_at && arrive_at <= candidate.arrive_to) ?? waves[waves.length - 1]
+  return entry
+    ? {
+      wave: entry.wave,
+      wave_count: waveCount(event.ends_at - event.starts_at, gameTimeScale),
+    }
+    : null
+}
 
 interface TroopMovementIncomingQueryRequest {
   player_id: string
@@ -45,7 +64,14 @@ export class TroopMovementIncomingQuery extends GenericQuery<TroopMovementIncomi
       return { movements: [] }
     }
 
-    const movements = await this.repository.movement.listIncomingAttacks({ player_id })
+    const now_at = Date.now()
+    // Attacks into the mist stay hidden until they arrive (slice 053), evaluated at read time.
+    const world_events = Factory.getWorldEventService()
+    const movements = (await this.repository.movement.listIncomingAttacks({ player_id }))
+      .filter(movement => !world_events.isMisted(movement.destination, now_at))
+    const hordes = movements.some(movement => movement.world_event_id)
+      ? (await this.repository.world_event.listByStatuses([ 'active' ])).filter(event => event.code === 'ash_night')
+      : []
     const job_queue = Factory.getJobQueue()
 
     const views = await Promise.all(movements.map(async (movement) => {
@@ -90,6 +116,8 @@ export class TroopMovementIncomingQuery extends GenericQuery<TroopMovementIncomi
             faction_code: attacker.faction_code,
           },
           troops: stacksToBattleStacks(troops),
+          world_event_id: movement.world_event_id,
+          horde_wave: hordeWave(hordes, movement.world_event_id, arrive_at),
         },
       })
     }))

@@ -46,6 +46,10 @@ const getVisibleChatMessage = async ({
 }): Promise<ReportedMessage> => {
   const repository = Factory.getRepository()
   const message = await repository.chat_message.getById(message_id)
+  // Announcements have no author (slice 053).
+  if (message.kind === 'system' || message.author_id === null) {
+    throw new Error(CommunicationError.REPORT_INVALID)
+  }
   const reporter = await repository.player.get(reporter_id)
   const membership = await repository.alliance.findMembership(reporter_id)
   if (!CommunicationService.canAccessChannel({

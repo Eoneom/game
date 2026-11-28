@@ -107,6 +107,7 @@ export async function createBattleReports({
   regrown_defenses = [],
   wreckage,
   relics = [],
+  horde,
   finished_at,
 }: {
   battle: BattleEntity
@@ -121,6 +122,8 @@ export async function createBattleReports({
   wreckage?: BattleWreckageSettlement & { return_movement_id?: string | null }
   /** Relics of a captured city (slice 050): the attacker sees stolen / dispersed lines, the defender all of them. */
   relics?: ReportBattleRelic[]
+  /** Horde battle (slice 053): no Harrow report, a « Nuit des cendres — vague k/n » tag, the loot shown to the host. */
+  horde?: { id: string, wave: number, wave_count: number, label: string }
   finished_at: number
 }): Promise<CreatedBattleReports> {
   const repository = Factory.getRepository()
@@ -173,9 +176,15 @@ export async function createBattleReports({
     recorded_at: finished_at,
     origin: movement.origin,
     destination: movement.destination,
-    resources: NOTHING,
+    // What a horde carried away (slice 053), credited to no one.
+    resources: horde && outcome.loot_applied ? loot : NOTHING,
     remaining_resources: NOTHING,
   })
+
+  const tagged = <T extends object>(value: T): T => horde ? {
+    ...value,
+    world_event: horde,
+  } : value
 
   const owner_ids = reinforcementOwners(
     battle.state_json.defender_stacks,
@@ -196,25 +205,25 @@ export async function createBattleReports({
     }),
     metadata: {
       ...shared,
-      outcome: withWreckage(outcome, wreckageFor(wreckage, 'reinforcement')),
+      outcome: tagged(withWreckage(outcome, wreckageFor(wreckage, 'reinforcement'))),
       perspective: ReportPerspective.REINFORCEMENT,
       sheltered: NOTHING,
     },
   }))
 
   await repository.report.createBattleReports({
-    attacker_report,
+    attacker_report: horde ? null : attacker_report,
     defender_report,
     attacker_metadata: {
       ...shared,
-      outcome: withRelics(withWreckage(outcome, wreckageFor(wreckage, 'attacker')), relics.filter(line => line.result !== 'evacuated')),
+      outcome: tagged(withRelics(withWreckage(outcome, wreckageFor(wreckage, 'attacker')), relics.filter(line => line.result !== 'evacuated'))),
       perspective: ReportPerspective.ATTACKER,
       sheltered: NOTHING,
     },
     defender_metadata: {
       ...shared,
       outcome: {
-        ...withRelics(withWreckage(outcome, wreckageFor(wreckage, 'defender')), relics),
+        ...tagged(withRelics(withWreckage(outcome, wreckageFor(wreckage, 'defender')), relics)),
         ...(regrown_defenses.length > 0 ? { regrown_defenses } : {}),
       },
       perspective: ReportPerspective.DEFENDER,

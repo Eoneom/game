@@ -48,6 +48,27 @@ export function testWreckageRepositories(initial: CellWreckage[] = []) {
     delete: vi.fn(async ({ cell_id }: { cell_id: string }) => {
       storage.delete(cell_id)
     }),
+    // World event stash (slice 053).
+    createVisible: vi.fn(async ({
+      cell_id, world_event_id, amounts
+    }: { cell_id: string, world_event_id: string, amounts: { plastic: number, mushroom: number, plasma: number } }) => {
+      storage.set(cell_id, {
+        cell_id,
+        ...amounts,
+        visible: true,
+        world_event_id,
+      })
+    }),
+    deleteByWorldEvent: vi.fn(async ({ world_event_id }: { world_event_id: string }) => {
+      for (const [
+        cell_id,
+        row,
+      ] of storage) {
+        if (row.world_event_id === world_event_id) {
+          storage.delete(cell_id)
+        }
+      }
+    }),
   }
 
   const wreckage_knowledge = {

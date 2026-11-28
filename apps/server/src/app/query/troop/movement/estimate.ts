@@ -91,6 +91,8 @@ export class TroopMovementEstimateQuery extends GenericQuery<TroopMovementEstima
         propulsion_level,
         non_combat_speed_multiplier: logistics.non_combat_speed,
         relic_speed_multiplier,
+        // Storm and mist regions (slice 053), as the movement will get them.
+        duration_multiplier: Factory.getWorldEventService().getMovementDurationMultiplier(origin, destination, Date.now()),
       })
 
     const speed = TroopService.getSlowestSpeed({

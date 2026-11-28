@@ -35,6 +35,9 @@ function sendToGamePlayers(
 /** `exchange:book-updated` goes out at most once per 2 s per faction book (slice 035). */
 export const EXCHANGE_BOOK_UPDATE_THROTTLE_MS = 2000
 
+/** `world-event:score-updated` goes out at most once per 30 s per event (slice 053). */
+const WORLD_EVENT_SCORE_THROTTLE_MS = 30_000
+
 /** `world:sites-updated` goes out at most once per 10 s (slice 049). */
 const WORLD_SITES_UPDATE_THROTTLE_MS = 10_000
 
@@ -512,6 +515,37 @@ export function setupWebSocketServer(
     relic_code,
     message,
   }, () => true))
+
+  // Slice 053: world events go to every connected player; the horde score is throttled per event.
+  eventBus.on(AppEvent.WorldEventUpdated, payload => sendToGamePlayers({
+    type: AppEvent.WorldEventUpdated,
+    ...payload,
+  }, () => true))
+
+  eventBus.on(AppEvent.WorldEventHordeWave, payload => sendToGamePlayers({
+    type: AppEvent.WorldEventHordeWave,
+    ...payload,
+  }, () => true))
+
+  const throttleScoreUpdate = createKeyedThrottle(WORLD_EVENT_SCORE_THROTTLE_MS)
+  const latest_scores = new Map<string, { destroyed_ratio: number, tier: number }>()
+  eventBus.on(AppEvent.WorldEventScoreUpdated, ({
+    world_event_id, destroyed_ratio, tier
+  }) => {
+    latest_scores.set(world_event_id, {
+      destroyed_ratio,
+      tier,
+    })
+    throttleScoreUpdate(world_event_id, () => {
+      const latest = latest_scores.get(world_event_id)
+      sendToGamePlayers({
+        type: AppEvent.WorldEventScoreUpdated,
+        world_event_id,
+        destroyed_ratio: latest?.destroyed_ratio ?? destroyed_ratio,
+        tier: latest?.tier ?? tier,
+      }, () => true)
+    })
+  })
 
   const throttleSitesUpdate = createKeyedThrottle(WORLD_SITES_UPDATE_THROTTLE_MS)
   eventBus.on(AppEvent.WorldSitesUpdated, () => {

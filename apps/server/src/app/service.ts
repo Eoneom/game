@@ -43,6 +43,13 @@ const multiply = (left: Resource, right: Resource): Resource => ({
   water: left.water * right.water
 })
 
+const uniform = (value: number): Resource => ({
+  plastic: value,
+  mushroom: value,
+  plasma: value,
+  water: value,
+})
+
 export const NEUTRAL_CELL_COEFFICIENTS: Resource = {
   plastic: 1,
   mushroom: 1,
@@ -81,10 +88,13 @@ export class AppService {
 
   static async getCityEarningsBySecond({
     city_id,
-    player_id
+    player_id,
+    world_events = true,
   }: {
     city_id: string
     player_id: string
+    /** Apply world event regions (slice 053 storm); rewards based on production ignore them. */
+    world_events?: boolean
   }): Promise<Resource> {
     const {
       mushroom_farm_level,
@@ -110,8 +120,10 @@ export class AppService {
       this.getProductionFactionMultipliers({ player_id }),
       this.getRelicEffects({ player_id })
     ])
-    // Relic production multipliers stack multiplicatively with technologies and the faction (slice 050).
-    const faction_multiplier = multiply(own_faction_multiplier, RelicModifiers.production(relic_effects, city_id))
+    // Relic production multipliers stack multiplicatively with technologies and the faction (slice 050), and so does a
+    // « Tempête radioactive » over the city (slice 053).
+    const storm = world_events ? Factory.getWorldEventService().getProductionMultiplier(city_cell.coordinates, Date.now()) : 1
+    const faction_multiplier = multiply(multiply(own_faction_multiplier, RelicModifiers.production(relic_effects, city_id)), uniform(storm))
 
     const plastic = BuildingService.getEarningsBySecond({
       code: BuildingCode.RECYCLING_PLANT,
@@ -169,6 +181,8 @@ export class AppService {
     relic_production_multiplier: Resource
     /** One « Relique » line per relic effect on this city's production. */
     relic_production_lines: RelicProductionLine[]
+    /** A world event over the city (slice 053 « Tempête radioactive »), `null` otherwise. */
+    world_event: { code: string, multiplier: number } | null
     production_energy_ratio: number
   }> {
     const {
@@ -197,7 +211,8 @@ export class AppService {
     ])
     const relic_production_multiplier = RelicModifiers.production(relic_effects, city_id)
     const relic_production_lines = RelicModifiers.productionLines(relic_effects, city_id)
-    const owner_multiplier = multiply(faction_production_multiplier, relic_production_multiplier)
+    const world_event = Factory.getWorldEventService().getProductionEvent(city_cell.coordinates, Date.now())
+    const owner_multiplier = multiply(multiply(faction_production_multiplier, relic_production_multiplier), uniform(world_event?.multiplier ?? 1))
 
     const plastic = BuildingService.getEarningsBySecond({
       code: BuildingCode.RECYCLING_PLANT,
@@ -272,6 +287,7 @@ export class AppService {
       faction_production_multiplier,
       relic_production_multiplier,
       relic_production_lines,
+      world_event,
       production_energy_ratio
     }
   }
@@ -625,9 +641,22 @@ export class AppService {
     })
   }
 
-  static async getOutpostEarningsBySecond({ outpost_id }: { outpost_id: string }): Promise<Resource> {
+  static async getOutpostEarningsBySecond({
+    outpost_id,
+    world_events = true,
+  }: {
+    outpost_id: string
+    /** Apply world event regions (slice 053 storm); rewards based on production ignore them. */
+    world_events?: boolean
+  }): Promise<Resource> {
     const breakdown = await this.getOutpostProductionBreakdown({ outpost_id })
-    return breakdown.earnings_per_second
+    const multiplier = world_events ? breakdown.world_event?.multiplier ?? 1 : 1
+    return multiplier === 1 ? breakdown.earnings_per_second : {
+      plastic: breakdown.earnings_per_second.plastic * multiplier,
+      mushroom: breakdown.earnings_per_second.mushroom * multiplier,
+      plasma: breakdown.earnings_per_second.plasma * multiplier,
+      water: breakdown.earnings_per_second.water * multiplier,
+    }
   }
 
   static async getOutpostProductionBreakdown({ outpost_id }: { outpost_id: string }): Promise<{
@@ -636,6 +665,8 @@ export class AppService {
     cell_resource_coefficient: Resource
     technology_production_multiplier: Resource
     faction_production_multiplier: Resource
+    /** A world event over the outpost (slice 053); its multiplier is not in `earnings_per_second`. */
+    world_event?: { code: string, multiplier: number } | null
   }> {
     const {
       outpost,
@@ -724,7 +755,8 @@ export class AppService {
       },
       cell_resource_coefficient,
       technology_production_multiplier,
-      faction_production_multiplier
+      faction_production_multiplier,
+      world_event: Factory.getWorldEventService().getProductionEvent(cell.coordinates, Date.now()),
     }
   }
 

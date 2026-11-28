@@ -1,0 +1,122 @@
+import type { WorldEventView } from '@eoneom/api-client/src/endpoints/world-event/shared'
+import { Factory } from '#adapter/factory'
+import { STORY_EVENT_TEXTS } from '#content/world-events/story-texts'
+import type { FactionCode } from '#core/faction/constant/code'
+import type { WorldEventStatus } from '#core/world-event/constant/code'
+import {
+  MIST_ESPIONAGE_PENALTY,
+  MIST_MOVEMENT_MULTIPLIER,
+  STORM_MOVEMENT_MULTIPLIER,
+  STORM_PRODUCTION_MULTIPLIER,
+} from '#core/world-event/constant/rules'
+import {
+  waveAt,
+  waveCount,
+} from '#core/world-event/horde'
+import {
+  destroyedRatio,
+  hordeTier,
+} from '#core/world-event/score'
+import type { WorldEventRecord } from '#core/world-event/type'
+import { gameTimeScale } from '#shared/game-time-scale'
+
+const KIND_ORDER: Record<WorldEventRecord['kind'], number> = {
+  horde: 0,
+  story: 1,
+  environment: 2,
+  opportunity: 3,
+}
+
+/** `current` order: horde, story, environment, opportunity, then start. */
+export const byKindThenStart = (a: WorldEventRecord, b: WorldEventRecord): number => KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || a.starts_at - b.starts_at
+
+/** What the viewer may see of a caravan: its price for the viewer's faction and their remaining cap. */
+type WorldEventViewer = { faction_code: FactionCode, caravan_lots_sold?: Record<string, number> }
+
+/**
+ * The public view of an event (slice 053 API): the point of a convoy or « Résurgence » is hidden until it starts,
+ * the convoy stash is read live from slice 048's storage, story texts come from slice 051's server content.
+ */
+export async function toWorldEventView(event: WorldEventRecord, viewer: WorldEventViewer, at: number): Promise<WorldEventView> {
+  const status = event.status === 'scheduled' ? 'announced' : event.status as Exclude<WorldEventStatus, 'scheduled'>
+  const reveals_point_at_start = event.code === 'crashed_convoy' || event.code === 'relic_surfacing'
+  const point = reveals_point_at_start && status === 'announced' ? null : event.point
+  const effects: WorldEventView['effects'] = event.code === 'radioactive_storm'
+    ? {
+      production_multiplier: STORM_PRODUCTION_MULTIPLIER,
+      movement_duration_multiplier: STORM_MOVEMENT_MULTIPLIER,
+    }
+    : event.code === 'mist'
+      ? {
+        movement_duration_multiplier: MIST_MOVEMENT_MULTIPLIER,
+        hides_incoming: true,
+        espionage_penalty: MIST_ESPIONAGE_PENALTY,
+      }
+      : null
+
+  let horde: WorldEventView['horde'] = null
+  if (event.kind === 'horde') {
+    const wave_count = waveCount(event.ends_at - event.starts_at, gameTimeScale)
+    const spawned = event.state.waves?.length ?? 0
+    const ratio = destroyedRatio(event.state.horde_value_destroyed ?? 0, event.state.horde_value_sent ?? 0)
+    const next = Array.from({ length: wave_count }, (_, wave) => waveAt(event.starts_at, wave, gameTimeScale)).find(time => time > at) ?? null
+    horde = {
+      wave: spawned,
+      wave_count,
+      next_wave_at: status === 'finished' || status === 'cancelled' ? null : next,
+      destroyed_ratio: ratio,
+      tier: hordeTier(ratio),
+    }
+  }
+
+  let caravan: WorldEventView['caravan'] = null
+  if (event.code === 'merchant_caravan' && event.params.resource) {
+    const total_lots = event.params.total_lots ?? 0
+    const sold = viewer.caravan_lots_sold?.[event.id] ?? 0
+    caravan = {
+      resource: event.params.resource,
+      price: event.params.prices?.[viewer.faction_code] ?? 0,
+      remaining_lots: Math.max(0, total_lots - (event.state.sold_lots ?? 0)),
+      total_lots,
+      player_remaining_lots: Math.max(0, (event.params.player_cap ?? 0) - sold),
+    }
+  }
+
+  let convoy: WorldEventView['convoy'] = null
+  if (event.code === 'crashed_convoy' && point && status === 'active') {
+    const cell = await Factory.getRepository().cell.getCell({ coordinates: point }).catch(() => null)
+    const rows = cell ? await Factory.getRepository().cell_wreckage.listByCellIds({ cell_ids: [ cell.id ] }) : []
+    const row = rows.find(candidate => candidate.world_event_id === event.id)
+    convoy = {
+      remaining: row
+        ? {
+          plastic: row.plastic,
+          mushroom: row.mushroom,
+          plasma: row.plasma,
+        }
+        : {},
+    }
+  }
+
+  const text = event.kind === 'story' ? STORY_EVENT_TEXTS[event.code] : undefined
+  return {
+    id: event.id,
+    kind: event.kind,
+    code: event.code,
+    status,
+    announce_at: event.announce_at,
+    starts_at: event.starts_at,
+    ends_at: event.ends_at,
+    finished_at: event.finished_at,
+    region: event.region,
+    point,
+    effects,
+    horde,
+    caravan,
+    convoy,
+    story: text ? {
+      title: text.title,
+      body: text.body,
+    } : null,
+  }
+}

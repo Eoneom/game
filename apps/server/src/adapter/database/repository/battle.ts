@@ -190,6 +190,7 @@ export class PostgresBattleRepository implements BattleRepository {
       round_summaries,
       started_at: fromTimestampRequired(row.started_at),
       finished_at: row.finished_at ? fromTimestampRequired(row.finished_at) : null,
+      world_event_id: row.world_event_id,
     })
   }
 
@@ -210,6 +211,7 @@ export class PostgresBattleRepository implements BattleRepository {
       state_json: battle.state_json as Insertable<DB['battle']>['state_json'],
       started_at: toTimestampRequired(battle.started_at),
       finished_at: battle.finished_at ? toTimestampRequired(battle.finished_at) : null,
+      world_event_id: battle.world_event_id,
     }
   }
 }

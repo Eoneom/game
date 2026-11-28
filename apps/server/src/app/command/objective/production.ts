@@ -18,8 +18,12 @@ export async function hourlyProduction({ player_id }: { player_id: string }): Pr
     ...cities.map(city => AppService.getCityEarningsBySecond({
       city_id: city.id,
       player_id,
+      world_events: false,
     })),
-    ...outposts.map(outpost => AppService.getOutpostEarningsBySecond({ outpost_id: outpost.id })),
+    ...outposts.map(outpost => AppService.getOutpostEarningsBySecond({
+      outpost_id: outpost.id,
+      world_events: false,
+    })),
   ])
   const hourly = {
     plastic: 0,

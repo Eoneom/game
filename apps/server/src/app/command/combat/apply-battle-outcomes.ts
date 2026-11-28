@@ -46,6 +46,10 @@ import { Resource } from '#shared/resource'
 import { id } from '#shared/identification'
 import { RelicModifiers } from '#core/relic/modifiers'
 import type { RelicCaptureResult } from '#app/port/relic'
+import {
+  hordeReportTag,
+  recordHordeBattle,
+} from '#app/command/world-event/horde'
 
 export type BattleOutcomeFlags = {
   occupied: boolean
@@ -169,9 +173,12 @@ async function shelterCapacityOfTarget(battle: BattleEntity): Promise<Resource> 
 async function creditMilitaryValue({
   battle,
   attacker_wins,
+  horde = false,
 }: {
   battle: BattleEntity
   attacker_wins: boolean
+  /** A horde win (slice 053) captures nothing: only the combat losses count. */
+  horde?: boolean
 }): Promise<void> {
   const repository = Factory.getRepository()
   const credits = militaryCredits({
@@ -179,7 +186,7 @@ async function creditMilitaryValue({
     defender_player_id: battle.defender_player_id,
     state_json: battle.state_json,
     // On an attacker win, whatever still stands on the defender side is destroyed with the capture.
-    destroyed_defender_stacks: attacker_wins ? battle.state_json.defender_stacks : [],
+    destroyed_defender_stacks: attacker_wins && !horde ? battle.state_json.defender_stacks : [],
   })
   if (credits.length === 0) {
     return
@@ -204,18 +211,22 @@ async function recordBattleStats({
   attacker_wins,
   captured,
   loot,
+  horde = false,
 }: {
   battle: BattleEntity
   attacker_wins: boolean
   captured: boolean
   loot: Resource
+  /** A horde win (slice 053) captures nothing: only the combat losses count. */
+  horde?: boolean
 }): Promise<BattleRecordDelta[]> {
   const deltas = battleRecordDeltas({
     battle,
     attacker_wins,
     captured,
-    // On an attacker win, whatever still stands on the defender side is destroyed with the capture (as the credit).
-    destroyed_defender_stacks: attacker_wins ? battle.state_json.defender_stacks : [],
+    // On an attacker win, whatever still stands on the defender side is destroyed with the capture (as the credit);
+    // a horde win (slice 053) captures nothing.
+    destroyed_defender_stacks: attacker_wins && !horde ? battle.state_json.defender_stacks : [],
     loot,
   })
   await Factory.getRepository().player_battle_record.applyDeltas(deltas)
@@ -346,6 +357,10 @@ export async function applyBattleOutcomes({
     const origin_cell = await repository.cell.getCell({ coordinates: movement.origin })
     const destination_cell = await repository.cell.getCell({ coordinates: movement.destination })
 
+    // Horde battle of a world event (slice 053): never captures, survivors and loot vanish, no haul, no Harrow report.
+    const horde_event_id = battle.world_event_id || movement.world_event_id || null
+    const horde = horde_event_id !== null
+
     const outcome: BattleOutcomeFlags = {
       occupied: false,
       destroyed_temp_outpost: false,
@@ -388,14 +403,43 @@ export async function applyBattleOutcomes({
       ? await repository.outpost.getById(battle.target_id)
       : null
     // A city or permanent outpost changes hands with its whole stock: no loot is taken (slice 048).
-    const captures_location = attacker_wins && (
+    const captures_location = !horde && attacker_wins && (
       (battle.target_kind === BattleTargetKind.CITY && Boolean(battle.target_id))
       || (target_outpost !== null && target_outpost.type !== OutpostType.TEMPORARY)
     )
     let attacker_capacity = 0
     let relic_capture: RelicCaptureResult | null = null
 
-    if (attacker_wins) {
+    if (attacker_wins && horde) {
+      // The defender's survivors stay; the horde's survivors vanish after taking the loot (credited to no one).
+      troop_updates.push(...toEntities({
+        stacks: defender_stacks,
+        player_id: battle.defender_player_id,
+        cell_id: destination_cell.id,
+      }))
+      const carts = troopStacks(attacker_stacks).filter(s => s.count > 0 && combatRoleFor(s.code) === CombatRole.CARRIER)
+      const capacity = TroopService.getTotalTransportCapacity({ troops: carts })
+      if (capacity > 0) {
+        try {
+          const stock = await repository.resource_stock.getByCellId({ cell_id: destination_cell.id })
+          const city_sheltered = await shelterCapacityOfTarget(battle)
+          sheltered = {
+            plastic: Math.min(stock.plastic, city_sheltered.plastic),
+            mushroom: Math.min(stock.mushroom, city_sheltered.mushroom),
+            plasma: Math.min(stock.plasma, city_sheltered.plasma),
+            water: Math.min(stock.water, city_sheltered.water),
+          }
+          const result = lootFromStock(stock, capacity, city_sheltered)
+          if (result.loot.plastic + result.loot.mushroom + result.loot.plasma + result.loot.water > 0) {
+            loot = result.loot
+            stock_update = result.stock
+            outcome.loot_applied = true
+          }
+        } catch {
+          // no warehouse stock
+        }
+      }
+    } else if (attacker_wins) {
       troop_updates.push(...toEntities({
         stacks: attacker_stacks,
         player_id: battle.attacker_player_id,
@@ -471,11 +515,14 @@ export async function applyBattleOutcomes({
         }
       }
     } else if (retreat_attackers) {
-      troop_updates.push(...toEntities({
-        stacks: attacker_stacks,
-        player_id: battle.attacker_player_id,
-        cell_id: origin_cell.id,
-      }))
+      // Horde survivors vanish instead of retreating (slice 053).
+      if (!horde) {
+        troop_updates.push(...toEntities({
+          stacks: attacker_stacks,
+          player_id: battle.attacker_player_id,
+          cell_id: origin_cell.id,
+        }))
+      }
       outcome.attacker_retreated = true
       troop_updates.push(...toEntities({
         stacks: defender_stacks,
@@ -491,7 +538,7 @@ export async function applyBattleOutcomes({
     }
 
     const regrown_defenses: { code: DefenseCode; count: number }[] = []
-    if (!attacker_wins && battle.target_kind === BattleTargetKind.CITY && battle.target_id) {
+    if ((!attacker_wins || horde) && battle.target_kind === BattleTargetKind.CITY && battle.target_id) {
       // Defender win or draw: surviving defenses stay, lost units are removed (units built meanwhile are kept).
       // Mycelium walls grow back: only the destroyed units that do not regrow are removed (slice 036).
       const city_id = battle.target_id
@@ -524,7 +571,8 @@ export async function applyBattleOutcomes({
     })
 
     // Battle wreckage (slice 048): the winner hauls with the capacity left after loot; the rest stays on the cell.
-    const hauler = await resolveHauler({
+    // A horde hauls nothing and the host's haul still applies when it holds (slice 053).
+    const hauler = horde && attacker_wins ? null : await resolveHauler({
       battle,
       winner,
       attacker_wins,
@@ -544,7 +592,7 @@ export async function applyBattleOutcomes({
 
     // Field stack or temporary-outpost win with something to carry: every surviving carrier rides home with
     // loot + haul, the combat troops stay on the cell.
-    const trip_carriers = attacker_wins && !captures_location ? survivingCarriers(attacker_stacks) : []
+    const trip_carriers = attacker_wins && !captures_location && !horde ? survivingCarriers(attacker_stacks) : []
     const trip_cargo: Resource = {
       plastic: loot.plastic + wreckage.hauled.plastic,
       mushroom: loot.mushroom + wreckage.hauled.mushroom,
@@ -568,15 +616,25 @@ export async function applyBattleOutcomes({
     await creditMilitaryValue({
       battle: finished_battle,
       attacker_wins,
+      horde,
     })
     const battle_record_deltas = await recordBattleStats({
       battle: finished_battle,
       attacker_wins,
-      captured: attacker_wins && battle.target_kind === BattleTargetKind.CITY && Boolean(battle.target_id),
-      loot,
+      captured: !horde && attacker_wins && battle.target_kind === BattleTargetKind.CITY && Boolean(battle.target_id),
+      // The horde's loot belongs to no one (slice 053).
+      loot: horde ? { ...NO_SHELTER } : loot,
+      horde,
     })
     // Slice 052: battle counts live in the record; the recorder only asks for an evaluation after the commit.
     await notifyBattleObjectives(battle_record_deltas)
+    if (horde && horde_event_id) {
+      await recordHordeBattle({
+        world_event_id: horde_event_id,
+        battle: finished_battle,
+        attacker_wins,
+      })
+    }
 
     const promises: Promise<unknown>[] = [
       ...troop_deletes.map(tid => repository.troop.delete(tid)),
@@ -597,7 +655,7 @@ export async function applyBattleOutcomes({
       })
       : null
 
-    if (attacker_wins && battle.target_kind === BattleTargetKind.CITY && battle.target_id) {
+    if (captures_location && battle.target_kind === BattleTargetKind.CITY && battle.target_id) {
       // After the loot write: the cancelled orders' escrow goes to the captured city's stock, now the new owner's (slice 035).
       const markets = await cancelCityExchangeOrders({
         city_id: battle.target_id,
@@ -622,6 +680,7 @@ export async function applyBattleOutcomes({
         return_movement_id,
       },
       relics: relic_capture?.entries ?? [],
+      horde: horde && horde_event_id ? await hordeReportTag(horde_event_id, finished_at) : undefined,
       finished_at,
     })
     if (relic_capture && relic_capture.entries.length > 0) {

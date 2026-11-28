@@ -1,0 +1,86 @@
+import type { ExchangeResource } from '#core/exchange/value/resource'
+import type { FactionCode } from '#core/faction/constant/code'
+import type { StoredCounterCode } from '#core/objective/counter'
+import type { Coordinates } from '#core/world/value/coordinates'
+import type { WorldEventStatus } from '#core/world-event/constant/code'
+import type {
+  WorldEventParticipantRecord,
+  WorldEventRecord,
+  WorldEventSettingsRecord,
+} from '#core/world-event/type'
+
+export type NewWorldEvent = Omit<WorldEventRecord, 'id' | 'created_at'> & { id?: string }
+
+/** A human player's city or outpost (horde targets, regions, demand). */
+export type HumanSettlement = {
+  kind: 'city' | 'outpost'
+  id: string
+  player_id: string
+  name: string | null
+  cell_id: string
+  coordinates: Coordinates
+}
+
+export type ParticipantDelta = {
+  score?: number
+  horde_value_destroyed?: number
+  waves_held?: number
+  waves_lost?: number
+  lots_sold?: number
+}
+
+/** World events (slice 053): rows, participants, settings, reports and the few cross-table reads the planner needs. */
+export interface WorldEventRepository {
+  create(record: NewWorldEvent): Promise<string>
+  /** A story event, `ON CONFLICT DO NOTHING` on the story unique index: `null` when it already fired. */
+  createStory(record: NewWorldEvent): Promise<string | null>
+  getById(id: string): Promise<WorldEventRecord | null>
+  /** Locks the row (`FOR UPDATE`) in the current transaction. */
+  getForUpdate(id: string): Promise<WorldEventRecord | null>
+  /** Conditional transition (`WHERE status IN from`): `false` when another run already moved it. */
+  transition(args: { id: string, from: WorldEventStatus[], to: WorldEventStatus, finished_at?: number | null }): Promise<boolean>
+  /** Writes times, region, point, params and state. */
+  update(record: WorldEventRecord): Promise<void>
+  listByStatuses(statuses: WorldEventStatus[]): Promise<WorldEventRecord[]>
+  listRecentFinished(limit: number): Promise<WorldEventRecord[]>
+  /** Rows whose next transition is due at `at`. */
+  listDue(at: number): Promise<WorldEventRecord[]>
+  /** Latest `starts_at` per code over non-cancelled rows. */
+  lastStartsAt(): Promise<Partial<Record<string, number>>>
+  /** Every story code that already has a row (fired once per world). */
+  listStoryCodes(): Promise<string[]>
+  /** Latest finish per code (story `after_event` triggers). */
+  lastFinishedAt(): Promise<Partial<Record<string, number>>>
+  /** Recent environmental centres (spread). */
+  listRecentRegions(args: { since: number }): Promise<Coordinates[]>
+
+  getSettings(): Promise<WorldEventSettingsRecord>
+  setSchedulerEnabled(enabled: boolean): Promise<void>
+
+  /** Adds the deltas (row created when missing): `created` tells the first participation. */
+  addToParticipant(args: { world_event_id: string, player_id: string, delta: ParticipantDelta }): Promise<{ created: boolean }>
+  getParticipant(args: { world_event_id: string, player_id: string }): Promise<WorldEventParticipantRecord | null>
+  /** Score order (desc), then player id. */
+  listParticipants(world_event_id: string): Promise<WorldEventParticipantRecord[]>
+  countParticipants(world_event_ids: string[]): Promise<Record<string, number>>
+  markRewarded(args: { world_event_id: string, player_ids: string[], at: number }): Promise<void>
+
+  /** Every city and outpost of human players. */
+  listHumanSettlements(): Promise<HumanSettlement[]>
+  /** Human players whose last action is after `since`. */
+  listActiveHumanIds(since: number): Promise<string[]>
+  listHumanPlayerIds(): Promise<string[]>
+  /** Σ `player_counter.value` of one code over human players. */
+  sumCounter(counter: StoredCounterCode): Promise<number>
+  /** Trade prices of a faction book since `since` (caravan median). */
+  listTradePrices(args: { faction_code: FactionCode, resource: ExchangeResource, since: number }): Promise<number[]>
+  /** Cells with no settlement and not a lake, plus settlements, to place points (caravan, convoy, relic). */
+  listCellsForPlacement(): Promise<{ id: string, coordinates: Coordinates, type: string, settled: boolean }[]>
+  /** Horde movements of an event not yet in battle (cancel, early end). */
+  listMovementIds(world_event_id: string): Promise<string[]>
+  /** Horde movements still pending per event (admin). */
+  countMovements(world_event_ids: string[]): Promise<Record<string, number>>
+
+  /** Horde battle reports of a player for an event (`report_battle` with the event tag), for the horde detail. */
+  listHordeBattleReports(args: { world_event_id: string, player_id: string }): Promise<{ report_id: string, city_id: string | null, wave: number, held: boolean }[]>
+}

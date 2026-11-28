@@ -13,6 +13,10 @@ import {
 import { ReportTradeMetadata } from '#core/exchange/type'
 import type { ReportExpeditionMetadata } from '#core/expedition/report'
 import type { ReportRelicMetadata } from '#core/relic/report'
+import type {
+  ReportCaravanMetadata,
+  ReportWorldEventMetadata,
+} from '#core/world-event/type'
 
 export interface CommunicationGetReportQueryRequest {
   player_id: string
@@ -34,6 +38,10 @@ export interface CommunicationGetReportQueryResponse {
   expedition?: ReportExpeditionMetadata
   /** `relic` report (slice 050). */
   relic?: ReportRelicMetadata
+  /** `world_event` report (slice 053). */
+  world_event?: ReportWorldEventMetadata & { world_event_id: string }
+  /** `caravan` report (slice 053). */
+  caravan?: ReportCaravanMetadata
 }
 
 export type ReportTradeView = ReportTradeMetadata & {
@@ -93,6 +101,29 @@ export class CommunicationGetReportQuery extends GenericQuery<CommunicationGetRe
         ? {
           report,
           expedition: expedition.metadata,
+        }
+        : { report }
+    }
+
+    if (report.type === ReportType.WORLD_EVENT) {
+      const world_event = await this.repository.report.getWorldEventByReportId(report_id)
+      return world_event
+        ? {
+          report,
+          world_event: {
+            ...world_event.metadata,
+            world_event_id: world_event.world_event_id,
+          },
+        }
+        : { report }
+    }
+
+    if (report.type === ReportType.CARAVAN) {
+      const caravan = await this.repository.report.getCaravanByReportId(report_id)
+      return caravan
+        ? {
+          report,
+          caravan,
         }
         : { report }
     }

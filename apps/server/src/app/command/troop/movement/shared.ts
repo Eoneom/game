@@ -63,6 +63,8 @@ export async function createReturnBaseTrip({
     propulsion_level,
     non_combat_speed_multiplier: logistics.non_combat_speed,
     relic_speed_multiplier,
+    // A return leaving or entering a storm or mist region is slowed too (slice 053).
+    duration_multiplier: Factory.getWorldEventService().getMovementDurationMultiplier(inbound_movement.destination, destination, arrived_at),
     // The carriers' return trip of an exchange convoy stays out of the movement cap (slice 035).
     exchange_trade_id: inbound_movement.exchange_trade_id,
     // Listed under « Retours » (or « Convois » for exchange carriers) on the movements page (slice 045).

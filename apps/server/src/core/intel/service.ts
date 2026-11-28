@@ -138,6 +138,8 @@ export class IntelService {
       id: attack.id,
       target: attack.target,
       arrive_at: attack.arrive_at,
+      world_event_id: attack.world_event_id ?? null,
+      horde_wave: attack.horde_wave ?? null,
     }
 
     // The attacker, its origin and departure time are revealed together (origin and departure from slice 044).

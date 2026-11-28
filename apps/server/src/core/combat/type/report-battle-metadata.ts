@@ -39,6 +39,8 @@ export type ReportBattleOutcome = {
   wreckage?: ReportBattleWreckage
   /** Relics of a captured city (slice 050): the attacker sees stolen / dispersed lines, the defender all of them. */
   relics?: ReportBattleRelic[]
+  /** Horde battle of a world event (slice 053): « Nuit des cendres — vague k/n ». */
+  world_event?: { id: string, wave: number, wave_count: number, label: string }
 }
 
 export type ReportBattleMetadata = {

@@ -124,6 +124,16 @@ import {
   RELIC_JOB_QUEUES,
   scheduleRelicJob,
 } from '#adapter/job-queue/relic/jobs'
+import {
+  WORLD_EVENT_HORDE_WAVE_QUEUE,
+  WORLD_EVENT_TICK_QUEUE,
+  WORLD_EVENT_TRANSITION_QUEUE,
+  ensureWorldEventTickScheduled,
+  scheduleHordeWave,
+  scheduleWorldEventTick,
+  scheduleWorldEventTransition,
+} from '#adapter/job-queue/world-event/jobs'
+import type { WorldEventStatus } from '#core/world-event/constant/code'
 
 export class JobQueue implements JobQueuePort {
   private readonly ctx: JobQueueContext
@@ -170,6 +180,9 @@ export class JobQueue implements JobQueuePort {
     await this.ctx.boss.createQueue(OBJECTIVE_RECOMPUTE_QUEUE, { policy: 'stately' })
     await this.ctx.boss.createQueue(SITE_MAINTAIN_QUEUE, { policy: 'stately' })
     await this.ctx.boss.createQueue(SITE_EVENT_EXPIRE_QUEUE)
+    await this.ctx.boss.createQueue(WORLD_EVENT_TICK_QUEUE, { policy: 'stately' })
+    await this.ctx.boss.createQueue(WORLD_EVENT_TRANSITION_QUEUE)
+    await this.ctx.boss.createQueue(WORLD_EVENT_HORDE_WAVE_QUEUE, { policy: 'stately' })
     for (const queue of Object.values(RELIC_JOB_QUEUES)) {
       await this.ctx.boss.createQueue(queue)
     }
@@ -415,6 +428,22 @@ export class JobQueue implements JobQueuePort {
 
   async scheduleRelicJob(args: RelicJobData & { execute_at: number }): Promise<string | null> {
     return scheduleRelicJob(this.ctx, args)
+  }
+
+  async scheduleWorldEventTick(args: { execute_at: number }): Promise<string | null> {
+    return scheduleWorldEventTick(this.ctx, args)
+  }
+
+  async ensureWorldEventTickScheduled(args: { execute_at: number }): Promise<string | null> {
+    return ensureWorldEventTickScheduled(this.ctx, args)
+  }
+
+  async scheduleWorldEventTransition(args: { world_event_id: string, to: WorldEventStatus, execute_at: number }): Promise<string | null> {
+    return scheduleWorldEventTransition(this.ctx, args)
+  }
+
+  async scheduleHordeWave(args: { world_event_id: string, wave: number, execute_at: number }): Promise<string | null> {
+    return scheduleHordeWave(this.ctx, args)
   }
 
   async scheduleCombatRoundAdvance(args: {
