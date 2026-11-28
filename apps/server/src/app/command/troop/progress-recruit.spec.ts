@@ -13,6 +13,7 @@ import { now } from '#shared/time'
 import assert from 'assert'
 import { id } from '#shared/identification'
 import { processTroopRecruitQueue } from '#app/command/troop/start-recruit'
+import { spyObjectiveRecorder } from '#app/test-support/objective-recorder'
 
 vi.mock('#app/command/troop/start-recruit', () => ({ processTroopRecruitQueue: vi.fn().mockResolvedValue(undefined) }))
 
@@ -208,5 +209,25 @@ describe('progressTroopRecruitment', () => {
     assert.strictEqual(scheduled.remaining_count, 1)
     assert.strictEqual(buildingGetLevel.mock.calls.length, 0)
     assert.strictEqual(technologyGetLevel.mock.calls.length, 0)
+  })
+
+  it('counts the units the progress adds to the stack (slice 052)', async () => {
+    const recorder = spyObjectiveRecorder()
+    await progressTroopRecruitment({
+      ...baseParams(),
+      remaining_count: 5,
+      last_progress: recruitment_time - 10000,
+      finish_at: recruitment_time - 1,
+      started_at: recruitment_time - 10000,
+    })
+    assert.deepStrictEqual(recorder.count.mock.calls, [
+      [
+        {
+          player_id,
+          counter: 'troops_recruited',
+          delta: 5
+        }
+      ]
+    ])
   })
 })

@@ -32,6 +32,24 @@ export class PostgresTroopRepository
     return rows.map(row => this.buildFromRow(row))
   }
 
+  async sumCountsByCodeForPlayer({ player_id }: { player_id: string }): Promise<Partial<Record<TroopCode, number>>> {
+    const rows = await this.db
+      .selectFrom('troop')
+      .select(({ fn }) => [
+        'code',
+        fn.sum<number>('count').as('total'),
+      ])
+      .where('player_id', '=', player_id)
+      .where('count', '>', 0)
+      .groupBy('code')
+      .execute()
+
+    return Object.fromEntries(rows.map(row => [
+      row.code,
+      Number(row.total ?? 0),
+    ]))
+  }
+
   async listByMovementIds({ movement_ids }: { movement_ids: string[] }): Promise<TroopEntity[]> {
     if (movement_ids.length === 0) {
       return []

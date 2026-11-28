@@ -19,6 +19,7 @@ import { TechnologyEntity } from '#core/technology/entity'
 import assert from 'assert'
 import { id } from '#shared/identification'
 import { now } from '#shared/time'
+import { spyObjectiveRecorder } from '#app/test-support/objective-recorder'
 
 describe('finishBuildingUpgrade', () => {
   const player_id = id()
@@ -321,5 +322,33 @@ describe('finishBuildingUpgrade', () => {
     ])
     assert.strictEqual(scheduleBuildingUpgradeFinish.mock.calls.length, 1)
     assert.strictEqual(scheduleBuildingUpgradeFinish.mock.calls[0][0].building_id, next_building.id)
+  })
+
+  it('counts buildings_finished once per finished level, not on the already-finished branch (slice 052)', async () => {
+    const recorder = spyObjectiveRecorder()
+    await finishBuildingUpgrade({
+      city_id: city.id,
+      player_id,
+      building_id: building_to_finish.id,
+      level: 1,
+      upgraded_at
+    })
+    assert.strictEqual(recorder.count.mock.calls.length, 0)
+
+    await finishBuildingUpgrade({
+      city_id: city.id,
+      player_id,
+      building_id: building_to_finish.id,
+      level: 0,
+      upgraded_at
+    })
+    assert.deepStrictEqual(recorder.count.mock.calls, [
+      [
+        {
+          player_id,
+          counter: 'buildings_finished'
+        }
+      ]
+    ])
   })
 })

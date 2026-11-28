@@ -15,6 +15,7 @@ import { TroopEntity } from '#core/troop/entity'
 import { ExplorationEntity } from '#core/world/exploration/entity'
 import { id } from '#shared/identification'
 import { testWreckageRepositories } from '#app/test-support/wreckage'
+import { spyObjectiveRecorder } from '#app/test-support/objective-recorder'
 
 describe('finishTroopExploreMovement', () => {
   const player_id = id()
@@ -273,5 +274,22 @@ describe('finishTroopExploreMovement', () => {
         water: 0,
       })
     })
+  })
+
+  it('counts explorations_finished on the outbound arrival (slice 052)', async () => {
+    const recorder = spyObjectiveRecorder()
+    await finishTroopExploreMovement({
+      player_id,
+      movement_id,
+      arrived_at
+    })
+    expect(recorder.count.mock.calls).toEqual([
+      [
+        {
+          player_id,
+          counter: 'explorations_finished'
+        }
+      ]
+    ])
   })
 })

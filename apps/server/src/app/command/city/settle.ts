@@ -122,6 +122,11 @@ export async function citySettle({
       repository.exploration.updateOne(exploration_to_update)
     ])
 
+    await Factory.getObjectiveRecorder().count({
+      player_id,
+      counter: 'cities_founded',
+    })
+
     return { city_id: city.id }
   })
 }

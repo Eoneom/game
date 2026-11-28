@@ -32,6 +32,7 @@ import { MovementEntity } from '#core/troop/movement/entity'
 import { ExplorationEntity } from '#core/world/exploration/entity'
 import { now } from '#shared/time'
 import { testWreckageRepositories } from '#app/test-support/wreckage'
+import { spyObjectiveRecorder } from '#app/test-support/objective-recorder'
 
 describe('finishTroopSpyMovement', () => {
   const spy_id = 'spy-id'
@@ -508,6 +509,26 @@ describe('finishTroopSpyMovement', () => {
       assert.strictEqual(metadata.target.kind, BattleTargetKind.FIELD)
       assert.strictEqual(metadata.target.id, null)
       assert.deepStrictEqual(intelKeys(metadata), [ 'troops' ])
+    })
+  })
+
+  describe('spy_missions counter (slice 052)', () => {
+    it('counts a successful mission, not a failed one', async () => {
+      const recorder = spyObjectiveRecorder()
+      await run(0.7)
+      expect(recorder.count.mock.calls).toEqual([
+        [
+          {
+            player_id: spy_id,
+            counter: 'spy_missions'
+          }
+        ]
+      ])
+
+      recorder.count.mockClear()
+      movement_troops = scouts(3)
+      await run(0.9)
+      expect(recorder.count).not.toHaveBeenCalled()
     })
   })
 

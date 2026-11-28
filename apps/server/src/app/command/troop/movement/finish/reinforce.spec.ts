@@ -14,6 +14,7 @@ import { TroopEntity } from '#core/troop/entity'
 import { MovementEntity } from '#core/troop/movement/entity'
 import { CellEntity } from '#core/world/cell/entity'
 import { CellType } from '#core/world/value/cell-type'
+import { spyObjectiveRecorder } from '#app/test-support/objective-recorder'
 
 describe('finishTroopReinforceMovement (slice 033)', () => {
   const owner_id = 'owner'
@@ -220,5 +221,22 @@ describe('finishTroopReinforceMovement (slice 033)', () => {
     })
     expect(createReinforcementReport).not.toHaveBeenCalled()
     expect(capacity).not.toHaveBeenCalled()
+  })
+
+  it('counts reinforcements_arrived for the owner of the stationed troops only (slice 052)', async () => {
+    const recorder = spyObjectiveRecorder()
+    await finishTroopReinforceMovement({
+      player_id: owner_id,
+      movement_id: movement.id,
+      arrived_at: 1000,
+    })
+    expect(recorder.count.mock.calls).toEqual([
+      [
+        {
+          player_id: owner_id,
+          counter: 'reinforcements_arrived'
+        }
+      ]
+    ])
   })
 })

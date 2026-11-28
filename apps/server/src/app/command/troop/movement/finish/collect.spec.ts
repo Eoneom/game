@@ -17,6 +17,7 @@ import { MovementEntity } from '#core/troop/movement/entity'
 import { CellWreckage } from '#core/wreckage/type'
 import { CellEntity } from '#core/world/cell/entity'
 import { CellType } from '#core/world/value/cell-type'
+import { spyObjectiveRecorder } from '#app/test-support/objective-recorder'
 
 /** « Récupérer » arrival (slice 048). */
 describe('finishTroopCollectMovement', () => {
@@ -364,5 +365,38 @@ describe('finishTroopCollectMovement', () => {
     assert.strictEqual(stationed.movement_id, null)
     assert.strictEqual(stationed.cell_id, cellAt(home).id)
     assert.strictEqual(movementDelete.mock.calls[0][0], 'm1')
+  })
+
+  it('counts wreckage_collected with what the collectors actually kept (slice 052)', async () => {
+    const recorder = spyObjectiveRecorder()
+    owns_home = true
+    setup([
+      {
+        ...stored(3_000, 0, 50),
+        cell_id: cellAt(home).id
+      }
+    ])
+    send({
+      player_id: 'p1',
+      movement_id: 'm1',
+      origin: home,
+      destination: home,
+      transporters: 1
+    })
+    await finishTroopCollectMovement({
+      player_id: 'p1',
+      movement_id: 'm1',
+      arrived_at: 1_000
+    })
+    // 1 000 plastic and 50 plasma deposited, 2 000 plastic back to the cell.
+    expect(recorder.count.mock.calls).toEqual([
+      [
+        {
+          player_id: 'p1',
+          counter: 'wreckage_collected',
+          delta: 1_050
+        }
+      ]
+    ])
   })
 })

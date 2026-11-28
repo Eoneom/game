@@ -90,6 +90,18 @@ export async function finishTroopTransportMovement({
 
     await repository.report.create(report)
 
+    // Outbound delivery only (the return trip is a `base` movement): what actually reached the stock.
+    const recorder = Factory.getObjectiveRecorder()
+    await recorder.count({
+      player_id,
+      counter: 'transports_delivered',
+    })
+    await recorder.count({
+      player_id,
+      counter: 'resources_transported',
+      delta: deposited.plastic + deposited.mushroom + deposited.plasma + deposited.water,
+    })
+
     return { base_movement, base_arrive_at }
   })
 }

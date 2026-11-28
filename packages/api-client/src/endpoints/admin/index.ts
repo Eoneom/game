@@ -6,6 +6,16 @@ import {
   AdminCombatSimulatorRequest,
   AdminCombatSimulatorResponse,
 } from './combat-simulator'
+import {
+  AdminObjectiveGrantAchievementRequest,
+  AdminObjectiveGrantAchievementResponse,
+  AdminObjectivePlayerResponse,
+  AdminObjectiveRecomputeRequest,
+  AdminObjectiveRecomputeResponse,
+  AdminObjectiveResetTasksRequest,
+  AdminObjectiveResetTasksResponse,
+  AdminObjectiveStatsResponse,
+} from './objective'
 
 export class AdminEndpoint {
   private fetcher: Fetcher
@@ -31,5 +41,28 @@ export class AdminEndpoint {
     body: AdminCombatSimulatorRequest,
   ): Promise<AdminCombatSimulatorResponse> {
     return this.fetcher.post('/admin/combat-simulator', { token, body })
+  }
+
+  getObjectivePlayer(token: string, { name }: { name: string }): Promise<AdminObjectivePlayerResponse> {
+    return this.fetcher.get('/admin/objective/player', {
+      token,
+      searchParams: { name },
+    })
+  }
+
+  getObjectiveStats(token: string): Promise<AdminObjectiveStatsResponse> {
+    return this.fetcher.get('/admin/objective/stats', { token })
+  }
+
+  recomputeObjectives(token: string, body: AdminObjectiveRecomputeRequest): Promise<AdminObjectiveRecomputeResponse> {
+    return this.fetcher.post('/admin/objective/recompute', { token, body })
+  }
+
+  grantAchievement(token: string, body: AdminObjectiveGrantAchievementRequest): Promise<AdminObjectiveGrantAchievementResponse> {
+    return this.fetcher.post('/admin/objective/grant-achievement', { token, body })
+  }
+
+  resetObjectiveTasks(token: string, body: AdminObjectiveResetTasksRequest): Promise<AdminObjectiveResetTasksResponse> {
+    return this.fetcher.post('/admin/objective/reset-tasks', { token, body })
   }
 }

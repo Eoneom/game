@@ -73,6 +73,23 @@ import { adminCombatSimulatorPostHandler } from '#web/handler/admin/combat-simul
 import { adminSystemPlayerStatsGetHandler } from '#web/handler/admin/system-player-stats/get'
 import { adminMiddleware } from '#web/middleware/admin'
 import {
+  objectiveClaimAllHandler,
+  objectiveClaimHandler,
+  objectiveOverviewHandler,
+  objectiveOwnAchievementsHandler,
+  objectiveRerollHandler,
+  objectiveSkipHandler,
+  playerAchievementsHandler,
+  playerSetTitleHandler
+} from '#web/handler/objective'
+import {
+  adminObjectiveGrantAchievementHandler,
+  adminObjectivePlayerHandler,
+  adminObjectiveRecomputeHandler,
+  adminObjectiveResetTasksHandler,
+  adminObjectiveStatsHandler
+} from '#web/handler/admin/objective'
+import {
   allianceCreateHandler,
   allianceDissolveHandler,
   allianceUpdateDescriptionHandler
@@ -144,6 +161,16 @@ export const router = (): Router => {
   // Authenticated routes
   r.get('/player/search', authMiddleware, playerSearchHandler)
   r.get('/player/:player_id/profile', authMiddleware, playerProfileHandler)
+  r.get('/player/:player_id/achievement', authMiddleware, playerAchievementsHandler)
+  r.put('/player/title', authMiddleware, playerSetTitleHandler)
+
+  // Objectives and achievements (slice 052).
+  r.get('/objective', authMiddleware, objectiveOverviewHandler)
+  r.get('/objective/achievement', authMiddleware, objectiveOwnAchievementsHandler)
+  r.post('/objective/claim', authMiddleware, objectiveClaimHandler)
+  r.post('/objective/claim-all', authMiddleware, objectiveClaimAllHandler)
+  r.post('/objective/skip', authMiddleware, objectiveSkipHandler)
+  r.post('/objective/task/reroll', authMiddleware, objectiveRerollHandler)
 
   r.get('/city', authMiddleware, cityListHandler)
   r.get('/city/:city_id', authMiddleware, cityGetHandler)
@@ -259,6 +286,11 @@ export const router = (): Router => {
   r.get('/admin/system-player-stats', authMiddleware, adminMiddleware, adminSystemPlayerStatsGetHandler)
   r.post('/admin/system-player-tick', authMiddleware, adminMiddleware, adminForceSystemPlayerTickPostHandler)
   r.post('/admin/combat-simulator', authMiddleware, adminMiddleware, adminCombatSimulatorPostHandler)
+  r.get('/admin/objective/player', authMiddleware, adminMiddleware, adminObjectivePlayerHandler)
+  r.get('/admin/objective/stats', authMiddleware, adminMiddleware, adminObjectiveStatsHandler)
+  r.post('/admin/objective/recompute', authMiddleware, adminMiddleware, adminObjectiveRecomputeHandler)
+  r.post('/admin/objective/grant-achievement', authMiddleware, adminMiddleware, adminObjectiveGrantAchievementHandler)
+  r.post('/admin/objective/reset-tasks', authMiddleware, adminMiddleware, adminObjectiveResetTasksHandler)
 
   return r
 }

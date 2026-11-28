@@ -13,4 +13,7 @@ export type PlayerRepository = GenericRepository<PlayerEntity> & {
   setAllianceLeftAt(args: { player_id: string, left_at: number | null }): Promise<void>
   /** Adds `value` (≥ 0) to the cumulative `military_value` counter (slice 034); it never decreases. */
   addMilitaryValue(args: { player_id: string, value: number }): Promise<void>
+  /** Displayed Title (slice 052): the achievement code whose gold tier unlocked it, `null` when none. */
+  getTitleCode(player_id: string): Promise<string | null>
+  setTitleCode(args: { player_id: string, title_code: string | null }): Promise<void>
 }

@@ -3,6 +3,10 @@ import './load-env'
 import { generateWorld } from '#app/command/world/generate'
 import { ensureSystemPlayers } from '#app/command/player/ensure-system'
 import { ensureBattleRecordBackfill } from '#app/command/player/backfill-battle-record'
+import { ensureObjectiveBackfill } from '#app/command/objective/backfill'
+import { registerObjectiveListeners } from '#app/command/objective/listener'
+import { STORY_QUESTS } from '#content/quests/story'
+import { assertStoryQuestsValid } from '#core/objective/story'
 import { Factory } from '#adapter/factory'
 import { migrateToLatest } from '#adapter/database/migrate'
 import { WorldError } from '#core/world/error'
@@ -18,8 +22,12 @@ import { now } from '#shared/time'
   if (gameTimeScale !== 1) {
     logger.warn('game time scale active', { gameTimeScale })
   }
+  // Authored story quests (slices 051 / 052) must be consistent: fail fast.
+  assertStoryQuestsValid(STORY_QUESTS)
   await repository.connect()
   await migrateToLatest()
+  // Slice 052: once slice 054's battle record backfill is done, before the jobs start.
+  await ensureObjectiveBackfill({ at: now() })
   await jobQueue.start()
   await registerJobWorkers(jobQueue)
   await jobQueue.ensureCityResourcesGatherScheduled({ execute_at: now() })
@@ -50,6 +58,8 @@ import { now } from '#shared/time'
     execute_at: now(),
     tick_index: 0
   })
+
+  registerObjectiveListeners(Factory.getEventBus())
 
   launchServer({
     logger: Factory.getLogger('web:http'),

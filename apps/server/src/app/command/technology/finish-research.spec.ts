@@ -8,6 +8,7 @@ import { AppEvent } from '#core/events'
 import { AppEventBus } from '#app/event-bus'
 import assert from 'assert'
 import { id } from '#shared/identification'
+import { spyObjectiveRecorder } from '#app/test-support/objective-recorder'
 
 describe('finishTechnologyResearch', () => {
   const player_id = id()
@@ -88,6 +89,31 @@ describe('finishTechnologyResearch', () => {
     assert.deepStrictEqual(emit.mock.calls[0], [
       AppEvent.TechnologyResearchFinished,
       { player_id }
+    ])
+  })
+
+  it('counts research_finished on a finished level only (slice 052)', async () => {
+    const recorder = spyObjectiveRecorder()
+    await finishTechnologyResearch({
+      player_id,
+      city_id: id(),
+      technology_id: technology_to_finish.id,
+      level: 1,
+    })
+    assert.strictEqual(recorder.count.mock.calls.length, 0)
+    await finishTechnologyResearch({
+      player_id,
+      city_id: id(),
+      technology_id: technology_to_finish.id,
+      level: 0,
+    })
+    assert.deepStrictEqual(recorder.count.mock.calls, [
+      [
+        {
+          player_id,
+          counter: 'research_finished' 
+        } 
+      ] 
     ])
   })
 })

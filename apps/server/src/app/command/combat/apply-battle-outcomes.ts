@@ -30,6 +30,7 @@ import { CityEntity } from '#core/city/entity'
 import { DefenseCode } from '#core/defense/constant/code'
 import { DefenseService } from '#core/defense/service'
 import { militaryCredits } from '#core/ranking/military'
+import { battleObjectiveDeltas } from '#core/objective/counter'
 import {
   BattleRecordDelta,
   battleRecordDeltas,
@@ -207,6 +208,17 @@ async function recordBattleStats({
   })
   await Factory.getRepository().player_battle_record.applyDeltas(deltas)
   return deltas
+}
+
+/** One `ObjectiveRecorder.notify` per participant with its battle record deltas (system players are skipped there). */
+async function notifyBattleObjectives(deltas: BattleRecordDelta[]): Promise<void> {
+  const recorder = Factory.getObjectiveRecorder()
+  for (const delta of deltas) {
+    await recorder.notify({
+      player_id: delta.player_id,
+      deltas: battleObjectiveDeltas(delta),
+    })
+  }
 }
 
 /**
@@ -541,6 +553,8 @@ export async function applyBattleOutcomes({
       captured: attacker_wins && battle.target_kind === BattleTargetKind.CITY && Boolean(battle.target_id),
       loot,
     })
+    // Slice 052: battle counts live in the record; the recorder only asks for an evaluation after the commit.
+    await notifyBattleObjectives(battle_record_deltas)
 
     const promises: Promise<unknown>[] = [
       ...troop_deletes.map(tid => repository.troop.delete(tid)),

@@ -416,6 +416,15 @@ export interface Player {
   military_value: Generated<Int8>;
   name: string;
   system_controlled: boolean;
+  title_code: string | null;
+}
+
+export interface PlayerAchievement {
+  backfilled: Generated<boolean>;
+  code: string;
+  earned_at: Timestamp;
+  player_id: string;
+  tier: string;
 }
 
 export interface PlayerBattleRecord {
@@ -438,6 +447,32 @@ export interface PlayerBlock {
   blocked_id: string;
   blocker_id: string;
   created_at: Timestamp;
+}
+
+export interface PlayerCounter {
+  code: string;
+  player_id: string;
+  updated_at: Generated<Timestamp>;
+  value: Generated<Int8>;
+}
+
+export interface PlayerObjective {
+  assigned_at: Generated<Timestamp>;
+  backfilled: Generated<boolean>;
+  baseline: Generated<Int8>;
+  claimed_at: Timestamp | null;
+  code: string;
+  completed_at: Timestamp | null;
+  expires_at: Timestamp | null;
+  id: Generated<string>;
+  kind: string;
+  period_key: string | null;
+  player_id: string;
+  rerolled: Generated<boolean>;
+  reward_json: Generated<Json>;
+  status: string;
+  target: Int8;
+  world_event_id: string | null;
 }
 
 export interface RankingEntry {
@@ -617,8 +652,11 @@ export interface DB {
   "pgboss.version": PgbossVersion;
   "pgboss.warning": PgbossWarning;
   player: Player;
+  player_achievement: PlayerAchievement;
   player_battle_record: PlayerBattleRecord;
   player_block: PlayerBlock;
+  player_counter: PlayerCounter;
+  player_objective: PlayerObjective;
   system_player_memory: SystemPlayerMemory;
   ranking_entry: RankingEntry;
   ranking_snapshot: RankingSnapshot;

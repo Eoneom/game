@@ -63,6 +63,12 @@ import { PlayerBattleRecordRepository } from '#app/port/repository/player-battle
 import { PostgresPlayerBattleRecordRepository } from '#adapter/database/repository/player-battle-record'
 import { DataBackfillRepository } from '#app/port/repository/data-backfill'
 import { PostgresDataBackfillRepository } from '#adapter/database/repository/data-backfill'
+import { PlayerCounterRepository } from '#app/port/repository/player-counter'
+import { PostgresPlayerCounterRepository } from '#adapter/database/repository/player-counter'
+import { PlayerObjectiveRepository } from '#app/port/repository/player-objective'
+import { PostgresPlayerObjectiveRepository } from '#adapter/database/repository/player-objective'
+import { PlayerAchievementRepository } from '#app/port/repository/player-achievement'
+import { PostgresPlayerAchievementRepository } from '#adapter/database/repository/player-achievement'
 import {
   Kysely,
   sql
@@ -99,6 +105,9 @@ export class PostgresRepository implements Repository {
   wreckage_knowledge: WreckageKnowledgeRepository
   player_battle_record: PlayerBattleRecordRepository
   data_backfill: DataBackfillRepository
+  player_counter: PlayerCounterRepository
+  player_objective: PlayerObjectiveRepository
+  player_achievement: PlayerAchievementRepository
 
   private db: Kysely<DB>
 
@@ -137,6 +146,9 @@ export class PostgresRepository implements Repository {
     this.wreckage_knowledge = new PostgresWreckageKnowledgeRepository()
     this.player_battle_record = new PostgresPlayerBattleRecordRepository()
     this.data_backfill = new PostgresDataBackfillRepository()
+    this.player_counter = new PostgresPlayerCounterRepository()
+    this.player_objective = new PostgresPlayerObjectiveRepository()
+    this.player_achievement = new PostgresPlayerAchievementRepository()
   }
 
   async connect(): Promise<void> {

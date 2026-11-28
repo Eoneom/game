@@ -26,6 +26,8 @@ import {
   type CombatRoundAdvanceJobData,
   BATTLE_RECORD_BACKFILL_QUEUE,
   type BattleRecordBackfillJobData,
+  OBJECTIVE_RECOMPUTE_QUEUE,
+  type ObjectiveRecomputeJobData,
   DEFENSE_BUILD_PROGRESS_QUEUE,
   type DefenseBuildProgressJobData,
 } from '#adapter/job-queue'
@@ -44,6 +46,7 @@ import { computeRankings } from '#app/command/ranking/compute'
 import { expireExchangeOrders } from '#app/command/exchange/expire'
 import { advanceCombatRound } from '#app/command/combat/advance-round'
 import { backfillBattleRecords } from '#app/command/player/backfill-battle-record'
+import { recomputeAllObjectives } from '#app/command/objective/admin'
 import { Factory } from '#adapter/factory'
 
 const asPgBossJobQueue = (queue: JobQueue): PgBossJobQueue => {
@@ -316,6 +319,17 @@ export const registerJobWorkers = async (jobQueue: JobQueue = Factory.getJobQueu
       for (const job of jobs) {
         logger.info('processing battle record backfill', { job_id: job.id })
         await backfillBattleRecords()
+      }
+    }
+  )
+
+  await queue.work<ObjectiveRecomputeJobData, void, { includeMetadata: true }>(
+    OBJECTIVE_RECOMPUTE_QUEUE,
+    { includeMetadata: true },
+    async (jobs) => {
+      for (const job of jobs) {
+        logger.info('processing objective recompute', { job_id: job.id })
+        await recomputeAllObjectives({ rebuild_counters: Boolean(job.data?.rebuild_counters) })
       }
     }
   )

@@ -22,6 +22,7 @@ import { PlayerEntity } from '#core/player/entity'
 import { TroopCode } from '#core/troop/constant/code'
 import { testWreckageRepositories } from '#app/test-support/wreckage'
 import { testBattleRecordRepository } from '#app/test-support/battle-record'
+import { spyObjectiveRecorder } from '#app/test-support/objective-recorder'
 
 vi.mock('#app/command/communication/report/create-battle', () => ({
   createBattleReports: vi.fn().mockResolvedValue({
@@ -455,6 +456,82 @@ describe('battle outcomes credit military value (slice 034)', () => {
       })
       // System players are never credited, but their record is kept.
       expect(addMilitaryValue).not.toHaveBeenCalledWith(expect.objectContaining({ player_id: 'host' }))
+    })
+
+    it('notifies the objective recorder once per participant with the record deltas, writing no counter (slice 052)', async () => {
+      setup(stacks)
+      const recorder = spyObjectiveRecorder()
+
+      await applyBattleOutcomes({
+        battle_id: 'battle-id',
+        winner: BattleWinner.DEFENDER,
+        finished_at: 2000,
+      })
+
+      const applyDeltas = battleRecord.repositories.player_battle_record.applyDeltas
+      expect(recorder.count).not.toHaveBeenCalled()
+      expect(recorder.notify.mock.calls.map(([ call ]) => call)).toEqual([
+        {
+          player_id: 'attacker',
+          deltas: [
+            {
+              counter: 'attacks_lost',
+              delta: 1
+            },
+            {
+              counter: 'units_destroyed',
+              delta: 2
+            },
+            {
+              counter: 'units_lost',
+              delta: 4
+            },
+            {
+              counter: 'battles_fought',
+              delta: 1
+            },
+          ],
+        },
+        {
+          player_id: 'host',
+          deltas: [
+            {
+              counter: 'defenses_held',
+              delta: 1
+            },
+            {
+              counter: 'units_destroyed',
+              delta: 2
+            },
+            {
+              counter: 'units_lost',
+              delta: 2
+            },
+            {
+              counter: 'battles_fought',
+              delta: 1
+            },
+          ],
+        },
+        {
+          player_id: 'ally',
+          deltas: [
+            {
+              counter: 'defenses_held',
+              delta: 1
+            },
+            {
+              counter: 'units_destroyed',
+              delta: 2
+            },
+            {
+              counter: 'battles_fought',
+              delta: 1
+            },
+          ],
+        },
+      ])
+      expect(recorder.notify.mock.invocationCallOrder[0]).toBeGreaterThan(applyDeltas.mock.invocationCallOrder[0])
     })
 
     it('only ever adds to the counters', async () => {

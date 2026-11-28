@@ -11,6 +11,7 @@ import { DefenseCode } from '#core/defense/constant/code'
 import { AppEvent } from '#core/events'
 import * as time from '#shared/time'
 import { id } from '#shared/identification'
+import { spyObjectiveRecorder } from '#app/test-support/objective-recorder'
 
 describe('progressDefenseBuild', () => {
   const player_id = id()
@@ -103,5 +104,28 @@ describe('progressDefenseBuild', () => {
     assert.strictEqual(built_count, 0)
     assert.strictEqual(addCount.mock.calls.length, 0)
     assert.strictEqual(processQueue.mock.calls.length, 0)
+  })
+
+  it('counts the defenses built by the progress (slice 052)', async () => {
+    vi.spyOn(time, 'now').mockReturnValue(50_000)
+    const recorder = spyObjectiveRecorder()
+    await progressDefenseBuild({
+      player_id,
+      city_id: city.id,
+      defense_code: DefenseCode.RAMPART,
+      remaining_count: 10,
+      finish_at: 100_000,
+      started_at: 0,
+      last_progress: 0,
+    })
+    assert.deepStrictEqual(recorder.count.mock.calls, [
+      [
+        {
+          player_id,
+          counter: 'defenses_built',
+          delta: 5 
+        } 
+      ] 
+    ])
   })
 })

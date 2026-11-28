@@ -5,6 +5,7 @@ import { CommunicationEndpoint } from './endpoints/communication'
 import { DefenseEndpoint } from './endpoints/defense'
 import { ExchangeEndpoint } from './endpoints/exchange'
 import { LocationEndpoint } from './endpoints/location'
+import { ObjectiveEndpoint } from './endpoints/objective'
 import { OutpostEndpoint } from './endpoints/outpost'
 import { RankingEndpoint } from './endpoints/ranking'
 import { PlayerEndpoint } from './endpoints/player'
@@ -98,6 +99,14 @@ export {
   WRECKAGE_SHARE,
 } from '@server-core/wreckage/constant/share'
 export { AdminError } from '@server-core/admin/error'
+export { ObjectiveError } from '@server-core/objective/error'
+export {
+  ACHIEVEMENTS,
+  ACHIEVEMENT_CODES,
+  ACHIEVEMENT_TIERS,
+} from '@server-core/objective/constant/achievement'
+export { GUIDE_STEP_CODES } from '@server-core/objective/constant/guide'
+export { TASK_CODES } from '@server-core/objective/constant/task'
 export { RequestError } from './error/request'
 
 export * from './endpoints/shared/coordinates'
@@ -114,6 +123,7 @@ export class Client {
   public defense: DefenseEndpoint
   public exchange: ExchangeEndpoint
   public location: LocationEndpoint
+  public objective: ObjectiveEndpoint
   public outpost: OutpostEndpoint
   public player: PlayerEndpoint
   public ranking: RankingEndpoint
@@ -132,6 +142,7 @@ export class Client {
     this.defense = new DefenseEndpoint({ fetcher: this.fetcher })
     this.exchange = new ExchangeEndpoint({ fetcher: this.fetcher })
     this.location = new LocationEndpoint({ fetcher: this.fetcher })
+    this.objective = new ObjectiveEndpoint({ fetcher: this.fetcher })
     this.outpost = new OutpostEndpoint({ fetcher: this.fetcher })
     this.player = new PlayerEndpoint({ fetcher: this.fetcher })
     this.ranking = new RankingEndpoint({ fetcher: this.fetcher })

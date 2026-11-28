@@ -18,6 +18,7 @@ import { ResourceStockEntity } from '#core/resources/resource-stock/entity'
 import { ReportType } from '#core/communication/value/report-type'
 import { now } from '#shared/time'
 import { id } from '#shared/identification'
+import { spyObjectiveRecorder } from '#app/test-support/objective-recorder'
 
 describe('finishTroopTransportMovement', () => {
   const player_id = id()
@@ -327,5 +328,29 @@ describe('finishTroopTransportMovement', () => {
       plasma: 0,
       water: 300,
     })
+  })
+
+  it('counts the delivery and the resources that reached the stock, not the overflow (slice 052)', async () => {
+    const recorder = spyObjectiveRecorder()
+    await finishTroopTransportMovement({
+      player_id,
+      movement_id,
+      arrived_at
+    })
+    expect(recorder.count.mock.calls).toEqual([
+      [
+        {
+          player_id,
+          counter: 'transports_delivered'
+        }
+      ],
+      [
+        {
+          player_id,
+          counter: 'resources_transported',
+          delta: 600
+        }
+      ],
+    ])
   })
 })

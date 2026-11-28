@@ -1,6 +1,7 @@
 import { Factory } from '#adapter/factory'
 import {
   emitExchangeBookUpdated,
+  countExchangeFill,
   emitExchangeFills,
   ExchangeFill,
   runInExchangeMarket
@@ -393,6 +394,11 @@ async function executeFill({
     lots,
     price,
     executed_at,
+  })
+  await countExchangeFill({
+    seller_player_id: seller.order.player_id,
+    buyer_player_id: buyer.order.player_id,
+    water: payment.water,
   })
 
   const seller_convoy = await sendConvoy({

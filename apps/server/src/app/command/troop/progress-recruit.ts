@@ -65,6 +65,11 @@ export async function progressTroopRecruitment({
       ...troop,
       count: progressed.count
     }))
+    await Factory.getObjectiveRecorder().count({
+      player_id,
+      counter: 'troops_recruited',
+      delta: recruit_count,
+    })
 
     if (progressed.recruitment) {
       let next_finish_at = progressed.recruitment.finish_at

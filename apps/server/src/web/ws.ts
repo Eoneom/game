@@ -421,6 +421,33 @@ export function setupWebSocketServer(
   })
 
   const throttleBookUpdate = createKeyedThrottle(EXCHANGE_BOOK_UPDATE_THROTTLE_MS)
+  // Slice 052: badge count and toasts; `objective:progressed` stays internal.
+  eventBus.on(AppEvent.ObjectiveUpdated, ({
+    player_id, claimable_count
+  }) => {
+    const ws = game_connections.get(player_id)
+    if (ws?.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({
+        type: AppEvent.ObjectiveUpdated,
+        claimable_count,
+      }))
+    }
+  })
+
+  eventBus.on(AppEvent.ObjectiveCompleted, ({
+    player_id, kind, code, tier
+  }) => {
+    const ws = game_connections.get(player_id)
+    if (ws?.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({
+        type: AppEvent.ObjectiveCompleted,
+        kind,
+        code,
+        tier,
+      }))
+    }
+  })
+
   eventBus.on(AppEvent.ExchangeBookUpdated, ({
     faction_code, resource
   }) => {

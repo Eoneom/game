@@ -5,7 +5,15 @@ import { createDatabase } from '#adapter/database/client'
 
 export type DatabaseExecutor = Kysely<DB>
 
-const storage = new AsyncLocalStorage<DatabaseExecutor>()
+type AfterCommitCallback = () => void
+
+/** The running transaction and the callbacks to run once it commits (slice 052 `afterCommit`). */
+type TransactionScope = {
+  trx: DatabaseExecutor
+  after_commit: AfterCommitCallback[]
+}
+
+const storage = new AsyncLocalStorage<TransactionScope>()
 
 let root_database: Kysely<DB> | null = null
 
@@ -22,7 +30,25 @@ export function setRootDatabase(db: Kysely<DB>): void {
 }
 
 export function getDatabase(): DatabaseExecutor {
-  return storage.getStore() ?? getRootDatabase()
+  return storage.getStore()?.trx ?? getRootDatabase()
+}
+
+/**
+ * Runs `fn` after the current transaction commits, in registration order; dropped when it rolls back. Outside a
+ * transaction it runs at once. A throwing callback does not stop the others (`Factory.afterCommit` logs it).
+ */
+export function afterCommit(fn: AfterCommitCallback): void {
+  const scope = storage.getStore()
+  if (!scope) {
+    fn()
+    return
+  }
+  scope.after_commit.push(fn)
+}
+
+/** Identity of the current transaction (one object per outermost transaction), `null` outside any. */
+export function currentTransactionScope(): object | null {
+  return storage.getStore() ?? null
 }
 
 export async function withTransaction<T>(fn: () => Promise<T>): Promise<T> {
@@ -31,7 +57,21 @@ export async function withTransaction<T>(fn: () => Promise<T>): Promise<T> {
     return fn()
   }
 
-  return getRootDatabase().transaction().execute(async (trx) => {
-    return storage.run(trx, () => fn())
+  const after_commit: AfterCommitCallback[] = []
+  const result = await getRootDatabase().transaction().execute(async (trx) => {
+    return storage.run({
+      trx,
+      after_commit,
+    }, () => fn())
   })
+
+  for (const callback of after_commit) {
+    try {
+      callback()
+    } catch {
+      // Already committed: nothing to undo.
+    }
+  }
+
+  return result
 }

@@ -87,6 +87,32 @@ export async function cancelCityExchangeOrders({
   }))
 }
 
+/** Slice 052 counters of one fill, in its transaction: a fill for each party, the water the seller receives. */
+export async function countExchangeFill({
+  seller_player_id,
+  buyer_player_id,
+  water,
+}: {
+  seller_player_id: string
+  buyer_player_id: string
+  water: number
+}): Promise<void> {
+  const recorder = Factory.getObjectiveRecorder()
+  await recorder.count({
+    player_id: seller_player_id,
+    counter: 'trades_filled',
+  })
+  await recorder.count({
+    player_id: buyer_player_id,
+    counter: 'trades_filled',
+  })
+  await recorder.count({
+    player_id: seller_player_id,
+    counter: 'water_earned',
+    delta: water,
+  })
+}
+
 export function emitExchangeFills(fills: ExchangeFill[]): void {
   const event_bus = Factory.getEventBus()
   for (const fill of fills) {

@@ -27,4 +27,8 @@ export enum AppEvent {
   ReinforcementRecalled = 'reinforcement:recalled',
   ExchangeFilled = 'exchange:filled',
   ExchangeBookUpdated = 'exchange:book-updated',
+  /** Internal, never forwarded: counters moved after a commit, the objective evaluation listens (slice 052). */
+  ObjectiveProgressed = 'objective:progressed',
+  ObjectiveUpdated = 'objective:updated',
+  ObjectiveCompleted = 'objective:completed',
 }

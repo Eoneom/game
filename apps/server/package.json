@@ -62,6 +62,9 @@
     "#command/*": {
       "default": "./dist/app/command/*.js"
     },
+    "#content/*": {
+      "default": "./dist/content/*.js"
+    },
     "#core/*": {
       "default": "./dist/core/*.js"
     },

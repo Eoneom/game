@@ -82,6 +82,10 @@ export async function finishTroopExploreMovement({
       repository.exploration.updateOne(updated_exploration),
       repository.report.create(report),
     ])
+    await Factory.getObjectiveRecorder().count({
+      player_id,
+      counter: 'explorations_finished',
+    })
 
     return {
       base_movement,

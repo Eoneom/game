@@ -1,6 +1,8 @@
 import { beforeEach } from 'vitest'
 import { setRootDatabase } from '#adapter/database/context'
 import type { DB } from '#adapter/database/types'
+import { Factory } from '#adapter/factory'
+import type { ObjectiveRecorder } from '#app/port/objective-recorder'
 import type { Kysely } from 'kysely'
 
 function createFakeDatabase(): Kysely<DB> {
@@ -15,8 +17,15 @@ function createFakeDatabase(): Kysely<DB> {
   return db as unknown as Kysely<DB>
 }
 
+/** Commands count facts for slice 052; specs that do not test it get a recorder that does nothing. */
+const noopObjectiveRecorder = (): ObjectiveRecorder => ({
+  count: async () => undefined,
+  notify: async () => undefined,
+})
+
 setRootDatabase(createFakeDatabase())
 
 beforeEach(() => {
   setRootDatabase(createFakeDatabase())
+  Factory.setObjectiveRecorder(noopObjectiveRecorder())
 })

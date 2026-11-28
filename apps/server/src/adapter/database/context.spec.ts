@@ -1,5 +1,6 @@
 import assert from 'assert'
 import {
+  afterCommit,
   getDatabase,
   getRootDatabase,
   setRootDatabase,
@@ -53,5 +54,47 @@ describe('database context', () => {
     )
 
     assert.strictEqual(execute.mock.calls.length, 1)
+  })
+
+  describe('afterCommit (slice 052)', () => {
+    it('runs the callbacks in order once the outermost transaction committed', async () => {
+      const calls: string[] = []
+      await withTransaction(async () => {
+        afterCommit(() => calls.push('first'))
+        await withTransaction(async () => {
+          afterCommit(() => calls.push('nested'))
+        })
+        calls.push('body')
+      })
+      expect(calls).toEqual([
+        'body',
+        'first',
+        'nested',
+      ])
+    })
+
+    it('drops the callbacks on rollback', async () => {
+      const callback = vi.fn()
+      await assert.rejects(() => withTransaction(async () => {
+        afterCommit(callback)
+        throw new Error('boom')
+      }), /boom/)
+      expect(callback).not.toHaveBeenCalled()
+    })
+
+    it('runs at once outside a transaction and survives a throwing callback', async () => {
+      const callback = vi.fn()
+      afterCommit(callback)
+      expect(callback).toHaveBeenCalledTimes(1)
+
+      const after = vi.fn()
+      await withTransaction(async () => {
+        afterCommit(() => {
+          throw new Error('late')
+        })
+        afterCommit(after)
+      })
+      expect(after).toHaveBeenCalledTimes(1)
+    })
   })
 })

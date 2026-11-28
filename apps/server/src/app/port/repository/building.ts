@@ -20,4 +20,7 @@ export type BuildingRepository = GenericRepository<BuildingEntity> & {
 
   /** Sum of one building code's levels over every city the player owns. */
   getTotalLevelForPlayer(query: { player_id: string, code: BuildingCode }): Promise<number>
+
+  /** Highest finished level of each building code over the player's cities (slice 052 `building_level:*` metrics). */
+  getMaxLevelsForPlayer(query: { player_id: string }): Promise<Partial<Record<BuildingCode, number>>>
 }

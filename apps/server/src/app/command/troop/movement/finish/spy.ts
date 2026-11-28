@@ -253,6 +253,12 @@ export async function finishTroopSpyMovement({
       }),
     ])
 
+    // A mission counts when it produces an intel report (not on a failure nor when the target is gone).
+    await Factory.getObjectiveRecorder().count({
+      player_id,
+      counter: 'spy_missions',
+    })
+
     const {
       base_movement, base_arrive_at 
     } = await createReturnBaseTrip({

@@ -117,6 +117,11 @@ export async function finishTroopReinforceMovement({
       report: host_report,
       owner_player_id: player_id,
     })
+    // Counted for the owner of the troops (slice 052).
+    await Factory.getObjectiveRecorder().count({
+      player_id,
+      counter: 'reinforcements_arrived',
+    })
 
     return {
       outcome: 'stationed',

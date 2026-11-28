@@ -108,6 +108,29 @@ export class PostgresPlayerRepository
       .execute()
   }
 
+  async getTitleCode(player_id: string): Promise<string | null> {
+    const row = await this.db
+      .selectFrom('player')
+      .select('title_code')
+      .where('id', '=', player_id)
+      .executeTakeFirst()
+    return row?.title_code ?? null
+  }
+
+  async setTitleCode({
+    player_id,
+    title_code
+  }: {
+    player_id: string
+    title_code: string | null
+  }): Promise<void> {
+    await this.db
+      .updateTable('player')
+      .set({ title_code })
+      .where('id', '=', player_id)
+      .execute()
+  }
+
   async addMilitaryValue({
     player_id,
     value

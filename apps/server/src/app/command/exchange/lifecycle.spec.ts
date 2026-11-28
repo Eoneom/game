@@ -5,6 +5,7 @@ import { placeExchangeOrder } from '#app/command/exchange/place'
 import { cancelCityExchangeOrders } from '#app/command/exchange/shared'
 import { EXCHANGE_ORDER_EXPIRE_INTERVAL_MS } from '#app/scheduling/intervals'
 import { ExchangeWorld } from '#app/test-support/exchange-world'
+import { spyObjectiveRecorder } from '#app/test-support/objective-recorder'
 import { CityEntity } from '#core/city/entity'
 import { AppEvent } from '#core/events'
 import { EXCHANGE_ORDER_LIFETIME_MS } from '#core/exchange/constant/limits'
@@ -48,6 +49,56 @@ describe('exchange order lifecycle (slice 035)', () => {
       order_id
     }
   }
+
+  describe('objective counters (slice 052)', () => {
+    it('counts a fill for both parties and the water the seller receives', async () => {
+      const recorder = spyObjectiveRecorder()
+      const seller = world.addPlayer()
+      const seller_city = world.addCity({
+        player: seller,
+        carriers: 1
+      })
+      world.addOrder({
+        player: seller,
+        city: seller_city,
+        side: ExchangeSide.SELL,
+        resource: ExchangeResource.MUSHROOM,
+        lots: 2,
+        price: 10,
+        created_at: 1
+      })
+      const buyer = world.addPlayer()
+      const buyer_city = world.addCity({
+        player: buyer,
+        stock: { water: 100 },
+        carriers: 3
+      })
+      await placeExchangeOrder({
+        player_id: buyer.id,
+        city_id: buyer_city.id,
+        side: ExchangeSide.BUY,
+        resource: ExchangeResource.MUSHROOM,
+        lots: 5,
+        price: 10
+      })
+
+      expect(recorder.count.mock.calls.map(([ call ]) => call)).toEqual([
+        {
+          player_id: seller.id,
+          counter: 'trades_filled'
+        },
+        {
+          player_id: buyer.id,
+          counter: 'trades_filled'
+        },
+        {
+          player_id: seller.id,
+          counter: 'water_earned',
+          delta: 20
+        },
+      ])
+    })
+  })
 
   describe('cancel', () => {
     it('returns the unfilled escrow to the city stock and releases the carriers', async () => {

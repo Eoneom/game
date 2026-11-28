@@ -330,6 +330,12 @@ export async function finishTroopBaseMovement({
     })
 
     await persistFinishBaseSave(finish_save)
+    if (finish_save.outpost) {
+      await Factory.getObjectiveRecorder().count({
+        player_id,
+        counter: 'outposts_founded',
+      })
+    }
 
     return { is_outpost_created: Boolean(finish_save.outpost) }
   })

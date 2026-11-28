@@ -1,10 +1,16 @@
-/**
- * Data contract of public achievements shown on profiles (slice 054). Slice 052 owns the catalogue: it narrows
- * `AchievementCode` to its catalogue's codes and fills these views; until then the list is always empty.
- */
-export type AchievementCode = string
+import type {
+  AchievementCode,
+  AchievementTier
+} from '../objective/constant/achievement'
 
-export type AchievementTier = 'bronze' | 'silver' | 'gold'
+/**
+ * Data contract of public achievements shown on profiles (slice 054). Slice 052 owns the catalogue
+ * (`core/objective/constant/achievement.ts`) and fills these views.
+ */
+export type {
+  AchievementCode,
+  AchievementTier
+} from '../objective/constant/achievement'
 
 /** One earned tier of a public achievement. */
 export interface PlayerAchievementView {

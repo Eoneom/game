@@ -11,6 +11,9 @@ import type { ReportPerspective } from '#core/combat/value/report-perspective'
 import type { ChatChannel } from '#core/communication/chat/channel'
 import type { FactionCode } from '#core/faction/constant/code'
 import type { ExchangeResource } from '#core/exchange/value/resource'
+import type { CounterCode } from '#core/objective/counter'
+import type { ObjectiveKind } from '#core/objective/type'
+import type { AchievementTier } from '#core/objective/constant/achievement'
 import { AppLogger } from '#app/port/logger'
 
 export type CityResourcesGatheredPayload = {
@@ -154,6 +157,26 @@ type ExchangeBookUpdatedPayload = {
   resource: ExchangeResource
 }
 
+/** Counter deltas of one committed transaction for one player (slice 052); never forwarded to the client. */
+type ObjectiveProgressedPayload = {
+  player_id: string
+  deltas: { counter: CounterCode, delta: number }[]
+}
+
+/** The player's objectives changed (slice 052): the badge count and a refresh of the panel. */
+type ObjectiveUpdatedPayload = {
+  player_id: string
+  claimable_count: number
+}
+
+/** One objective completed or one achievement tier earned (slice 052): the toast. */
+export type ObjectiveCompletedPayload = {
+  player_id: string
+  kind: ObjectiveKind | 'achievement'
+  code: string
+  tier: AchievementTier | null
+}
+
 export type TroopRecruitmentUpdatedPayload = {
   city_id: string
   player_id: string
@@ -234,6 +257,9 @@ export type AppEventMap = {
   [AppEvent.ReinforcementRecalled]: ReinforcementRecalledPayload
   [AppEvent.ExchangeFilled]: ExchangeFilledPayload
   [AppEvent.ExchangeBookUpdated]: ExchangeBookUpdatedPayload
+  [AppEvent.ObjectiveProgressed]: ObjectiveProgressedPayload
+  [AppEvent.ObjectiveUpdated]: ObjectiveUpdatedPayload
+  [AppEvent.ObjectiveCompleted]: ObjectiveCompletedPayload
   [AppEvent.TroopRecruitmentUpdated]: TroopRecruitmentUpdatedPayload
   [AppEvent.TroopQueueItemDropped]: TroopQueueItemDroppedPayload
   [AppEvent.DefenseBuildUpdated]: DefenseBuildUpdatedPayload

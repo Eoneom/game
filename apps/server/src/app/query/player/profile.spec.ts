@@ -131,7 +131,10 @@ function setup({
         return player
       }),
       listByIds: vi.fn(async (ids: string[]) => ids.includes(ENEMY_ID) ? [ enemy ] : []),
+      getTitleCode: vi.fn(async () => null),
     },
+    // Slice 052 public achievements, read through the bound `PlayerAchievementPort`.
+    player_achievement: { listByPlayer: vi.fn(async () => []) },
     alliance: {
       findMembership: vi.fn(async () => membership
         ? {
@@ -394,7 +397,7 @@ describe('PlayerProfileQuery (slice 054)', () => {
     expect(repository.ranking.findLatestSnapshot).not.toHaveBeenCalled()
   })
 
-  it('passes public achievements and the title through, and is empty with the stub bound before 052', async () => {
+  it('passes public achievements and the title through, and is empty when nothing is earned', async () => {
     setup()
     const stub = await new PlayerProfileQuery().run({
       viewer_id: VIEWER_ID,
@@ -477,7 +480,8 @@ describe('PlayerProfileQuery (slice 054)', () => {
       player_id: PLAYER_ID
     })
     // player, membership, alliance, city count, snapshot, entries, reference snapshot, reference entries,
-    // 2 ranked-player counts, record, block, battle, opponent, opponent tag.
-    expect(totalCalls(repository)).toBe(15)
+    // 2 ranked-player counts, record, block, battle, opponent, opponent tag, and the achievements port (slice 052):
+    // player, achievements, title.
+    expect(totalCalls(repository)).toBe(18)
   })
 })

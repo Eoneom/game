@@ -10,7 +10,10 @@ import { LockInMemory } from '#adapter/lock'
 import { AppEventBus } from '#app/event-bus'
 import { JobQueue } from '#app/port/job-queue'
 import { createJobQueue } from '#adapter/job-queue'
-import { withTransaction } from '#adapter/database/context'
+import {
+  afterCommit,
+  withTransaction
+} from '#adapter/database/context'
 import { getAdminPlayerNamesFromEnv } from '#adapter/admin/player-names'
 import { RateLimiter } from '#app/port/rate-limiter'
 import { RateLimiterInMemory } from '#adapter/rate-limiter'
@@ -19,7 +22,13 @@ import { NoopWorldEventPort } from '#adapter/world-event'
 import { BattleRecordPort } from '#app/port/battle-record'
 import { RepositoryBattleRecordPort } from '#adapter/battle-record'
 import { PlayerAchievementPort } from '#app/port/player-achievement'
-import { EmptyPlayerAchievementPort } from '#adapter/player-achievement'
+import { ObjectivePlayerAchievementPort } from '#adapter/player-achievement'
+import { ObjectiveRecorder } from '#app/port/objective-recorder'
+import { TransactionalObjectiveRecorder } from '#adapter/objective/recorder'
+import { StoryStatePort } from '#app/port/story-state'
+import { EmptyStoryStatePort } from '#adapter/objective/story-state'
+import { StoryGrantPort } from '#app/port/story-grant'
+import { LoggingStoryGrantPort } from '#adapter/objective/story-grant'
 
 export class Factory {
   private static repository: Repository
@@ -30,6 +39,9 @@ export class Factory {
   private static worldEvent: WorldEventPort
   private static battleRecord: BattleRecordPort
   private static playerAchievement: PlayerAchievementPort
+  private static objectiveRecorder: ObjectiveRecorder
+  private static storyState: StoryStatePort
+  private static storyGrant: StoryGrantPort
 
   static getRepository(): Repository {
     if (!this.repository) {
@@ -97,17 +109,63 @@ export class Factory {
     return this.battleRecord
   }
 
-  /** Public achievements shown on profiles (slice 054); an empty adapter until achievements ship (slice 052). */
+  /** Public achievements shown on profiles (slice 054), from slice 052. */
   static getPlayerAchievementPort(): PlayerAchievementPort {
     if (!this.playerAchievement) {
-      this.playerAchievement = new EmptyPlayerAchievementPort()
+      this.playerAchievement = new ObjectivePlayerAchievementPort()
     }
 
     return this.playerAchievement
   }
 
+  /** Counters of game facts for objectives and achievements (slice 052). */
+  static getObjectiveRecorder(): ObjectiveRecorder {
+    if (!this.objectiveRecorder) {
+      this.objectiveRecorder = new TransactionalObjectiveRecorder()
+    }
+
+    return this.objectiveRecorder
+  }
+
+  /** Replaces the recorder (tests default to a no-op one, see `test-support/vitest-setup.ts`). */
+  static setObjectiveRecorder(recorder: ObjectiveRecorder): void {
+    this.objectiveRecorder = recorder
+  }
+
+  /** Story state read by the `story:*` metrics (slice 052); answers false / 0 until slices 049 and 050 ship. */
+  static getStoryStatePort(): StoryStatePort {
+    if (!this.storyState) {
+      this.storyState = new EmptyStoryStatePort()
+    }
+
+    return this.storyState
+  }
+
+  /** Grants of claimed story quests (slice 052); a logged no-op until slice 049 ships. */
+  static getStoryGrantPort(): StoryGrantPort {
+    if (!this.storyGrant) {
+      this.storyGrant = new LoggingStoryGrantPort()
+    }
+
+    return this.storyGrant
+  }
+
   static runInTransaction<T>(fn: () => Promise<T>): Promise<T> {
     return withTransaction(fn)
+  }
+
+  /**
+   * Runs `fn` once the current transaction commits, in registration order; dropped on rollback; at once outside a
+   * transaction (slice 052). Errors are logged, never thrown back into the committed command.
+   */
+  static afterCommit(fn: () => void): void {
+    afterCommit(() => {
+      try {
+        fn()
+      } catch (err) {
+        this.getLogger('adapter:after-commit').error('after-commit callback failed', { err })
+      }
+    })
   }
 
   static getAdminPlayerNames(): string[] {

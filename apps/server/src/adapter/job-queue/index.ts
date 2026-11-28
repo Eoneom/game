@@ -68,6 +68,11 @@ export {
 } from '#adapter/job-queue/player/battle-record-backfill'
 
 export {
+  OBJECTIVE_RECOMPUTE_QUEUE,
+  type ObjectiveRecomputeJobData
+} from '#adapter/job-queue/objective/recompute'
+
+export {
   COMBAT_ROUND_ADVANCE_QUEUE,
   type CombatRoundAdvanceJobData,
 } from '#adapter/job-queue/combat/advance-round'

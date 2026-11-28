@@ -16,6 +16,7 @@ import { ExplorationEntity } from '#core/world/exploration/entity'
 import { CellType } from '#core/world/value/cell-type'
 import { id } from '#shared/identification'
 import assert from 'assert'
+import { spyObjectiveRecorder } from '#app/test-support/objective-recorder'
 
 describe('citySettle', () => {
   const player_id = id()
@@ -361,5 +362,22 @@ describe('citySettle', () => {
     const updated_troop = troopUpdateOne.mock.calls[0][0]
     assert.strictEqual(updated_troop.code, TroopCode.ASSEMBLER)
     assert.strictEqual(updated_troop.count, 0)
+  })
+
+  it('counts cities_founded (slice 052)', async () => {
+    const recorder = spyObjectiveRecorder()
+    await citySettle({
+      outpost_id,
+      player_id,
+      city_name
+    })
+    assert.deepStrictEqual(recorder.count.mock.calls, [
+      [
+        {
+          player_id,
+          counter: 'cities_founded'
+        }
+      ]
+    ])
   })
 })

@@ -65,6 +65,24 @@ export class PostgresBuildingRepository
     return Number(result.total ?? 0)
   }
 
+  async getMaxLevelsForPlayer({ player_id }: { player_id: string }): Promise<Partial<Record<BuildingCode, number>>> {
+    const rows = await this.db
+      .selectFrom('building')
+      .innerJoin('city', 'city.id', 'building.city_id')
+      .select(({ fn }) => [
+        'building.code',
+        fn.max<number>('building.level').as('level'),
+      ])
+      .where('city.player_id', '=', player_id)
+      .groupBy('building.code')
+      .execute()
+
+    return Object.fromEntries(rows.map(row => [
+      row.code,
+      Number(row.level ?? 0),
+    ]))
+  }
+
   async list({
     city_id,
     codes

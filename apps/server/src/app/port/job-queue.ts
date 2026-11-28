@@ -199,6 +199,12 @@ export interface JobQueue {
     execute_at: number
   }): Promise<string | null>
 
+  /** Admin objective recompute of every human player (slice 052, queue `objective.recompute`). */
+  scheduleObjectiveRecompute(args: {
+    rebuild_counters: boolean
+    execute_at: number
+  }): Promise<string | null>
+
   /** Battle record backfill (slice 054), ensured at boot until it is done. */
   ensureBattleRecordBackfillScheduled(args: {
     execute_at: number

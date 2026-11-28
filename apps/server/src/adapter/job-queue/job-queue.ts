@@ -103,6 +103,10 @@ import {
   ensureBattleRecordBackfillScheduled
 } from '#adapter/job-queue/player/battle-record-backfill'
 import {
+  OBJECTIVE_RECOMPUTE_QUEUE,
+  scheduleObjectiveRecompute
+} from '#adapter/job-queue/objective/recompute'
+import {
   COMBAT_ROUND_ADVANCE_QUEUE,
   scheduleCombatRoundAdvance,
 } from '#adapter/job-queue/combat/advance-round'
@@ -149,6 +153,7 @@ export class JobQueue implements JobQueuePort {
     await this.ctx.boss.createQueue(EXCHANGE_ORDER_EXPIRE_QUEUE, { policy: 'stately' })
     await this.ctx.boss.createQueue(SYSTEM_PLAYER_TICK_QUEUE, { policy: 'stately' })
     await this.ctx.boss.createQueue(BATTLE_RECORD_BACKFILL_QUEUE, { policy: 'stately' })
+    await this.ctx.boss.createQueue(OBJECTIVE_RECOMPUTE_QUEUE, { policy: 'stately' })
     this.ctx.logger.info('pg-boss started', { schema: PGBOSS_SCHEMA })
   }
 
@@ -328,6 +333,13 @@ export class JobQueue implements JobQueuePort {
     execute_at: number
   }): Promise<string | null> {
     return ensureRankingComputeScheduled(this.ctx, args)
+  }
+
+  async scheduleObjectiveRecompute(args: {
+    rebuild_counters: boolean
+    execute_at: number
+  }): Promise<string | null> {
+    return scheduleObjectiveRecompute(this.ctx, args)
   }
 
   async ensureBattleRecordBackfillScheduled(args: {

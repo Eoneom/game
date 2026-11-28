@@ -59,6 +59,10 @@ export async function finishBuildingUpgrade({
     const building = building_to_finish.finishUpgrade()
 
     await repository.building.updateOne(building)
+    await Factory.getObjectiveRecorder().count({
+      player_id,
+      counter: 'buildings_finished',
+    })
 
     Factory.getEventBus().emit(AppEvent.BuildingUpgradeFinished, {
       city_id,

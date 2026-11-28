@@ -29,6 +29,9 @@ import { CellWreckageRepository } from '#app/port/repository/cell-wreckage'
 import { WreckageKnowledgeRepository } from '#app/port/repository/wreckage-knowledge'
 import { PlayerBattleRecordRepository } from '#app/port/repository/player-battle-record'
 import { DataBackfillRepository } from '#app/port/repository/data-backfill'
+import { PlayerCounterRepository } from '#app/port/repository/player-counter'
+import { PlayerObjectiveRepository } from '#app/port/repository/player-objective'
+import { PlayerAchievementRepository } from '#app/port/repository/player-achievement'
 
 export interface GenericRepository<Entity extends BaseEntity> {
   create(entity: Entity | Omit<Entity, 'id'>): Promise<string>
@@ -69,4 +72,7 @@ export interface Repository {
   wreckage_knowledge: WreckageKnowledgeRepository
   player_battle_record: PlayerBattleRecordRepository
   data_backfill: DataBackfillRepository
+  player_counter: PlayerCounterRepository
+  player_objective: PlayerObjectiveRepository
+  player_achievement: PlayerAchievementRepository
 }

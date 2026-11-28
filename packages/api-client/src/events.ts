@@ -1,6 +1,8 @@
 import type { ChatChannel } from '@server-core/communication/chat/channel'
 import type { ExchangeResource } from '@server-core/exchange/value/resource'
 import type { CommunicationChatMessage } from './endpoints/communication/chat/shared'
+import type { ObjectiveKind } from '@server-core/objective/type'
+import type { AchievementTier } from '@server-core/objective/constant/achievement'
 
 export { AppEvent } from '@server-core/events'
 
@@ -82,4 +84,16 @@ export type ReinforcementRecalledEventPayload = {
   city_id: string
   owner_player_id: string
   movement_id: string
+}
+
+/** The player's objectives changed (slice 052): new badge count; refresh the panel. */
+export type ObjectiveUpdatedEventPayload = {
+  claimable_count: number
+}
+
+/** An objective completed or an achievement tier was earned (slice 052): the toast. */
+export type ObjectiveCompletedEventPayload = {
+  kind: ObjectiveKind | 'achievement'
+  code: string
+  tier: AchievementTier | null
 }

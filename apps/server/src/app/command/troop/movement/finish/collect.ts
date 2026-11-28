@@ -112,6 +112,13 @@ export async function finishTroopCollectMovement({
       source: WreckageSource.COLLECT,
     })
 
+    // Slice 052: what the collectors actually took (a local pickup minus what went back to the cell).
+    await Factory.getObjectiveRecorder().count({
+      player_id,
+      counter: 'wreckage_collected',
+      delta: collected.plastic + collected.mushroom + collected.plasma,
+    })
+
     await repository.report.create(ReportFactory.generateUnread({
       type: ReportType.COLLECT,
       movement,

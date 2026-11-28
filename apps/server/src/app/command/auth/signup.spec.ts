@@ -93,7 +93,9 @@ describe('signupAuth', () => {
   let resourceStockUpdateOne: MockInstance
   let troopCreate: MockInstance
   let explorationCreate: MockInstance
-  let repository: Pick<Repository, 'player' | 'city' | 'building' | 'technology' | 'resource_stock' | 'troop' | 'exploration'>
+  let objectiveCreate: MockInstance
+  let counterRaiseTo: MockInstance
+  let repository: Pick<Repository, 'player' | 'city' | 'building' | 'technology' | 'resource_stock' | 'troop' | 'exploration' | 'player_objective' | 'player_counter'>
 
   beforeEach(() => {
     playerExist = vi.fn().mockResolvedValue(false)
@@ -105,6 +107,8 @@ describe('signupAuth', () => {
     defenseCreate = vi.fn().mockResolvedValue(undefined)
     troopCreate = vi.fn().mockResolvedValue(undefined)
     explorationCreate = vi.fn().mockResolvedValue(undefined)
+    objectiveCreate = vi.fn().mockResolvedValue('objective-id')
+    counterRaiseTo = vi.fn().mockResolvedValue(undefined)
     resourceStockGetByCellId = vi.fn().mockImplementation(({ cell_id }: { cell_id: string }) => Promise.resolve(testResourceStock({
       cell_id,
       plastic: 123,
@@ -130,7 +134,9 @@ describe('signupAuth', () => {
         updateOne: resourceStockUpdateOne
       } as unknown as Repository['resource_stock'],
       troop: { create: troopCreate } as unknown as Repository['troop'],
-      exploration: { create: explorationCreate } as unknown as Repository['exploration']
+      exploration: { create: explorationCreate } as unknown as Repository['exploration'],
+      player_objective: { create: objectiveCreate } as unknown as Repository['player_objective'],
+      player_counter: { raiseTo: counterRaiseTo } as unknown as Repository['player_counter']
     }
 
     vi.spyOn(Factory, 'getRepository').mockReturnValue(repository as unknown as Repository)
@@ -410,5 +416,29 @@ describe('signupAuth', () => {
     ]
     assert.deepStrictEqual(exploration.cell_ids, expected_cell_ids)
     assert.strictEqual(exploration.player_id, created_player.id)
+  })
+
+  it('should start the Guide at step 1 and mark the player as not needing the objective backfill (slice 052)', async () => {
+    await signupAuth({
+      player_name,
+      city_name,
+      faction_code
+    })
+
+    const created_player = playerCreate.mock.calls[0][0]
+    assert.strictEqual(objectiveCreate.mock.calls.length, 1)
+    const step = objectiveCreate.mock.calls[0][0]
+    assert.strictEqual(step.player_id, created_player.id)
+    assert.strictEqual(step.kind, 'guide')
+    assert.strictEqual(step.code, 'guide_recycling')
+    assert.strictEqual(step.status, 'active')
+    assert.deepStrictEqual(step.reward, {
+      plastic: 300,
+      mushroom: 200
+    })
+    assert.deepStrictEqual(counterRaiseTo.mock.calls[0][0], {
+      player_id: created_player.id,
+      values: { 'meta:backfill_version': 1 }
+    })
   })
 })

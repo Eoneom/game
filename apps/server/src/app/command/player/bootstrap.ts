@@ -10,6 +10,10 @@ import { ExplorationEntity } from '#core/world/exploration/entity'
 import { ResourcesService } from '#core/resources/service'
 import { CellEntity } from '#core/world/cell/entity'
 import { now } from '#shared/time'
+import { GUIDE_STEPS } from '#core/objective/constant/guide'
+import { conditionTarget } from '#core/objective/objective'
+import { OBJECTIVE_BACKFILL_VERSION } from '#core/objective/backfill'
+import { META_BACKFILL_VERSION_COUNTER } from '#core/objective/counter'
 
 export interface BootstrapPlayerParams {
   city_name: string
@@ -90,8 +94,51 @@ export async function bootstrapPlayer({
     repository.exploration.create(exploration)
   ])
 
+  if (!system_controlled) {
+    await startObjectives({
+      player_id: player.id,
+      at: gather_at,
+    })
+  }
+
   return {
     player_id: player.id,
     city_id: city.id
   }
+}
+
+/**
+ * A new human player starts the Guide at step 1 (slice 052) and never needs the deployment backfill. System players
+ * get no objective.
+ */
+async function startObjectives({
+  player_id,
+  at,
+}: {
+  player_id: string
+  at: number
+}): Promise<void> {
+  const repository = Factory.getRepository()
+  const [ first ] = GUIDE_STEPS
+  await repository.player_objective.create({
+    player_id,
+    kind: 'guide',
+    code: first.code,
+    period_key: null,
+    baseline: 0,
+    target: conditionTarget(first.condition),
+    status: 'active',
+    reward: first.reward,
+    world_event_id: null,
+    rerolled: false,
+    backfilled: false,
+    assigned_at: at,
+    completed_at: null,
+    claimed_at: null,
+    expires_at: null,
+  })
+  await repository.player_counter.raiseTo({
+    player_id,
+    values: { [META_BACKFILL_VERSION_COUNTER]: OBJECTIVE_BACKFILL_VERSION },
+  })
 }

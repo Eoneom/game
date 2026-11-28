@@ -46,6 +46,10 @@ export async function finishTechnologyResearch({
     }
 
     await repository.technology.updateOne(technology_to_finish.finishResearch())
+    await Factory.getObjectiveRecorder().count({
+      player_id,
+      counter: 'research_finished',
+    })
 
     Factory.getEventBus().emit(AppEvent.TechnologyResearchFinished, { player_id })
 

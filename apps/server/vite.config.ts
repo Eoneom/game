@@ -34,6 +34,7 @@ export default defineConfig({
       '#adapter': path.resolve(__dirname, 'src/adapter'),
       '#app': path.resolve(__dirname, 'src/app'),
       '#command': path.resolve(__dirname, 'src/app/command'),
+      '#content': path.resolve(__dirname, 'src/content'),
       '#core': path.resolve(__dirname, 'src/core'),
       '#query': path.resolve(__dirname, 'src/app/query'),
       '#shared': path.resolve(__dirname, 'src/shared'),

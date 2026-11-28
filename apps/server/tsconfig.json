@@ -30,6 +30,9 @@
       "#command/*": [
         "./src/app/command/*"
       ],
+      "#content/*": [
+        "./src/content/*"
+      ],
       "#query/*": [
         "./src/app/query/*"
       ],

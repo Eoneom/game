@@ -19,6 +19,7 @@ import { OUTPOST_COUNT_LIMIT } from '#core/outpost/constant/limit'
 import { FactionCode } from '#core/faction/constant/code'
 import { PlayerEntity } from '#core/player/entity'
 import { id } from '#shared/identification'
+import { spyObjectiveRecorder } from '#app/test-support/objective-recorder'
 
 describe('finishTroopBaseMovement', () => {
   const player_id = id()
@@ -478,5 +479,39 @@ describe('finishTroopBaseMovement', () => {
       plasma: 0,
       water: 0
     })
+  })
+
+  it('counts outposts_founded only when the arrival creates an outpost, never on a return trip (slice 052)', async () => {
+    const recorder = spyObjectiveRecorder()
+    mountRepository({
+      city_exists: true,
+      outpost_exists: false,
+      existing_outposts_count: 0
+    })
+    await finishTroopBaseMovement({
+      player_id,
+      movement_id,
+      arrived_at
+    })
+    expect(recorder.count).not.toHaveBeenCalled()
+
+    mountRepository({
+      city_exists: false,
+      outpost_exists: false,
+      existing_outposts_count: 0
+    })
+    await finishTroopBaseMovement({
+      player_id,
+      movement_id,
+      arrived_at
+    })
+    expect(recorder.count.mock.calls).toEqual([
+      [
+        {
+          player_id,
+          counter: 'outposts_founded'
+        }
+      ]
+    ])
   })
 })

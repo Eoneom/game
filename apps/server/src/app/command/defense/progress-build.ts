@@ -67,6 +67,11 @@ export async function progressDefenseBuild({
         code: defense_code,
         count: built_count
       })
+      await Factory.getObjectiveRecorder().count({
+        player_id,
+        counter: 'defenses_built',
+        delta: built_count,
+      })
     }
 
     if (progressed.recruitment) {
