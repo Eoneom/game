@@ -6,7 +6,7 @@ import { MAX_ZOOM_LEVEL, MIN_ZOOM_LEVEL, MapZoomLevel } from '#map/viewport'
 import { MapLayers, TERRAIN_METRICS, TerrainMetric } from '#map/search'
 import { TERRAIN_METRIC_LABELS } from '#map/overlays'
 
-const GO_TO_RANGE_ERROR = 'Coordonnées entre 1 et 100'
+const GO_TO_RANGE_ERROR = `Coordonnées entre 1 et ${WORLD_SIZE}`
 
 export interface MapLocationOption {
   key: string

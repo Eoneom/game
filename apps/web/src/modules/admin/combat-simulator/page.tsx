@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react'
+import { TERRAIN_LABELS, TERRAIN_LEGEND } from '#map/relief'
 
 import {
   AdminCombatSimulatorDataResponse,
@@ -10,6 +11,9 @@ import {
   FactionCode,
   TechnologyCode,
   TroopCode,
+  Terrain,
+  TERRAIN_DEFENSE_MULTIPLIER,
+  isPassableTerrain,
 } from '@eoneom/api-client'
 import { DefenseTranslations } from '#defense/translations'
 import { defenseImageSrc } from '#defense/image'
@@ -404,6 +408,8 @@ const CombatSimulatorContent: React.FC<{ is_admin: boolean }> = ({ is_admin }) =
   const [ defender_defense_counts, setDefenderDefenseCounts ] =
     useState<DefenseCounts>(DEFAULT_DEFENSE_COUNTS)
   const [ defender_city_plasma, setDefenderCityPlasma ] = useState('')
+  // Battle cell terrain (slice 055 §7): the defender's troop multiplier; empty = neutral.
+  const [ terrain, setTerrain ] = useState<Terrain | ''>('')
   const [ show_json, setShowJson ] = useState(false)
 
   const can_submit = useMemo(
@@ -432,6 +438,7 @@ const CombatSimulatorContent: React.FC<{ is_admin: boolean }> = ({ is_admin }) =
         },
         defender_technology_levels,
         ...(Number.isNaN(city_plasma) || city_plasma < 0 ? {} : { defender_city_plasma: city_plasma }),
+        ...(terrain ? { terrain } : {}),
       })
     }, SIMULATION_DEBOUNCE_MS)
 
@@ -447,6 +454,7 @@ const CombatSimulatorContent: React.FC<{ is_admin: boolean }> = ({ is_admin }) =
     defender_technology_levels,
     defender_defense_counts,
     defender_city_plasma,
+    terrain,
     runSimulation,
   ])
 
@@ -497,6 +505,21 @@ const CombatSimulatorContent: React.FC<{ is_admin: boolean }> = ({ is_admin }) =
               {COMBAT_STRATEGY_OPTIONS.map(value => (
                 <option key={value} value={value}>
                   {CombatStrategyLabels[value]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex w-56 flex-col gap-1 text-meta">
+            <span className="field-label text-label">Terrain de la bataille</span>
+            <select
+              className="field-input py-1 text-meta"
+              value={terrain}
+              onChange={e => setTerrain(e.target.value as Terrain | '')}
+            >
+              <option value="">Neutre (×1,00)</option>
+              {TERRAIN_LEGEND.filter(value => isPassableTerrain(value)).map(value => (
+                <option key={value} value={value}>
+                  {TERRAIN_LABELS[value]} (défense ×{TERRAIN_DEFENSE_MULTIPLIER[value].toFixed(2).replace('.', ',')})
                 </option>
               ))}
             </select>

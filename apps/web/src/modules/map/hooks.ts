@@ -6,6 +6,7 @@ import { client } from '#helpers/api'
 import { isError } from '#helpers/assertion'
 import { useAuth } from '#auth/context'
 import { ExploredCell } from '#map/overlays'
+import { WorldTerrainGrid, decodeTerrain } from '#map/relief'
 import { boundsContain, paddedBounds, ViewportBounds } from '#map/viewport'
 
 /** Map reads of slice 044. The terrain is static; the rest is invalidated by the WS listeners (`troop/ws-listener.ts`). */
@@ -28,14 +29,14 @@ const unwrap = <T>(res: GenericResponse<T>): T => {
   return res.data
 }
 
-/** Whole-world terrain string, downloaded once per session. */
+/** Whole-world terrain arrays (slice 055), downloaded once per session and decoded once. */
 export const useWorldTerrain = () => {
   const { token } = useAuth()
   return useQuery({
     queryKey: mapKeys.terrain,
-    queryFn: async () => {
+    queryFn: async (): Promise<WorldTerrainGrid> => {
       if (!token) throw new Error('no token')
-      return unwrap(await client.world.getTerrain(token))
+      return decodeTerrain(unwrap(await client.world.getTerrain(token)))
     },
     enabled: !!token,
     staleTime: Infinity,
@@ -52,9 +53,9 @@ export const useWorldExploration = () => {
       if (!token) throw new Error('no token')
       return unwrap(await client.world.getExploration(token))
     },
-    select: (data): Map<string, ExploredCell> => new Map(data.cells.map(([ x, y, plastic, mushroom, solar ]) => [
+    select: (data): Map<string, ExploredCell> => new Map(data.cells.map(([ x, y, plastic, mushroom, solar, water ]) => [
       cellKey({ x, y }),
-      { plastic, mushroom, solar },
+      { plastic, mushroom, solar, water: water ?? 1 },
     ])),
     enabled: !!token,
   })

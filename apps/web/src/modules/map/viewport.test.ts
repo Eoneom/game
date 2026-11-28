@@ -17,15 +17,15 @@ import {
 } from '#map/viewport'
 
 const STAGE = { width: 1480, height: 860 }
-const LEVELS: MapZoomLevel[] = [ 1, 2, 3, 4, 5, 6 ]
+const LEVELS: MapZoomLevel[] = [ 1, 2, 3, 4, 5, 6, 7, 8 ]
 
 describe('map viewport (slice 044)', () => {
-  it('has six zoom levels from 7 to 41 rows', () => {
-    expect(MAP_ZOOM_ROWS).toEqual([ 7, 11, 15, 21, 29, 41 ])
+  it('has eight zoom levels from 7 to 161 rows (two farther ones since slice 055)', () => {
+    expect(MAP_ZOOM_ROWS).toEqual([ 7, 11, 15, 21, 29, 41, 81, 161 ])
   })
 
   it('derives the columns from the stage aspect so cells stay square', () => {
-    expect(LEVELS.map(level => zoomColumns(level, STAGE))).toEqual([ 13, 19, 26, 37, 50, 71 ])
+    expect(LEVELS.map(level => zoomColumns(level, STAGE))).toEqual([ 13, 19, 26, 37, 50, 71, 140, 278 ])
     expect(zoomColumns(3, { width: 860, height: 860 })).toBe(15)
     const view = mapWindow({ center: { x: 50, y: 50 }, zoom: 6, stage: STAGE })
     expect(view.rows).toBe(41)
@@ -39,13 +39,13 @@ describe('map viewport (slice 044)', () => {
     expect(corner.top - corner.heightCells).toBeCloseTo(0.5)
     expect(corner.range).toMatchObject({ min_x: 1, min_y: 1 })
 
-    const far = mapWindow({ center: { x: 100, y: 100 }, zoom: 6, stage: STAGE })
-    expect(far.left + far.widthCells).toBeCloseTo(100.5)
-    expect(far.top).toBeCloseTo(100.5)
-    expect(far.range).toMatchObject({ max_x: 100, max_y: 100 })
+    const far = mapWindow({ center: { x: 400, y: 400 }, zoom: 6, stage: STAGE })
+    expect(far.left + far.widthCells).toBeCloseTo(400.5)
+    expect(far.top).toBeCloseTo(400.5)
+    expect(far.range).toMatchObject({ max_x: 400, max_y: 400 })
 
     // A window wider than the world stays centred on it.
-    expect(clampCenter({ x: 3, y: 50 }, 6, { width: 10_000, height: 860 }).x).toBe(50.5)
+    expect(clampCenter({ x: 3, y: 50 }, 8, { width: 10_000, height: 860 }).x).toBe(200.5)
   })
 
   it('draws one extra cell of margin around the visible window', () => {
@@ -64,7 +64,7 @@ describe('map viewport (slice 044)', () => {
   })
 
   it('returns no cell outside the world', () => {
-    const view = mapWindow({ center: { x: 50, y: 50 }, zoom: 6, stage: { width: 10_000, height: 860 } })
+    const view = mapWindow({ center: { x: 50, y: 50 }, zoom: 8, stage: { width: 10_000, height: 860 } })
     expect(cellAtStagePoint(1, 400, view)).toBeNull()
   })
 

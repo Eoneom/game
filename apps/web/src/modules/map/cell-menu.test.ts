@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MovementAction } from '@eoneom/api-client'
+import { MovementAction, Terrain } from '@eoneom/api-client'
 
 import {
   ESPIONAGE_DISABLED,
@@ -7,6 +7,8 @@ import {
   OUTPOST_LIMIT_REACHED,
   SAME_FACTION_NOTICE,
   SEARCH_CELL_HINT,
+  cityTerrainReason,
+  impassableReason,
   mapCellActions,
   movementLimitReason,
 } from '#map/cell-menu'
@@ -170,5 +172,24 @@ describe('caravan cell (slice 053)', () => {
     const { actions } = mapCellActions(context({ caravan: true }))
     expect(actions[0]).toMatchObject({ action: MovementAction.CARAVAN, label: 'Vendre à la caravane' })
     expect(mapCellActions(context()).actions.some(action => action.action === MovementAction.CARAVAN)).toBe(false)
+  })
+})
+
+describe('map cell menu terrain rules (slice 055)', () => {
+  it('disables every movement towards sea, lakes and peaks', () => {
+    for (const terrain of [ Terrain.SEA, Terrain.LAKE, Terrain.PEAK ]) {
+      expect(summary(context({ explored: false, terrain }))).toEqual([ [ 'Explorer', MovementAction.EXPLORE, impassableReason(terrain) ] ])
+      expect(summary(context({ terrain })).every(([ , , reason ]) => reason === impassableReason(terrain))).toBe(true)
+    }
+    expect(impassableReason(Terrain.LAKE)).toBe('Infranchissable (Lac)')
+  })
+
+  it('allows a camp on mountains and drowned cities, a city only on livable ground', () => {
+    expect(summary(context({ terrain: Terrain.MOUNTAIN }))[0]).toEqual([ 'Établir un avant-poste', MovementAction.BASE, null ])
+    const settle = (terrain: Terrain) => summary(context({ terrain, outpost: { id: 'o1', relation: 'mine' } }))
+      .find(([ label ]) => label === 'Fonder une ville')
+    expect(settle(Terrain.MOUNTAIN)).toEqual([ 'Fonder une ville', 'o1', cityTerrainReason(Terrain.MOUNTAIN) ])
+    expect(settle(Terrain.DROWNED_CITY)).toEqual([ 'Fonder une ville', 'o1', 'Pas de ville ici (Ville engloutie)' ])
+    expect(settle(Terrain.MARSH)).toEqual([ 'Fonder une ville', 'o1', null ])
   })
 })

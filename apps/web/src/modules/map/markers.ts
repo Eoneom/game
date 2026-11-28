@@ -1,13 +1,15 @@
 import { Coordinates, OutpostType, WorldMarkerCity, WorldMarkerOutpost, WorldMarkerRelation } from '@eoneom/api-client'
 
 import { Point } from '#map/geometry'
-import { MapWindow, isInBounds, worldToStage } from '#map/viewport'
+import { DOT_ZOOM_LEVEL, MapWindow, isInBounds, worldToStage } from '#map/viewport'
 
 /** City radius by size bucket, as a share of the cell edge (slice 044). */
 const CITY_RADIUS_RATIO: Record<1 | 2 | 3 | 4, number> = { 1: 0.28, 2: 0.34, 3: 0.4, 4: 0.46 }
 const MIN_CITY_RADIUS_PX = 5
 const PERMANENT_OUTPOST_RATIO = 0.3
 const TEMPORARY_OUTPOST_RATIO = 0.26
+/** Radius (px) of every marker at the two farther zoom levels, where they are dots (slice 055). */
+const DOT_RADIUS_PX = 3
 /** City and outpost on one cell: each moves this share of the cell away from the centre. */
 const COLLOCATED_SHIFT = { x: 0.16, y: 0.1 }
 
@@ -50,6 +52,7 @@ export const screenMarkers = ({
   current: { kind: 'city' | 'outpost'; id: string } | null
 }): ScreenMarker[] => {
   const cell = view.cellSize
+  const dots = view.zoom >= DOT_ZOOM_LEVEL
   const visibleCities = cities.filter(city => isInBounds(city.coordinates, view.range))
   const visibleOutposts = outposts.filter(outpost => isInBounds(outpost.coordinates, view.range))
   const markers: ScreenMarker[] = []
@@ -68,7 +71,7 @@ export const screenMarkers = ({
       relation: city.relation,
       coordinates: city.coordinates,
       center: centerOf(city.coordinates, collocated ? -1 : 0),
-      radius: Math.max(MIN_CITY_RADIUS_PX, CITY_RADIUS_RATIO[city.size] * cell * (collocated ? 0.75 : 1)),
+      radius: dots ? DOT_RADIUS_PX + 0.5 : Math.max(MIN_CITY_RADIUS_PX, CITY_RADIUS_RATIO[city.size] * cell * (collocated ? 0.75 : 1)),
       current: current?.kind === 'city' && current.id === city.id,
     })
   }
@@ -82,7 +85,7 @@ export const screenMarkers = ({
       relation: outpost.relation,
       coordinates: outpost.coordinates,
       center: centerOf(outpost.coordinates, collocated ? 1 : 0),
-      radius: Math.max(4, (temporary ? TEMPORARY_OUTPOST_RATIO : PERMANENT_OUTPOST_RATIO) * cell * (collocated ? 0.75 : 1)),
+      radius: dots ? DOT_RADIUS_PX : Math.max(4, (temporary ? TEMPORARY_OUTPOST_RATIO : PERMANENT_OUTPOST_RATIO) * cell * (collocated ? 0.75 : 1)),
       hollow: temporary,
       current: current?.kind === 'outpost' && current.id === outpost.id,
     })

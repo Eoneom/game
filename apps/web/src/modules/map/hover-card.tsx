@@ -4,7 +4,8 @@ import { Coordinates, WorldEventView, WorldSite, WorldTargetIntel, WorldWreckage
 import { allianceDisplayName } from '#alliance/translations'
 import { FactionTranslations } from '#faction/translations'
 import { MovementActionLabels } from '#movement/translations'
-import { RELATION_NAMES, TerrainChar, terrainLabel } from '#map/helper'
+import { RELATION_NAMES } from '#map/helper'
+import { CellTerrain, terrainDescription, terrainLabel } from '#map/relief'
 import { ScreenMarker, outpostLabel } from '#map/markers'
 import { MapArrow, formatCountdown } from '#map/movements'
 import { ExploredCell, formatCoefficient, formatReportAge } from '#map/overlays'
@@ -22,7 +23,8 @@ interface Props {
   /** Stage pixel the card is anchored to (top-right corner of the cell). */
   anchor: { x: number; y: number }
   stage: { width: number; height: number }
-  terrain: TerrainChar | undefined
+  /** Terrain, altitude and features of the hovered cell (slice 055). */
+  terrain: CellTerrain | undefined
   explored: ExploredCell | undefined
   /** Spy report of the hovered settlement, while the targets overlay is on. */
   intel: WorldTargetIntel | null | undefined
@@ -77,9 +79,14 @@ export const MapHoverCard: React.FC<Props> = ({ target, anchor, stage, terrain, 
     content = (
       <>
         <p className="m-0 font-mono text-body tabular-nums text-ink">{coordinates}</p>
-        <p className="m-0">{terrainLabel(terrain)}</p>
+        <p className="m-0 text-ink">{terrainLabel(terrain?.terrain)}</p>
+        {terrain && terrainDescription(terrain) && <p className="m-0">{terrainDescription(terrain)}</p>}
         {explored
-          ? <p className="m-0 font-mono tabular-nums">▣ {formatCoefficient(explored.plastic)} · ◍ {formatCoefficient(explored.mushroom)}</p>
+          ? (
+            <p className="m-0 font-mono tabular-nums" aria-label="Coefficients : plastique, champignon, eau, solaire">
+              ▣ {formatCoefficient(explored.plastic)} · ◍ {formatCoefficient(explored.mushroom)} · ≋ {formatCoefficient(explored.water)} · ☼ {formatCoefficient(explored.solar)}
+            </p>
+          )
           : <p className="m-0">Inexplorée</p>}
         {wreckage && <p className="m-0 text-amber-dim">{wreckageHoverLine(wreckage, now)}</p>}
         {events.map(event => <p key={event.id} className="m-0 text-amber">{worldEventHoverLine(event, now)}</p>)}

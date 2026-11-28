@@ -1,8 +1,9 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Coordinates, MovementAction, WorldMarkerRelation } from '@eoneom/api-client'
+import { Coordinates, MovementAction, Terrain, WorldMarkerRelation, isLivableTerrain, isOutpostAllowedTerrain, isPassableTerrain } from '@eoneom/api-client'
 import classNames from 'classnames'
 
 import { SendableAction } from '#movement/send/search'
+import { TERRAIN_LABELS } from '#map/relief'
 
 /** What the client knows about a cell when the player clicks it (slice 044). */
 export interface MapCellContext {
@@ -22,6 +23,8 @@ export interface MapCellContext {
   relicPowers?: MapRelicPower[]
   /** An active merchant caravan stands on the cell (slice 053). */
   caravan?: boolean
+  /** Terrain of the cell (slice 055): impassable cells take no movement, settling rules grey out actions. */
+  terrain?: Terrain
 }
 
 /** A relic power the viewer may use on a cell (« Relevé », « Regard »). */
@@ -58,6 +61,13 @@ const EXPLORE_SITE_LABEL = 'Explorer le site'
 const SITE_VISITED_REASON = 'Déjà fouillé'
 const SITE_BASE_REASON = 'Impossible sur un site d\'intérêt'
 const RELIC_USE_LABEL = 'Utiliser une relique ici'
+
+/** « Infranchissable (Mer) » (slice 055 §4). */
+export const impassableReason = (terrain: Terrain): string => `Infranchissable (${TERRAIN_LABELS[terrain]})`
+/** « Pas d'avant-poste ici (Sommet) » (slice 055 §5). */
+const outpostTerrainReason = (terrain: Terrain): string => `Pas d'avant-poste ici (${TERRAIN_LABELS[terrain]})`
+/** « Pas de ville ici (Montagne) » (slice 055 §5). */
+export const cityTerrainReason = (terrain: Terrain): string => `Pas de ville ici (${TERRAIN_LABELS[terrain]})`
 
 export const movementLimitReason = ({ used, limit }: { used: number; limit: number }): string =>
   `Mouvements ${used} / ${limit} — limite atteinte`
@@ -141,6 +151,22 @@ export const mapCellActions = (context: MapCellContext): { actions: MapCellActio
   if (context.isOrigin) {
     actions = actions.filter(action => !action.action)
     notice = CURRENT_LOCATION_NOTICE
+  }
+
+  // Terrain (slice 055): no path to an impassable cell; no camp on sea, lake or peaks; no city on mountains either.
+  const terrain = context.terrain
+  if (terrain && !isPassableTerrain(terrain)) {
+    actions = actions.map(action => action.action && !action.disabledReason ? { ...action, disabledReason: impassableReason(terrain) } : action)
+  } else if (terrain) {
+    actions = actions.map(action => {
+      if (action.action === MovementAction.BASE && !settlement && !action.disabledReason && !isOutpostAllowedTerrain(terrain)) {
+        return { ...action, disabledReason: outpostTerrainReason(terrain) }
+      }
+      if (action.settleOutpostId && !isLivableTerrain(terrain)) {
+        return { ...action, disabledReason: cityTerrainReason(terrain) }
+      }
+      return action
+    })
   }
 
   // « Récupérer » (slice 048) on any explored cell with known wreckage, the route location's own cell included.

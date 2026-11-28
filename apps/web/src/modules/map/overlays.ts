@@ -8,6 +8,8 @@ export interface ExploredCell {
   plastic: number
   mushroom: number
   solar: number
+  /** Water purifier coefficient (slice 055). */
+  water: number
 }
 
 /** Coefficients are in [0.5, 2.0] (slice 005); five sequential bins split at these bounds. */
@@ -18,6 +20,8 @@ export const TERRAIN_RAMPS: Record<TerrainMetric, readonly string[]> = {
   plastic: [ '#5a3a22', '#8a5530', '#c27a3c', '#e6a04f', '#ffd27a' ],
   mushroom: [ '#1f3d2b', '#2f6141', '#3f8a5a', '#5fb87b', '#9ae6ad' ],
   mixed: [ '#3d3424', '#6b5a35', '#9a8446', '#c9b25a', '#f2e08a' ],
+  water: [ '#1d3346', '#25506e', '#2f7099', '#4a98c4', '#8cc8ea' ],
+  solar: [ '#4a2e1c', '#7a4420', '#b5652a', '#e3943a', '#ffcf6b' ],
 }
 
 export const TERRAIN_OVERLAY_OPACITY = 0.55
@@ -26,11 +30,15 @@ export const TERRAIN_METRIC_LABELS: Record<TerrainMetric, string> = {
   plastic: 'Plastique',
   mushroom: 'Champignon',
   mixed: 'Mixte',
+  water: 'Eau',
+  solar: 'Solaire',
 }
 
 export const terrainValue = (cell: ExploredCell, metric: TerrainMetric): number => {
   if (metric === 'plastic') return cell.plastic
   if (metric === 'mushroom') return cell.mushroom
+  if (metric === 'water') return cell.water
+  if (metric === 'solar') return cell.solar
   return (cell.plastic + cell.mushroom) / 2
 }
 

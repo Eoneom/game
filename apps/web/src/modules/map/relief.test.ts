@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest'
+import { FEATURE_BITS, Feature, TERRAIN_IDS, Terrain } from '@eoneom/api-client'
+
+import {
+  WorldTerrainGrid,
+  altitudeBand,
+  cellTerrain,
+  decodeTerrain,
+  featureCells,
+  featureSegments,
+  hillshade,
+  reliefPixels,
+  terrainDescription,
+  terrainLabel,
+} from '#map/relief'
+
+const SIZE = 4
+const base64 = (bytes: number[]) => btoa(String.fromCharCode(...bytes))
+
+/** 4 × 4: sea row at the bottom, a hill rising east on row 3, a river and a road. */
+const grid = (): WorldTerrainGrid => decodeTerrain({
+  size: SIZE,
+  seed: 7,
+  generator_version: 1,
+  terrain: base64([
+    0, 0, 0, 0,
+    4, 4, 4, 4,
+    4, 4, 12, 12,
+    4, 4, 4, 13,
+  ].map(index => index)),
+  altitude: base64([
+    40, 40, 40, 40,
+    80, 80, 80, 80,
+    80, 90, 140, 200,
+    80, 80, 80, 210,
+  ]),
+  features: base64([
+    0, 0, 0, 0,
+    FEATURE_BITS[Feature.RIVER], FEATURE_BITS[Feature.RIVER], FEATURE_BITS[Feature.RIVER] | FEATURE_BITS[Feature.ROAD] | FEATURE_BITS[Feature.BRIDGE], 0,
+    0, 0, FEATURE_BITS[Feature.ROAD], 0,
+    0, 0, FEATURE_BITS[Feature.ROAD], FEATURE_BITS[Feature.UNDERGROUND],
+  ]),
+  terrain_ids: [ ...TERRAIN_IDS ],
+})
+
+describe('terrain decoding (slice 055 §8)', () => {
+  it('decodes the base64 arrays, row-major from (1, 1)', () => {
+    const world = grid()
+    expect(world.terrain).toHaveLength(16)
+    expect(cellTerrain(world, { x: 1, y: 1 })).toEqual({ terrain: Terrain.SEA, altitude: 40, features: [] })
+    expect(cellTerrain(world, { x: 3, y: 2 })).toEqual({
+      terrain: Terrain.PLAIN,
+      altitude: 80,
+      features: [ Feature.RIVER, Feature.ROAD, Feature.BRIDGE ],
+    })
+    expect(cellTerrain(world, { x: 4, y: 4 })?.terrain).toBe(Terrain.MOUNTAIN)
+    expect(cellTerrain(world, { x: 5, y: 1 })).toBeUndefined()
+    expect(cellTerrain(undefined, { x: 1, y: 1 })).toBeUndefined()
+  })
+
+  it('labels terrains, altitude bands and features in French', () => {
+    expect(terrainLabel(Terrain.DATACENTER)).toBe('Champ de serveurs')
+    expect(terrainLabel(undefined)).toBe('Inconnu')
+    expect(altitudeBand(80)).toBe('Basse')
+    expect(altitudeBand(140)).toBe('Moyenne')
+    expect(altitudeBand(210)).toBe('Haute')
+    expect(terrainDescription({ terrain: Terrain.PLAIN, altitude: 80, features: [ Feature.RIVER, Feature.ROAD ] }))
+      .toBe('Altitude : Basse · Rivière, Ancienne route')
+    expect(terrainDescription({ terrain: Terrain.LAKE, altitude: 70, features: [] })).toBe('')
+  })
+})
+
+describe('shaded relief (slice 055 §8)', () => {
+  it('lights slopes facing the north-west, darkens the others, keeps the sea flat', () => {
+    const world = grid()
+    const shade = hillshade(world)
+    expect(shade[0]).toBe(1)
+    // (3, 3) rises to the east: it faces west, towards the light; (1, 2) is flat.
+    expect(shade[(3 - 1) * SIZE + 3 - 1]).toBeGreaterThan(shade[(2 - 1) * SIZE + 1 - 1])
+    const pixels = reliefPixels(world)
+    expect(pixels).toHaveLength(16 * 4)
+    // North row first: pixel 0 is (1, 4).
+    expect(pixels[3]).toBe(255)
+    expect(pixels[((SIZE - 1) * SIZE) * 4 + 2]).toBe(72)
+  })
+
+  it('joins river and road cells through their centres, without doubling diagonals', () => {
+    const world = grid()
+    expect(Array.from(featureSegments(world, Feature.RIVER))).toEqual([ 1, 2, 2, 2, 2, 2, 3, 2 ])
+    expect(Array.from(featureSegments(world, Feature.ROAD))).toEqual([ 3, 2, 3, 3, 3, 3, 3, 4 ])
+    expect(Array.from(featureCells(world, Feature.BRIDGE))).toEqual([ 3, 2 ])
+  })
+})

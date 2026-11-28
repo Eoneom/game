@@ -1,31 +1,6 @@
 import { MovementAction, WorldMarkerRelation } from '@eoneom/api-client'
 
-/** Terrain chars of `GET /world/terrain` (slice 044). */
-export type TerrainChar = 'f' | 'r' | 'l'
-
-export const TERRAIN_COLORS: Record<TerrainChar, string> = {
-  f: '#2d5a43',
-  r: '#6f5a4c',
-  l: '#3c6684',
-}
-
-/** Darker blocks of the minimap. */
-export const MINIMAP_TERRAIN_COLORS: Record<TerrainChar, string> = {
-  f: '#22422f',
-  r: '#4f4036',
-  l: '#2b4a60',
-}
-
 export const GRID_COLOR = 'rgba(20, 16, 12, 0.45)'
-
-export const terrainLegend: { key: TerrainChar; label: string; color: string }[] = [
-  { key: 'f', label: 'Forêt', color: TERRAIN_COLORS.f },
-  { key: 'r', label: 'Ruines', color: TERRAIN_COLORS.r },
-  { key: 'l', label: 'Lac', color: TERRAIN_COLORS.l },
-]
-
-export const terrainLabel = (char: TerrainChar | undefined): string =>
-  terrainLegend.find(entry => entry.key === char)?.label ?? 'Inconnu'
 
 interface RelationStyle {
   fill: string

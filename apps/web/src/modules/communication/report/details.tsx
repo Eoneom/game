@@ -9,6 +9,7 @@ import { CombatStrategyLabels } from '#movement/translations'
 import {
   confederationDefenseLines,
   defenseLosses,
+  formatBattleTerrain,
   formatCombatModifiers,
   formatShieldReduction,
   regrowthLines,
@@ -214,6 +215,7 @@ export const ReportDetails: React.FC<Props> = ({ report }) => {
           Stratégies — attaquant : {CombatStrategyLabels[battle.attacker_strategy]} ;
           défenseur : {CombatStrategyLabels[battle.defender_strategy]}
         </p>
+        {battle.terrain && <p className="details-meta">{formatBattleTerrain(battle.terrain)}</p>}
         {(attacker_modifiers || defender_modifiers) && (
           <p className="details-meta">
             Modificateurs — attaquant : {attacker_modifiers ?? 'aucun'} ;

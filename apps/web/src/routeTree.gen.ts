@@ -25,6 +25,7 @@ import { Route as InboxMailRouteImport } from './routes/inbox/mail'
 import { Route as ExpeditionSiteEventIdRouteImport } from './routes/expedition/$siteEventId'
 import { Route as AllianceAllianceIdRouteImport } from './routes/alliance/$allianceId'
 import { Route as AdminWorldEventsRouteImport } from './routes/admin/world-events'
+import { Route as AdminWorldRouteImport } from './routes/admin/world'
 import { Route as AdminSystemPlayersRouteImport } from './routes/admin/system-players'
 import { Route as AdminRelicsRouteImport } from './routes/admin/relics'
 import { Route as AdminObjectivesRouteImport } from './routes/admin/objectives'
@@ -136,6 +137,11 @@ const AllianceAllianceIdRoute = AllianceAllianceIdRouteImport.update({
 const AdminWorldEventsRoute = AdminWorldEventsRouteImport.update({
   id: '/world-events',
   path: '/world-events',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminWorldRoute = AdminWorldRouteImport.update({
+  id: '/world',
+  path: '/world',
   getParentRoute: () => AdminRouteRoute,
 } as any)
 const AdminSystemPlayersRoute = AdminSystemPlayersRouteImport.update({
@@ -330,6 +336,7 @@ export interface FileRoutesByFullPath {
   '/admin/objectives': typeof AdminObjectivesRoute
   '/admin/relics': typeof AdminRelicsRoute
   '/admin/system-players': typeof AdminSystemPlayersRoute
+  '/admin/world': typeof AdminWorldRoute
   '/admin/world-events': typeof AdminWorldEventsRoute
   '/alliance/$allianceId': typeof AllianceAllianceIdRoute
   '/expedition/$siteEventId': typeof ExpeditionSiteEventIdRoute
@@ -376,6 +383,7 @@ export interface FileRoutesByTo {
   '/admin/objectives': typeof AdminObjectivesRoute
   '/admin/relics': typeof AdminRelicsRoute
   '/admin/system-players': typeof AdminSystemPlayersRoute
+  '/admin/world': typeof AdminWorldRoute
   '/admin/world-events': typeof AdminWorldEventsRoute
   '/alliance/$allianceId': typeof AllianceAllianceIdRoute
   '/expedition/$siteEventId': typeof ExpeditionSiteEventIdRoute
@@ -428,6 +436,7 @@ export interface FileRoutesById {
   '/admin/objectives': typeof AdminObjectivesRoute
   '/admin/relics': typeof AdminRelicsRoute
   '/admin/system-players': typeof AdminSystemPlayersRoute
+  '/admin/world': typeof AdminWorldRoute
   '/admin/world-events': typeof AdminWorldEventsRoute
   '/alliance/$allianceId': typeof AllianceAllianceIdRoute
   '/expedition/$siteEventId': typeof ExpeditionSiteEventIdRoute
@@ -481,6 +490,7 @@ export interface FileRouteTypes {
     | '/admin/objectives'
     | '/admin/relics'
     | '/admin/system-players'
+    | '/admin/world'
     | '/admin/world-events'
     | '/alliance/$allianceId'
     | '/expedition/$siteEventId'
@@ -527,6 +537,7 @@ export interface FileRouteTypes {
     | '/admin/objectives'
     | '/admin/relics'
     | '/admin/system-players'
+    | '/admin/world'
     | '/admin/world-events'
     | '/alliance/$allianceId'
     | '/expedition/$siteEventId'
@@ -578,6 +589,7 @@ export interface FileRouteTypes {
     | '/admin/objectives'
     | '/admin/relics'
     | '/admin/system-players'
+    | '/admin/world'
     | '/admin/world-events'
     | '/alliance/$allianceId'
     | '/expedition/$siteEventId'
@@ -745,6 +757,13 @@ declare module '@tanstack/react-router' {
       path: '/world-events'
       fullPath: '/admin/world-events'
       preLoaderRoute: typeof AdminWorldEventsRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/world': {
+      id: '/admin/world'
+      path: '/world'
+      fullPath: '/admin/world'
+      preLoaderRoute: typeof AdminWorldRouteImport
       parentRoute: typeof AdminRouteRoute
     }
     '/admin/system-players': {
@@ -1000,6 +1019,7 @@ interface AdminRouteRouteChildren {
   AdminObjectivesRoute: typeof AdminObjectivesRoute
   AdminRelicsRoute: typeof AdminRelicsRoute
   AdminSystemPlayersRoute: typeof AdminSystemPlayersRoute
+  AdminWorldRoute: typeof AdminWorldRoute
   AdminWorldEventsRoute: typeof AdminWorldEventsRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
@@ -1009,6 +1029,7 @@ const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminObjectivesRoute: AdminObjectivesRoute,
   AdminRelicsRoute: AdminRelicsRoute,
   AdminSystemPlayersRoute: AdminSystemPlayersRoute,
+  AdminWorldRoute: AdminWorldRoute,
   AdminWorldEventsRoute: AdminWorldEventsRoute,
   AdminIndexRoute: AdminIndexRoute,
 }

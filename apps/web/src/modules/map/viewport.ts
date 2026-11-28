@@ -4,10 +4,12 @@ import { Coordinates, WORLD_SIZE } from '@eoneom/api-client'
  * Map window (slice 044). Zoom is a number of rows (cells tall); columns follow the stage aspect so cells stay square.
  * World units: cell (x, y) spans [x − 0.5, x + 0.5] × [y − 0.5, y + 0.5]; north (higher y) is drawn at the top.
  */
-export const MAP_ZOOM_ROWS = [ 7, 11, 15, 21, 29, 41 ] as const
-export type MapZoomLevel = 1 | 2 | 3 | 4 | 5 | 6
+export const MAP_ZOOM_ROWS = [ 7, 11, 15, 21, 29, 41, 81, 161 ] as const
+export type MapZoomLevel = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8
 export const MIN_ZOOM_LEVEL: MapZoomLevel = 1
-export const MAX_ZOOM_LEVEL: MapZoomLevel = 6
+export const MAX_ZOOM_LEVEL: MapZoomLevel = 8
+/** From this level (81 and 161 rows, slice 055) markers are dots without labels, so a whole region fits. */
+export const DOT_ZOOM_LEVEL: MapZoomLevel = 7
 /** On open and on « Recentrer » (15 rows). */
 export const DEFAULT_ZOOM_LEVEL: MapZoomLevel = 3
 /** City names are drawn on the stage from level 1 to 3 (cells ≥ 40 px). */
@@ -60,7 +62,7 @@ const clampAxis = (value: number, span: number): number => {
   return Math.max(min, Math.min(max, value))
 }
 
-/** Keeps the window inside the world (no space outside 1–100). */
+/** Keeps the window inside the world (no space outside 1–WORLD_SIZE). */
 export const clampCenter = (center: MapPoint, zoom: MapZoomLevel, stage: StageSize): MapPoint => {
   const cellSize = stage.height > 0 ? stage.height / zoomRows(zoom) : 1
   return {
@@ -169,7 +171,7 @@ export const panByKey = (center: MapPoint, key: string, shift: boolean): MapPoin
   return { x: center.x + step.dx * cells, y: center.y + step.dy * cells }
 }
 
-/** Markers bounds: the drawn range padded by half its size on each side, clamped to the world (side ≤ 100). */
+/** Markers bounds: the drawn range padded by half its size on each side, clamped to the world (side ≤ WORLD_SIZE). */
 export const paddedBounds = (range: ViewportBounds): ViewportBounds => {
   const padX = Math.ceil((range.max_x - range.min_x + 1) / 2)
   const padY = Math.ceil((range.max_y - range.min_y + 1) / 2)

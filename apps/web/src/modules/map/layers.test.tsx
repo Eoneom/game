@@ -1,7 +1,7 @@
 import React from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
-import { FactionCode, OutpostType, WORLD_SIZE, WorldMarkerCity, WorldTarget } from '@eoneom/api-client'
+import { FEATURE_BITS, FactionCode, Feature, OutpostType, TERRAIN_IDS, Terrain, WORLD_SIZE, WorldMarkerCity, WorldTarget } from '@eoneom/api-client'
 
 import { MarkersLayer } from '#map/layers/markers'
 import { MovementsLayer } from '#map/layers/movements'
@@ -9,7 +9,8 @@ import { OverlayLayer } from '#map/layers/overlay'
 import { SelectionLayer } from '#map/layers/selection'
 import { TerrainLayer } from '#map/layers/terrain'
 import { screenMarkers } from '#map/markers'
-import { mapWindow } from '#map/viewport'
+import { LABEL_MIN_CELL_PX, mapWindow } from '#map/viewport'
+import { WorldTerrainGrid } from '#map/relief'
 
 const konva = vi.hoisted(() => ({ shapes: [] as { sceneFunc: (context: unknown) => void }[] }))
 
@@ -44,7 +45,23 @@ const recordingContext = () => {
 
 const DRAW_CALLS = [ 'fill', 'stroke', 'fillRect', 'strokeRect', 'fillText', 'strokeText' ]
 const STAGE = { width: 1480, height: 860 }
-const TERRAIN = 'frl'.repeat(Math.ceil(WORLD_SIZE * WORLD_SIZE / 3)).slice(0, WORLD_SIZE * WORLD_SIZE)
+/** Plain everywhere, a river along row 50, a road along column 50 and a bridge where they cross (slice 055). */
+const GRID: WorldTerrainGrid = (() => {
+  const total = WORLD_SIZE * WORLD_SIZE
+  const features = new Uint8Array(total)
+  for (let x = 1; x <= WORLD_SIZE; x++) features[(50 - 1) * WORLD_SIZE + x - 1] |= FEATURE_BITS[Feature.RIVER]
+  for (let y = 1; y <= WORLD_SIZE; y++) features[(y - 1) * WORLD_SIZE + 50 - 1] |= FEATURE_BITS[Feature.ROAD]
+  features[(50 - 1) * WORLD_SIZE + 50 - 1] |= FEATURE_BITS[Feature.BRIDGE]
+  return {
+    size: WORLD_SIZE,
+    seed: 1,
+    generator_version: 1,
+    terrain: new Uint8Array(total).fill(TERRAIN_IDS.indexOf(Terrain.PLAIN)),
+    ids: [ ...TERRAIN_IDS ],
+    altitude: new Uint8Array(total).fill(100),
+    features,
+  }
+})()
 
 const city = (index: number): WorldMarkerCity => ({
   id: `c${index}`,
@@ -64,6 +81,16 @@ afterEach(() => {
 })
 
 describe('map layers (slice 044)', () => {
+  it('draws markers as small dots without labels at the two farther zoom levels (slice 055)', () => {
+    const near = mapWindow({ center: { x: 50, y: 50 }, zoom: 6, stage: STAGE })
+    const far = mapWindow({ center: { x: 50, y: 50 }, zoom: 8, stage: STAGE })
+    const cities = Array.from({ length: 4 }, (_, index) => city(index))
+    expect(screenMarkers({ cities, outposts: [], view: far, current: null }).every(marker => marker.radius <= 4)).toBe(true)
+    expect(screenMarkers({ cities, outposts: [], view: near, current: null }).every(marker => marker.radius >= 5)).toBe(true)
+    expect(far.cellSize).toBeLessThan(LABEL_MIN_CELL_PX)
+  })
+
+
   it('draws level 6 with 300 markers in five shapes and a bounded number of draw calls', () => {
     const view = mapWindow({ center: { x: 50, y: 50 }, zoom: 6, stage: STAGE })
     const markers = screenMarkers({ cities: Array.from({ length: 300 }, (_, index) => city(index)), outposts: [], view, current: null })
@@ -71,7 +98,7 @@ describe('map layers (slice 044)', () => {
 
     const { getAllByTestId } = render(
       <>
-        <TerrainLayer view={view} terrain={TERRAIN} />
+        <TerrainLayer view={view} grid={GRID} />
         <OverlayLayer view={view} metric={null} exploration={undefined} occupied={[]} showValues={false} targets={null} wreckage={null} now={0} />
         <MarkersLayer markers={markers} showLabels={false} />
         <MovementsLayer view={view} stage={STAGE} arrows={[]} rings={[]} showAllEta={false} hoveredId={null} selectedId={null} />
@@ -83,9 +110,10 @@ describe('map layers (slice 044)', () => {
 
     const terrain = recordingContext()
     konva.shapes[0].sceneFunc(terrain.context)
-    // Background, one fill per terrain type and one grid stroke for ~43 × 73 cells.
-    expect(terrain.draws(DRAW_CALLS)).toBe(5)
-    expect(terrain.calls.rect).toBeLessThanOrEqual((view.range.max_x - view.range.min_x + 1) * (view.range.max_y - view.range.min_y + 1))
+    // Background, one stroke per line kind (dry riverbeds, rivers, roads), the bridge mark and one grid stroke; the
+    // relief itself is one drawImage of the pre-rendered world (no canvas in jsdom).
+    expect(terrain.draws(DRAW_CALLS)).toBe(6)
+    expect(terrain.calls.lineTo).toBeLessThanOrEqual(2 * (view.range.max_x - view.range.min_x + 3) + 2 * (view.range.max_y - view.range.min_y + 3) + 200)
 
     const markerContext = recordingContext()
     konva.shapes[2].sceneFunc(markerContext.context)
@@ -94,7 +122,7 @@ describe('map layers (slice 044)', () => {
 
   it('colours explored cells only and hatches the others', () => {
     const view = mapWindow({ center: { x: 50, y: 50 }, zoom: 1, stage: { width: 700, height: 700 } })
-    const exploration = new Map([ [ '50:50', { plastic: 1.8, mushroom: 1, solar: 1 } ], [ '51:50', { plastic: 0.6, mushroom: 1, solar: 1 } ] ])
+    const exploration = new Map([ [ '50:50', { plastic: 1.8, mushroom: 1, solar: 1, water: 1 } ], [ '51:50', { plastic: 0.6, mushroom: 1, solar: 1, water: 1 } ] ])
     render(<OverlayLayer view={view} metric="plastic" exploration={exploration} occupied={[ { x: 50, y: 50 } ]} showValues targets={null} wreckage={null} now={0} />)
 
     const overlay = recordingContext()

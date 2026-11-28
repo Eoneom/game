@@ -18,6 +18,8 @@ export interface MapArrow {
   inBattle: boolean
   /** Expedition waiting at its site for a choice (slice 049): the dot stays on the destination, « Sur site ». */
   onSite?: boolean
+  /** Turn points of the route it follows (slice 055), drawn when the movement is selected or hovered. */
+  path?: [number, number][]
 }
 
 /** Incoming attack at Détection 1: target ring and ETA only. */
@@ -44,6 +46,7 @@ export const toMapArrows = ({
     arrive_at: movement.arrive_at,
     inBattle: movement.battle_id !== null,
     onSite: movement.site_event?.status === 'pending',
+    path: movement.path,
   }))
   const rings: MapIncomingRing[] = []
   for (const attack of incoming) {
@@ -57,6 +60,7 @@ export const toMapArrows = ({
         departure_at: attack.departure_at,
         arrive_at: attack.arrive_at,
         inBattle: false,
+        path: attack.path,
       })
     } else {
       rings.push({ id: attack.id, destination: attack.target.coordinates, arrive_at: attack.arrive_at })

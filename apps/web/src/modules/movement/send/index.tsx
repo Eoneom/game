@@ -57,6 +57,8 @@ interface MovementSendWizardProps {
   onOriginChange?: (origin: MovementOrigin, state: MovementSendState) => void
   /** Drawer: the recap renders below the steps instead of in the right details panel. */
   layout?: 'page' | 'drawer'
+  /** Map drawer: the planned path of the estimate (turn points), drawn on the map; `null` when there is none (slice 055). */
+  onRouteChange?: (path: [number, number][] | null) => void
 }
 
 const STEP_LABELS: Record<MovementSendStep, string> = {
@@ -82,6 +84,7 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
   onCancel,
   onOriginChange,
   layout = 'page',
+  onRouteChange,
 }) => {
   const now = useNow()
   const directory = useLocationDirectory()
@@ -158,6 +161,12 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
     }
     : null)
   const estimate = troops.length ? estimateQuery.data : undefined
+  const plannedPath = estimate?.path ?? null
+  const routeKey = plannedPath ? plannedPath.join(';') : ''
+  useEffect(() => {
+    onRouteChange?.(plannedPath)
+  }, [ routeKey ])
+  useEffect(() => () => onRouteChange?.(null), [])
   const transportCapacity = estimate?.transport_capacity ?? 0
   const fitted = carriesCargo ? fitCargo({ cargo: state.cargo, stock, capacity: transportCapacity }) : EMPTY_CARGO
   const cargo = isCaravan && caravan ? caravanCargo({ cargo: fitted, caravan }) : fitted

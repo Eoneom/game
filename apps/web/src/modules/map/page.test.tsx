@@ -1,7 +1,7 @@
 import React from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { FactionCode, MovementAction, WORLD_SIZE } from '@eoneom/api-client'
+import { FactionCode, MovementAction, TERRAIN_IDS, Terrain, WORLD_SIZE } from '@eoneom/api-client'
 
 import { MapPage } from '#map/page'
 
@@ -72,8 +72,21 @@ vi.mock('#map/hooks', async importOriginal => {
   }
   return {
     ...original,
-    useWorldTerrain: () => ({ data: { size: 100, terrain: 'f'.repeat(10_000) } }),
-    useWorldExploration: () => ({ data: new Map([ [ '50:50', { plastic: 1, mushroom: 1, solar: 1 } ], [ '52:50', { plastic: 1.5, mushroom: 0.9, solar: 1.1 } ], [ '51:52', { plastic: 1, mushroom: 1, solar: 1 } ] ]) }),
+    // Plain everywhere, a lake on (60, 60) (slice 055 terrain arrays).
+    useWorldTerrain: () => ({ data: {
+      size: WORLD_SIZE,
+      seed: 1,
+      generator_version: 1,
+      terrain: (() => {
+        const terrain = new Uint8Array(WORLD_SIZE * WORLD_SIZE).fill(TERRAIN_IDS.indexOf(Terrain.PLAIN))
+        terrain[(60 - 1) * WORLD_SIZE + 60 - 1] = TERRAIN_IDS.indexOf(Terrain.LAKE)
+        return terrain
+      })(),
+      ids: [ ...TERRAIN_IDS ],
+      altitude: new Uint8Array(WORLD_SIZE * WORLD_SIZE).fill(100),
+      features: new Uint8Array(WORLD_SIZE * WORLD_SIZE),
+    } }),
+    useWorldExploration: () => ({ data: new Map([ [ '50:50', { plastic: 1, mushroom: 1, solar: 1, water: 1 } ], [ '52:50', { plastic: 1.5, mushroom: 0.9, solar: 1.1, water: 1.2 } ], [ '51:52', { plastic: 1, mushroom: 1, solar: 1, water: 1 } ] ]) }),
     useWorldMarkers: () => ({ data: markers }),
     useMinimapMarkers: () => ({ data: markers }),
     useWorldTargets: () => ({ data: undefined, isPending: true }),
@@ -244,7 +257,7 @@ describe('MapPage (slice 044)', () => {
     fireEvent.change(x, { target: { value: '0' } })
     fireEvent.change(y, { target: { value: String(WORLD_SIZE) } })
     fireEvent.click(screen.getByRole('button', { name: 'Aller' }))
-    expect(screen.getByRole('alert')).toHaveTextContent('Coordonnées entre 1 et 100')
+    expect(screen.getByRole('alert')).toHaveTextContent(`Coordonnées entre 1 et ${WORLD_SIZE}`)
 
     fireEvent.click(screen.getByRole('checkbox', { name: 'Cibles et menaces' }))
     expect(onSearchChange).toHaveBeenCalledWith({ layers: 'movements,targets,wreckage,sites,events' })

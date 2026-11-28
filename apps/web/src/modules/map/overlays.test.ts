@@ -27,10 +27,12 @@ describe('terrain bonus overlay (slice 044)', () => {
   })
 
   it('reads the chosen metric, « Mixte » being the mean of both', () => {
-    const cell = { plastic: 1.6, mushroom: 0.8, solar: 1 }
+    const cell = { plastic: 1.6, mushroom: 0.8, solar: 1.9, water: 1.2 }
     expect(terrainValue(cell, 'plastic')).toBe(1.6)
     expect(terrainValue(cell, 'mushroom')).toBe(0.8)
     expect(terrainValue(cell, 'mixed')).toBeCloseTo(1.2)
+    expect(terrainValue(cell, 'water')).toBe(1.2)
+    expect(terrainValue(cell, 'solar')).toBe(1.9)
     expect(formatCoefficient(1.42)).toBe('×1,42')
   })
 })

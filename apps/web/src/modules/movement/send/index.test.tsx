@@ -46,6 +46,8 @@ const ENEMY = { x: 14, y: 9 }
 
 const baseEstimate: TroopMovementEstimateDataResponse = {
   distance: 70_000,
+  path: [ [ 1, 1 ], [ 5, 5 ], [ 5, 8 ] ],
+  route: { steps: 7, road_steps: 2 },
   duration: 90,
   speed: 1.2,
   transport_capacity: 0,

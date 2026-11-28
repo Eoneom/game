@@ -1,25 +1,71 @@
 import React from 'react'
 import type Konva from 'konva'
 import { Layer, Shape } from 'react-konva'
-import { WORLD_SIZE } from '@eoneom/api-client'
+import { Feature, WORLD_SIZE } from '@eoneom/api-client'
 
-import { GRID_COLOR, TERRAIN_COLORS, TerrainChar } from '#map/helper'
-import { MapWindow } from '#map/viewport'
+import { GRID_COLOR } from '#map/helper'
+import { WorldTerrainGrid, featureCells, featureSegments, reliefPixels } from '#map/relief'
+import { MapWindow, ViewportBounds } from '#map/viewport'
 
-const TERRAIN_CHARS: TerrainChar[] = [ 'f', 'r', 'l' ]
 /** Below this cell size the grid lines would only darken the map. */
 const GRID_MIN_CELL_PX = 12
+const RIVER_COLOR = '#4f8fc0'
+const DRY_RIVERBED_COLOR = 'rgba(176, 146, 108, 0.7)'
+const ROAD_COLOR = '#d8c497'
+const MARK_COLOR = '#f2e6cc'
+
+/** The world pre-rendered once (slice 055 §8): one pixel per cell with the hillshade, and the feature lines. */
+interface ReliefImage {
+  /** `null` where the browser has no 2D canvas (tests). */
+  canvas: HTMLCanvasElement | null
+  rivers: Float32Array
+  dry_riverbeds: Float32Array
+  roads: Float32Array
+  bridges: Int16Array
+  dams: Int16Array
+}
+
+const images = new WeakMap<WorldTerrainGrid, ReliefImage>()
+
+/** Built once per downloaded world; the minimap reuses the same canvas. */
+export const reliefImage = (grid: WorldTerrainGrid): ReliefImage => {
+  const cached = images.get(grid)
+  if (cached) return cached
+  let canvas: HTMLCanvasElement | null = document.createElement('canvas')
+  canvas.width = grid.size
+  canvas.height = grid.size
+  const ctx = canvas.getContext('2d')
+  if (ctx && typeof ImageData !== 'undefined') {
+    ctx.putImageData(new ImageData(reliefPixels(grid), grid.size, grid.size), 0, 0)
+  } else {
+    canvas = null
+  }
+  const image: ReliefImage = {
+    canvas,
+    rivers: featureSegments(grid, Feature.RIVER),
+    dry_riverbeds: featureSegments(grid, Feature.DRY_RIVERBED),
+    roads: featureSegments(grid, Feature.ROAD),
+    bridges: featureCells(grid, Feature.BRIDGE),
+    dams: featureCells(grid, Feature.DAM),
+  }
+  images.set(grid, image)
+  return image
+}
+
+const inRange = (x: number, y: number, range: ViewportBounds) =>
+  x >= range.min_x - 1 && x <= range.max_x + 1 && y >= range.min_y - 1 && y <= range.max_y + 1
 
 interface Props {
   view: MapWindow
-  terrain: string | undefined
+  grid: WorldTerrainGrid | undefined
 }
 
 /**
- * Terrain of the drawn range (slice 044) in one shape: one path and one `fill` per terrain type, then one stroke
- * for the grid. The range has one cell of margin so panning never shows an empty edge.
+ * Shaded relief of the drawn range (slice 055 §8): the pre-rendered world scaled to the zoom, then rivers, dry
+ * riverbeds and roads as lines through the cell centres (width with the zoom), bridges and dams as small marks, and
+ * the grid when cells are large enough.
  */
-export const TerrainLayer: React.FC<Props> = ({ view, terrain }) => (
+export const TerrainLayer: React.FC<Props> = ({ view, grid }) => (
   <Layer listening={false}>
     <Shape
       listening={false}
@@ -27,37 +73,65 @@ export const TerrainLayer: React.FC<Props> = ({ view, terrain }) => (
       sceneFunc={(context: Konva.Context) => {
         const ctx = context._context
         const { range, cellSize: cell, left, top } = view
+        const size = grid?.size ?? WORLD_SIZE
         ctx.fillStyle = '#1d1712'
-        ctx.fillRect(
-          (0.5 - left) * cell,
-          (top - WORLD_SIZE - 0.5) * cell,
-          WORLD_SIZE * cell,
-          WORLD_SIZE * cell
-        )
-        if (!terrain) return
-        for (const char of TERRAIN_CHARS) {
+        ctx.fillRect((0.5 - left) * cell, (top - size - 0.5) * cell, size * cell, size * cell)
+        if (!grid) return
+        const image = reliefImage(grid)
+        const px = (x: number) => (x - left) * cell
+        const py = (y: number) => (top - y) * cell
+        if (image.canvas) {
+          ctx.imageSmoothingEnabled = false
+          const width = range.max_x - range.min_x + 1
+          const height = range.max_y - range.min_y + 1
+          ctx.drawImage(
+            image.canvas,
+            range.min_x - 1, size - range.max_y, width, height,
+            px(range.min_x - 0.5), py(range.max_y + 0.5), width * cell, height * cell
+          )
+        }
+
+        const strokeSegments = (segments: Float32Array, color: string, width: number, dash: number[] = []) => {
           ctx.beginPath()
-          for (let y = range.min_y; y <= range.max_y; y++) {
-            const row = (y - 1) * WORLD_SIZE
-            const py = (top - y - 0.5) * cell
-            for (let x = range.min_x; x <= range.max_x; x++) {
-              if (terrain[row + x - 1] === char) ctx.rect((x - 0.5 - left) * cell, py, cell, cell)
+          for (let index = 0; index < segments.length; index += 4) {
+            const x1 = segments[index]
+            const y1 = segments[index + 1]
+            if (!inRange(x1, y1, range)) continue
+            ctx.moveTo(px(segments[index]), py(segments[index + 1]))
+            ctx.lineTo(px(segments[index + 2]), py(segments[index + 3]))
+          }
+          ctx.strokeStyle = color
+          ctx.lineWidth = width
+          ctx.lineCap = 'round'
+          ctx.setLineDash?.(dash)
+          ctx.stroke()
+          ctx.setLineDash?.([])
+        }
+        strokeSegments(image.dry_riverbeds, DRY_RIVERBED_COLOR, Math.max(1, cell * 0.12), [ Math.max(2, cell * 0.25), Math.max(2, cell * 0.2) ])
+        strokeSegments(image.rivers, RIVER_COLOR, Math.max(1, cell * 0.2))
+        strokeSegments(image.roads, ROAD_COLOR, Math.max(1, cell * 0.14))
+
+        if (cell >= 8) {
+          ctx.fillStyle = MARK_COLOR
+          for (const [ cells, ratio ] of [ [ image.bridges, 0.3 ], [ image.dams, 0.5 ] ] as const) {
+            for (let index = 0; index < cells.length; index += 2) {
+              const x = cells[index]
+              const y = cells[index + 1]
+              if (!inRange(x, y, range)) continue
+              ctx.fillRect(px(x) - cell * ratio / 2, py(y) - cell * 0.08, cell * ratio, cell * 0.16)
             }
           }
-          ctx.fillStyle = TERRAIN_COLORS[char]
-          ctx.fill()
         }
+
         if (cell < GRID_MIN_CELL_PX) return
         ctx.beginPath()
         for (let x = range.min_x; x <= range.max_x + 1; x++) {
-          const px = (x - 0.5 - left) * cell
-          ctx.moveTo(px, (top - range.max_y - 0.5) * cell)
-          ctx.lineTo(px, (top - range.min_y + 0.5) * cell)
+          ctx.moveTo(px(x - 0.5), py(range.max_y + 0.5))
+          ctx.lineTo(px(x - 0.5), py(range.min_y - 0.5))
         }
         for (let y = range.min_y; y <= range.max_y + 1; y++) {
-          const py = (top - y + 0.5) * cell
-          ctx.moveTo((range.min_x - 0.5 - left) * cell, py)
-          ctx.lineTo((range.max_x + 0.5 - left) * cell, py)
+          ctx.moveTo(px(range.min_x - 0.5), py(y - 0.5))
+          ctx.lineTo(px(range.max_x + 0.5), py(y - 0.5))
         }
         ctx.strokeStyle = GRID_COLOR
         ctx.lineWidth = 1

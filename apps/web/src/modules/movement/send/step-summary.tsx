@@ -10,7 +10,7 @@ import { troopImageSrc } from '#troop/image'
 import { CombatStrategyLabels } from '#movement/translations'
 import { CargoIcons } from '#movement/cargo-icons'
 import { formatArrivalClock } from '#movement/clock'
-import { formatCellDistance, formatUnitCount, totalUnits } from '#movement/format'
+import { formatCellDistance, formatRoute, formatUnitCount, totalUnits } from '#movement/format'
 import { MovementSendCargo, SendableAction } from '#movement/send/search'
 import { MovementSendSpyPreview } from '#movement/send/spy'
 import { MovementCreateWarning } from '#movement/send/warning'
@@ -123,7 +123,9 @@ export const MovementSendStepSummary: React.FC<Props> = ({
         <h3 className="m-0 field-label">Estimation</h3>
         {estimate && arrival !== null ? (
           <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-body">
-            <Line label="Distance">{formatCellDistance(distance)}</Line>
+            {estimate.route
+              ? <Line label="Itinéraire">{formatRoute(estimate.route)}</Line>
+              : <Line label="Distance">{formatCellDistance(distance)}</Line>}
             <Line label="Vitesse">{formatSpeed(estimate.speed)}</Line>
             <Line label="Durée">{formatTime(Math.ceil(estimate.duration))}</Line>
             <Line label="Arrivée prévue">

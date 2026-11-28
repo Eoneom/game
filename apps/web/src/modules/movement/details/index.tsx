@@ -12,7 +12,7 @@ import { troopImageSrc } from '#troop/image'
 import { Movement } from '#types'
 import { CargoIcons } from '#movement/cargo-icons'
 import { formatArrivalClock, secondsUntil } from '#movement/clock'
-import { cellDistance, formatCellDistance, formatUnitCount, totalUnits } from '#movement/format'
+import { formatCellDistance, formatUnitCount, pathSteps, totalUnits } from '#movement/format'
 import { formatLocationLabel, useLocationDirectory } from '#movement/location-label'
 
 const AnyLink = Link as React.ComponentType<{
@@ -80,7 +80,7 @@ export const MovementDetails: React.FC<Props> = ({ movement, mapPath }) => {
           <span className="sr-only"> vers </span>
           {formatLocationLabel(movement.destination, directory)}
         </p>
-        <p className="details-meta">Distance : {formatCellDistance(cellDistance(movement.origin, movement.destination))}</p>
+        <p className="details-meta">Itinéraire : {formatCellDistance(pathSteps(movement.path))}</p>
         {!movement.battle_id && (
           <p className="details-meta">
             Arrivée dans{' '}

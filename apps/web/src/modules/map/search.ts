@@ -3,8 +3,8 @@ import { WORLD_SIZE } from '@eoneom/api-client'
 import { pickSearchValue } from '#helpers/search'
 import { MAX_ZOOM_LEVEL, MIN_ZOOM_LEVEL, MapZoomLevel } from '#map/viewport'
 
-/** « Bonus de terrain » metric: plastic, mushroom, or the mean of both. */
-export const TERRAIN_METRICS = [ 'plastic', 'mushroom', 'mixed' ] as const
+/** « Bonus de terrain » metric: plastic, mushroom, the mean of both, water or solar (water and solar: slice 055). */
+export const TERRAIN_METRICS = [ 'plastic', 'mushroom', 'mixed', 'water', 'solar' ] as const
 export type TerrainMetric = typeof TERRAIN_METRICS[number]
 
 export interface MapLayers {

@@ -76,6 +76,7 @@ const ErrorTranslations: Record<string, string> = {
   [CityError.LIMIT_REACHED]: 'Limite de villes atteinte',
   [CityError.NO_SETTLER_AVAILABLE]: 'Aucune unité de colonisation disponible',
   [CityError.CANNOT_SETTLE_ON_PERMANENT_OUTPOST]: 'Impossible de s\'installer sur un avant-poste permanent',
+  [CityError.TERRAIN_NOT_LIVABLE]: 'Pas de ville sur ce terrain (mer, lac, sommet, montagne ou ville engloutie)',
 
   [DefenseError.NOT_FOUND]: 'Défense introuvable',
   [DefenseError.ALREADY_IN_PROGRESS]: 'Une fortification est déjà en cours',
@@ -103,6 +104,7 @@ const ErrorTranslations: Record<string, string> = {
   [OutpostError.NOT_FOUND]: 'Avant-poste introuvable',
   [OutpostError.NOT_OWNER]: 'Vous n\'êtes pas propriétaire de cet avant-poste',
   [OutpostError.LIMIT_REACHED]: 'Limite d\'avant-postes atteinte',
+  [OutpostError.TERRAIN_NOT_ALLOWED]: 'Pas d\'avant-poste ni de camp sur la mer, un lac ou un sommet',
 
   [FactionError.NOT_FOUND]: 'Faction introuvable',
   [FactionError.NOT_PLAYABLE]: 'Cette faction n\'est pas jouable',
@@ -134,6 +136,7 @@ const ErrorTranslations: Record<string, string> = {
   [TroopError.TRANSPORT_RESOURCES_REQUIRED]: 'Des ressources sont requises pour ce transport',
   [TroopError.TRANSPORT_RESOURCES_NOT_ALLOWED]: 'Les ressources ne sont pas autorisées pour cette action',
   [TroopError.NOT_IN_FACTION_ROSTER]: 'Cette unité n\'appartient pas à votre faction',
+  [TroopError.MOVEMENT_UNREACHABLE]: 'Aucun chemin vers cette case : elle est infranchissable ou coupée du reste',
   [TroopError.MOVEMENT_FOREIGN_ORIGIN]: 'Depuis une ville alliée, vos troupes ne peuvent que rentrer dans une de vos positions',
   [TroopError.MOVEMENT_LIMIT_REACHED]: 'Limite de mouvements simultanés atteinte : construisez un centre de commandement',
   [TroopError.QUEUE_FULL]: 'La file de recrutement est pleine',

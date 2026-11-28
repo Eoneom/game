@@ -1,6 +1,8 @@
 import React, { useState } from 'react'
 
-import { PRIVATE_SITE_OUTLINE, RELATION_ORDER, RELATION_STYLES, SITE_COLOR, WRECKAGE_COLOR, movementLegend, terrainLegend } from '#map/helper'
+import { PRIVATE_SITE_OUTLINE, RELATION_ORDER, RELATION_STYLES, SITE_COLOR, WRECKAGE_COLOR, movementLegend } from '#map/helper'
+import { FEATURE_LABELS, TERRAIN_LABELS, TERRAIN_LEGEND, terrainColor } from '#map/relief'
+import { Feature } from '@eoneom/api-client'
 import { TERRAIN_BIN_BOUNDS, TERRAIN_METRIC_LABELS, TERRAIN_RAMPS, terrainBinLabel } from '#map/overlays'
 import { MapLayers } from '#map/search'
 import { EVENT_POINT_COLOR, MIST_COLOR, STORM_COLOR } from '#map/layers/events'
@@ -26,6 +28,15 @@ const Swatch: React.FC<{ color: string; round?: boolean }> = ({ color, round }) 
   />
 )
 
+/** Lines and marks of the terrain layer (slice 055). */
+const FEATURE_LEGEND: { feature: Feature; color: string; dash?: string; mark?: boolean }[] = [
+  { feature: Feature.RIVER, color: '#4f8fc0' },
+  { feature: Feature.DRY_RIVERBED, color: 'rgba(176, 146, 108, 0.9)', dash: '4 3' },
+  { feature: Feature.ROAD, color: '#d8c497' },
+  { feature: Feature.BRIDGE, color: '#f2e6cc', mark: true },
+  { feature: Feature.DAM, color: '#f2e6cc', mark: true },
+]
+
 interface Props {
   layers: MapLayers
 }
@@ -48,7 +59,7 @@ export const MapLegend: React.FC<Props> = ({ layers }) => {
   }
 
   return (
-    <section aria-label="Légende" className="absolute bottom-2 right-2 z-10 max-h-[70%] w-64 overflow-auto surface-panel border-edge p-3 text-meta text-ink">
+    <section aria-label="Légende" className="absolute bottom-2 right-2 z-10 max-h-[70%] w-72 overflow-auto surface-panel border-edge p-3 text-meta text-ink">
       <header className="mb-2 flex items-center justify-between">
         <h2 className="m-0 text-heading text-amber">Légende</h2>
         <button type="button" className="cursor-pointer text-meta text-label hover:text-amber" aria-expanded onClick={() => setOpen(false)}>
@@ -65,10 +76,25 @@ export const MapLegend: React.FC<Props> = ({ layers }) => {
       </ul>
       <p className="m-0 mt-1 text-caption text-label">Taille : niveau total des bâtiments. ◆ avant-poste, ◇ camp temporaire.</p>
       <h3 className="m-0 mt-3 text-meta font-semibold text-label">Terrain</h3>
-      <ul className="m-0 list-none space-y-1 p-0">
-        {terrainLegend.map(entry => (
-          <li key={entry.key} className="flex items-center gap-2"><Swatch color={entry.color} />{entry.label}</li>
+      <ul className="m-0 grid list-none grid-cols-2 gap-x-2 gap-y-1 p-0">
+        {TERRAIN_LEGEND.map(terrain => (
+          <li key={terrain} className="flex items-center gap-2"><Swatch color={terrainColor(terrain)} />{TERRAIN_LABELS[terrain]}</li>
         ))}
+      </ul>
+      <p className="m-0 mt-1 text-caption text-label">Relief ombré : lumière du nord-ouest. Mer, lacs et sommets sont infranchissables.</p>
+      <h3 className="m-0 mt-3 text-meta font-semibold text-label">Éléments</h3>
+      <ul className="m-0 list-none space-y-1 p-0">
+        {FEATURE_LEGEND.map(entry => (
+          <li key={entry.feature} className="flex items-center gap-2">
+            <svg aria-hidden width="28" height="8" className="shrink-0">
+              {entry.mark
+                ? <rect x="10" y="2" width="8" height="4" fill={entry.color} />
+                : <line x1="1" y1="4" x2="27" y2="4" stroke={entry.color} strokeWidth="2" strokeDasharray={entry.dash} />}
+            </svg>
+            {FEATURE_LABELS[entry.feature]}
+          </li>
+        ))}
+        <li className="text-caption text-label">{FEATURE_LABELS[Feature.UNDERGROUND]} : sous les ruines, visibles au survol</li>
       </ul>
       {layers.movements && (
         <>

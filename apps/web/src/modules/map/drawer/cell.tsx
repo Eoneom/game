@@ -4,7 +4,8 @@ import { Coordinates, MovementAction, WorldMarkerCity, WorldMarkerOutpost, World
 
 import { allianceDisplayName } from '#alliance/translations'
 import { FactionTranslations } from '#faction/translations'
-import { RELATION_NAMES, TerrainChar, terrainLabel } from '#map/helper'
+import { RELATION_NAMES } from '#map/helper'
+import { CellTerrain, terrainDescription, terrainLabel } from '#map/relief'
 import { outpostLabel } from '#map/markers'
 import {
   ExploredCell,
@@ -25,7 +26,8 @@ import { SITE_KIND_LABELS, siteLines } from '#expedition/translations'
 
 interface Props {
   coordinates: Coordinates
-  terrain: TerrainChar | undefined
+  /** Terrain, altitude and features of the cell (slice 055). */
+  terrain: CellTerrain | undefined
   explored: ExploredCell | undefined
   /** Active « Bonus de terrain » metric, to show the cell's bin. */
   metric: TerrainMetric | null
@@ -88,8 +90,9 @@ export const MapDrawerCell: React.FC<Props> = ({
   return (
     <div className="space-y-3">
       <p className="m-0 text-meta text-label">
-        Case <span className="font-mono tabular-nums text-ink">({coordinates.x}, {coordinates.y})</span> · {terrainLabel(terrain)}
+        Case <span className="font-mono tabular-nums text-ink">({coordinates.x}, {coordinates.y})</span> · {terrainLabel(terrain?.terrain)}
       </p>
+      {terrain && <p className="m-0 text-meta text-label">{terrainDescription(terrain)}</p>}
 
       <SettlementBlock city={city} outpost={outpost} />
 
@@ -132,6 +135,7 @@ export const MapDrawerCell: React.FC<Props> = ({
           <ul className="m-0 list-none space-y-1 p-0 text-body text-ink">
             <li>Plastique : <span className="font-mono tabular-nums">{formatCoefficient(explored.plastic)}</span></li>
             <li>Champignon : <span className="font-mono tabular-nums">{formatCoefficient(explored.mushroom)}</span></li>
+            <li>Eau : <span className="font-mono tabular-nums">{formatCoefficient(explored.water)}</span></li>
             <li>Solaire : <span className="font-mono tabular-nums">{formatCoefficient(explored.solar)}</span></li>
           </ul>
           {metric && (

@@ -1,4 +1,5 @@
-import { DefenseCode, ReportBattleMetadata, ReportType } from '@eoneom/api-client'
+import { DefenseCode, ReportBattleMetadata, ReportType, Terrain } from '@eoneom/api-client'
+import { TERRAIN_LABELS } from '#map/relief'
 import { DefenseTranslations } from '#defense/translations'
 
 export const ReportTypeLabels: Record<ReportType, string> = {
@@ -86,6 +87,10 @@ export const confederationDefenseLines = (round_summaries: RoundSummary[]): stri
       : null,
   ].filter((line): line is string => line !== null)
 }
+
+/** « Terrain : Collines (défense ×1,15) » (slice 055 §7); null on battles started before terrains. */
+export const formatBattleTerrain = (terrain?: { id: Terrain; defense_multiplier: number }): string | null =>
+  terrain ? `Terrain : ${TERRAIN_LABELS[terrain.id] ?? terrain.id} (défense ×${terrain.defense_multiplier.toFixed(2).replace('.', ',')})` : null
 
 /**
  * Combat modifiers of one side, e.g. "+9 % attaque, +6 % vie" (Arsenal), "+9 % fortification" or

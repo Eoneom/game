@@ -1,16 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Coordinates, WORLD_SIZE } from '@eoneom/api-client'
 
-import { DANGER_COLOR, MINIMAP_TERRAIN_COLORS, PRIVATE_SITE_OUTLINE, RELATION_STYLES, TerrainChar } from '#map/helper'
+import { DANGER_COLOR, PRIVATE_SITE_OUTLINE, RELATION_STYLES } from '#map/helper'
+import { reliefImage } from '#map/layers/terrain'
+import { WorldTerrainGrid } from '#map/relief'
 import { MapPoint, MapWindow } from '#map/viewport'
 
-/** 2 px per cell. */
-const CELL_PX = 2
+/** Half a CSS pixel per cell on the 400 × 400 continent (slice 055): the canvas keeps one pixel per cell. */
+const CELL_PX = 0.5
 const SIZE = WORLD_SIZE * CELL_PX
 
 interface Props {
   view: MapWindow
-  terrain: string | undefined
+  /** The shaded relief of the main map, reused (slice 055). */
+  grid: WorldTerrainGrid | undefined
   /** Explored cells keyed `x:y`. */
   explored: { has: (key: string) => boolean } | undefined
   own: Coordinates[]
@@ -26,14 +29,14 @@ interface Props {
 }
 
 /**
- * Minimap of the whole world (slice 044): plain 2D canvas, dimmed terrain, fog on unexplored cells, own (amber) and
+ * Minimap of the whole world (slices 044 / 055): plain 2D canvas with the main map's relief, dimmed, fog on unexplored cells, own (amber) and
  * allied (green) locations, incoming attack targets (red ring). The visible window is an HTML rectangle on top;
  * clicking or dragging recentres the main map.
  */
 const NO_REGIONS: NonNullable<Props['eventRegions']> = []
 const NO_POINTS: Coordinates[] = []
 
-export const MapMinimap: React.FC<Props> = ({ view, terrain, explored, own, allied, threatened, privateSites = [], eventRegions = NO_REGIONS, eventPoints = NO_POINTS, onRecenter }) => {
+export const MapMinimap: React.FC<Props> = ({ view, grid, explored, own, allied, threatened, privateSites = [], eventRegions = NO_REGIONS, eventPoints = NO_POINTS, onRecenter }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [ hidden, setHidden ] = useState(false)
   const dragging = useRef(false)
@@ -42,47 +45,52 @@ export const MapMinimap: React.FC<Props> = ({ view, terrain, explored, own, alli
     const ctx = canvasRef.current?.getContext('2d')
     if (!ctx) return
     ctx.fillStyle = '#16110d'
-    ctx.fillRect(0, 0, SIZE, SIZE)
-    if (terrain) {
-      for (const char of Object.keys(MINIMAP_TERRAIN_COLORS) as TerrainChar[]) {
-        ctx.fillStyle = MINIMAP_TERRAIN_COLORS[char]
-        for (let index = 0; index < terrain.length; index++) {
-          if (terrain[index] !== char) continue
-          const x = index % WORLD_SIZE
-          const y = Math.floor(index / WORLD_SIZE) + 1
-          ctx.fillRect(x * CELL_PX, (WORLD_SIZE - y) * CELL_PX, CELL_PX, CELL_PX)
-        }
-      }
+    ctx.fillRect(0, 0, WORLD_SIZE, WORLD_SIZE)
+    const relief = grid ? reliefImage(grid).canvas : null
+    if (relief) {
+      ctx.drawImage(relief, 0, 0)
+      ctx.fillStyle = 'rgba(10, 8, 6, 0.25)'
+      ctx.fillRect(0, 0, WORLD_SIZE, WORLD_SIZE)
     }
-    if (explored) {
-      ctx.fillStyle = 'rgba(10, 8, 6, 0.6)'
+    if (explored && typeof ImageData !== 'undefined') {
+      const fog = new ImageData(WORLD_SIZE, WORLD_SIZE)
       for (let y = 1; y <= WORLD_SIZE; y++) {
         for (let x = 1; x <= WORLD_SIZE; x++) {
-          if (!explored.has(`${x}:${y}`)) ctx.fillRect((x - 1) * CELL_PX, (WORLD_SIZE - y) * CELL_PX, CELL_PX, CELL_PX)
+          if (explored.has(`${x}:${y}`)) continue
+          const offset = ((WORLD_SIZE - y) * WORLD_SIZE + (x - 1)) * 4
+          fog.data[offset] = 10
+          fog.data[offset + 1] = 8
+          fog.data[offset + 2] = 6
+          fog.data[offset + 3] = 150
         }
       }
+      const layer = document.createElement('canvas')
+      layer.width = WORLD_SIZE
+      layer.height = WORLD_SIZE
+      layer.getContext('2d')?.putImageData(fog, 0, 0)
+      ctx.drawImage(layer, 0, 0)
     }
     const dot = (coordinates: Coordinates, color: string) => {
       ctx.fillStyle = color
-      ctx.fillRect((coordinates.x - 1) * CELL_PX - 1, (WORLD_SIZE - coordinates.y) * CELL_PX - 1, CELL_PX + 2, CELL_PX + 2)
+      ctx.fillRect(coordinates.x - 3, WORLD_SIZE - coordinates.y - 2, 5, 5)
     }
     allied.forEach(coordinates => dot(coordinates, RELATION_STYLES.ally.fill))
     own.forEach(coordinates => dot(coordinates, RELATION_STYLES.mine.fill))
     privateSites.forEach(coordinates => dot(coordinates, PRIVATE_SITE_OUTLINE))
     for (const region of eventRegions) {
       ctx.strokeStyle = region.color
-      ctx.lineWidth = 1
-      ctx.strokeRect((region.center.x - region.radius - 1) * CELL_PX, (WORLD_SIZE - region.center.y - region.radius) * CELL_PX, (region.radius * 2 + 1) * CELL_PX, (region.radius * 2 + 1) * CELL_PX)
+      ctx.lineWidth = 2
+      ctx.strokeRect(region.center.x - region.radius - 1, WORLD_SIZE - region.center.y - region.radius, region.radius * 2 + 1, region.radius * 2 + 1)
     }
     eventPoints.forEach(coordinates => dot(coordinates, '#7dcea0'))
     ctx.strokeStyle = DANGER_COLOR
-    ctx.lineWidth = 1.5
+    ctx.lineWidth = 3
     for (const coordinates of threatened) {
       ctx.beginPath()
-      ctx.arc((coordinates.x - 0.5) * CELL_PX, (WORLD_SIZE - coordinates.y + 0.5) * CELL_PX, 5, 0, Math.PI * 2)
+      ctx.arc(coordinates.x - 0.5, WORLD_SIZE - coordinates.y + 0.5, 9, 0, Math.PI * 2)
       ctx.stroke()
     }
-  }, [ terrain, explored, own, allied, threatened, privateSites, eventRegions, eventPoints, hidden ])
+  }, [ grid, explored, own, allied, threatened, privateSites, eventRegions, eventPoints, hidden ])
 
   const recenterAt = (event: React.PointerEvent<HTMLDivElement>) => {
     const rect = event.currentTarget.getBoundingClientRect()
@@ -130,7 +138,7 @@ export const MapMinimap: React.FC<Props> = ({ view, terrain, explored, own, alli
           dragging.current = false
         }}
       >
-        <canvas ref={canvasRef} width={SIZE} height={SIZE} className="block" />
+        <canvas ref={canvasRef} width={WORLD_SIZE} height={WORLD_SIZE} className="block" style={{ width: SIZE, height: SIZE }} />
         <div
           data-testid="minimap-viewport"
           className="pointer-events-none absolute border-2 border-amber"

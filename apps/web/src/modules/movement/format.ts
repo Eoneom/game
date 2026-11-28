@@ -20,3 +20,12 @@ export const cellDistance = (origin: Coordinates, destination: Coordinates): num
 
 /** « 1 case », « 12 cases ». */
 export const formatCellDistance = (cells: number): string => `${cells} case${cells > 1 ? 's' : ''}`
+
+/** Cells crossed along a path of turn points (straight or diagonal runs, slice 055). */
+export const pathSteps = (path: [number, number][] | undefined): number => (path ?? []).reduce((sum, point, index, points) => index === 0
+  ? 0
+  : sum + Math.max(Math.abs(point[0] - points[index - 1][0]), Math.abs(point[1] - points[index - 1][1])), 0)
+
+/** « 34 cases, dont 12 de route » (slice 055 §8). */
+export const formatRoute = ({ steps, road_steps }: { steps: number; road_steps: number }): string =>
+  `${formatCellDistance(steps)}${road_steps > 0 ? `, dont ${road_steps} de route` : ''}`

@@ -12,18 +12,18 @@ describe('MapMinimap (slice 044)', () => {
 
   const renderMinimap = (onRecenter = vi.fn()) => {
     render(
-      <MapMinimap view={view} terrain={undefined} explored={undefined} own={[]} allied={[]} threatened={[]} onRecenter={onRecenter} />
+      <MapMinimap view={view} grid={undefined} explored={undefined} own={[]} allied={[]} threatened={[]} onRecenter={onRecenter} />
     )
     return onRecenter
   }
 
-  it('frames the visible window at 2 px per cell, north up', () => {
+  it('frames the visible window at half a pixel per cell on the 400 × 400 continent, north up', () => {
     renderMinimap()
     const frame = screen.getByTestId('minimap-viewport')
-    expect(parseFloat(frame.style.left)).toBeCloseTo((view.left - 0.5) * 2)
-    expect(parseFloat(frame.style.top)).toBeCloseTo((100.5 - view.top) * 2)
-    expect(parseFloat(frame.style.width)).toBeCloseTo(view.widthCells * 2)
-    expect(parseFloat(frame.style.height)).toBeCloseTo(15 * 2)
+    expect(parseFloat(frame.style.left)).toBeCloseTo((view.left - 0.5) * 0.5)
+    expect(parseFloat(frame.style.top)).toBeCloseTo((400.5 - view.top) * 0.5)
+    expect(parseFloat(frame.style.width)).toBeCloseTo(view.widthCells * 0.5)
+    expect(parseFloat(frame.style.height)).toBeCloseTo(15 * 0.5)
   })
 
   it('recentres the map where it is clicked', () => {
@@ -33,7 +33,7 @@ describe('MapMinimap (slice 044)', () => {
 
     fireEvent.pointerDown(surface, { clientX: 10 + 120, clientY: 20 + 40, pointerId: 1 })
 
-    expect(onRecenter).toHaveBeenCalledWith({ x: 60.5, y: 80.5 })
+    expect(onRecenter).toHaveBeenCalledWith({ x: 240.5, y: 320.5 })
   })
 
   it('can be hidden and shown again', () => {

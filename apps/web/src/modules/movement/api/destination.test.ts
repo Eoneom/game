@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   AllianceMineDataResponse,
   AllianceRole,
-  CellType,
+  Terrain,
   FactionCode,
   OutpostType,
   WorldGetCellsDataResponse,
@@ -11,7 +11,7 @@ import {
 import { describeDestination, resolveDestinationInfo } from '#movement/api/destination'
 
 const viewer = { player_id: 'me', faction_code: FactionCode.THE_CONFEDERATION }
-const cell = (x: number, y: number, explored = true) => ({ coordinates: { x, y }, type: CellType.FOREST, explored })
+const cell = (x: number, y: number, explored = true) => ({ coordinates: { x, y }, terrain: Terrain.FOREST, altitude: 100, features: 0, explored })
 
 const cells: WorldGetCellsDataResponse = {
   viewer,

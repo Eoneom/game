@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { DefenseCode, TroopCode } from '@eoneom/api-client'
+import { DefenseCode, Terrain, TroopCode } from '@eoneom/api-client'
 
 import {
   defenseLosses,
+  formatBattleTerrain,
   formatCombatModifiers,
   formatShieldReduction,
 } from '#communication/report/translations'
@@ -29,5 +30,13 @@ describe('battle report defenses (slice 029)', () => {
   it('shows the Fortification bonus of the defender', () => {
     expect(formatCombatModifiers({ attack: 1, life: 1, fortification: 1.09 })).toBe('+9 % fortification')
     expect(formatCombatModifiers({ attack: 1, life: 1, fortification: 1 })).toBeNull()
+  })
+})
+
+describe('battle terrain line (slice 055)', () => {
+  it('words the terrain of the battle cell and the defender multiplier', () => {
+    expect(formatBattleTerrain({ id: Terrain.HILLS, defense_multiplier: 1.15 })).toBe('Terrain : Collines (défense ×1,15)')
+    expect(formatBattleTerrain({ id: Terrain.DROWNED_CITY, defense_multiplier: 0.9 })).toBe('Terrain : Ville engloutie (défense ×0,90)')
+    expect(formatBattleTerrain(undefined)).toBeNull()
   })
 })

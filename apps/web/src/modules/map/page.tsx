@@ -18,7 +18,9 @@ import { MapDrawerCell } from '#map/drawer/cell'
 import { MapDrawerMovement } from '#map/drawer/movement'
 import { MapDrawerTargets } from '#map/drawer/targets'
 import { hitTest } from '#map/geometry'
-import { TerrainChar } from '#map/helper'
+import { MOVEMENT_STYLES, INCOMING_STYLE } from '#map/helper'
+import { cellTerrain } from '#map/relief'
+import { MapPath, PathLayer } from '#map/layers/path'
 import { MapHoverCard, MapHoverTarget } from '#map/hover-card'
 import { useMapView } from '#map/hook/world'
 import { cellKey, useCellIntel, useMinimapMarkers, useWorldExploration, useWorldMarkers, useWorldTargets, useWorldTerrain } from '#map/hooks'
@@ -97,8 +99,10 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
   const interacted = useRef(false)
   const lastWritten = useRef<{ x?: number; y?: number }>({ x: search.x, y: search.y })
 
-  const { data: terrainData } = useWorldTerrain()
-  const terrain = terrainData?.terrain
+  const { data: grid } = useWorldTerrain()
+  // The planned route of the send wizard in the drawer (slice 055).
+  const [ plannedPath, setPlannedPath ] = useState<[number, number][] | null>(null)
+  const terrainAt = (coordinates: Coordinates) => cellTerrain(grid, coordinates)
   const { data: exploration } = useWorldExploration()
   const { data: markers } = useWorldMarkers(stage.height > 0 ? view.range : null)
   const { data: worldMarkers } = useMinimapMarkers()
@@ -297,6 +301,7 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
       site: siteAt(sites, coordinates) ?? null,
       relicPowers,
       caravan: Boolean(caravanAt(currentEvents, coordinates)),
+      terrain: terrainAt(coordinates)?.terrain,
       movementCapacity: capacity,
       outpostCapacity: outposts ? { count: outposts.outposts.length, limit: outposts.count_limit } : undefined,
     })
@@ -326,8 +331,6 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
   const listedIntel = drawerCell ? targetAt(drawerCell) : undefined
   const cellIntel = useCellIntel(drawerCell && drawerHostile && !listedIntel ? drawerCell : null)
 
-  const terrainAt = (coordinates: Coordinates): TerrainChar | undefined =>
-    terrain?.[(coordinates.y - 1) * (terrainData?.size ?? 100) + coordinates.x - 1] as TerrainChar | undefined
 
   const menuContext = menuOpen && selected ? cellContext(selected) : null
 
@@ -400,6 +403,7 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
         onSent={movementId => setDrawer({ kind: 'movement', id: movementId, source: 'own' })}
         onCancel={closeDrawer}
         layout="drawer"
+        onRouteChange={setPlannedPath}
       />
     )
   } else if (drawer?.kind === 'targets') {
@@ -417,6 +421,16 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
         onAttack={target => openWizard(target.coordinates, MovementAction.ATTACK)}
       />
     )
+  }
+
+  // Routes (slice 055): the wizard's planned path, then the selected and the hovered movement's path.
+  const routes: MapPath[] = []
+  if (drawer?.kind === 'send' && plannedPath) routes.push({ key: 'planned', points: plannedPath, color: '#ffe27a', dashed: true })
+  const routeOf = (id: string | null | undefined) => (id ? shownArrows.find(arrow => arrow.id === id) : undefined)
+  for (const arrow of [ routeOf(drawer?.kind === 'movement' ? drawer.id : null), routeOf(hover?.kind === 'movement' ? hover.arrow.id : null) ]) {
+    if (!arrow?.path || routes.some(route => route.key === arrow.id)) continue
+    const style = arrow.style === 'incoming' ? INCOMING_STYLE : MOVEMENT_STYLES[arrow.style]
+    routes.push({ key: arrow.id, points: arrow.path, color: style.color })
   }
 
   const hoverIntel = hover?.kind === 'marker' && layers.targets
@@ -456,7 +470,7 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
             onPointerHover={onHover}
             onKeyDown={onKeyDown}
           >
-            <TerrainLayer view={view} terrain={terrain} />
+            <TerrainLayer view={view} grid={grid} />
             <OverlayLayer
               view={view}
               metric={layers.terrain}
@@ -469,6 +483,7 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
             />
             <EventsLayer view={view} events={shownEvents} />
             <SitesLayer view={view} sites={shownSites} showPips={zoom <= 4} />
+            <PathLayer view={view} paths={routes} />
             <MarkersLayer markers={screen} showLabels={view.cellSize >= LABEL_MIN_CELL_PX} />
             <MovementsLayer
               view={view}
@@ -523,7 +538,7 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
           )}
           <MapMinimap
             view={view}
-            terrain={terrain}
+            grid={grid}
             explored={exploration}
             own={ownLocations}
             allied={allied}
