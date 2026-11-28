@@ -75,7 +75,8 @@ export const DefenseList: React.FC<Props> = ({ cityId, selectedCode, onSelect })
         const isActive = ongoing?.defense_code === defense.code
         return {
           code: defense.code,
-          name: DefenseTranslations[defense.code].name,
+          name: defense.guild?.name ?? DefenseTranslations[defense.code].name,
+          guild: defense.guild,
           image: defenseImageSrc(defense.code),
           amount: { kind: 'count', value: defense.count },
           extra: (

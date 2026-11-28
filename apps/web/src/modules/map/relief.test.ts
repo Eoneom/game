@@ -23,6 +23,7 @@ const grid = (): WorldTerrainGrid => decodeTerrain({
   size: SIZE,
   seed: 7,
   generator_version: 1,
+  road_revision: 0,
   terrain: base64([
     0, 0, 0, 0,
     4, 4, 4, 4,

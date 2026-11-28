@@ -9,6 +9,7 @@ import { IconPlastic } from '#ui/icon/plastic'
 import { IconWater } from '#ui/icon/water'
 import { CatalogueBadge } from '#ui/catalogue/badge'
 import { CatalogueCardState, CatalogueResources, isDimmedCardState } from '#ui/catalogue/state'
+import type { GuildExclusiveInfo } from '@eoneom/api-client'
 
 export interface CatalogueCardCost extends CatalogueResources {
   /** « ▸ niv. N+1 » for levels, « ▸ × 1 » for units. */
@@ -32,6 +33,8 @@ export interface CatalogueCardData {
   progress?: { elapsed: number }
   /** Spans the full grid row (the Enceinte card). */
   wide?: boolean
+  /** Guild exclusive (slice 056): its guild badge, greyed out with « En sommeil » outside the guild. */
+  guild?: GuildExclusiveInfo
 }
 
 export interface CatalogueCardProps extends CatalogueCardData {
@@ -95,13 +98,14 @@ export const CatalogueCard = React.forwardRef<HTMLDivElement, CatalogueCardProps
   state,
   progress,
   wide,
+  guild,
   selected,
   onSelect,
   tabIndex,
   onKeyDown,
   onFocus,
 }, ref) => {
-  const dimmed = isDimmedCardState(state)
+  const dimmed = isDimmedCardState(state) || Boolean(guild?.dormant)
   const idBase = `catalogue-card-${code}`
 
   return (
@@ -154,6 +158,11 @@ export const CatalogueCard = React.forwardRef<HTMLDivElement, CatalogueCardProps
             {amount.kind === 'level' ? `Niv. ${amount.value}` : `× ${amount.value}`}
           </p>
           {extra}
+          {guild ? (
+            <p className="m-0 text-caption text-label" data-guild={guild.guild_code}>
+              {guild.dormant ? `En sommeil — rejoignez la guilde ${guild.guild_name}` : `⚒ ${guild.guild_name}`}
+            </p>
+          ) : null}
           <CatalogueBadge id={`${idBase}-badge`} state={state} />
         </div>
       </div>

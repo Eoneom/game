@@ -232,4 +232,45 @@ export const TroopTranslations: Record<TroopCode, TroopTranslation> = {
     description: 'Équipe de mortier tractée, dévastatrice mais fragile.',
     effect: 'ATK 17 · DEF 7 · VIE 7',
   },
+  // Guild exclusives (slice 056): neutral names; catalogues show the viewer's faction name from `guild`.
+  [TroopCode.BUILDERS_ENGINEER]: {
+    name: 'Ingénieur de chantier',
+    description: 'Il arrive avec son coffre d’outils et repart quand le dernier étai est posé.',
+    effect: 'En soutien dans une ville, accélère sa file de construction de 5 % par ingénieur (plafond 50 %)',
+  },
+  [TroopCode.MERCHANTS_CARAVAN]: {
+    name: 'Caravane blindée',
+    description: 'Trois remorques sous coque épaisse, tirées au pas.',
+    effect: 'Transporte 30 000 · DEF 30 · vitesse 0,75 · transports et livraisons seulement, n’attaque jamais',
+  },
+  [TroopCode.HAULERS_MEGAHAULER]: {
+    name: 'Mégaporteur',
+    description: 'Un châssis de convoi rallongé deux fois.',
+    effect: 'Transporte 50 000 · DEF 12 · vitesse 0,6',
+  },
+  [TroopCode.ARMY_ELITE]: {
+    name: 'Garde d’élite',
+    description: 'Les meilleurs légionnaires, triés sur trois campagnes.',
+    effect: 'ATK 14 · DEF 17 · VIE 20',
+  },
+  [TroopCode.ARMY_BREACHER]: {
+    name: 'Brise-murs',
+    description: 'Un bélier sur chenilles et son équipage.',
+    effect: 'ATK 10 · DEF 5 · VIE 8 · dégâts doublés contre les défenses',
+  },
+  [TroopCode.DIGGERS_DIGGER]: {
+    name: 'Fouilleur',
+    description: 'Pelle pliante, lampe frontale et carnet de croquis.',
+    effect: 'Transporte 2 000 · une visite de plus d’un site public et +25 % de butin en expédition',
+  },
+  [TroopCode.SHADOWS_SHADE]: {
+    name: 'Ombre',
+    description: 'Une silhouette qu’on croit avoir vue au marché.',
+    effect: 'Compte pour 3 éclaireurs en espionnage ; seules, échappent à la Détection en dessous du niveau 5',
+  },
+  [TroopCode.SHADOWS_SCAVENGER]: {
+    name: 'Charognard',
+    description: 'Un transporteur sans insigne, aux bennes renforcées.',
+    effect: 'Transporte 8 000 · capacité doublée sur « Récupérer » · voit les épaves des cases traversées',
+  },
 }

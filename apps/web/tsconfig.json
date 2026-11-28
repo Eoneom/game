@@ -70,6 +70,9 @@
       "#world-event/*": [
         "./src/modules/world-event/*"
       ],
+      "#guild/*": [
+        "./src/modules/guild/*"
+      ],
       "#outpost/*": [
         "./src/modules/outpost/*"
       ],

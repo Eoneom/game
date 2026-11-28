@@ -35,6 +35,7 @@ export default defineConfig({
       '#journal': path.resolve(webSrc, 'modules/journal'),
       '#relic': path.resolve(webSrc, 'modules/relic'),
       '#world-event': path.resolve(webSrc, 'modules/world-event'),
+      '#guild': path.resolve(webSrc, 'modules/guild'),
       '#outpost': path.resolve(webSrc, 'modules/outpost'),
       '#player': path.resolve(webSrc, 'modules/player'),
       '#ranking': path.resolve(webSrc, 'modules/ranking'),

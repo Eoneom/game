@@ -10,6 +10,7 @@ export const MovementActionLabels: Record<MovementAction, string> = {
   [MovementAction.EXCHANGE]: 'Convoi de bourse',
   [MovementAction.COLLECT]: 'Récupérer',
   [MovementAction.CARAVAN]: 'Vendre à la caravane',
+  [MovementAction.SUPPORT]: 'Soutenir',
 }
 
 export const CombatStrategyLabels: Record<CombatStrategy, string> = {

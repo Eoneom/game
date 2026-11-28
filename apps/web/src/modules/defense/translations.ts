@@ -56,6 +56,17 @@ export const DefenseTranslations: Record<DefenseCode, { name: string, descriptio
     description: 'Des projecteurs qui peuplent les remparts de silhouettes trompeuses, le temps que l\'ennemi gaspille ses premières salves.',
     effect: 'Aucune attaque ni vie. Aux tours 1 et 2, chaque leurre absorbe une perte, dans la limite de 30 % des pertes de la ville. Les leurres restants s\'éteignent après le tour 2 : à reconstruire après chaque bataille.',
   },
+  // Guild exclusives (slice 056): neutral names; catalogues show the viewer's faction name from `guild`.
+  [DefenseCode.WARDENS_BULWARK]: {
+    name: 'Bastion mobile',
+    description: 'Une muraille sur vérins déplacée devant la brèche du moment.',
+    effect: 'Vie 200 · tant qu’il en reste un, absorbe 10 % des dégâts visant les autres défenses',
+  },
+  [DefenseCode.WARDENS_HEAVY_TURRET]: {
+    name: 'Tourelle lourde',
+    description: 'Un affût gourmand en énergie, servi par quatre gardes.',
+    effect: 'Attaque 140 · vie 40',
+  },
 }
 
 /** Per-round attack profile of a defense (slice 037), e.g. "60 / 50 / 25 / 20 / 20"; null for a flat attack. */

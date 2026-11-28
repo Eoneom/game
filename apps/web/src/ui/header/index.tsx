@@ -6,6 +6,7 @@ import { formatCoordinates } from '#helpers/transform'
 import { useLocation } from '#location/context'
 import { useGetCity } from '#city/hooks'
 import { useGetOutpost } from '#outpost/hooks'
+import { GuildEmblem } from '#guild/emblem'
 
 /** Shell header (slice 041): brand aligned with the left column, location title, compact resources. */
 export const Header: React.FC = () => {
@@ -31,6 +32,7 @@ export const Header: React.FC = () => {
           <span className="shrink-0 font-mono text-meta text-label">{formatCoordinates(city.coordinates)}</span>
         ) : null}
         <HeaderIncomingAttacks cityId={cityId ?? undefined} outpostId={cityId ? undefined : outpostId ?? undefined} />
+        <GuildEmblem />
       </div>
       <div className="justify-self-end">
         <HeaderResources city={city ?? null} outpost={city ? null : outpost ?? null} />

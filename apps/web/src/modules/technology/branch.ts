@@ -5,6 +5,8 @@ export enum TechnologyBranch {
   ARSENAL = 'arsenal',
   ECONOMY = 'economy',
   INTELLIGENCE = 'intelligence',
+  /** Guild exclusives (slice 056). */
+  GUILD = 'guild',
 }
 
 /** Display order of branches in the technology list. */
@@ -13,6 +15,7 @@ const technology_branch_order: TechnologyBranch[] = [
   TechnologyBranch.ARSENAL,
   TechnologyBranch.ECONOMY,
   TechnologyBranch.INTELLIGENCE,
+  TechnologyBranch.GUILD,
 ]
 
 export const technology_branch: Record<TechnologyCode, TechnologyBranch> = {
@@ -31,6 +34,10 @@ export const technology_branch: Record<TechnologyCode, TechnologyBranch> = {
   [TechnologyCode.PLASMA_CONTAINMENT]: TechnologyBranch.ECONOMY,
   [TechnologyCode.ESPIONAGE]: TechnologyBranch.INTELLIGENCE,
   [TechnologyCode.DETECTION]: TechnologyBranch.INTELLIGENCE,
+  [TechnologyCode.BUILDERS_PREFAB]: TechnologyBranch.GUILD,
+  [TechnologyCode.SCHOLARS_REVERSE]: TechnologyBranch.GUILD,
+  [TechnologyCode.SCHOLARS_METHOD]: TechnologyBranch.GUILD,
+  [TechnologyCode.DIGGERS_STRATIGRAPHY]: TechnologyBranch.GUILD,
 }
 
 /** Groups items by branch in `technology_branch_order`, keeping input order within a branch; empty branches are dropped. */

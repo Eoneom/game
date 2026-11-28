@@ -30,6 +30,8 @@ const guideLink = (target: ObjectiveLinkTarget, cityId: string | null): { to: st
     return { to: '/exchange' }
   case 'alliance':
     return { to: '/alliance' }
+  case 'guilds':
+    return { to: '/guilds' }
   case 'map':
     return cityId ? { to: '/city/$cityId/world/map', params: { cityId } } : null
   case 'building':

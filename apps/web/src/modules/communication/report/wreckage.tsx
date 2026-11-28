@@ -113,8 +113,10 @@ export const BattleWreckageSection: React.FC<{ wreckage: ReportBattleWreckage; r
  */
 export const collectCapacity = (troops: { code: TroopCode; count: number }[]): number => troops.reduce((total, troop) => {
   const base = troop_characteristics[troop.code].transport_capacity
-  const multiplier = troop_role[troop.code] === TroopRole.CARRIER
-    ? faction_logistics_modifier[troop_faction[troop.code]]?.transport_capacity ?? 1
+  // Guild units (slice 056) have no faction of their own: no faction bonus counted here.
+  const faction = troop_faction[troop.code]
+  const multiplier = troop_role[troop.code] === TroopRole.CARRIER && faction
+    ? faction_logistics_modifier[faction]?.transport_capacity ?? 1
     : 1
   return total + (multiplier === 1 ? base : Math.round(base * multiplier)) * troop.count
 }, 0)

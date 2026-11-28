@@ -171,7 +171,13 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
   const fitted = carriesCargo ? fitCargo({ cargo: state.cargo, stock, capacity: transportCapacity }) : EMPTY_CARGO
   const cargo = isCaravan && caravan ? caravanCargo({ cargo: fitted, caravan }) : fitted
   const load = cargoLoad(cargo)
-  const blockers = orderBlockers({ action, selection, cargo_load: load, transport_capacity: transportCapacity })
+  const blockers = orderBlockers({
+    action,
+    selection,
+    cargo_load: load,
+    transport_capacity: transportCapacity,
+    empty_transport_allowed: kind === 'friendly' || kind === 'allied_city',
+  })
   const strategy = state.strategy ?? CombatStrategy.BALANCED
   const limitReached = Boolean(capacity && capacity.used >= capacity.limit)
 

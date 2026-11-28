@@ -16,7 +16,7 @@ import {
   troopRestriction,
 } from '#movement/send/actions'
 
-const { EXPLORE, BASE, TRANSPORT, ATTACK, SPY, REINFORCE, EXCHANGE, COLLECT } = MovementAction
+const { EXPLORE, BASE, TRANSPORT, ATTACK, SPY, REINFORCE, EXCHANGE, COLLECT, SUPPORT } = MovementAction
 
 describe('send wizard destination × action matrix (slice 045)', () => {
   it('offers exactly the actions of the spec table for each destination', () => {
@@ -25,8 +25,9 @@ describe('send wizard destination × action matrix (slice 045)', () => {
       empty: [ BASE, EXPLORE, ATTACK, SPY ],
       own_city: [ BASE, TRANSPORT ],
       own_outpost: [ BASE, TRANSPORT ],
-      allied_city: [ REINFORCE ],
-      friendly: [],
+      // Slice 056: « Soutenir », guild deliveries and pickups, and hired reinforcements reach the faction's cities.
+      allied_city: [ REINFORCE, SUPPORT, TRANSPORT ],
+      friendly: [ SUPPORT, TRANSPORT, REINFORCE ],
       enemy_city: [ ATTACK, SPY ],
       enemy_outpost: [ ATTACK, SPY ],
     }
@@ -60,7 +61,8 @@ describe('send wizard destination × action matrix (slice 045)', () => {
     expect(resolveAction({ requested: ATTACK, kind: 'enemy_city', espionage_level: 0 })).toBe(ATTACK)
     expect(resolveAction({ requested: ATTACK, kind: 'own_city', espionage_level: 0 })).toBeUndefined()
     expect(resolveAction({ requested: undefined, kind: 'unexplored', espionage_level: 0 })).toBe(EXPLORE)
-    expect(resolveAction({ requested: undefined, kind: 'allied_city', espionage_level: 0 })).toBe(REINFORCE)
+    expect(resolveAction({ requested: REINFORCE, kind: 'allied_city', espionage_level: 0 })).toBe(REINFORCE)
+    expect(resolveAction({ requested: undefined, kind: 'allied_city', espionage_level: 0 })).toBeUndefined()
     // Spy disabled at Espionnage 0: attack is the only enabled choice.
     expect(resolveAction({ requested: SPY, kind: 'enemy_city', espionage_level: 0 })).toBe(ATTACK)
     expect(resolveAction({ requested: EXPLORE, kind: undefined, espionage_level: 0 })).toBeUndefined()
@@ -90,8 +92,8 @@ describe('send wizard « Récupérer » and « Fouiller la case » (slice 048)',
     expect(resolveAction({ requested: COLLECT, kind: 'empty', espionage_level: 0 })).toBe(COLLECT)
   })
 
-  it('no longer blocks a friendly destination when « Récupérer » is offered, and preselects it', () => {
-    expect(resolveAction({ requested: undefined, kind: 'friendly', espionage_level: 1, wreckage_known: true })).toBe(COLLECT)
+  it('offers « Récupérer » on a friendly destination and keeps it when asked', () => {
+    expect(resolveAction({ requested: COLLECT, kind: 'friendly', espionage_level: 1, wreckage_known: true })).toBe(COLLECT)
     expect(resolveAction({ requested: undefined, kind: 'friendly', espionage_level: 1 })).toBeUndefined()
   })
 

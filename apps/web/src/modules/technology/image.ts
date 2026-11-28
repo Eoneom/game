@@ -6,6 +6,11 @@ import { TechnologyCode } from '@eoneom/api-client'
  * specs/029-city-defenses/spec.md and specs/030-intelligence/spec.md).
  */
 const placeholder_image_src: Partial<Record<TechnologyCode, string>> = {
+  // Guild technologies (slice 056): placeholders until the guild art lands (047 follow-up).
+  [TechnologyCode.BUILDERS_PREFAB]: '/technologies/architecture.png',
+  [TechnologyCode.SCHOLARS_REVERSE]: '/technologies/replication_catalyst.png',
+  [TechnologyCode.SCHOLARS_METHOD]: '/technologies/architecture.png',
+  [TechnologyCode.DIGGERS_STRATIGRAPHY]: '/technologies/outpost_expansion.png',
   [TechnologyCode.BALLISTIC_ALLOYS]: '/troops/war_machine.png',
   [TechnologyCode.ORGANIC_PLATING]: '/troops/legionnaire.png',
   [TechnologyCode.TACTICAL_PROPULSION]: '/troops/interceptor.png',

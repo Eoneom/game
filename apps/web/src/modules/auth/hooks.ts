@@ -21,6 +21,7 @@ import { registerObjectiveWsListeners } from '#objective/ws-listener'
 import { registerExpeditionWsListeners } from '#expedition/ws-listener'
 import { registerRelicWsListeners } from '#relic/ws-listener'
 import { registerWorldEventWsListeners } from '#world-event/ws-listener'
+import { registerGuildWsListeners } from '#guild/ws-listener'
 import { clearSystemPlayerObservabilityEvents } from '#admin/system-player-observability/event-store'
 import { clearSystemPlayerStatsSnapshots } from '#admin/system-player-observability/stats-store'
 import { invalidateSession, isInvalidSessionError } from '#auth/session'
@@ -44,6 +45,7 @@ const connectRealtime = (token: string): void => {
     registerExpeditionWsListeners()
     registerRelicWsListeners()
     registerWorldEventWsListeners()
+    registerGuildWsListeners()
   }
   wsClient.connect(token)
 }

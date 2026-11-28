@@ -26,8 +26,10 @@ const DESTINATION_ACTIONS: Record<DestinationKind, readonly SendableAction[]> = 
   empty: [ MovementAction.BASE, MovementAction.EXPLORE, MovementAction.ATTACK, MovementAction.SPY ],
   own_city: [ MovementAction.BASE, MovementAction.TRANSPORT ],
   own_outpost: [ MovementAction.BASE, MovementAction.TRANSPORT ],
-  allied_city: [ MovementAction.REINFORCE ],
-  friendly: [],
+  // « Soutenir » and guild board deliveries or pickups (slice 056) reach any city of the faction; a « Renfort à gages »
+  // job opens reinforcement outside the alliance.
+  allied_city: [ MovementAction.REINFORCE, MovementAction.SUPPORT, MovementAction.TRANSPORT ],
+  friendly: [ MovementAction.SUPPORT, MovementAction.TRANSPORT, MovementAction.REINFORCE ],
   enemy_city: [ MovementAction.ATTACK, MovementAction.SPY ],
   enemy_outpost: [ MovementAction.ATTACK, MovementAction.SPY ],
 }
@@ -43,6 +45,10 @@ export const actionLabel = (action: SendableAction, kind?: DestinationKind): str
 }
 
 export const NO_ACTION_ON_FRIENDLY = 'Aucune action possible : cette case appartient à votre faction.'
+const GUILD_TRANSPORT_HINT = 'Livraison ou chargement d\'une commande de guilde'
+const HIRED_REINFORCE_HINT = 'Avec une commande « Renfort à gages » prise'
+const SUPPORT_HINT = 'Ingénieurs et équipes de soutien, sans unité de combat'
+const SUPPORT_NO_COMBAT = 'Un soutien n\'emmène aucune unité de combat.'
 export const ESPIONAGE_REQUIRED = 'Recherchez l\'Espionnage pour envoyer des espions.'
 const FIELD_STACK_ONLY = 'Seulement si des troupes ennemies s\'y trouvent'
 export const SEARCH_CELL_HINT = 'Révèle les épaves éventuelles'
@@ -98,6 +104,9 @@ const choiceHint = (action: SendableAction, kind: DestinationKind, wreckage_know
   if (kind === 'empty' && (action === MovementAction.ATTACK || action === MovementAction.SPY)) return FIELD_STACK_ONLY
   if (kind === 'empty' && action === MovementAction.EXPLORE) return SEARCH_CELL_HINT
   if (action === MovementAction.COLLECT && !wreckage_known) return BLIND_COLLECT_HINT
+  if (action === MovementAction.TRANSPORT && (kind === 'friendly' || kind === 'allied_city')) return GUILD_TRANSPORT_HINT
+  if (action === MovementAction.REINFORCE && kind === 'friendly') return HIRED_REINFORCE_HINT
+  if (action === MovementAction.SUPPORT) return SUPPORT_HINT
   return undefined
 }
 
@@ -191,6 +200,13 @@ export const troopRestriction = (action: SendableAction | undefined, code: Troop
   if (action === MovementAction.CARAVAN && role !== TroopRole.CARRIER) {
     return CARRIERS_ONLY
   }
+  if (action === MovementAction.SUPPORT && role === TroopRole.COMBAT) {
+    return SUPPORT_NO_COMBAT
+  }
+  // Slice 056: the « Caravane blindée » only transports and moves home.
+  if (code === TroopCode.MERCHANTS_CARAVAN && action !== undefined && action !== MovementAction.TRANSPORT && action !== MovementAction.BASE) {
+    return 'La caravane blindée ne sert qu\'aux transports et aux livraisons.'
+  }
   return null
 }
 
@@ -217,9 +233,12 @@ export const orderBlockers = ({
   selection,
   cargo_load,
   transport_capacity,
+  empty_transport_allowed = false,
 }: {
   action: SendableAction | undefined
   selection: TroopSelection
+  /** A city of another player of the faction: empty carriers may pick up a guild job's goods (slice 056). */
+  empty_transport_allowed?: boolean
   /** Weighted cargo (`resource_transport_weight`). */
   cargo_load: number
   transport_capacity: number
@@ -244,8 +263,11 @@ export const orderBlockers = ({
     if (cargo_load <= 0) return [ 'Choisissez des lots à vendre.' ]
     if (cargo_load > transport_capacity) return [ 'La cargaison dépasse la capacité de transport.' ]
   }
+  if (action === MovementAction.SUPPORT && troops.some(troop => troopRestriction(action, troop.code))) {
+    return [ SUPPORT_NO_COMBAT ]
+  }
   if (action === MovementAction.TRANSPORT) {
-    if (cargo_load <= 0) return [ 'Choisissez des ressources à transporter.' ]
+    if (cargo_load <= 0 && !empty_transport_allowed) return [ 'Choisissez des ressources à transporter.' ]
     if (cargo_load > transport_capacity) return [ 'La cargaison dépasse la capacité de transport.' ]
   }
   return []

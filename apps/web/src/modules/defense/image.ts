@@ -17,6 +17,9 @@ const placeholder_image_src: Record<DefenseCode, string> = {
   // La Confédération (slice 039): placeholders until the organo-synthetic art lands.
   [DefenseCode.RAILGUN]: '/troops/striker_drone.png',
   [DefenseCode.HOLO_DECOY]: '/troops/seeker.png',
+  // Gardiens (slice 056): placeholders until the guild art lands (047 follow-up).
+  [DefenseCode.WARDENS_BULWARK]: '/buildings/plastic_warehouse.png',
+  [DefenseCode.WARDENS_HEAVY_TURRET]: '/troops/war_machine.png',
 }
 
 export const defenseImageSrc = (code: DefenseCode): string => placeholder_image_src[code]

@@ -53,7 +53,8 @@ export const TroopList: React.FC<Props> = ({ cityId, selectedCode, onSelect }) =
       const queuedCount = queue.filter(item => item.troop_code === troop.code).length
       return {
         code: troop.code,
-        name: TroopTranslations[troop.code].name,
+        name: troop.guild?.name ?? TroopTranslations[troop.code].name,
+        guild: troop.guild,
         image: troopImageSrc(troop.code),
         amount: { kind: 'count', value: troop.count },
         extra: reservedLine(troop),
@@ -100,7 +101,8 @@ export const OutpostTroopList: React.FC<OutpostProps> = ({ outpostId, selectedCo
 
   const groups = useMemo(() => troopGroups(troops, (troop): CatalogueCardData => ({
     code: troop.code,
-    name: TroopTranslations[troop.code].name,
+    name: troop.guild?.name ?? TroopTranslations[troop.code].name,
+    guild: troop.guild,
     image: troopImageSrc(troop.code),
     amount: { kind: 'count', value: troop.count },
     state: { kind: 'none' },

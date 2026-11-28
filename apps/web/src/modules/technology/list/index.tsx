@@ -53,7 +53,8 @@ export const TechnologyList: React.FC<Props> = ({ cityId, selectedCode, onSelect
       const cost = technology.research_cost
       return {
         code: technology.code,
-        name: TechnologyTranslations[technology.code].name,
+        name: technology.guild?.name ?? TechnologyTranslations[technology.code].name,
+        guild: technology.guild,
         image: technologyImageSrc(technology.code),
         amount: { kind: 'level', value: technology.level },
         cost: cost ? { target_label: `▸ niv. ${technology.level + 1}`, ...cost } : undefined,

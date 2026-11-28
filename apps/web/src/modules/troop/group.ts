@@ -11,7 +11,8 @@ export enum TroopGroup {
 const troop_group_roles: Array<{ group: TroopGroup, roles: TroopRole[] }> = [
   { group: TroopGroup.COMBAT, roles: [ TroopRole.COMBAT ] },
   { group: TroopGroup.INTEL, roles: [ TroopRole.SCOUT ] },
-  { group: TroopGroup.LOGISTICS, roles: [ TroopRole.CARRIER ] },
+  // The guild « Ingénieur de chantier » (slice 056) is a logistics unit.
+  { group: TroopGroup.LOGISTICS, roles: [ TroopRole.CARRIER, TroopRole.ENGINEER ] },
   { group: TroopGroup.EXPANSION, roles: [ TroopRole.FOUNDER, TroopRole.CULTIVATOR, TroopRole.SALVAGER ] },
 ]
 

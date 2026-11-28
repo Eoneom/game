@@ -78,7 +78,48 @@ export const BuildingTranslations: Record<BuildingCode, BuildingTranslation> = {
     name: 'Reliquaire',
     description: 'Une chambre forte creusée sous la ville, des établis de laboratoire et des fentes de lumière : on y garde, on y étudie et on y reconstitue ce que les ruines ont laissé de plus étrange.',
     effect: 'Protège les reliques de la ville contre le vol (8 % par niveau). Niveau 2 : étudier leurs pouvoirs inconnus. Niveau 3 : reconstituer une relique. Niveau 5 : éveiller une relique en sommeil. Niveau maximum 5'
-  }
+  },
+  // Guild exclusives (slice 056): neutral names; catalogues show the viewer's faction name from `guild`.
+  [BuildingCode.BUILDERS_WORKSHOP]: {
+    name: 'Atelier d’architecture',
+    description: 'Des tables à dessin, des maquettes et une règle affichée au mur.',
+    effect: 'Surélévation : un bâtiment par niveau et par ville monte d’un niveau au-dessus de son maximum, pour 3 × le coût du dernier niveau. Niveau maximum 5',
+  },
+  [BuildingCode.SCHOLARS_LIBRARY]: {
+    name: 'Bibliothèque',
+    description: 'Rayonnages, lampes basses et un registre où chaque emprunt est daté.',
+    effect: '+4 % de vitesse de recherche par niveau pour les recherches lancées depuis la ville ; le niveau 5 ouvre le Transfert de savoir. Niveau maximum 10',
+  },
+  [BuildingCode.MERCHANTS_HOUSE]: {
+    name: 'Maison de négoce',
+    description: 'Une balance, un comptoir et un livre de cours tenu à jour.',
+    effect: 'Convertit plastique, champignon et plasma entre eux à (60 + 3 × niveau) % de leur valeur, jusqu’à 20 000 unités par niveau et par jour. Niveau maximum 10',
+  },
+  [BuildingCode.HAULERS_RELAY]: {
+    name: 'Relais routier',
+    description: 'Un abri, une citerne et le tableau des routes praticables.',
+    effect: 'Les mouvements qui partent de la ville ou y arrivent vont 5 % plus vite par niveau ; au niveau 3, tracer une route une fois par semaine. Niveau maximum 5',
+  },
+  [BuildingCode.ARMY_BARRACKS]: {
+    name: 'Caserne d’élite',
+    description: 'Des dortoirs propres, un terrain d’exercice et des instructeurs exigeants.',
+    effect: '−3 % sur le temps de recrutement de toutes les unités de la ville par niveau. Niveau maximum 10',
+  },
+  [BuildingCode.WARDENS_REPAIR]: {
+    name: 'Atelier de réparation',
+    description: 'Pièces de rechange classées par calibre et soudeurs de garde.',
+    effect: 'Après chaque défense de la ville, remet sur pied (5 × niveau) % des défenses détruites. Niveau maximum 10',
+  },
+  [BuildingCode.DIGGERS_MAPPER]: {
+    name: 'Cartothèque',
+    description: 'Des tiroirs de cartes anciennes recalées sur les relevés des éclaireurs.',
+    effect: 'Une fois par semaine, révèle un site caché par niveau. Niveau maximum 5',
+  },
+  [BuildingCode.SHADOWS_DEN]: {
+    name: 'Repaire',
+    description: 'Une cave sans adresse, des leurres et de faux plans laissés en évidence.',
+    effect: 'Les espions ennemis visant la ville réussissent 10 % moins souvent par niveau. Niveau maximum 5',
+  },
 }
 
 export const BuildingFamilyLabels: Record<BuildingFamily, string> = {
@@ -86,4 +127,5 @@ export const BuildingFamilyLabels: Record<BuildingFamily, string> = {
   [BuildingFamily.STORAGE]: 'Stockage',
   [BuildingFamily.MILITARY]: 'Militaire',
   [BuildingFamily.SPECIAL]: 'Spécial',
+  [BuildingFamily.GUILD]: 'Guilde',
 }

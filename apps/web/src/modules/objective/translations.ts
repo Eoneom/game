@@ -7,7 +7,7 @@ import type {
 } from '@eoneom/api-client'
 
 /** Where a Guide hint's « Y aller » leads; city pages use the current city. */
-export type ObjectiveLinkTarget = 'building' | 'technology' | 'troop' | 'map' | 'exchange' | 'alliance'
+export type ObjectiveLinkTarget = 'building' | 'technology' | 'troop' | 'map' | 'exchange' | 'alliance' | 'guilds'
 
 export const OBJECTIVE_LINK_LABELS: Record<ObjectiveLinkTarget, string> = {
   building: 'Bâtiments',
@@ -16,6 +16,7 @@ export const OBJECTIVE_LINK_LABELS: Record<ObjectiveLinkTarget, string> = {
   map: 'Carte',
   exchange: 'Bourse',
   alliance: 'Alliance',
+  guilds: 'Guildes',
 }
 
 type GuideStepCopy = { title: string, hint: string, link: ObjectiveLinkTarget }
@@ -101,6 +102,11 @@ export const GUIDE_STEP_COPY: Record<GuideStepCode, GuideStepCopy> = {
     title: 'Centre de commandement',
     hint: 'Plus de mouvements simultanés.',
     link: 'building',
+  },
+  guide_guild: {
+    title: 'Choisir une guilde',
+    hint: 'Un métier : un bonus permanent, des exclusivités et des commandes à honorer pour votre faction.',
+    link: 'guilds',
   },
   guide_wall: {
     title: 'L\'Enceinte',
@@ -227,6 +233,7 @@ export const ACHIEVEMENT_COPY: Record<AchievementCode, AchievementCopy> = {
   salvager: { name: 'Ferrailleur', measure: 'ressources récupérées sur les épaves' },
   assiduous: { name: 'Assidu', measure: 'tâches du jour récupérées' },
   guide_complete: { name: 'Diplômé des ruines', measure: 'Guide terminé' },
+  craftsman: { name: 'Homme de métier', measure: 'commandes de guilde livrées' },
 }
 
 export const ACHIEVEMENT_TIER_LABELS: Record<AchievementTier, string> = {

@@ -83,7 +83,28 @@ export const TechnologyTranslations: Record<TechnologyCode, TechnologyTranslatio
     name: 'Détection',
     description: 'Guetteurs, capteurs de vibration et balises de proximité surveillent les abords de nos positions',
     effect: 'Signale les attaques entrantes : cible et heure d\'arrivée au niveau 1, attaquant au niveau 2, taille de l\'armée au niveau 3, composition exacte à partir du niveau 4. Protège aussi contre les espions'
-  }
+  },
+  // Guild exclusives (slice 056): neutral names; catalogues show the viewer's faction name from `guild`.
+  [TechnologyCode.BUILDERS_PREFAB]: {
+    name: 'Préfabrication',
+    description: 'Des panneaux moulés d’avance, numérotés, qui s’emboîtent sans plan.',
+    effect: '−3 % sur le coût des bâtiments par niveau. Niveau maximum 10',
+  },
+  [TechnologyCode.SCHOLARS_REVERSE]: {
+    name: 'Rétro-ingénierie',
+    description: 'Démonter un prototype sans le tuer, noter chaque vis.',
+    effect: 'Étude des reliques 15 % plus rapide par niveau. Niveau maximum 5',
+  },
+  [TechnologyCode.SCHOLARS_METHOD]: {
+    name: 'Méthode',
+    description: 'Un tableau, des colonnes, une équipe par colonne.',
+    effect: 'Une place de plus dans la file de recherche aux niveaux 5 et 10. Niveau maximum 10',
+  },
+  [TechnologyCode.DIGGERS_STRATIGRAPHY]: {
+    name: 'Stratigraphie',
+    description: 'Lire le sol couche par couche.',
+    effect: '+2 % par niveau de chances qu’un événement de site donne un fragment. Niveau maximum 10',
+  },
 }
 
 export const TechnologyBranchLabels: Record<TechnologyBranch, string> = {
@@ -91,4 +112,5 @@ export const TechnologyBranchLabels: Record<TechnologyBranch, string> = {
   [TechnologyBranch.ARSENAL]: 'Arsenal',
   [TechnologyBranch.ECONOMY]: 'Économie',
   [TechnologyBranch.INTELLIGENCE]: 'Renseignement',
+  [TechnologyBranch.GUILD]: 'Guilde',
 }

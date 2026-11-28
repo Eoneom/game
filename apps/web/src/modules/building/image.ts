@@ -13,6 +13,15 @@ const placeholder_image_src: Partial<Record<BuildingCode, string>> = {
   [BuildingCode.TRADING_POST]: '/buildings/plastic_warehouse.png',
   // Slice 050: `/buildings/reliquary.png` (brief in slice 051 §9) is not drawn yet.
   [BuildingCode.RELIQUARY]: '/buildings/research_lab.png',
+  // Guild buildings (slice 056): placeholders until the guild art lands (047 follow-up).
+  [BuildingCode.BUILDERS_WORKSHOP]: '/buildings/research_lab.png',
+  [BuildingCode.SCHOLARS_LIBRARY]: '/buildings/research_lab.png',
+  [BuildingCode.MERCHANTS_HOUSE]: '/buildings/plastic_warehouse.png',
+  [BuildingCode.HAULERS_RELAY]: '/buildings/mushroom_warehouse.png',
+  [BuildingCode.ARMY_BARRACKS]: '/buildings/cloning_factory.png',
+  [BuildingCode.WARDENS_REPAIR]: '/buildings/recycling_plant.png',
+  [BuildingCode.DIGGERS_MAPPER]: '/buildings/research_lab.png',
+  [BuildingCode.SHADOWS_DEN]: '/buildings/mushroom_warehouse.png',
 }
 
 export const buildingImageSrc = (code: BuildingCode): string => {

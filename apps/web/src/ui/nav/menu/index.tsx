@@ -17,6 +17,7 @@ import { OBJECTIVE_COPY } from '#objective/translations'
 import { useJournal } from '#expedition/hooks'
 import { activeEvents, useWorldEvents } from '#world-event/hooks'
 import { WORLD_EVENT_COPY } from '#world-event/translations'
+import { GUILD_COPY } from '#guild/translations'
 import { formatCoordinates } from '#helpers/transform'
 import { NavEntry, NavEntryBadge, NavEntryCount } from '#ui/nav/menu/entry'
 import {
@@ -271,6 +272,7 @@ export const NavMenu: React.FC = () => {
             right={unreadMail ? <NavEntryBadge count={unreadMail} /> : undefined}
           />
           <NavEntry to="/alliance" label="Alliance" current={isCurrent('/alliance')} />
+          <NavEntry to="/guilds" label={GUILD_COPY.navEntry} current={isCurrent('/guilds')} />
           <NavEntry to="/ranking" label="Classements" current={isCurrent('/ranking')} />
           {ownPlayerId ? (
             <NavEntry

@@ -21,6 +21,7 @@ const TroopRoleLabels: Record<TroopRole, string> = {
   [TroopRole.FOUNDER]: 'Fondateur',
   [TroopRole.CULTIVATOR]: 'Cultivateur',
   [TroopRole.SALVAGER]: 'Récupérateur',
+  [TroopRole.ENGINEER]: 'Ingénieur',
 }
 
 interface Props {

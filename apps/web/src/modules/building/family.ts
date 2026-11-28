@@ -5,6 +5,8 @@ export enum BuildingFamily {
   STORAGE = 'storage',
   MILITARY = 'military',
   SPECIAL = 'special',
+  /** Guild exclusives (slice 056). */
+  GUILD = 'guild',
 }
 
 /** Display order of families in the building catalogue (slice 043). */
@@ -13,6 +15,7 @@ const building_family_order: BuildingFamily[] = [
   BuildingFamily.STORAGE,
   BuildingFamily.MILITARY,
   BuildingFamily.SPECIAL,
+  BuildingFamily.GUILD,
 ]
 
 /** Every listed building; the Enceinte lives in the Défense tab (`isBuildingListed`). */
@@ -30,6 +33,14 @@ export const building_family: Record<Exclude<BuildingCode, BuildingCode.CITY_WAL
   [BuildingCode.RESEARCH_LAB]: BuildingFamily.SPECIAL,
   [BuildingCode.TRADING_POST]: BuildingFamily.SPECIAL,
   [BuildingCode.RELIQUARY]: BuildingFamily.SPECIAL,
+  [BuildingCode.BUILDERS_WORKSHOP]: BuildingFamily.GUILD,
+  [BuildingCode.SCHOLARS_LIBRARY]: BuildingFamily.GUILD,
+  [BuildingCode.MERCHANTS_HOUSE]: BuildingFamily.GUILD,
+  [BuildingCode.HAULERS_RELAY]: BuildingFamily.GUILD,
+  [BuildingCode.ARMY_BARRACKS]: BuildingFamily.GUILD,
+  [BuildingCode.WARDENS_REPAIR]: BuildingFamily.GUILD,
+  [BuildingCode.DIGGERS_MAPPER]: BuildingFamily.GUILD,
+  [BuildingCode.SHADOWS_DEN]: BuildingFamily.GUILD,
 }
 
 const buildingFamilyOf = (code: BuildingCode): BuildingFamily | undefined =>

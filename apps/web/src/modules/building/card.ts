@@ -46,7 +46,8 @@ export const buildingCardData = (building: BuildingItem, context: BuildingCardCo
 
   return {
     code: building.code,
-    name: BuildingTranslations[building.code].name,
+    name: building.guild?.name ?? BuildingTranslations[building.code].name,
+    guild: building.guild,
     image: buildingImageSrc(building.code),
     amount: { kind: 'level', value: building.level },
     cost: {

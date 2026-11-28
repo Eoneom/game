@@ -27,6 +27,7 @@ import {
 import { ExpeditionReportDetails } from '#communication/report/expedition-details'
 import { RelicReportDetails, battleRelicLines } from '#communication/report/relic-details'
 import { CaravanReportDetails, WorldEventReportDetails } from '#communication/report/world-event-details'
+import { GuildReportDetails } from '#communication/report/guild-details'
 import {
   ExchangeResourceLabels,
   ExchangeSideLabels,
@@ -83,6 +84,10 @@ export const ReportDetails: React.FC<Props> = ({ report }) => {
 
   if (report.type === ReportType.WORLD_EVENT && report.world_event) {
     return <WorldEventReportDetails report={report} metadata={report.world_event} />
+  }
+
+  if (report.type === ReportType.GUILD && report.guild) {
+    return <GuildReportDetails report={report} guild={report.guild} />
   }
 
   if (report.type === ReportType.CARAVAN && report.caravan) {

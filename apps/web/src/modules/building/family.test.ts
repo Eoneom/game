@@ -27,6 +27,7 @@ describe('building_family (043)', () => {
       [BuildingFamily.STORAGE]: 'Stockage',
       [BuildingFamily.MILITARY]: 'Militaire',
       [BuildingFamily.SPECIAL]: 'Spécial',
+      [BuildingFamily.GUILD]: 'Guilde',
     })
   })
 })

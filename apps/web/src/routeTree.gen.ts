@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as RankingRouteImport } from './routes/ranking'
 import { Route as ObjectivesRouteImport } from './routes/objectives'
 import { Route as JournalRouteImport } from './routes/journal'
+import { Route as GuildsRouteImport } from './routes/guilds'
 import { Route as ExchangeRouteImport } from './routes/exchange'
 import { Route as EventsRouteImport } from './routes/events'
 import { Route as AdminRouteRouteImport } from './routes/admin/route'
@@ -29,6 +30,7 @@ import { Route as AdminWorldRouteImport } from './routes/admin/world'
 import { Route as AdminSystemPlayersRouteImport } from './routes/admin/system-players'
 import { Route as AdminRelicsRouteImport } from './routes/admin/relics'
 import { Route as AdminObjectivesRouteImport } from './routes/admin/objectives'
+import { Route as AdminGuildsRouteImport } from './routes/admin/guilds'
 import { Route as AdminCombatSimulatorRouteImport } from './routes/admin/combat-simulator'
 import { Route as SharedReportRouteImport } from './routes/_shared/report'
 import { Route as OutpostOutpostIdRouteRouteImport } from './routes/outpost/$outpostId/route'
@@ -73,6 +75,11 @@ const ObjectivesRoute = ObjectivesRouteImport.update({
 const JournalRoute = JournalRouteImport.update({
   id: '/journal',
   path: '/journal',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GuildsRoute = GuildsRouteImport.update({
+  id: '/guilds',
+  path: '/guilds',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ExchangeRoute = ExchangeRouteImport.update({
@@ -157,6 +164,11 @@ const AdminRelicsRoute = AdminRelicsRouteImport.update({
 const AdminObjectivesRoute = AdminObjectivesRouteImport.update({
   id: '/objectives',
   path: '/objectives',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminGuildsRoute = AdminGuildsRouteImport.update({
+  id: '/guilds',
+  path: '/guilds',
   getParentRoute: () => AdminRouteRoute,
 } as any)
 const AdminCombatSimulatorRoute = AdminCombatSimulatorRouteImport.update({
@@ -326,6 +338,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRouteRouteWithChildren
   '/events': typeof EventsRoute
   '/exchange': typeof ExchangeRoute
+  '/guilds': typeof GuildsRoute
   '/journal': typeof JournalRoute
   '/objectives': typeof ObjectivesRoute
   '/ranking': typeof RankingRoute
@@ -333,6 +346,7 @@ export interface FileRoutesByFullPath {
   '/outpost/$outpostId': typeof OutpostOutpostIdRouteRouteWithChildren
   '/report': typeof SharedReportRoute
   '/admin/combat-simulator': typeof AdminCombatSimulatorRoute
+  '/admin/guilds': typeof AdminGuildsRoute
   '/admin/objectives': typeof AdminObjectivesRoute
   '/admin/relics': typeof AdminRelicsRoute
   '/admin/system-players': typeof AdminSystemPlayersRoute
@@ -375,11 +389,13 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/events': typeof EventsRoute
   '/exchange': typeof ExchangeRoute
+  '/guilds': typeof GuildsRoute
   '/journal': typeof JournalRoute
   '/objectives': typeof ObjectivesRoute
   '/ranking': typeof RankingRoute
   '/report': typeof SharedReportRoute
   '/admin/combat-simulator': typeof AdminCombatSimulatorRoute
+  '/admin/guilds': typeof AdminGuildsRoute
   '/admin/objectives': typeof AdminObjectivesRoute
   '/admin/relics': typeof AdminRelicsRoute
   '/admin/system-players': typeof AdminSystemPlayersRoute
@@ -426,6 +442,7 @@ export interface FileRoutesById {
   '/admin': typeof AdminRouteRouteWithChildren
   '/events': typeof EventsRoute
   '/exchange': typeof ExchangeRoute
+  '/guilds': typeof GuildsRoute
   '/journal': typeof JournalRoute
   '/objectives': typeof ObjectivesRoute
   '/ranking': typeof RankingRoute
@@ -433,6 +450,7 @@ export interface FileRoutesById {
   '/outpost/$outpostId': typeof OutpostOutpostIdRouteRouteWithChildren
   '/_shared/report': typeof SharedReportRoute
   '/admin/combat-simulator': typeof AdminCombatSimulatorRoute
+  '/admin/guilds': typeof AdminGuildsRoute
   '/admin/objectives': typeof AdminObjectivesRoute
   '/admin/relics': typeof AdminRelicsRoute
   '/admin/system-players': typeof AdminSystemPlayersRoute
@@ -480,6 +498,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/events'
     | '/exchange'
+    | '/guilds'
     | '/journal'
     | '/objectives'
     | '/ranking'
@@ -487,6 +506,7 @@ export interface FileRouteTypes {
     | '/outpost/$outpostId'
     | '/report'
     | '/admin/combat-simulator'
+    | '/admin/guilds'
     | '/admin/objectives'
     | '/admin/relics'
     | '/admin/system-players'
@@ -529,11 +549,13 @@ export interface FileRouteTypes {
   to:
     | '/events'
     | '/exchange'
+    | '/guilds'
     | '/journal'
     | '/objectives'
     | '/ranking'
     | '/report'
     | '/admin/combat-simulator'
+    | '/admin/guilds'
     | '/admin/objectives'
     | '/admin/relics'
     | '/admin/system-players'
@@ -579,6 +601,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/events'
     | '/exchange'
+    | '/guilds'
     | '/journal'
     | '/objectives'
     | '/ranking'
@@ -586,6 +609,7 @@ export interface FileRouteTypes {
     | '/outpost/$outpostId'
     | '/_shared/report'
     | '/admin/combat-simulator'
+    | '/admin/guilds'
     | '/admin/objectives'
     | '/admin/relics'
     | '/admin/system-players'
@@ -632,6 +656,7 @@ export interface RootRouteChildren {
   AdminRouteRoute: typeof AdminRouteRouteWithChildren
   EventsRoute: typeof EventsRoute
   ExchangeRoute: typeof ExchangeRoute
+  GuildsRoute: typeof GuildsRoute
   JournalRoute: typeof JournalRoute
   ObjectivesRoute: typeof ObjectivesRoute
   RankingRoute: typeof RankingRoute
@@ -666,6 +691,13 @@ declare module '@tanstack/react-router' {
       path: '/journal'
       fullPath: '/journal'
       preLoaderRoute: typeof JournalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/guilds': {
+      id: '/guilds'
+      path: '/guilds'
+      fullPath: '/guilds'
+      preLoaderRoute: typeof GuildsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/exchange': {
@@ -785,6 +817,13 @@ declare module '@tanstack/react-router' {
       path: '/objectives'
       fullPath: '/admin/objectives'
       preLoaderRoute: typeof AdminObjectivesRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/guilds': {
+      id: '/admin/guilds'
+      path: '/guilds'
+      fullPath: '/admin/guilds'
+      preLoaderRoute: typeof AdminGuildsRouteImport
       parentRoute: typeof AdminRouteRoute
     }
     '/admin/combat-simulator': {
@@ -1016,6 +1055,7 @@ const SharedRouteRouteWithChildren = SharedRouteRoute._addFileChildren(
 
 interface AdminRouteRouteChildren {
   AdminCombatSimulatorRoute: typeof AdminCombatSimulatorRoute
+  AdminGuildsRoute: typeof AdminGuildsRoute
   AdminObjectivesRoute: typeof AdminObjectivesRoute
   AdminRelicsRoute: typeof AdminRelicsRoute
   AdminSystemPlayersRoute: typeof AdminSystemPlayersRoute
@@ -1026,6 +1066,7 @@ interface AdminRouteRouteChildren {
 
 const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminCombatSimulatorRoute: AdminCombatSimulatorRoute,
+  AdminGuildsRoute: AdminGuildsRoute,
   AdminObjectivesRoute: AdminObjectivesRoute,
   AdminRelicsRoute: AdminRelicsRoute,
   AdminSystemPlayersRoute: AdminSystemPlayersRoute,
@@ -1171,6 +1212,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRouteRoute: AdminRouteRouteWithChildren,
   EventsRoute: EventsRoute,
   ExchangeRoute: ExchangeRoute,
+  GuildsRoute: GuildsRoute,
   JournalRoute: JournalRoute,
   ObjectivesRoute: ObjectivesRoute,
   RankingRoute: RankingRoute,

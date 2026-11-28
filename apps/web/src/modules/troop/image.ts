@@ -24,6 +24,15 @@ const placeholder_image_code: Partial<Record<TroopCode, TroopCode>> = {
   [TroopCode.DRAGOON]: TroopCode.INTERCEPTOR,
   [TroopCode.SIEGE_TANK]: TroopCode.WAR_MACHINE,
   [TroopCode.MOBILE_MORTAR]: TroopCode.SHOCK_TROOPER,
+  // Guild exclusives (slice 056): placeholders until the guild art lands (047 follow-up).
+  [TroopCode.BUILDERS_ENGINEER]: TroopCode.SETTLER,
+  [TroopCode.MERCHANTS_CARAVAN]: TroopCode.LIGHT_TRANSPORTER,
+  [TroopCode.HAULERS_MEGAHAULER]: TroopCode.LIGHT_TRANSPORTER,
+  [TroopCode.ARMY_ELITE]: TroopCode.LEGIONNAIRE,
+  [TroopCode.ARMY_BREACHER]: TroopCode.ASSAULT_BEHEMOTH,
+  [TroopCode.DIGGERS_DIGGER]: TroopCode.EXPLORER,
+  [TroopCode.SHADOWS_SHADE]: TroopCode.SEEKER,
+  [TroopCode.SHADOWS_SCAVENGER]: TroopCode.RECYCLER,
 }
 
 export const troopImageSrc = (code: TroopCode): string => {
