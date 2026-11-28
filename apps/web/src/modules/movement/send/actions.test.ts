@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { MovementAction, TroopCode } from '@eoneom/api-client'
 
 import {
+  BLIND_COLLECT_HINT,
+  COLLECTORS_ONLY,
   DestinationKind,
   ESPIONAGE_REQUIRED,
+  SEARCH_CELL_HINT,
   actionChoices,
   actionLabel,
   actionsForDestination,
@@ -13,13 +16,13 @@ import {
   troopRestriction,
 } from '#movement/send/actions'
 
-const { EXPLORE, BASE, TRANSPORT, ATTACK, SPY, REINFORCE, EXCHANGE } = MovementAction
+const { EXPLORE, BASE, TRANSPORT, ATTACK, SPY, REINFORCE, EXCHANGE, COLLECT } = MovementAction
 
 describe('send wizard destination × action matrix (slice 045)', () => {
   it('offers exactly the actions of the spec table for each destination', () => {
     const expected: Record<DestinationKind, MovementAction[]> = {
       unexplored: [ EXPLORE ],
-      empty: [ BASE, ATTACK, SPY ],
+      empty: [ BASE, EXPLORE, ATTACK, SPY ],
       own_city: [ BASE, TRANSPORT ],
       own_outpost: [ BASE, TRANSPORT ],
       allied_city: [ REINFORCE ],
@@ -61,6 +64,50 @@ describe('send wizard destination × action matrix (slice 045)', () => {
     // Spy disabled at Espionnage 0: attack is the only enabled choice.
     expect(resolveAction({ requested: SPY, kind: 'enemy_city', espionage_level: 0 })).toBe(ATTACK)
     expect(resolveAction({ requested: EXPLORE, kind: undefined, espionage_level: 0 })).toBeUndefined()
+  })
+})
+
+describe('send wizard « Récupérer » and « Fouiller la case » (slice 048)', () => {
+  const offered = (args: Parameters<typeof actionChoices>[0]) => actionChoices(args).map(choice => choice.action)
+
+  it('offers « Fouiller la case » on an explored empty cell', () => {
+    const search = actionChoices({ kind: 'empty', espionage_level: 0 }).find(choice => choice.action === EXPLORE)
+    expect(search).toMatchObject({ label: 'Fouiller la case', hint: SEARCH_CELL_HINT })
+  })
+
+  it('offers « Récupérer » on every explored destination with known wreckage, never on an unexplored one', () => {
+    const kinds: DestinationKind[] = [ 'empty', 'own_city', 'own_outpost', 'allied_city', 'friendly', 'enemy_city', 'enemy_outpost' ]
+    for (const kind of kinds) {
+      expect(offered({ kind, espionage_level: 1, wreckage_known: true })).toContain(COLLECT)
+      expect(offered({ kind, espionage_level: 1 })).not.toContain(COLLECT)
+    }
+    expect(offered({ kind: 'unexplored', espionage_level: 1, wreckage_known: true })).toEqual([ EXPLORE ])
+  })
+
+  it('keeps a prefilled « Récupérer » without knowledge, hinting a blind pickup', () => {
+    const choice = actionChoices({ kind: 'empty', espionage_level: 0, requested: COLLECT }).find(entry => entry.action === COLLECT)
+    expect(choice).toMatchObject({ label: 'Récupérer', hint: BLIND_COLLECT_HINT })
+    expect(resolveAction({ requested: COLLECT, kind: 'empty', espionage_level: 0 })).toBe(COLLECT)
+  })
+
+  it('no longer blocks a friendly destination when « Récupérer » is offered, and preselects it', () => {
+    expect(resolveAction({ requested: undefined, kind: 'friendly', espionage_level: 1, wreckage_known: true })).toBe(COLLECT)
+    expect(resolveAction({ requested: undefined, kind: 'friendly', espionage_level: 1 })).toBeUndefined()
+  })
+
+  it('allows only « Récupérer » on the origin cell (local pickup)', () => {
+    expect(offered({ kind: 'own_city', espionage_level: 1, wreckage_known: true, local: true })).toEqual([ COLLECT ])
+    expect(resolveAction({ requested: undefined, kind: 'own_city', espionage_level: 1, wreckage_known: true, local: true })).toBe(COLLECT)
+  })
+
+  it('takes carriers and salvagers only', () => {
+    expect(troopRestriction(COLLECT, TroopCode.LIGHT_TRANSPORTER)).toBeNull()
+    expect(troopRestriction(COLLECT, TroopCode.RECYCLER)).toBeNull()
+    expect(troopRestriction(COLLECT, TroopCode.LEGIONNAIRE)).toBe(COLLECTORS_ONLY)
+    expect(troopRestriction(COLLECT, TroopCode.EXPLORER)).toBe(COLLECTORS_ONLY)
+    expect(orderBlockers({ action: COLLECT, selection: { [TroopCode.RECYCLER]: 4 }, cargo_load: 0, transport_capacity: 800 })).toEqual([])
+    expect(orderBlockers({ action: COLLECT, selection: { [TroopCode.LEGIONNAIRE]: 1 }, cargo_load: 0, transport_capacity: 0 }))
+      .toEqual([ COLLECTORS_ONLY ])
   })
 })
 

@@ -6,6 +6,7 @@ import {
   MapCellContext,
   OUTPOST_LIMIT_REACHED,
   SAME_FACTION_NOTICE,
+  SEARCH_CELL_HINT,
   mapCellActions,
   movementLimitReason,
 } from '#map/cell-menu'
@@ -35,8 +36,11 @@ describe('map cell menu gating (slice 044)', () => {
   })
 
   it('settles an empty explored cell, disabled at the outpost cap; never offers an attack there', () => {
-    expect(summary(context())).toEqual([ [ 'Établir un avant-poste', MovementAction.BASE, null ] ])
-    expect(summary(context({ outpostCapacity: { count: 2, limit: 2 } }))).toEqual([ [ 'Établir un avant-poste', MovementAction.BASE, OUTPOST_LIMIT_REACHED ] ])
+    expect(summary(context())).toEqual([
+      [ 'Établir un avant-poste', MovementAction.BASE, null ],
+      [ 'Fouiller la case', MovementAction.EXPLORE, null ],
+    ])
+    expect(summary(context({ outpostCapacity: { count: 2, limit: 2 } }))[0]).toEqual([ 'Établir un avant-poste', MovementAction.BASE, OUTPOST_LIMIT_REACHED ])
   })
 
   it('transports to and stations in own locations; an own outpost can found a city', () => {
@@ -81,6 +85,41 @@ describe('map cell menu gating (slice 044)', () => {
       [ 'Espionner', MovementAction.SPY, 'Mouvements 5 / 5 — limite atteinte' ],
     ])
     expect(summary(context({ outpost: { id: 'o1', relation: 'mine' }, movementCapacity: capacity })).at(-1)).toEqual([ 'Fonder une ville', 'o1', null ])
+  })
+
+  it('searches an explored empty cell for wreckage with « Fouiller la case » (slice 048)', () => {
+    const search = mapCellActions(context()).actions.find(action => action.action === MovementAction.EXPLORE)
+    expect(search).toMatchObject({ label: 'Fouiller la case', hint: SEARCH_CELL_HINT })
+  })
+
+  it('offers « Récupérer » on any explored cell with known wreckage (slice 048)', () => {
+    const collect = (overrides: Partial<MapCellContext>) =>
+      summary(context({ knownWreckage: true, ...overrides })).filter(([ , action ]) => action === MovementAction.COLLECT)
+    const offered = [ [ 'Récupérer', MovementAction.COLLECT, null ] ]
+    expect(collect({})).toEqual(offered)
+    expect(collect({ city: { id: 'c', relation: 'mine' } })).toEqual(offered)
+    expect(collect({ city: { id: 'c', relation: 'ally' } })).toEqual(offered)
+    expect(collect({ city: { id: 'c', relation: 'enemy' } })).toEqual(offered)
+    expect(collect({ outpost: { id: 'o', relation: 'system' } })).toEqual(offered)
+    // Without a record, nothing tells the player there is wreckage: no entry (never a leak).
+    expect(summary(context({ city: { id: 'c', relation: 'enemy' } })).some(([ , action ]) => action === MovementAction.COLLECT)).toBe(false)
+    // Never on an unexplored cell.
+    expect(summary(context({ explored: false, knownWreckage: true }))).toEqual([ [ 'Explorer', MovementAction.EXPLORE, null ] ])
+  })
+
+  it('replaces the same-faction notice with « Récupérer », and is the only action on the own cell', () => {
+    expect(mapCellActions(context({ city: { id: 'c', relation: 'faction' }, knownWreckage: true }))).toEqual({
+      actions: [ expect.objectContaining({ label: 'Récupérer', action: MovementAction.COLLECT }) ],
+      notice: undefined,
+    })
+    const own = mapCellActions(context({ city: { id: 'c', relation: 'mine' }, isOrigin: true, knownWreckage: true }))
+    expect(own.actions.map(action => action.action)).toEqual([ MovementAction.COLLECT ])
+    expect(own.notice).toBeUndefined()
+  })
+
+  it('disables « Récupérer » at the movement cap', () => {
+    expect(summary(context({ knownWreckage: true, movementCapacity: { used: 5, limit: 5 } })).at(-1))
+      .toEqual([ 'Récupérer', MovementAction.COLLECT, 'Mouvements 5 / 5 — limite atteinte' ])
   })
 
   it('sends nothing to the current location itself', () => {

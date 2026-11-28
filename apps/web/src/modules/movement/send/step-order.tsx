@@ -10,6 +10,7 @@ import { MovementSendCargo, SendableAction, TroopSelection } from '#movement/sen
 import { MovementSendTroopInput } from '#movement/send/troops/input'
 import { MovementSendResources } from '#movement/send/resources'
 import { MovementCreateCombatStrategy } from '#movement/send/strategy'
+import { MovementSendCollectCapacity } from '#movement/send/collect-capacity'
 
 const TroopRoleLabels: Record<TroopRole, string> = {
   [TroopRole.COMBAT]: 'Combat',
@@ -39,6 +40,8 @@ interface Props {
   onCargoChange: (cargo: MovementSendCargo) => void
   strategy: CombatStrategy
   onStrategyChange: (strategy: CombatStrategy) => void
+  /** « Récupérer » (slice 048): carriers' capacity in units against the wreckage last seen, `null` when unknown. */
+  collect?: { capacity: number; known_total: number | null } | null
   blockers: string[]
 }
 
@@ -60,9 +63,10 @@ export const MovementSendStepOrder: React.FC<Props> = ({
   onCargoChange,
   strategy,
   onStrategyChange,
+  collect = null,
   blockers,
 }) => {
-  if (kind === 'friendly') {
+  if (kind === 'friendly' && choices.length === 0) {
     return <p className="m-0 text-body text-danger">{NO_ACTION_ON_FRIENDLY}</p>
   }
 
@@ -197,6 +201,10 @@ export const MovementSendStepOrder: React.FC<Props> = ({
           usedCapacity={cargoLoad}
           onChange={onCargoChange}
         />
+      )}
+
+      {action === MovementAction.COLLECT && collect && (
+        <MovementSendCollectCapacity capacity={collect.capacity} knownTotal={collect.known_total} />
       )}
 
       {action === MovementAction.ATTACK && (

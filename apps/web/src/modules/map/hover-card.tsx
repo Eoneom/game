@@ -1,5 +1,5 @@
 import React from 'react'
-import { Coordinates, WorldTargetIntel } from '@eoneom/api-client'
+import { Coordinates, WorldTargetIntel, WorldWreckageKnowledge } from '@eoneom/api-client'
 
 import { allianceDisplayName } from '#alliance/translations'
 import { FactionTranslations } from '#faction/translations'
@@ -8,6 +8,7 @@ import { RELATION_NAMES, TerrainChar, terrainLabel } from '#map/helper'
 import { ScreenMarker, outpostLabel } from '#map/markers'
 import { MapArrow, formatCountdown } from '#map/movements'
 import { ExploredCell, formatCoefficient, formatReportAge } from '#map/overlays'
+import { wreckageHoverLine } from '#map/wreckage'
 
 export type MapHoverTarget =
   | { kind: 'cell'; coordinates: Coordinates }
@@ -23,13 +24,15 @@ interface Props {
   explored: ExploredCell | undefined
   /** Spy report of the hovered settlement, while the targets overlay is on. */
   intel: WorldTargetIntel | null | undefined
+  /** Wreckage the viewer knows of on the hovered cell (slice 048). */
+  wreckage?: WorldWreckageKnowledge
   now: number
 }
 
 const CARD_WIDTH = 256
 
 /** HTML tooltip of the map (slice 044): settlement, movement or empty cell. */
-export const MapHoverCard: React.FC<Props> = ({ target, anchor, stage, terrain, explored, intel, now }) => {
+export const MapHoverCard: React.FC<Props> = ({ target, anchor, stage, terrain, explored, intel, wreckage, now }) => {
   const left = anchor.x + 8 + CARD_WIDTH > stage.width ? Math.max(0, anchor.x - CARD_WIDTH - 8) : anchor.x + 8
   const top = Math.max(0, Math.min(anchor.y, stage.height - 140))
   const coordinates = `(${target.coordinates.x}, ${target.coordinates.y})`
@@ -47,6 +50,7 @@ export const MapHoverCard: React.FC<Props> = ({ target, anchor, stage, terrain, 
         {intel !== undefined && (
           <p className="m-0">{intel ? `Rapport d'espionnage : il y a ${formatReportAge(intel.recorded_at, now)}` : 'Aucun rapport d\'espionnage'}</p>
         )}
+        {wreckage && <p className="m-0 text-amber-dim">{wreckageHoverLine(wreckage, now)}</p>}
       </>
     )
   } else if (target.kind === 'movement') {
@@ -71,6 +75,7 @@ export const MapHoverCard: React.FC<Props> = ({ target, anchor, stage, terrain, 
         {explored
           ? <p className="m-0 font-mono tabular-nums">▣ {formatCoefficient(explored.plastic)} · ◍ {formatCoefficient(explored.mushroom)}</p>
           : <p className="m-0">Inexplorée</p>}
+        {wreckage && <p className="m-0 text-amber-dim">{wreckageHoverLine(wreckage, now)}</p>}
       </>
     )
   }

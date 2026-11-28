@@ -19,6 +19,7 @@ import {
   OutpostTypeLabels,
   spyOutcomeLabel,
 } from '#communication/report/spy-translations'
+import { spyWreckageLine } from '#communication/report/wreckage'
 
 const SpyIntel: React.FC<{ spy: ReportSpyMetadata }> = ({ spy }) => (
   <>
@@ -101,6 +102,7 @@ export const SpyReportDetails: React.FC<{ report: Report, spy: ReportSpyMetadata
       {roll && <p className="details-meta">{roll}</p>}
       {spy.scouts_lost > 0 && <p className="details-meta">Éclaireurs perdus : {spy.scouts_lost}</p>}
       {spy.success && <SpyIntel spy={spy} />}
+      {spy.success && spyWreckageLine(spy.wreckage) && <p className="details-meta">{spyWreckageLine(spy.wreckage)}</p>}
     </LayoutDetailsContent>
   )
 }

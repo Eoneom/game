@@ -3,7 +3,7 @@ import type Konva from 'konva'
 import { Layer, Shape } from 'react-konva'
 import { Coordinates, WorldTarget } from '@eoneom/api-client'
 
-import { DANGER_COLOR, RELATION_STYLES, SMALL_FONT } from '#map/helper'
+import { DANGER_COLOR, RELATION_STYLES, SMALL_FONT, WRECKAGE_COLOR } from '#map/helper'
 import { cellKey } from '#map/hooks'
 import {
   ExploredCell,
@@ -32,14 +32,42 @@ interface Props {
   showValues: boolean
   /** « Cibles et menaces » entries, `null` when the overlay is off. */
   targets: WorldTarget[] | null
+  /** Known wreckage (slice 048), `null` when the « Épaves » layer is off. `fresh`: seen < 24 h ago or visible. */
+  wreckage: { coordinates: Coordinates; fresh: boolean }[] | null
   now: number
 }
 
+const FADED_WRECKAGE_ALPHA = 0.45
+
+/** Scrap glyph in the cell's bottom-left corner: two crossed plates and a bolt, 25 % of the cell, at least 6 px. */
+const drawWreckage = (ctx: CanvasRenderingContext2D, x0: number, y0: number, cell: number) => {
+  const size = Math.max(6, cell * 0.25)
+  const left = x0 + 2
+  const bottom = y0 + cell - 2
+  ctx.beginPath()
+  ctx.moveTo(left, bottom - size * 0.35)
+  ctx.lineTo(left + size * 0.55, bottom - size)
+  ctx.lineTo(left + size, bottom - size * 0.7)
+  ctx.lineTo(left + size * 0.45, bottom)
+  ctx.closePath()
+  ctx.moveTo(left + size * 0.1, bottom - size * 0.85)
+  ctx.lineTo(left + size * 0.9, bottom - size * 0.1)
+  ctx.lineTo(left + size * 0.75, bottom)
+  ctx.lineTo(left, bottom - size * 0.7)
+  ctx.closePath()
+  ctx.fillStyle = WRECKAGE_COLOR
+  ctx.fill('evenodd')
+  ctx.strokeStyle = '#2c1d10'
+  ctx.lineWidth = 1
+  ctx.stroke()
+}
+
 /**
- * Overlays in one shape (slice 044): the terrain bonus heat map (explored cells only, unexplored hatched) and the
- * targets & threats rings with their spy report age badge, or fog when there is no report.
+ * Overlays in one shape (slice 044): the terrain bonus heat map (explored cells only, unexplored hatched), the known
+ * wreckage markers (slice 048) and the targets & threats rings with their spy report age badge, or fog when there is
+ * no report.
  */
-export const OverlayLayer: React.FC<Props> = ({ view, metric, exploration, occupied, showValues, targets, now }) => (
+export const OverlayLayer: React.FC<Props> = ({ view, metric, exploration, occupied, showValues, targets, wreckage, now }) => (
   <Layer listening={false}>
     <Shape
       listening={false}
@@ -106,6 +134,16 @@ export const OverlayLayer: React.FC<Props> = ({ view, metric, exploration, occup
               }
             }
           }
+        }
+
+        if (wreckage) {
+          // Under the settlement markers (this layer is drawn before them).
+          for (const entry of wreckage) {
+            if (!isInBounds(entry.coordinates, range)) continue
+            ctx.globalAlpha = entry.fresh ? 1 : FADED_WRECKAGE_ALPHA
+            drawWreckage(ctx, cellLeft(entry.coordinates.x), cellTop(entry.coordinates.y), cell)
+          }
+          ctx.globalAlpha = 1
         }
 
         if (targets) {

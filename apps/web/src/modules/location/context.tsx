@@ -51,3 +51,6 @@ export const useLocation = (): LocationContextValue => {
   }
   return ctx
 }
+
+/** The current location outside the guarantee of a provider (pages rendered alone in tests), `null` without one. */
+export const useOptionalLocation = (): LocationContextValue | null => useContext(LocationContext)

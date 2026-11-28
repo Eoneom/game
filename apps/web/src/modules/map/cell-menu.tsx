@@ -12,6 +12,8 @@ export interface MapCellContext {
   /** The cell of the location the map acts from (route city or outpost). */
   isOrigin: boolean
   espionageLevel: number
+  /** The viewer has a wreckage record for the cell, or it holds visible event wreckage (slice 048). */
+  knownWreckage?: boolean
   movementCapacity?: { used: number; limit: number }
   outpostCapacity?: { count: number; limit: number }
 }
@@ -24,21 +26,25 @@ export interface MapCellAction {
   /** « Fonder une ville »: the outpost page holds the settle form. */
   settleOutpostId?: string
   disabledReason?: string
+  /** Short explanation under the label. */
+  hint?: string
 }
 
 export const SAME_FACTION_NOTICE = 'Aucune action possible sur un emplacement de votre faction'
 const CURRENT_LOCATION_NOTICE = 'Emplacement actuel : choisissez une autre case comme destination.'
 export const ESPIONAGE_DISABLED = 'Recherchez Espionnage'
 export const OUTPOST_LIMIT_REACHED = 'Limite d\'avant-postes atteinte'
+export const SEARCH_CELL_HINT = 'Révèle les épaves éventuelles'
 
 export const movementLimitReason = ({ used, limit }: { used: number; limit: number }): string =>
   `Mouvements ${used} / ${limit} — limite atteinte`
 
-const send = (action: SendableAction, label: string, disabledReason?: string): MapCellAction => ({
+const send = (action: SendableAction, label: string, disabledReason?: string, hint?: string): MapCellAction => ({
   key: action,
   label,
   action,
   disabledReason,
+  hint,
 })
 
 /**
@@ -68,6 +74,8 @@ export const mapCellActions = (context: MapCellContext): { actions: MapCellActio
         'Établir un avant-poste',
         outposts && outposts.count >= outposts.limit ? OUTPOST_LIMIT_REACHED : undefined
       ),
+      // Re-exploring a field cell searches it for wreckage (slice 048).
+      send(MovementAction.EXPLORE, 'Fouiller la case', undefined, SEARCH_CELL_HINT),
     ]
   } else if (settlement.relation === 'mine') {
     actions = [
@@ -95,6 +103,12 @@ export const mapCellActions = (context: MapCellContext): { actions: MapCellActio
   if (context.isOrigin) {
     actions = actions.filter(action => !action.action)
     notice = CURRENT_LOCATION_NOTICE
+  }
+
+  // « Récupérer » (slice 048) on any explored cell with known wreckage, the route location's own cell included.
+  if (context.explored && context.knownWreckage) {
+    actions.push(send(MovementAction.COLLECT, 'Récupérer'))
+    if (notice === SAME_FACTION_NOTICE || notice === CURRENT_LOCATION_NOTICE) notice = undefined
   }
 
   return { actions: actions.map(withCap), notice }
@@ -181,7 +195,7 @@ export const MapCellMenu: React.FC<MapCellMenuProps> = ({
           onClick={() => onAction(action)}
         >
           {action.label}
-          {action.disabledReason && <span className="block text-caption text-label">{action.disabledReason}</span>}
+          {(action.disabledReason ?? action.hint) && <span className="block text-caption text-label">{action.disabledReason ?? action.hint}</span>}
         </button>
       ))}
       {notice && <p className="m-0 px-3 py-1.5 text-meta text-label">{notice}</p>}

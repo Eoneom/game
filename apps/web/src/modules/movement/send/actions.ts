@@ -21,8 +21,9 @@ export type DestinationKind =
 
 const DESTINATION_ACTIONS: Record<DestinationKind, readonly SendableAction[]> = {
   unexplored: [ MovementAction.EXPLORE ],
-  // Temporary outpost; attack and spy reach a field stack (stacks are not on the map).
-  empty: [ MovementAction.BASE, MovementAction.ATTACK, MovementAction.SPY ],
+  // Temporary outpost; « Fouiller la case » re-explores to reveal wreckage (slice 048); attack and spy reach a field
+  // stack (stacks are not on the map).
+  empty: [ MovementAction.BASE, MovementAction.EXPLORE, MovementAction.ATTACK, MovementAction.SPY ],
   own_city: [ MovementAction.BASE, MovementAction.TRANSPORT ],
   own_outpost: [ MovementAction.BASE, MovementAction.TRANSPORT ],
   allied_city: [ MovementAction.REINFORCE ],
@@ -35,6 +36,7 @@ export const actionsForDestination = (kind: DestinationKind): readonly SendableA
 
 /** « Baser » takes the labels of the 044 cell menu; list rows keep `MovementActionLabels`. */
 export const actionLabel = (action: SendableAction, kind?: DestinationKind): string => {
+  if (action === MovementAction.EXPLORE && kind === 'empty') return 'Fouiller la case'
   if (action === MovementAction.BASE && kind === 'empty') return 'Établir un avant-poste'
   if (action === MovementAction.BASE && (kind === 'own_city' || kind === 'own_outpost')) return 'Stationner'
   return MovementActionLabels[action]
@@ -43,6 +45,19 @@ export const actionLabel = (action: SendableAction, kind?: DestinationKind): str
 export const NO_ACTION_ON_FRIENDLY = 'Aucune action possible : cette case appartient à votre faction.'
 export const ESPIONAGE_REQUIRED = 'Recherchez l\'Espionnage pour envoyer des espions.'
 const FIELD_STACK_ONLY = 'Seulement si des troupes ennemies s\'y trouvent'
+export const SEARCH_CELL_HINT = 'Révèle les épaves éventuelles'
+export const BLIND_COLLECT_HINT = 'Aucune épave connue ici : vous irez à l\'aveugle.'
+export const COLLECTORS_ONLY = 'Seuls les transporteurs et les récupérateurs ramassent les épaves.'
+
+/** What the viewer knows of a cell's wreckage, for « Récupérer » (slice 048). */
+interface WreckageOptions {
+  /** A record of the viewer, or visible event wreckage, on the destination. */
+  wreckage_known?: boolean
+  /** The action asked by a deep link: `collect` is offered even without knowledge (blind pickup). */
+  requested?: SendableAction
+  /** The destination is the origin's own cell: only a local pickup is allowed there. */
+  local?: boolean
+}
 
 export interface ActionChoice {
   action: SendableAction
@@ -52,33 +67,55 @@ export interface ActionChoice {
   hint?: string
 }
 
+/** « Récupérer » is offered on every explored destination with known wreckage, or when a deep link asks for it. */
+const offersCollect = ({
+  kind,
+  wreckage_known = false,
+  requested,
+}: { kind: DestinationKind } & WreckageOptions): boolean =>
+  kind !== 'unexplored' && (wreckage_known || requested === MovementAction.COLLECT)
+
+const choiceHint = (action: SendableAction, kind: DestinationKind, wreckage_known: boolean): string | undefined => {
+  if (kind === 'empty' && (action === MovementAction.ATTACK || action === MovementAction.SPY)) return FIELD_STACK_ONLY
+  if (kind === 'empty' && action === MovementAction.EXPLORE) return SEARCH_CELL_HINT
+  if (action === MovementAction.COLLECT && !wreckage_known) return BLIND_COLLECT_HINT
+  return undefined
+}
+
 export const actionChoices = ({
   kind,
   espionage_level,
+  wreckage_known = false,
+  requested,
+  local = false,
 }: {
   kind: DestinationKind
   espionage_level: number
-}): ActionChoice[] => actionsForDestination(kind).map(action => ({
-  action,
-  label: actionLabel(action, kind),
-  disabled_reason: action === MovementAction.SPY && espionage_level < 1 ? ESPIONAGE_REQUIRED : undefined,
-  hint: kind === 'empty' && (action === MovementAction.ATTACK || action === MovementAction.SPY)
-    ? FIELD_STACK_ONLY
-    : undefined,
-}))
+} & WreckageOptions): ActionChoice[] => {
+  const actions: SendableAction[] = local ? [] : [ ...actionsForDestination(kind) ]
+  if (offersCollect({ kind, wreckage_known, requested })) actions.push(MovementAction.COLLECT)
+  return actions.map(action => ({
+    action,
+    label: actionLabel(action, kind),
+    disabled_reason: action === MovementAction.SPY && espionage_level < 1 ? ESPIONAGE_REQUIRED : undefined,
+    hint: choiceHint(action, kind, wreckage_known),
+  }))
+}
 
 /** The action the wizard uses: the requested one when the destination allows it, else the only choice, if any. */
 export const resolveAction = ({
   requested,
   kind,
   espionage_level,
+  wreckage_known,
+  local,
 }: {
   requested: SendableAction | undefined
   kind: DestinationKind | undefined
   espionage_level: number
-}): SendableAction | undefined => {
+} & Omit<WreckageOptions, 'requested'>): SendableAction | undefined => {
   if (!kind) return undefined
-  const enabled = actionChoices({ kind, espionage_level }).filter(choice => !choice.disabled_reason)
+  const enabled = actionChoices({ kind, espionage_level, wreckage_known, requested, local }).filter(choice => !choice.disabled_reason)
   if (requested && enabled.some(choice => choice.action === requested)) return requested
   return enabled.length === 1 ? enabled[0].action : undefined
 }
@@ -94,6 +131,9 @@ export const troopRestriction = (action: SendableAction | undefined, code: Troop
   }
   if (action === MovementAction.REINFORCE && role !== TroopRole.COMBAT) {
     return 'Seules les unités de combat peuvent renforcer.'
+  }
+  if (action === MovementAction.COLLECT && role !== TroopRole.CARRIER && role !== TroopRole.SALVAGER) {
+    return COLLECTORS_ONLY
   }
   return null
 }
@@ -139,6 +179,9 @@ export const orderBlockers = ({
   }
   if (action === MovementAction.REINFORCE && !isCombatOnlySelection(troops)) {
     return [ 'Seules les unités de combat peuvent renforcer.' ]
+  }
+  if (action === MovementAction.COLLECT && troops.some(troop => troopRestriction(action, troop.code))) {
+    return [ COLLECTORS_ONLY ]
   }
   if (action === MovementAction.TRANSPORT) {
     if (cargo_load <= 0) return [ 'Choisissez des ressources à transporter.' ]

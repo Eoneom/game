@@ -72,7 +72,7 @@ describe('map layers (slice 044)', () => {
     const { getAllByTestId } = render(
       <>
         <TerrainLayer view={view} terrain={TERRAIN} />
-        <OverlayLayer view={view} metric={null} exploration={undefined} occupied={[]} showValues={false} targets={null} now={0} />
+        <OverlayLayer view={view} metric={null} exploration={undefined} occupied={[]} showValues={false} targets={null} wreckage={null} now={0} />
         <MarkersLayer markers={markers} showLabels={false} />
         <MovementsLayer view={view} stage={STAGE} arrows={[]} rings={[]} showAllEta={false} hoveredId={null} selectedId={null} />
         <SelectionLayer view={view} hovered={null} selected={null} pulseToken={0} />
@@ -95,7 +95,7 @@ describe('map layers (slice 044)', () => {
   it('colours explored cells only and hatches the others', () => {
     const view = mapWindow({ center: { x: 50, y: 50 }, zoom: 1, stage: { width: 700, height: 700 } })
     const exploration = new Map([ [ '50:50', { plastic: 1.8, mushroom: 1, solar: 1 } ], [ '51:50', { plastic: 0.6, mushroom: 1, solar: 1 } ] ])
-    render(<OverlayLayer view={view} metric="plastic" exploration={exploration} occupied={[ { x: 50, y: 50 } ]} showValues targets={null} now={0} />)
+    render(<OverlayLayer view={view} metric="plastic" exploration={exploration} occupied={[ { x: 50, y: 50 } ]} showValues targets={null} wreckage={null} now={0} />)
 
     const overlay = recordingContext()
     konva.shapes[0].sceneFunc(overlay.context)
@@ -134,6 +134,7 @@ describe('map layers (slice 044)', () => {
           target('fog', 50, null),
           target('known', 52, { report_id: 'r', recorded_at: 0, tier: 2, troop_count: 3, defenses_known: true, estimated: { attack: 10, life: 20 } }),
         ]}
+        wreckage={null}
         now={2 * 3_600_000}
       />
     )
@@ -142,5 +143,40 @@ describe('map layers (slice 044)', () => {
     ;(overlay.context._context as unknown as { fillText: (text: string) => void }).fillText = (text: string) => texts.push(text)
     konva.shapes[0].sceneFunc(overlay.context)
     expect(texts).toEqual([ '?', '2 h' ])
+  })
+
+  it('draws a wreckage marker for each known cell, faded when seen more than 24 h ago (slice 048)', () => {
+    const view = mapWindow({ center: { x: 50, y: 50 }, zoom: 1, stage: { width: 700, height: 700 } })
+    render(
+      <OverlayLayer
+        view={view}
+        metric={null}
+        exploration={undefined}
+        occupied={[]}
+        showValues={false}
+        targets={null}
+        wreckage={[
+          { coordinates: { x: 50, y: 50 }, fresh: true },
+          { coordinates: { x: 51, y: 50 }, fresh: false },
+          // Off screen: not drawn.
+          { coordinates: { x: 5, y: 5 }, fresh: true },
+        ]}
+        now={0}
+      />
+    )
+    const alphas: unknown[] = []
+    const overlay = recordingContext()
+    const raw = overlay.context._context as unknown as { fill: () => void; globalAlpha: unknown }
+    raw.fill = () => alphas.push(raw.globalAlpha)
+    konva.shapes[0].sceneFunc(overlay.context)
+    expect(alphas).toEqual([ 1, 0.45 ])
+  })
+
+  it('draws no wreckage when the layer is off', () => {
+    const view = mapWindow({ center: { x: 50, y: 50 }, zoom: 1, stage: { width: 700, height: 700 } })
+    render(<OverlayLayer view={view} metric={null} exploration={undefined} occupied={[]} showValues={false} targets={null} wreckage={null} now={0} />)
+    const overlay = recordingContext()
+    konva.shapes[0].sceneFunc(overlay.context)
+    expect(overlay.draws(DRAW_CALLS)).toBe(0)
   })
 })

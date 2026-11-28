@@ -10,6 +10,7 @@ const NOW = Date.now()
 const data = vi.hoisted(() => ({
   incoming: [] as unknown[],
   espionage: 1,
+  wreckage: new Map<string, unknown>(),
 }))
 
 vi.mock('react-konva', () => ({
@@ -79,6 +80,11 @@ vi.mock('#map/hooks', async importOriginal => {
   }
 })
 
+vi.mock('#map/wreckage', async importOriginal => ({
+  ...await importOriginal<typeof import('#map/wreckage')>(),
+  useWorldWreckage: () => ({ data: data.wreckage }),
+}))
+
 vi.mock('#movement/send', () => ({
   MovementSendWizard: ({ state, origin }: { state: unknown; origin: unknown }) => (
     <div data-testid="wizard">{JSON.stringify({ origin, state })}</div>
@@ -118,6 +124,7 @@ beforeAll(() => {
 beforeEach(() => {
   data.incoming = []
   data.espionage = 1
+  data.wreckage = new Map()
 })
 
 afterEach(cleanup)
@@ -154,14 +161,43 @@ describe('MapPage (slice 044)', () => {
   it('shows cell details in the drawer from « Détails », and settles an explored empty cell', () => {
     renderMap()
     click(pointOf(51, 52))
-    expect(screen.getAllByRole('menuitem').map(item => item.textContent)).toEqual([ 'Établir un avant-poste', 'Détails' ])
+    expect(screen.getAllByRole('menuitem').map(item => item.textContent)).toEqual([
+      'Établir un avant-poste',
+      'Fouiller la caseRévèle les épaves éventuelles',
+      'Détails',
+    ])
     fireEvent.click(screen.getByRole('menuitem', { name: 'Détails' }))
     const drawer = screen.getByRole('complementary', { name: 'Case (51, 52)' })
     expect(within(drawer).getByText(/Coefficients de la cellule/)).toBeInTheDocument()
     expect(within(drawer).getByRole('button', { name: 'Établir un avant-poste' })).toBeEnabled()
+    // Without a record the drawer says nothing about wreckage (slice 048).
+    expect(within(drawer).queryByText('Épaves')).toBeNull()
 
     fireEvent.click(within(drawer).getByRole('button', { name: 'Fermer le panneau' }))
     expect(screen.queryByRole('complementary')).toBeNull()
+  })
+
+  it('offers « Récupérer » on the own cell with a record, and shows the « Épaves » line in the drawer (slice 048)', () => {
+    data.wreckage = new Map([ [ '50:50', {
+      x: 50,
+      y: 50,
+      wreckage: { plastic: 27_500, mushroom: 18_750, plasma: 0 },
+      seen_at: Date.now() - 3 * 3_600_000,
+      source: 'spy',
+      visible: false,
+      world_event_id: null,
+    } ] ])
+    renderMap()
+    click(pointOf(50, 50))
+    expect(screen.getAllByRole('menuitem').map(item => item.textContent)).toEqual([ 'Récupérer', 'Détails' ])
+
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Détails' }))
+    const drawer = screen.getByRole('complementary', { name: 'Case (50, 50)' })
+    expect(within(drawer).getByText('▣ 27 500 ◍ 18 750 ✦ 0')).toBeInTheDocument()
+    expect(within(drawer).getByText('vues il y a 3 h · par espionnage')).toBeInTheDocument()
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Récupérer' }))
+    const wizard = JSON.parse(screen.getByTestId('wizard').textContent ?? '{}')
+    expect(wizard.state).toMatchObject({ step: 'ordre', x: 50, y: 50, action: MovementAction.COLLECT })
   })
 
   it('opens the own movement details when its arrow is clicked', () => {
@@ -195,7 +231,7 @@ describe('MapPage (slice 044)', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Coordonnées entre 1 et 100')
 
     fireEvent.click(screen.getByRole('checkbox', { name: 'Cibles et menaces' }))
-    expect(onSearchChange).toHaveBeenCalledWith({ layers: 'movements,targets' })
+    expect(onSearchChange).toHaveBeenCalledWith({ layers: 'movements,targets,wreckage' })
   })
 
   it('writes the centre and zoom to the URL once the view settles', async () => {

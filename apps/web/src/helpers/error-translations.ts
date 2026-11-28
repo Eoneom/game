@@ -18,6 +18,7 @@ import {
   WorldError,
   CombatError,
   IntelError,
+  WreckageError,
 } from '@eoneom/api-client'
 
 const FALLBACK_MESSAGE = 'Une erreur est survenue'
@@ -141,6 +142,9 @@ const ErrorTranslations: Record<string, string> = {
   [IntelError.ESPIONAGE_REQUIRED]: 'Recherchez l\'Espionnage pour envoyer des espions',
   [IntelError.SCOUT_ONLY]: 'Seuls des éclaireurs peuvent espionner',
   [IntelError.NO_VALID_TARGET]: 'Aucune cible ennemie à espionner à cette destination',
+
+  [WreckageError.COLLECTOR_ONLY]: 'Seuls les transporteurs et les récupérateurs peuvent récupérer des épaves.',
+  [WreckageError.CELL_NOT_EXPLORED]: 'Explorez d\'abord cette case.',
 
   [WorldError.ALREADY_EXISTS]: 'Ce monde existe déjà',
   [WorldError.CELL_NOT_FOUND]: 'Case introuvable',

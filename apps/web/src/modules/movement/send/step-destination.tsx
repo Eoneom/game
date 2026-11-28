@@ -21,6 +21,8 @@ interface Props {
   onDestinationChange: (destination: Coordinates | null) => void
   /** Absent in the map drawer: the origin is fixed there. */
   onOriginChange?: (origin: MovementOrigin) => void
+  /** The origin's own cell is allowed: « Récupérer » there is a local pickup (slice 048). */
+  allowOrigin?: boolean
   onNext: () => void
 }
 
@@ -53,6 +55,7 @@ export const MovementSendStepDestination: React.FC<Props> = ({
   onDestinationChange,
   onOriginChange,
   onNext,
+  allowOrigin = false,
 }) => {
   const [ draft, setDraft ] = useState<{ x: number | ''; y: number | '' }>({
     x: destination?.x ?? '',
@@ -70,7 +73,7 @@ export const MovementSendStepDestination: React.FC<Props> = ({
   }
 
   const outOfWorld = (draft.x !== '' && !inWorld(draft.x)) || (draft.y !== '' && !inWorld(draft.y))
-  const isOrigin = sameCell(destination, originCoordinates)
+  const isOrigin = sameCell(destination, originCoordinates) && !allowOrigin
   const canContinue = Boolean(destination) && !isOrigin
 
   const notOrigin = (coordinates: Coordinates) => !sameCell(coordinates, originCoordinates)

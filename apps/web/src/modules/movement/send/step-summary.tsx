@@ -47,6 +47,8 @@ interface Props {
   distance: number
   estimate: Estimate | undefined
   espionageLevel: number
+  /** « Récupérer » (slice 048): how old the amounts are, or first come first served for visible wreckage. */
+  wreckageNote?: string | null
   warnings: React.ComponentProps<typeof MovementCreateWarning>
   limitReached: boolean
   sending: boolean
@@ -70,6 +72,7 @@ export const MovementSendStepSummary: React.FC<Props> = ({
   distance,
   estimate,
   espionageLevel,
+  wreckageNote = null,
   warnings,
   limitReached,
   sending,
@@ -122,6 +125,8 @@ export const MovementSendStepSummary: React.FC<Props> = ({
           <p className="m-0 text-body text-label">Calcul de l&apos;estimation…</p>
         )}
       </section>
+
+      {wreckageNote && <p className="m-0 text-body text-amber-dim">{wreckageNote}</p>}
 
       {action === MovementAction.SPY && (
         <MovementSendSpyPreview espionageLevel={espionageLevel} scoutCount={totalUnits(troops)} />

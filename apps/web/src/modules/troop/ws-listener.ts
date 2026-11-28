@@ -10,6 +10,7 @@ import { outpostKeys } from '#outpost/hooks'
 import { reportKeys } from '#communication/report/hooks'
 import { activityKeys } from '#location/activity-hooks'
 import { mapKeys } from '#map/hooks'
+import { wreckageKey } from '#map/wreckage'
 
 export function registerTroopWsListeners(): void {
   wsClient.on(AppEvent.TroopMovementFinished, () => {
@@ -21,6 +22,8 @@ export function registerTroopWsListeners(): void {
     queryClient.invalidateQueries({ queryKey: mapKeys.exploration })
     queryClient.invalidateQueries({ queryKey: mapKeys.targets })
     queryClient.invalidateQueries({ queryKey: mapKeys.markers })
+    // Spy, explore and collect arrivals rewrite the viewer's wreckage records (slice 048).
+    queryClient.invalidateQueries({ queryKey: wreckageKey })
   })
 
   wsClient.on(AppEvent.BattleFinished, () => {
@@ -32,6 +35,8 @@ export function registerTroopWsListeners(): void {
     queryClient.invalidateQueries({ queryKey: activityKeys.all })
     queryClient.invalidateQueries({ queryKey: mapKeys.targets })
     queryClient.invalidateQueries({ queryKey: mapKeys.markers })
+    // Participants learn what the battle left on the cell (slice 048).
+    queryClient.invalidateQueries({ queryKey: wreckageKey })
   })
 
   // Slice 030: an attack was launched at one of our positions (only sent once detection ≥ 1).

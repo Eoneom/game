@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 
-import { RELATION_ORDER, RELATION_STYLES, movementLegend, terrainLegend } from '#map/helper'
+import { RELATION_ORDER, RELATION_STYLES, WRECKAGE_COLOR, movementLegend, terrainLegend } from '#map/helper'
 import { TERRAIN_BIN_BOUNDS, TERRAIN_METRIC_LABELS, TERRAIN_RAMPS, terrainBinLabel } from '#map/overlays'
 import { MapLayers } from '#map/search'
 
@@ -95,6 +95,15 @@ export const MapLegend: React.FC<Props> = ({ layers }) => {
           <p className="m-0 mt-1 text-caption text-label">
             Cases explorées seulement (×{String(TERRAIN_BIN_BOUNDS[0]).replace('.', ',')} … ×{String(TERRAIN_BIN_BOUNDS[TERRAIN_BIN_BOUNDS.length - 1]).replace('.', ',')}); hachures : inexplorée.
           </p>
+        </>
+      )}
+      {layers.wreckage && (
+        <>
+          <h3 className="m-0 mt-3 text-meta font-semibold text-label">Épaves</h3>
+          <ul className="m-0 list-none space-y-1 p-0">
+            <li className="flex items-center gap-2"><Swatch color={WRECKAGE_COLOR} />Épaves connues</li>
+            <li>Plein : vues il y a moins de 24 h ; estompé : plus anciennes</li>
+          </ul>
         </>
       )}
       {layers.targets && (

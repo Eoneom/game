@@ -11,6 +11,7 @@ export const ReportTypeLabels: Record<ReportType, string> = {
   [ReportType.SPY_DETECTED]: 'Espion repéré',
   [ReportType.REINFORCEMENT]: 'Renforts alliés',
   [ReportType.TRADE]: 'Bourse',
+  [ReportType.COLLECT]: 'Récupération',
 }
 
 export type BattleResultKind = 'victory' | 'defeat' | 'draw'

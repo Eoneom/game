@@ -21,6 +21,7 @@ import { allianceKeys } from '#alliance/hooks'
 import { destinationKeys, DestinationInfo } from '#movement/api/destination'
 import { formatArrivalClock } from '#movement/clock'
 import { FactionCode } from '@eoneom/api-client'
+import { wreckageKey } from '#map/wreckage'
 
 /** Slice 045: the send wizard with the URL store (props) and a local-state store (map drawer host). */
 
@@ -264,5 +265,80 @@ describe('MovementSendWizard (slice 045)', () => {
     await userEvent.click(screen.getByRole('radio', { name: /Attaquer/ }))
     expect(screen.getByText('Les troupes non autorisées pour cet ordre ont été retirées.')).toBeInTheDocument()
     expect(screen.getByRole('spinbutton', { name: 'Explorateur' })).toHaveValue(0)
+  })
+
+  describe('« Récupérer » (slice 048)', () => {
+    const HOME = { x: 12, y: 7 }
+    const seedWreckage = (cells: { x: number; y: number; plastic: number; seen_at: number | null; visible?: boolean }[]) =>
+      queryClient.setQueryData(wreckageKey, {
+        cells: cells.map(cell => ({
+          x: cell.x,
+          y: cell.y,
+          wreckage: { plastic: cell.plastic, mushroom: 0, plasma: 0 },
+          seen_at: cell.seen_at,
+          source: cell.visible ? null : 'spy',
+          visible: Boolean(cell.visible),
+          world_event_id: cell.visible ? 'event-1' : null,
+        })),
+      })
+
+    it('offers the card on an enemy city with a record, keeps collectors only and compares capacity to the wreckage', async () => {
+      seed()
+      seedWreckage([ { ...ENEMY, plastic: 25_000, seen_at: Date.now() - 3 * 3_600_000 } ])
+      estimate = { ...baseEstimate, transport_capacity: 20_000 }
+      const Host: React.FC = () => {
+        const [ state, setState ] = useState<MovementSendState>(parseMovementSendSearch({ step: 'ordre', x: ENEMY.x, y: ENEMY.y }))
+        return <MovementSendWizard origin={{ kind: 'city', id: 'c1' }} state={state} onStateChange={setState} onSent={vi.fn()} onCancel={vi.fn()} />
+      }
+      render(wrap(<Host />))
+
+      await userEvent.click(screen.getByRole('radio', { name: /Récupérer/ }))
+      expect(screen.getByRole('spinbutton', { name: 'Légionnaire' })).toBeDisabled()
+      expect(screen.getByRole('spinbutton', { name: 'Explorateur' })).toBeDisabled()
+      expect(screen.getByRole('spinbutton', { name: 'Transporteur léger' })).toBeEnabled()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Transporteur léger : maximum' }))
+      const capacity = screen.getByRole('region', { name: 'Capacité de récupération' })
+      expect(capacity).toHaveTextContent('Capacité 20 000 / épaves connues 25 000')
+      expect(within(capacity).getByRole('status')).toHaveTextContent('Capacité insuffisante pour tout ramasser')
+    })
+
+    it('hints a blind pickup when the link asks for « Récupérer » without a record', () => {
+      seed()
+      render(wrap(
+        <MovementSendWizard
+          origin={{ kind: 'city', id: 'c1' }}
+          state={parseMovementSendSearch({ step: 'ordre', x: ENEMY.x, y: ENEMY.y, action: MovementAction.COLLECT })}
+          onStateChange={vi.fn()}
+          onSent={vi.fn()}
+          onCancel={vi.fn()}
+        />
+      ))
+
+      expect(screen.getByRole('radio', { name: /Récupérer/ })).toBeChecked()
+      expect(screen.getByText('Aucune épave connue ici : vous irez à l\'aveugle.')).toBeInTheDocument()
+    })
+
+    it('allows the origin cell for a local pickup only, with the age of the record in the summary', () => {
+      seed()
+      seedWreckage([ { ...HOME, plastic: 900, seen_at: Date.now() - 2 * 3_600_000 } ])
+      queryClient.setQueryData([ ...destinationKeys.info(HOME), null ], { kind: 'own_city', settlement: { name: 'Alpha', alliance_tag: null, faction_code: FactionCode.THE_CONFEDERATION } })
+      estimate = { ...baseEstimate, duration: 300, transport_capacity: 10_000 }
+      const onStateChange = vi.fn()
+      render(wrap(
+        <MovementSendWizard
+          origin={{ kind: 'city', id: 'c1' }}
+          state={parseMovementSendSearch({ step: 'recap', ...HOME, action: MovementAction.COLLECT, troops: `${TroopCode.LIGHT_TRANSPORTER}:1` })}
+          onStateChange={onStateChange}
+          onSent={vi.fn()}
+          onCancel={vi.fn()}
+        />
+      ))
+
+      // No fallback to « destination »: the origin cell is allowed for « Récupérer ».
+      expect(onStateChange).not.toHaveBeenCalledWith(expect.objectContaining({ step: 'destination' }), expect.anything())
+      expect(screen.getByText('Épaves vues il y a 2 h : la quantité a pu changer.')).toBeInTheDocument()
+      expect(screen.getByText('5min 0s')).toBeInTheDocument()
+    })
   })
 })

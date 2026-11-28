@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Coordinates, Resource, TroopCode } from '@eoneom/api-client'
+import { Coordinates, MovementAction, Resource, TroopCode } from '@eoneom/api-client'
 
 import { client } from '#helpers/api'
 import { isError } from '#helpers/assertion'
@@ -12,6 +12,8 @@ interface MovementEstimateInput {
   troops: { code: TroopCode; count: number }[]
   /** Transport cargo only. */
   resources?: Resource
+  /** `collect` on the origin's own cell gets the fixed local pickup duration (slice 048). */
+  action?: MovementAction
 }
 
 const ESTIMATE_DEBOUNCE_MS = 300
@@ -47,6 +49,7 @@ export const useMovementEstimate = (input: MovementEstimateInput | null) => {
         troop_codes: debounced.troops.map(troop => troop.code),
         troops: debounced.troops,
         resources: debounced.resources,
+        ...(debounced.action === MovementAction.COLLECT ? { action: debounced.action } : {}),
       })
       if (isError(res)) throw new Error(res.error_code)
       if (!res.data) throw new Error('no data')

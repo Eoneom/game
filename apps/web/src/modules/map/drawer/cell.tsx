@@ -1,6 +1,6 @@
 import React from 'react'
 import { Link } from '@tanstack/react-router'
-import { Coordinates, WorldMarkerCity, WorldMarkerOutpost, WorldTargetIntel } from '@eoneom/api-client'
+import { Coordinates, MovementAction, WorldMarkerCity, WorldMarkerOutpost, WorldTargetIntel, WorldWreckageKnowledge } from '@eoneom/api-client'
 
 import { allianceDisplayName } from '#alliance/translations'
 import { FactionTranslations } from '#faction/translations'
@@ -17,6 +17,7 @@ import {
 import { TerrainMetric } from '#map/search'
 import { MapCellAction } from '#map/cell-menu'
 import { IntelSummary, NO_REPORT } from '#map/drawer/targets'
+import { formatWreckageAmounts, wreckageSeenLine } from '#map/wreckage'
 
 interface Props {
   coordinates: Coordinates
@@ -29,6 +30,8 @@ interface Props {
   /** Spy summary of an enemy or system settlement: `undefined` while loading or not applicable. */
   intel: WorldTargetIntel | null | undefined
   attack: number
+  /** Wreckage the viewer knows of here (slice 048); without it, no line at all (never « aucune épave »). */
+  wreckage?: WorldWreckageKnowledge
   now: number
   actions: MapCellAction[]
   notice?: string
@@ -61,6 +64,7 @@ export const MapDrawerCell: React.FC<Props> = ({
   outpost,
   intel,
   attack,
+  wreckage,
   now,
   actions,
   notice,
@@ -68,6 +72,9 @@ export const MapDrawerCell: React.FC<Props> = ({
 }) => {
   const relation = (city ?? outpost)?.relation
   const hostile = relation === 'enemy' || relation === 'system'
+  // « Récupérer » sits in the « Épaves » line; the other actions stay at the bottom.
+  const collect = actions.find(action => action.action === MovementAction.COLLECT)
+  const otherActions = actions.filter(action => action !== collect)
 
   return (
     <div className="space-y-3">
@@ -95,6 +102,27 @@ export const MapDrawerCell: React.FC<Props> = ({
         <p className="m-0 text-meta text-label">Case inexplorée : coefficients inconnus.</p>
       )}
 
+      {wreckage && (
+        <div className="details-block space-y-1">
+          <h3 className="m-0 field-label">Épaves</h3>
+          <p className="m-0 font-mono text-body tabular-nums text-ink">{formatWreckageAmounts(wreckage.wreckage)}</p>
+          <p className="m-0 text-meta text-label">{wreckageSeenLine(wreckage, now)}</p>
+          {collect && (
+            <div>
+              <button
+                type="button"
+                className="mt-1 w-full cursor-pointer rounded-sm border border-copper bg-copper/30 px-3 py-2 text-left text-meta font-semibold uppercase tracking-wide text-amber hover:bg-copper/50 disabled:cursor-not-allowed disabled:opacity-40"
+                disabled={Boolean(collect.disabledReason)}
+                onClick={() => onAction(collect)}
+              >
+                {collect.label}
+              </button>
+              {collect.disabledReason && <p className="m-0 mt-1 text-caption text-label">{collect.disabledReason}</p>}
+            </div>
+          )}
+        </div>
+      )}
+
       {hostile && (
         <div className="details-block">
           <h3 className="m-0 field-label">Renseignement</h3>
@@ -109,9 +137,9 @@ export const MapDrawerCell: React.FC<Props> = ({
         </div>
       )}
 
-      {(actions.length > 0 || notice) && (
+      {(otherActions.length > 0 || notice) && (
         <div className="space-y-2 border-t border-rust/40 pt-3">
-          {actions.map(action => (
+          {otherActions.map(action => (
             <div key={action.key}>
               <button
                 type="button"
@@ -121,7 +149,7 @@ export const MapDrawerCell: React.FC<Props> = ({
               >
                 {action.label}
               </button>
-              {action.disabledReason && <p className="m-0 mt-1 text-caption text-label">{action.disabledReason}</p>}
+              {(action.disabledReason ?? action.hint) && <p className="m-0 mt-1 text-caption text-label">{action.disabledReason ?? action.hint}</p>}
             </div>
           ))}
           {notice && <p className="m-0 text-meta text-label">{notice}</p>}

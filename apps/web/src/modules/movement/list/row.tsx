@@ -18,6 +18,7 @@ const ACTION_GLYPHS: Record<MovementAction, string> = {
   [MovementAction.SPY]: '◉',
   [MovementAction.REINFORCE]: '⛨',
   [MovementAction.EXCHANGE]: '⚖',
+  [MovementAction.COLLECT]: '⚙',
 }
 
 export const cellClass = 'px-2 py-1.5 align-middle'

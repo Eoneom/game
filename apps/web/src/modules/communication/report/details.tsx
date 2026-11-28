@@ -18,6 +18,11 @@ import { DefenseTranslations } from '#defense/translations'
 import { defenseImageSrc } from '#defense/image'
 import { SpyDetectedReportDetails, SpyReportDetails } from '#communication/report/spy-details'
 import {
+  BattleWreckageSection,
+  CollectReportDetails,
+  explorationWreckageLine,
+} from '#communication/report/wreckage'
+import {
   ExchangeResourceLabels,
   ExchangeSideLabels,
   formatLots,
@@ -61,6 +66,27 @@ export const ReportDetails: React.FC<Props> = ({ report }) => {
 
   if (report.type === ReportType.SPY_DETECTED && report.spy_detected) {
     return <SpyDetectedReportDetails report={report} spyDetected={report.spy_detected} />
+  }
+
+  if (report.type === ReportType.COLLECT) {
+    return <CollectReportDetails report={report} />
+  }
+
+  if (report.type === ReportType.EXPLORATION) {
+    // The report's resources hold the wreckage seen on the explored cell (slice 048).
+    const wreckage_line = explorationWreckageLine(report.resources)
+    return (
+      <LayoutDetailsContent>
+        <h1>{ReportTypeLabels[report.type]}</h1>
+        <h3>Source: {formatCoordinates(report.origin)}</h3>
+        <h3>Destination: {formatCoordinates(report.destination)}</h3>
+        {wreckage_line && <p className="details-meta">{wreckage_line}</p>}
+        <h3>Troupes</h3>
+        <ul>
+          {report.troops.map(troop => <li key={troop.code}>{TroopTranslations[troop.code].name} {troop.count}</li>)}
+        </ul>
+      </LayoutDetailsContent>
+    )
   }
 
   if (report.type === ReportType.TRADE && report.trade) {
@@ -239,6 +265,7 @@ export const ReportDetails: React.FC<Props> = ({ report }) => {
             ))}
           </tbody>
         </table>
+        {battle.outcome.wreckage && <BattleWreckageSection wreckage={battle.outcome.wreckage} report={report} />}
         <ul className="mt-4 text-body text-amber-dim">
           {battle.outcome.occupied && <li>Occupation réussie</li>}
           {battle.outcome.loot_applied && <li>Butin prélevé</li>}

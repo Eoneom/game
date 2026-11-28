@@ -27,6 +27,7 @@ import { SelectionLayer } from '#map/layers/selection'
 import { TerrainLayer } from '#map/layers/terrain'
 import { MapLegend } from '#map/legend'
 import { screenMarkers, settlementsAt } from '#map/markers'
+import { isWreckageFresh, useWorldWreckage, wreckageAt } from '#map/wreckage'
 import { MapMinimap } from '#map/minimap'
 import { arrowOffsets, arrowSegments, toMapArrows } from '#map/movements'
 import { combatAttack } from '#map/overlays'
@@ -102,6 +103,7 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
   const { data: cities } = useListCities()
   const { data: outposts } = useListOutposts()
   const { data: troops } = useListTroops(origin.kind === 'city' ? { cityId: origin.id } : { outpostId: origin.id })
+  const { data: knownWreckage } = useWorldWreckage()
   const targetsQuery = useWorldTargets(layers.targets)
   const targets = layers.targets ? targetsQuery.data?.targets ?? null : null
 
@@ -127,6 +129,10 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
     current,
   }), [ markers, view, current ])
   const occupied = useMemo(() => [ ...(markers?.cities ?? []), ...(markers?.outposts ?? []) ].map(entry => entry.coordinates), [ markers ])
+  // « Épaves » markers (slice 048): only cells the viewer knows of, solid when seen < 24 h ago or visible.
+  const wreckageMarkers = useMemo(() => layers.wreckage
+    ? [ ...(knownWreckage?.values() ?? []) ].map(entry => ({ coordinates: { x: entry.x, y: entry.y }, fresh: isWreckageFresh(entry, now) }))
+    : null, [ knownWreckage, layers.wreckage, now ])
 
   // URL: x, y, zoom once the view settles after a player action; layers at once.
   useEffect(() => {
@@ -260,6 +266,7 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
       outpost: outpostMarker,
       isOrigin: sameCell(coordinates, home),
       espionageLevel,
+      knownWreckage: Boolean(wreckageAt(knownWreckage, coordinates)),
       movementCapacity: capacity,
       outpostCapacity: outposts ? { count: outposts.outposts.length, limit: outposts.count_limit } : undefined,
     })
@@ -337,6 +344,7 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
         outpost={drawerContext.outpost}
         intel={listedIntel ? listedIntel.intel : cellIntel.data}
         attack={attack}
+        wreckage={wreckageAt(knownWreckage, drawer.coordinates)}
         now={now}
         actions={drawerContext.actions}
         notice={drawerContext.notice}
@@ -420,6 +428,7 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
               occupied={occupied}
               showValues={zoom <= 3}
               targets={targets}
+              wreckage={wreckageMarkers}
               now={now}
             />
             <MarkersLayer markers={screen} showLabels={view.cellSize >= LABEL_MIN_CELL_PX} />
@@ -447,6 +456,7 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
               terrain={terrainAt(hover.coordinates)}
               explored={exploration?.get(cellKey(hover.coordinates))}
               intel={hoverIntel}
+              wreckage={hover.kind === 'movement' ? undefined : wreckageAt(knownWreckage, hover.coordinates)}
               now={now}
             />
           )}

@@ -179,6 +179,10 @@ export const MapToolbar: React.FC<Props> = ({
           <input type="checkbox" checked={layers.targets} onChange={event => onLayersChange({ ...layers, targets: event.target.checked })} />
           Cibles et menaces
         </label>
+        <label className="flex cursor-pointer items-center gap-2">
+          <input type="checkbox" checked={layers.wreckage} onChange={event => onLayersChange({ ...layers, wreckage: event.target.checked })} />
+          Épaves
+        </label>
         {onShowTargets && <button type="button" className={buttonClass} onClick={onShowTargets}>Liste des cibles</button>}
       </div>
     </div>

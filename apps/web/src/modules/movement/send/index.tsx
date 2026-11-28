@@ -40,6 +40,8 @@ import { MovementSendStepDestination } from '#movement/send/step-destination'
 import { MovementSendStepOrder } from '#movement/send/step-order'
 import { MovementSendStepSummary } from '#movement/send/step-summary'
 import { MovementSendRecapPanel } from '#movement/send/recap-panel'
+import { useWorldWreckage, wreckageAt, wreckageTotal } from '#map/wreckage'
+import { formatReportAge } from '#map/overlays'
 
 interface MovementSendWizardProps {
   origin: MovementOrigin
@@ -100,13 +102,20 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
   const destinationInfo = destinationQuery.data
   const kind = destinationInfo?.kind
 
+  // « Récupérer » (slice 048): offered where the viewer knows of wreckage; a local pickup targets the origin's cell.
+  const { data: knownWreckage } = useWorldWreckage()
+  const wreckageEntry = wreckageAt(knownWreckage, destination)
+  const local = sameCell(destination, originCoordinates)
+  const allowLocal = Boolean(wreckageAt(knownWreckage, originCoordinates)) || state.action === MovementAction.COLLECT
+  const wreckageOptions = { wreckage_known: Boolean(wreckageEntry), local }
+
   // Carriers reserved for the faction exchange stay in the city but cannot move (slice 035).
   const available = useMemo(() => (troopQuery.data ?? [])
     .map(troop => ({ code: troop.code, count: Math.max(0, troop.count - (troop.exchange_reserved ?? 0)) }))
     .filter(troop => troop.count > 0), [ troopQuery.data ])
 
-  const action = resolveAction({ requested: state.action, kind, espionage_level: espionageLevel })
-  const choices = kind ? actionChoices({ kind, espionage_level: espionageLevel }) : []
+  const action = resolveAction({ requested: state.action, kind, espionage_level: espionageLevel, ...wreckageOptions })
+  const choices = kind ? actionChoices({ kind, espionage_level: espionageLevel, requested: state.action, ...wreckageOptions }) : []
 
   // Counts clamped to what is available now, then to the troops the action accepts.
   const selection: TroopSelection = useMemo(() => {
@@ -134,6 +143,7 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
       destination,
       troops,
       resources: isTransport ? state.cargo : undefined,
+      action,
     }
     : null)
   const estimate = troops.length ? estimateQuery.data : undefined
@@ -147,7 +157,7 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
   // Step guard: once the data needed to judge is loaded, a step that cannot be shown falls back (URL replaced).
   const dataReady = !troopQuery.isPending && (!destination || !destinationQuery.isPending) && Boolean(originCoordinates)
   let step = resolveStep(state)
-  if (dataReady && step !== 'destination' && (sameCell(destination, originCoordinates) || !destinationInfo)) {
+  if (dataReady && step !== 'destination' && ((local && !allowLocal) || !destinationInfo)) {
     step = 'destination'
   }
   if (dataReady && step === 'recap' && blockers.length > 0 && !estimateQuery.isFetching) {
@@ -210,7 +220,7 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
 
   const stepIndex = MOVEMENT_SEND_STEPS.indexOf(step)
   const canContinue = step === 'destination'
-    ? Boolean(destination) && Boolean(destinationInfo) && !sameCell(destination, originCoordinates)
+    ? Boolean(destination) && Boolean(destinationInfo) && (!local || allowLocal)
     : step === 'ordre' ? blockers.length === 0 : false
 
   const content = (
@@ -260,6 +270,7 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
           destinationInfo={destinationInfo}
           destinationLoading={destinationQuery.isFetching}
           recentTargets={recentTargets}
+          allowOrigin={allowLocal}
           now={now}
           onDestinationChange={next => update({ x: next?.x, y: next?.y })}
           onOriginChange={onOriginChange
@@ -290,6 +301,9 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
           onCargoChange={next => update({ cargo: next })}
           strategy={strategy}
           onStrategyChange={next => update({ strategy: next })}
+          collect={action === MovementAction.COLLECT
+            ? { capacity: transportCapacity, known_total: wreckageEntry ? wreckageTotal(wreckageEntry.wreckage) : null }
+            : null}
           blockers={blockers}
         />
       )}
@@ -304,6 +318,11 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
           distance={originCoordinates && destination ? cellDistance(originCoordinates, destination) : 0}
           estimate={estimate}
           espionageLevel={espionageLevel}
+          wreckageNote={action === MovementAction.COLLECT && wreckageEntry
+            ? wreckageEntry.visible || wreckageEntry.seen_at === null
+              ? 'Premier arrivé, premier servi.'
+              : `Épaves vues il y a ${formatReportAge(wreckageEntry.seen_at, now)} : la quantité a pu changer.`
+            : null}
           warnings={{
             isTemporaryOutpost: outpost?.type === OutpostType.TEMPORARY,
             troops: available,
