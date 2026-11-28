@@ -566,6 +566,10 @@ Opening the map costs **5 requests** (terrain, exploration, markers, movements, 
 
 Layer « Sites » (toolbar toggle, on by default, token `sites`), drawn between the overlays and the settlement markers (`map/layers/sites.tsx`): ochre rounded squares with a type icon, gold double outline and ✦ for private sites, faded once searched, tier pips at zoom levels 1–4. Hover card and drawer show the site (art, name, description, danger, visits left, expiry, « Vos troupes attendent : Décider »). The cell menu offers « Explorer le site » (disabled « Déjà fouillé », hidden on the route location's cell) and refuses « Établir un avant-poste » on a public site. A waiting expedition's dot stays on the site with « Sur site ». The minimap draws private sites as gold dots; the legend has a « Sites d'intérêt » block.
 
+## Relics ([`050`](../050-relics/spec.md))
+
+Cell menu: « Utiliser une relique ici » for each cell-target power ready now (awake held copy, off cooldown), with a confirmation popover (`modules/relic/map-use.tsx`), outside the movement cap. Targets list: « ✦ » next to the report tier when that report listed relics. The revealed-disc outline after « Relevé » / « Regard » is a follow-up.
+
 ## Evidence index
 
 | Area | Paths |

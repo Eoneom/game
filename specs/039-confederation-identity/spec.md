@@ -128,6 +128,10 @@ No schema change. Backfill `defense` rows for the two codes if the 029 migration
 - **Balance**: the 1.10 / 1.05 logistics values, the railgun stats and doubling threshold, and the decoy share need tuning with the admin simulator (which has no faction logistics input; loot capacity is not simulated there).
 - **Transport form**: the boosted values are shown without saying where they come from; a « Logistique +10 % » hint would need the estimate to return the modifier.
 
+## Relics ([`050`](../050-relics/spec.md))
+
+`AppService.getLogisticsModifier` multiplies the faction carrier capacity by the holder's relic `carrier_capacity_multiplier` (« Cap tenu » ×1.10): transport, loot, haul and expedition capacity. Relic speed multipliers stack on the non-combat logistics speed.
+
 ## Evidence index
 
 | Area | Paths |

@@ -417,6 +417,10 @@ bigint columns follow the 034 convention (`Int8` in `types.ts`, converted with `
 
 Profiles never show Journal progress, fragments or sites; nothing of 049 is read by `GET /player/:player_id/profile`.
 
+## Relics ([`050`](../050-relics/spec.md))
+
+Confirmed: relics are absent from profiles, rankings and markers; the `relic_bearer` achievement stays private.
+
 ## Evidence index
 
 | Area | Paths |

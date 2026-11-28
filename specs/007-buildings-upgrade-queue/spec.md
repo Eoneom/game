@@ -63,6 +63,10 @@ Scheduling/cancel: `adapter/job-queue/building/finish-upgrade.ts`.
 
 `finishBuildingUpgrade` counts `buildings_finished` (one per finished level) through `ObjectiveRecorder.count` in its transaction, never on the « already finished » branch.
 
+## Reliquaire ([`050`](../050-relics/spec.md))
+
+New building `reliquary` (« Reliquaire », family Spécial, non-production energy consumer `base` 40 / ×1.25). It is the only building with a maximum level: `BUILDING_MAX_LEVEL` (`core/building/constant/max-level.ts`) caps it at **5**; `startBuildingUpgrade` and the queue refuse a level beyond it with `building:max-level-reached` (skippable when the queue advances), and the web upgrade button reads « Niveau maximum ». Migration `00028_relics` adds a level-0 row for every existing city. `GET /city/:city_id/building/reliquary` metadata: consumption, `max_level`, current / next theft protection. System players never build it.
+
 ## Evidence index
 
 | Area | Paths |

@@ -93,6 +93,10 @@ The web invalidates `['objective']` and the profiles (`['player', 'profile']`) o
 
 Forwarded to the owner: `expedition:event-pending` (`site_event_id`, `site_name`, `coordinates`, `expires_at`), `expedition:event-resolved` (`site_event_id`, `report_id`, `by`), `journal:fragment-added` (`fragment_id`, `arc`, `title`), `site:updated` (`site_id`). `world:sites-updated` goes to every connected player, throttled to once per 10 s. Web listener: `modules/expedition/ws-listener.ts` (toasts « Décider » / « Lire », cache refreshes).
 
+## Relics ([`050`](../050-relics/spec.md))
+
+Forwarded to the player concerned: `relic:acquired` (`copy_id`, `relic_code`, `city_id`, `via`), `relic:lost` (`reason` `stolen` / `evacuated` / `dispersed`), `relic:effect-started` / `relic:effect-ended`, `relic:rebuild-finished` / `relic:study-finished`, `relic:awakened`. `relic:world-effect` (`relic_code`, `message`) goes to every connected player and never names the holder or the place. Web listener: `modules/relic/ws-listener.ts` (toasts, invalidation of `['relic']`, the city, sites and exploration).
+
 ## Evidence index
 
 | Area | Paths |

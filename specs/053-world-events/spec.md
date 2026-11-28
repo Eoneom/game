@@ -588,6 +588,8 @@ _Avoid_: broadcast, notification, alert
 
 > **Since [`049`](../049-exploration-sites-events/spec.md) (implemented)**: `spawnSite({ type, count, region })` (`app/command/site/spawn.ts`) serves `spawn_sites`; the `world_journal_entry` table, `JournalRepository.unlockWorldEntry` and the « Chroniques du monde » arc of `GET /journal` (shown once an entry is unlocked, entries from `#content/exploration/fragments/world`) serve `unlock_journal_entry`; site events count `site_events_resolved` / `fragments_found` for the `server_counter` triggers.
 
+> **Since [`050`](../050-relics/spec.md) (implemented)**: `WorldEventPort` (`app/port/world-event.ts`) has `triggerStory({ code, relic_code, power_id, at }) → { fired }` (called in the transaction of the relic power: « Résonance » → `story_resonance`, « Ce qui regarde en retour » → `story_gaze`) and `finish({ world_event_id, at })` (a won « Résurgence »), both logged no-ops in `NoopWorldEventPort` until 053 binds `WorldEventService`. `RelicWorldPort` (`app/port/relic-world.ts`, `Factory.getRelicWorldPort()`): `pickSurfacingCandidate()`, `surfaceSite({ relic_code, cell, world_event_id, expires_at, at })`, `endSurfacing({ world_event_id, at })`.
+
 ## Evidence index
 
 | Area | Paths (existing code this slice touches) |

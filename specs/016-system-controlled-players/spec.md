@@ -174,6 +174,10 @@ Human signup/login ([`002`](../002-player-session-auth/spec.md)).
 
 System players never run expeditions: their `explore` on a site cell is a plain explore that consumes no visit and draws no event. `tryBase` adds every active public site to the blocked base destinations, so the planner never hits `site:cell-has-site`.
 
+## Relics ([`050`](../050-relics/spec.md))
+
+System players may hold relics, only by capturing a holding city (same theft roll and limits; their Reliquaire level is 0, they never build one). Their passives and drawbacks apply and `on_acquire` / `held_for` world powers fire; they never activate powers, rebuild, study, dig or transfer (`relic:system-player`).
+
 ## Evidence index
 
 | Area | Paths |

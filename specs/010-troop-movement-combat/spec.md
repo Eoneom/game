@@ -115,6 +115,10 @@ Outbound arrivals count in their transaction: `explore` → `explorations_finish
 
 `explore` is redefined: `createTroopMovement` stores `movement.site_id` (the site visible to a human sender on the destination; `site:already-visited` once their visit is used) and `site_stance` (default `careful`); `base` to a public site cell is refused (`site:cell-has-site`). On arrival `finishTroopExploreMovement` explores the cell as before, then a human owner's expedition draws a site event and **waits** (`movement.site_event_id`, no return trip, the row keeps counting toward the cap); a plain explore rolls a 12 % trouvaille (`expedition` report instead of `exploration`). The resolution (`app/command/expedition/{resolve,finish}.ts`) creates the return trip with the surviving troops, recruits and the carried loot (`schedule: 'always'`), or deletes the movement when every unit died. System players never trigger site events. Movement list / get answer waiting expeditions (arrival time = the site event's creation) with `site` and `site_event`.
 
+## Relics ([`050`](../050-relics/spec.md))
+
+At creation (`createTroopMovement`, `POST /troop/movement/estimate`, `createReturnBaseTrip`), `AppService.getRelicSpeedMultiplier` folds the owner's relic `movement_speed_multiplier` effects (`player` scope, or `city` scope when the movement leaves the holding city; `combat` / `non_combat` from the composition) and `TroopService.createMovement` / `getMovementDuration` / `getSlowestSpeed` take it as `relic_speed_multiplier`, snapshotted like Propulsion. An attack leaving a city under « Nuit sans étoiles » gets `movement.concealed = true` (migration `00028_relics`): it is never notified (`movement:incoming`) nor listed in the target's incoming attacks. The estimate's `modifiers.relic_speed_multiplier` is sent when it is not 1.
+
 ## Evidence index
 
 | Area | Paths |

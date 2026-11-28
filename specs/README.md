@@ -50,8 +50,8 @@ Feature specs live under `specs/<slice>-<name>/spec.md`. Status reflects **imple
 | 047 | Original artwork | Planned | [spec](./047-original-artwork/spec.md) |
 | 048 | Battle wreckage | Implemented | [spec](./048-battle-wreckage/spec.md) |
 | 049 | Exploration: sites, events and story chains | Implemented | [spec](./049-exploration-sites-events/spec.md) |
-| 050 | Relics | Planned | [spec](./050-relics/spec.md) |
-| 051 | Lore and story content | Planned (partially implemented: site content shipped with 049) | [spec](./051-lore-and-story-content/spec.md) |
+| 050 | Relics | Implemented | [spec](./050-relics/spec.md) |
+| 051 | Lore and story content | Planned (partially implemented: site content shipped with 049, relics and chains with 050) | [spec](./051-lore-and-story-content/spec.md) |
 | 052 | Quests and achievements | Implemented | [spec](./052-quests-and-achievements/spec.md) |
 | 053 | World events | Planned | [spec](./053-world-events/spec.md) |
 | 054 | Player profiles | Implemented | [spec](./054-player-profiles/spec.md) |

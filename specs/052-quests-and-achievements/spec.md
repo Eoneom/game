@@ -666,6 +666,10 @@ _Avoid_: rank (rankings are slice 034), badge
 
 `SHIPPED_OBJECTIVE_FEATURES.exploration_sites` is on: Guide steps « site » and « journal » open for players who reach them and « Fouilles » tasks are drawn. 049 counts `sites_explored` (an event drawn at a site), `site_events_resolved` (every resolution, timeout included; not trouvailles), `fragments_found` (new fragments only) and `story_chains_completed` in the transaction of each fact. `StoryStatePort` is `adapter/exploration/story-state.ts` (Journal reads; `holdsRelic` false until 050) and `StoryGrantPort` is `adapter/exploration/story-grant.ts`; `startStoryQuest` is called for the `order` 1 quest of `chain_<id>` / `lore_<arc>` when defined.
 
+## Relics ([`050`](../050-relics/spec.md))
+
+`relics_obtained` is counted when a player becomes a holder by rebuild, excavation (dig or « Résurgence ») or theft (not evacuation, transfer or admin assign); `relic_powers_used` on each successful activation (actives and `on_activate` world powers). `StoryStatePort.holdsRelic` answers `held` or `in_transit` copies. `SHIPPED_OBJECTIVE_FEATURES.relics` is on.
+
 ## Evidence index
 
 | Area | Paths |

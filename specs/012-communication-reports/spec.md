@@ -83,6 +83,10 @@ Boot: `ensureReportCleanupScheduled` in `index.ts`.
 
 `ReportType.EXPEDITION` (« Rapport d'expédition ») with its `report_expedition` row (`site_event_id`, `metadata_json`), one per resolved site event, trouvaille or expedition that found its site gone. `troops` holds the losses, `resources` what rides home, `remaining_resources` what was left behind. `GET /communication/report/:report_id` adds `expedition`; the web renders it with `communication/report/expedition-details.tsx`.
 
+## Relics ([`050`](../050-relics/spec.md))
+
+New `ReportType.RELIC` (« Relique ») with `report_relic` (`report_id` PK, `relic_code`, `copy_id`, `metadata_json`, `core/relic/report.ts`): events `rebuilt`, `excavated`, `stolen` (thief and victim, with the battle report id, `p_theft` and roll), `evacuated`, `dispersed` (reason), `transferred`, `awakened`, `power_revealed`, `world_effect`. Battle reports of a captured city carry `outcome.relics` (the attacker sees stolen / dispersed lines, the defender all of them); spy reports of tier ≥ 3 on a city carry `relics: { code, name }[]`; expedition reports' `relic.result` may be `blocked`. `GET /communication/report/:report_id` answers `relic` for relic reports.
+
 ## Evidence index
 
 | Area | Paths |

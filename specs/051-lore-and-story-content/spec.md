@@ -1,6 +1,6 @@
 # Slice 051 — Lore and story content pack (first release)
 
-**Status**: Planned — partially implemented: site content (§2–§4 shipped with [`049`](../049-exploration-sites-events/spec.md), see [Implementation notes — site content](#implementation-notes--site-content)).
+**Status**: Planned — partially implemented: site content, relics and chains (§2–§4 shipped with [`049`](../049-exploration-sites-events/spec.md), §5–§6 with [`050`](../050-relics/spec.md); story quests §7 and story world events §8 still to write). See [Implementation notes — site content](#implementation-notes--site-content) and [Implementation notes — relics and chains](#implementation-notes--relics-and-chains).
 
 ## Summary
 
@@ -494,6 +494,19 @@ PNG 1024², palette-quantised, ≤ 800 KB, subject centred (square crop, readabl
 | §4 fragments | `fragments/before.ts` (8) and `fragments/last_years.ts` (8) as documents with their source line. `frag.before.7/8` need 4 `before` fragments (Act II); the `last_years` arc is locked until Act II in code; `frag.last_years.6/7/8` need 3 `last_years` fragments (Act III). The « this was us » payoff is only shown, by the temperature table of `frag.last_years.7`. |
 | Typography | Non-breaking space inside « », narrow no-break space before ; : ! ?, non-breaking spaces in numbers and before units; enforced by the validator. |
 | Checks | `content.spec.ts`: counts (8 types, 34 + 6 events, 8 + 8 fragments), every 049 validation rule, lengths, typography, reachability of every loose fragment from a fresh player, no « VARGA » / « Voile » in Act I texts, no four-digit number (calendar year), leave always safe, bold losses ≤ 25 % outside skirmishes, bold expected value ≥ careful at tier 1. Review checklist items 1–4, 6, 7 and 10 were applied to this content; 5, 8 and 9 concern chains and relics. |
+
+## Implementation notes — relics and chains
+
+§5 and §6 shipped with slice [`050`](../050-relics/spec.md); §1's rules govern the prose. §7 (`STORY_QUESTS`) and §8 (`STORY_EVENTS`, `frag.world.*`) are still empty.
+
+| Part | As shipped |
+| --- | --- |
+| §5 relics | `apps/server/src/content/relics/{mother_compass,strain_heart,rampart_key,first_ash_censer,ostrel_prism,varga_eye}.ts`: names, flavours (≤ 400), the 18 powers with the ids, numbers, costs, cooldowns, durations, triggers and announces of the table, one hidden power each (no hidden drawback), rebuild costs and durations, the Œil dormant. The guardians of the two guarded digs are the skirmishes of the table, in the chains' dig events. |
+| Hints | Each hint quotes the chain fragment flagged `relic_hint` (checked by `content/relics/validate.ts`): « sent le métal mort » (`frag.mother_compass.5`), « La souche veut s'étendre. Elle attend qu'on la laisse en paix. » (`frag.strain_heart.3`, attributed to Jonas Brune rather than « note Brune », since the letter is his), Marchetti's line (`frag.rampart_key.5`), Mère Ocre's line (`frag.first_ash_censer.3`), Varga's line (`frag.ostrel_prism.5`), « Ce qui veille ne dort que d'un œil. » (`frag.varga_eye.6`). |
+| §6 chains | `apps/server/src/content/exploration/chains/{mother_compass,strain_heart,rampart_key,first_ash_censer,ostrel_prism,varga_eye}.ts` (+ `index.ts`): 38 fragments written as documents with their source line, the site names and anchors of the tables, one authored event per step (careful, bold, leave; every non-leave choice reaches the fragment, directly or after a won skirmish) and the three dig events (fragment + `relic_dig`; guarded ones: bold `opening_strike`, careful `hold_the_line` after 60 min). Revealing fragments place `{direction}`, `{distance}`, `{x}`, `{y}` in an in-world note (a stamp, a margin, a scribe's addition). |
+| Gates and starts | Act I chains (Boussole, Cœur, Clé, Encensoir) never say « VARGA » nor « Voile »; the Encensoir starts only from `chain_start: first_ash_censer` (Autels des cendres); the Prisme's first fragment needs 2 `before` fragments and the Œil's 3 `last_years` fragments. Deviation: the Prisme and the Œil start from any `chain_start: 'any'` source once their condition holds (laboratories carry most of them), not from laboratories (and, for the Œil, ash altars) only: the effect engine has no per-site-type chain filter. |
+| Deviations | « Bordereau n° 44-71 » and « Lot 412 » (the content test refuses four-digit numbers, read as years); clock times written « 23 h 51 ». Bold choices of chain steps add a small reward to their risk; chain events are not part of the bold ≥ careful expected-value test. |
+| Checks | `content/exploration/content.spec.ts`: six chains, 38 fragments, 3 excavation chains, no « VARGA » / « Voile » in Act I chains, gates of the Prisme and the Œil, a `chain_start` source for every chain, coordinates in revealing fragments, surfacing variants of the dig events; `content/relics/content.spec.ts`: every relic rule, power ids, rebuild costs, a snapshot of the French effect texts. Review checklist items 1–4, 6–10 were applied; 5 (skirmishes against a mid-game army) is left to the combat simulator. |
 
 ## Evidence index (expected paths)
 

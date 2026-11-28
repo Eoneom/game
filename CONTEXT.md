@@ -123,3 +123,19 @@ _Avoid_: codex (in UI copy), log, diary
 **Story chain** (FR « récit »):
 An authored sequence of Fragments where each Fragment reveals the private Site holding the next one; each chain leads to one Relic (slice 050).
 _Avoid_: questline (quests are slice 052), storyline
+
+**Relic** (FR « relique »):
+A unique kind of object with powers, defined in content (`RelicCode`), of which a world holds a fixed number of Relic copies. See [`specs/050`](specs/050-relics/spec.md).
+_Avoid_: artifact, item, treasure, wonder
+
+**Relic copy** (FR « exemplaire »):
+One of the 3 instances of a Relic in a world, unclaimed or held in one city of one Player.
+_Avoid_: instance (in UI), token
+
+**Reliquary** (FR « Reliquaire »):
+The city building that rebuilds Relics, studies their unknown powers and protects the Relics held in its city against theft.
+_Avoid_: vault, museum, temple
+
+**Dormant** (FR « en sommeil »):
+A Relic copy whose powers do not work until something awakens it.
+_Avoid_: inactive, locked, disabled

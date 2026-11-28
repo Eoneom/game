@@ -180,6 +180,10 @@ City `plastic_warehouse` and `mushroom_warehouse` capacity × `1 + 0.10 × stora
 - **Artwork**: no dedicated images yet. `technology/image.ts` maps the 7 codes to existing pictures (Arsenal → combat troop portraits, Économie → matching building art) until `/technologies/<code>.png` exists; remove each placeholder entry when its image lands.
 - **Balance**: validate costs and the system AI (central inductor rank, Arsenal timing) on the observability screen after playtests.
 
+## Relics ([`050`](../050-relics/spec.md))
+
+Relic multipliers stack multiplicatively with the Économie and Arsenal technologies and the faction modifiers: production (`AppService.getCityEarningsBySecond` / `getCityProductionBreakdown`, « Relique » lines), energy consumption, combat attack and life in the battle snapshot, movement speed at creation.
+
 ## Evidence index
 
 | Area | Paths |

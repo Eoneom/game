@@ -83,6 +83,10 @@ Tests: `apps/server/src/core/pricing/service.spec.ts`; requirement checks exerci
 
 Requirement/pricing types are mostly server-internal; client surfaces resulting costs on entity DTOs where returned by list/get endpoints (`upgrade_cost`, `research_cost`, troop `cost`: `plastic`, `mushroom`, `plasma`, `duration`).
 
+## Reliquaire ([`050`](../050-relics/spec.md))
+
+Requirements: `research_lab` ≥ 5 and `central_inductor` ≥ 3. Costs `base` / `multiplier`: plastic 6 000 / 1.9, mushroom 5 000 / 1.9, plasma 800 / 1.9, duration 900 s / 1.8. Max level 5 (`BUILDING_MAX_LEVEL`). Relic rebuilds, studies, awakenings and power costs are debited from the city stock with the usual `purchase` (`city:not-enough-resources`); cancelling a rebuild or a study refunds it in full.
+
 ## Evidence index
 
 | Area | Paths |

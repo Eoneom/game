@@ -543,6 +543,10 @@ See project `docs/combat-spec-interview.md` (max 5 open questions): exploration 
 
 `applyBattleOutcomes` calls `ObjectiveRecorder.notify` once per participant with its battle record deltas right after slice 054's `recordBattleStats` (system players skipped by the recorder); no `player_counter` row is written for battles.
 
+## Relics ([`050`](../050-relics/spec.md))
+
+Battle snapshot (`app/saga/finish/attack.ts`): the relic `combat_attack_multiplier` / `combat_life_multiplier` of each side are multiplied into `attacker_modifiers` (`attacking_from_city` when the attack left the holding city, `always`) and `defender_modifiers` (`defending_city` for the target city, `always`); reinforcement owners get their own `always` multipliers in `defender_owner_modifiers`; the target city's `defense_life_multiplier` goes into `defender_modifiers.defense_life` (applied to defense life with Fortification and the siege malus). `applyBattleOutcomes`: after a city changes hands, `RelicPort.captureCity` rolls the theft of every copy held there (`p = clamp(0.55 − 0.08 × Reliquaire + 0.10 × [surviving carrier] + Σ deltas, 0.10, 0.90)`, random source), evacuates or disperses, and the battle reports carry `outcome.relics`; the `relic` reports are written once the battle reports exist. A capture still takes no loot; the target city's relic `loot_shelter_multiplier` scales its shelter for later non-capturing loots.
+
 ## Evidence index
 
 | Area | Paths |

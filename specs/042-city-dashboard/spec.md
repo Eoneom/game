@@ -403,6 +403,10 @@ No energy, queues, defense or Bourse cards (outposts have none of these). The qu
 
 `modules/location/dashboard/objectives-strip.tsx`, `col-span-full` right after the « Attaques entrantes » row on the city and outpost dashboards: the current Guide step (progress, reward, « Récupérer » into the dashboard's city; on an outpost the button opens the city select), then « Tâches du jour n / 3 · Semaine n / 3 » with « Récupérer (n) » once the Guide is finished.
 
+## Relics ([`050`](../050-relics/spec.md))
+
+« Reliques » card (`modules/relic/dashboard-card.tsx`), shown when the city holds, rebuilds or receives a relic or has a Reliquaire: the Reliquaire level, the copies there and the complete schemas to rebuild; it links to the Reliquaire, whose details hold the relic panel.
+
 ## Evidence index
 
 | Area | Paths |

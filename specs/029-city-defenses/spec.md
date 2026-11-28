@@ -286,6 +286,10 @@ Migration (next free number):
 
 `progressDefenseBuild` counts `defenses_built` with the defenses each progress adds, in its transaction.
 
+## Relics ([`050`](../050-relics/spec.md))
+
+The holding city's relic `defense_life_multiplier` (« Périmètre » of the Clé du Protocole Rempart, ×1.15) is snapshotted as `defender_modifiers.defense_life` and multiplies the defense life pool together with Fortification.
+
 ## Evidence index
 
 | Area | Paths |

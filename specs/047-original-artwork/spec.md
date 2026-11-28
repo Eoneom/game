@@ -247,6 +247,8 @@ Each batch updates the checklist rows of this spec and the « Artwork » follow-
 | [`037`](../037-faction-bastion-order/spec.md) | Follow-up « Artwork » resolved (9 troops, 2 defenses). |
 | [`039`](../039-confederation-identity/spec.md) | Follow-up « Artwork » resolved (`railgun`, `holo_decoy`). |
 
+> **Since [`050`](../050-relics/spec.md) (implemented)**: `apps/web/public/relics/<code>.png` (6) and `apps/web/public/buildings/reliquary.png` are not drawn yet: placeholders are mapped in `modules/relic/image.ts` and `modules/building/image.ts`; they join the uniqueness test when the art lands.
+
 ## Evidence index
 
 | Area | Paths |

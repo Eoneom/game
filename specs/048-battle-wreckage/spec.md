@@ -449,6 +449,10 @@ Migration `00024_battle_wreckage` (first in the implementation order given under
 
 The explore arrival keeps calling `revealWreckage` for the destination; expedition reports carry `wreckage_seen` (trouvailles and gone sites), and `reveal_area` outcomes call `revealWreckage` for every cell of the revealed disc. « Fouiller la case » stays on explored empty cells without a site; a site cell offers « Explorer le site » instead.
 
+## Relics ([`050`](../050-relics/spec.md))
+
+Relic `reveal_area` calls `revealWreckage({ player_ids: [holder], cell_ids: <disc>, seen_at, source: 'exploration' })` after exploring the disc. `WorldEventPort` gained `triggerStory` and `finish` (logged no-ops in `NoopWorldEventPort` until 053). The theft roll of a capture is independent of loot and haul.
+
 ## Evidence index
 
 | Area | Paths |

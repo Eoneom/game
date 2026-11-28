@@ -198,6 +198,10 @@ A successful `spy` arrival (any tier) reveals the cell's wreckage to the spy own
 - **Small armies at detection 3**: rounding to the nearest 10 shows 0 for 1–4 units; consider a minimum of 10 or a « < 10 » label.
 - **Balance**: probability coefficients, costs and the tier table need playtesting.
 
+## Relics ([`050`](../050-relics/spec.md))
+
+A successful spy report of tier ≥ 3 on a city lists the relics held there (`metadata.relics`, copies in transit or reserved not listed) and records them as seen by the spy's owner (`relic_seen`: the relic joins their catalogue with the powers they know). The map targets list shows « ✦ » on a target whose latest report listed relics (`intel.relic_count`). Relic `detection_bonus` raises the detection level for attacks targeting the holding city (incoming list and `movement:incoming`); attacks concealed by « Nuit sans étoiles » are never listed nor notified.
+
 ## Evidence index
 
 | Area | Paths |

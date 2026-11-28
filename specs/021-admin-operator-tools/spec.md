@@ -145,6 +145,10 @@ Admin routes `GET /admin/objective/player?name=`, `GET /admin/objective/stats`, 
 
 `GET /admin/sites` (every site with its owner and pending events, the target count), `POST /admin/sites/spawn` `{ type?, x?, y?, tier? }`, `DELETE /admin/sites/:site_id` (pending events resolve as « Le terrain a changé »), `POST /admin/expedition/event/:id/resolve` `{ choice_id? }` (default choice when omitted). API only, no admin page yet.
 
+## Relics ([`050`](../050-relics/spec.md))
+
+`GET /admin/relics` (the 18 copies with holder, city, dormant flag, cooldowns, live effects, rebuild and study), `POST /admin/relics/:copy_id/release` (dispersal), `/assign { city_id }` (an unclaimed copy to that city's owner, limits ignored, logged), `/reset` (cooldowns, effects and study cleared), `/awaken`. Web: « Reliques » page of the operator console (`/admin/relics`, `modules/admin/relics/page.tsx`).
+
 ## Evidence index
 
 | Area | Paths |

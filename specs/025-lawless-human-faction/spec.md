@@ -72,6 +72,10 @@ No forbidden behaviors at launch (cities, research, outposts, transport all allo
 - Playable lawless faction signup.
 - Unique buildings or technologies (use Confederation gates unless a future slice says otherwise).
 
+## Relics ([`050`](../050-relics/spec.md))
+
+The system planner adds the defender's relic `system_aggression` score for the attacking AI's faction to city targets (`scoreAttackTarget({ relic_aggression_bonus })`): the Ash Liturgy is drawn (+600) to the holder of the Encensoir de la Première Cendre.
+
 ## Evidence index (when implemented)
 
 | Area | Expected paths |
