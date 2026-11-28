@@ -527,6 +527,11 @@ Opening the map costs **5 requests** (terrain, exploration, markers, movements, 
 - « Épaves » layer (URL token `wreckage`, on by default): a copper scrap marker in the bottom-left corner of known cells, faded after 24 h, drawn in the overlay layer under the settlement markers; hover line « Épaves connues (vues il y a …) »; legend entry.
 - Drawer « Épaves » line (amounts, « vues il y a … · par … », « Récupérer »), never shown without a record. Cell menu: « Fouiller la case » (`explore`) on explored empty cells, and « Récupérer » (`collect`) on any explored cell with a record, the current location's own cell included.
 
+## Player profiles ([`054`](../054-player-profiles/spec.md))
+
+- The drawer's settlement block links the owner `[TAG] Joueur` to the profile; the « Cibles et menaces » list links owner names (`owner_player_id` on each `GET /world/targets` entry).
+- The hover card stays non-interactive and plain text.
+
 ## Implementation notes
 
 - **Persistence**: `00023_movement_started_at` adds `movement.started_at timestamptz not null default now()` (rows in flight get `now()`; down drops it). `MovementEntity.started_at` (default `Date.now()`) is set by `TroopService.createMovement` from `start_at`, so player orders, rebase / return trips, reinforcement returns and exchange convoys (and their carriers' trips home) all store their real departure; the repository maps it both ways. `GET /troop/movement/:movement_id` also returns `departure_at` (not in the spec) so `MovementDetails` can show « Départ : HH:mm », as 045 anticipated.

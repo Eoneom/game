@@ -59,3 +59,11 @@ _Avoid_: offer, bid, ask, listing
 **Wreckage**:
 Resources (FR *épaves*) left on a cell by the troops and defenses destroyed in battles there. They stay until someone collects them, and only Players who have seen them know they are there.
 _Avoid_: debris, ruins (a terrain type), loot, scrap
+
+**Profile**:
+The public page of a Player (FR *profil*): identity, achievements and battle record. It never shows what the Player owns.
+_Avoid_: account, user page, card
+
+**Battle record**:
+A Player's battle counters (FR *palmarès*): attacks won, lost and drawn, defenses held and lost, units destroyed and lost, and the biggest battle.
+_Avoid_: stats, history, score

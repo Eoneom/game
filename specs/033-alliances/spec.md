@@ -228,6 +228,10 @@ Report metadata: the `battle` perspective enum gains `reinforcement`; new `Repor
 | [`032`](../032-messaging/spec.md) | Alliance channel enabled. |
 | `CONTEXT.md` | **Alliance**, **Reinforcement**. |
 
+## Player profiles ([`054`](../054-player-profiles/spec.md))
+
+`GET /alliance/:alliance_id` returns `members: { player_id, name, role }[]`, sorted by role (chef, officers, members) then name. The public alliance view lists them, and member names (public view, own alliance, chef) link to profiles. Profiles link the alliance `[TAG]` and name back to `/alliance/$allianceId`.
+
 ## Implementation notes
 
 - **Names and tags**: `[TAG] Name` comes from `AllianceService.displayName`. Chat authors carry `alliance_tag` (history and live messages); map city and outpost markers carry `alliance_tag` and the web prefixes the marker label (markers show the city name, not the player's). Reports resolve names at read time: `battle_players` (`attacker_name`, `defender_name`) on battle reports and `reinforcement.owner_name` on `reinforcement` reports, so a renamed or departed player shows the current tag. Alliance lists show `[TAG] Name` for alliances.

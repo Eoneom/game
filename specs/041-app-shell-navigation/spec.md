@@ -363,6 +363,10 @@ Tab order runs from the button into the panel (DOM order); there is no focus tra
 | [`035`](../035-faction-exchange/spec.md) | Header water: stock in the bar, rate in the panel. |
 | `README.md` (specs index) | Slice 041 row. |
 
+## Player profiles ([`054`](../054-player-profiles/spec.md))
+
+Empire-wide route `/player/$playerId` and the empire entry « Mon profil » right after « Classements », pointing at the session player's profile (id from the own-alliance query, `viewer_player_id`).
+
 ## Implementation notes
 
 - **Shell** (`App.tsx`): `ResourcePanelProvider` wraps the shell; the skip link « Aller au contenu » is the first focusable element and focuses `main#workspace` (`tabIndex={-1}`) on click without touching the router URL (`preventDefault` + `focus()`); `.skip-link` in `index.css` slides in on focus. `<ActivityStrip />` and `ui/activity/` are deleted. `main` keeps the 040 border and `flex flex-col` (the catalogue pages size themselves with `min-h-0 flex-1`), `overflow-hidden` became `overflow-y-auto` so non-flex pages scroll vertically.

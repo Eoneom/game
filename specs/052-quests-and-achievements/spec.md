@@ -608,6 +608,8 @@ The page also shows, server-wide: players per guide step (funnel « bloqués à 
 
 > **Since [`048`](../048-battle-wreckage/spec.md) (implemented)**: the `wreckage_collected` count belongs in `finishTroopCollectMovement` (`app/command/troop/movement/finish/collect.ts`), inside its `runCommand('troop:finish:collect')` transaction, with the amounts collected.
 
+> **Since [`054`](../054-player-profiles/spec.md) (implemented)**: `player_battle_record` and `BattleRecordPort` (`app/port/battle-record.ts`, `Factory.getBattleRecordPort()`: `get` returns every counter with zeros for a missing row, `backfillDone` follows `data_backfill.done_at`) exist. `applyBattleOutcomes` returns `battle_record_deltas`: pass them to `ObjectiveRecorder.notify` right after `recordBattleStats`. Profiles read achievements through `PlayerAchievementPort` (`app/port/player-achievement.ts`, `Factory.getPlayerAchievementPort()`, today `EmptyPlayerAchievementPort`): bind it to `listPublicAchievements`. The contract types `AchievementCode` (a `string` placeholder to narrow to the catalogue), `AchievementTier` and `PlayerAchievementView` live in `core/player/achievement.ts` and are re-exported by the API client; the « Succès » cards show the code until `ACHIEVEMENTS` provides names, badge art and descriptions. The web profile key `['player', 'profile', …]` should also be invalidated on `objective:completed` (`kind = 'achievement'`) and `objective:updated`.
+
 ## Vocabulary (to add to `CONTEXT.md` on implementation)
 
 **Objective**:

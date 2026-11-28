@@ -134,6 +134,12 @@ Migration (next free number):
 
 Hauled or collected wreckage is plain resources: it is not military value, and the military credit of a battle is unchanged by it.
 
+## Player profiles ([`054`](../054-player-profiles/spec.md))
+
+- Player names in the rankings open the profile (they opened the compose form before); « Écrire » lives on the profile.
+- Profiles show the player's rank per category from the latest snapshot (rank / ranked players, 24 h change, points), linking to the rankings page where the player appears.
+- `core/ranking/military.ts` exports `lostValue`, `splitDefenderCredit` and `defenderAttackByOwner`: the battle record counts units on the same loss lines and splits the defender side the same way.
+
 ## Implementation notes
 
 - **Values**: `RankingService` (`core/ranking/service.ts`) prices everything through `PricingService` with every reduction level set to 0 (`architecture_level`, `research_lab_level`, `cloning_factory_level`, `replication_catalyst_level`, `city_wall_level`); those reductions only shorten durations today, and passing 0 guarantees no level-based reduction can ever leak into a value. Values are integers (costs are `ceil`ed per level), points are `floor(value / 1000)` of the category sum (not a sum of per-item points).

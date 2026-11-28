@@ -508,6 +508,11 @@ Extend `ReportFactory` (or `ReportFactory.generateBattleReport`) parallel to `ge
 - **Loot** is skipped on a city or permanent-outpost capture (`loot_applied` false): the whole stock changes hands. After a field stack or temporary-outpost win, the loot rides home with the surviving carriers in an automatic return trip, together with the hauled wreckage. Before 048 loot was removed from the target and credited nowhere.
 - The haul of a capture, or of a host that wins holding a city or outpost, goes into that location's stock up to warehouse capacity; the overflow goes back to the cell.
 
+## Battle record ([`054`](../054-player-profiles/spec.md))
+
+- `applyBattleOutcomes` calls `recordBattleStats` right after `creditMilitaryValue`, in the same `runCommand('combat:apply-outcomes')` transaction, and returns the deltas (`battle_record_deltas`). `player_battle_record` is the **single source of battle statistics**: attacks won / lost / drawn, defenses held / lost (host and every reinforcement owner), units destroyed and lost, cities captured, loot taken and the biggest battle, for system players too.
+- Battle rows are kept: migration `00025_player_profiles` dropped the `battle.movement_id` foreign key, whose cascade deleted the battle row when the outcome deleted the attack movement (and broke the battle report insert).
+
 ## Admin fight simulator
 
 Operator UI and HTTP for non-persistent battle simulation: **[021 — Admin operator tools](../021-admin-operator-tools/spec.md#combat-fight-simulator)** (same `is_admin` gate as observability at `/admin`).

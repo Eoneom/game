@@ -172,6 +172,12 @@ Migration (next free number):
 | [`019`](../019-web-shell-routing/spec.md) | `/inbox/mail` route, chat panel in the shell. |
 | `CONTEXT.md` | **Letter**, **Chat channel**. |
 
+## Player profiles ([`054`](../054-player-profiles/spec.md))
+
+- The chat author menu starts with « Voir le profil » (`/player/$playerId`), before « Écrire / Bloquer / Signaler ».
+- The letter details header links the sender and recipient names; the block list links names. List rows stay plain.
+- Blocking hides letters and chat messages only: profiles stay visible both ways, and a profile offers « Bloquer » / « Débloquer ». Block and unblock invalidate the profile queries.
+
 ## Implementation notes
 
 - **Validation order** (`sendCommunicationMail`): subject, body, recipient (by exact name, trimmed; missing or unknown → `communication:recipient-not-found`), self, system, `in_reply_to`, block lookup, then the rate limit. Only a letter that passes every check uses the sender's 10 s window. Chat: channel, body, then the 2 s window. The mail body is not trimmed (line breaks matter) but a blank body is `communication:body-invalid`; subject and chat body are trimmed as specified.

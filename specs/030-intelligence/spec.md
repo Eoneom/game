@@ -172,6 +172,10 @@ Migration (next free number):
 
 A successful `spy` arrival (any tier) reveals the cell's wreckage to the spy owner (`revealWreckage`, source `spy`) and stores it in `report_spy.metadata_json.wreckage` (zeros when none). Failed and aborted missions reveal nothing.
 
+## Player profiles ([`054`](../054-player-profiles/spec.md))
+
+`spy_detected` reports carry `spy_owner.id`: the spy's owner, read from `report_spy.spy_player_id` (also written in the metadata since 054), so the report links to the owner's profile.
+
 ## Implementation notes
 
 - **Target resolution**: spy creation and arrival reuse the attack resolver (`resolveSpyTarget` wraps `resolveAttackTarget`): city, then outpost, then a single-owner field stack. `combat:no-valid-target` is renamed `intel:no-valid-target`; a same-faction owner keeps `combat:same-faction-attack`. A field cell holding stacks of several foreign owners is not a valid target (as for attacks). Creation checks run in the spec order (espionage, scouts, target), then the movement cap.

@@ -107,6 +107,10 @@ The SPA stores the token, attaches it to API calls, and reconnects WebSocket on 
 - **SC-001**: Missing `Authorization` on REST → **401** + `token:not-found`; unknown token → **200** + `auth:not-found`.
 - **SC-002**: Player session tokens are the only credential layer for human API/WS access; naming “API key” in early drafts referred to this slice incorrectly.
 
+## Join date ([`054`](../054-player-profiles/spec.md))
+
+`player.created_at` (`timestamptz not null default now()`) dates every Player: signup and system player creation get `now()` through the column default (`PlayerEntity.created_at`, never written by the repository). Migration `00025_player_profiles` backfilled existing players with their earliest trace (battle, report, alliance membership, chat message, letter), falling back to the migration time. Profiles show it as « Inscrit le <date> ».
+
 ## Evidence index
 
 | Area | Paths |
