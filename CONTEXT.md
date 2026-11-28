@@ -95,3 +95,31 @@ _Avoid_: stat, metric (a metric is read from the current state)
 **Title**:
 A cosmetic label a Player may display, unlocked by the gold tier of an Achievement.
 _Avoid_: rank (rankings are slice 034), badge
+
+**Site** (FR « site d'intérêt »):
+A remarkable place on a world cell (bunker, convoy, tower…) that troops can explore to trigger a Site event. A Site is **public** (visible to every Player, depletes after a few visits) or **private** (a trace or dig site visible to one Player only). See [`specs/049`](specs/049-exploration-sites-events/spec.md).
+_Avoid_: point of interest, POI, dungeon, location (a location is a city or outpost)
+
+**Expedition** (FR « expédition »):
+An `explore` movement whose destination holds a Site visible to its owner, from departure until its Site event is resolved and the troops head home.
+_Avoid_: adventure, quest, mission
+
+**Site event** (FR « événement »):
+The scene drawn when an Expedition arrives at a Site: a short text, 2–3 Choices and their weighted outcomes.
+_Avoid_: encounter, random event (world events are a different thing, slice 053)
+
+**Stance** (FR « consigne »):
+The kind of a Choice — `bold` (« Audace »), `careful` (« Prudence ») or `leave` (« Se retirer ») — and the default the Player sets when sending an Expedition, applied when the choice times out.
+_Avoid_: mode, difficulty
+
+**Fragment** (FR « fragment »):
+A piece of written lore (log, letter, label, transcript) collected through exploration and kept forever in the Player's Journal.
+_Avoid_: card, collectible, clue item
+
+**Journal**:
+A Player's codex of Fragments, grouped into arcs, with their progress. Private.
+_Avoid_: codex (in UI copy), log, diary
+
+**Story chain** (FR « récit »):
+An authored sequence of Fragments where each Fragment reveals the private Site holding the next one; each chain leads to one Relic (slice 050).
+_Avoid_: questline (quests are slice 052), storyline

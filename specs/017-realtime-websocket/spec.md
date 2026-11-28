@@ -89,6 +89,10 @@ Communication reports are not pushed over WS (HTTP polling/React Query only). Le
 
 The web invalidates `['objective']` and the profiles (`['player', 'profile']`) on `objective:updated`, shows the completion toasts (grouped beyond 3 within 2 s) and invalidates the profiles on achievement tiers.
 
+## Expeditions and the Journal ([`049`](../049-exploration-sites-events/spec.md))
+
+Forwarded to the owner: `expedition:event-pending` (`site_event_id`, `site_name`, `coordinates`, `expires_at`), `expedition:event-resolved` (`site_event_id`, `report_id`, `by`), `journal:fragment-added` (`fragment_id`, `arc`, `title`), `site:updated` (`site_id`). `world:sites-updated` goes to every connected player, throttled to once per 10 s. Web listener: `modules/expedition/ws-listener.ts` (toasts « Décider » / « Lire », cache refreshes).
+
 ## Evidence index
 
 | Area | Paths |

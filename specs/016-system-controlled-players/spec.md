@@ -170,6 +170,10 @@ See also [`024`](../024-player-combat-pvp/spec.md) (system AI note).
 
 Human signup/login ([`002`](../002-player-session-auth/spec.md)).
 
+## Sites of interest ([`049`](../049-exploration-sites-events/spec.md))
+
+System players never run expeditions: their `explore` on a site cell is a plain explore that consumes no visit and draws no event. `tryBase` adds every active public site to the blocked base destinations, so the planner never hits `site:cell-has-site`.
+
 ## Evidence index
 
 | Area | Paths |

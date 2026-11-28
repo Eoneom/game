@@ -79,6 +79,10 @@ Boot: `ensureReportCleanupScheduled` in `index.ts`.
 
 `packages/api-client/src/endpoints/communication/report/`; `ReportBattleMetadata` (`types/report-battle.ts`); `ReportSpyMetadata`, `ReportSpyDetectedMetadata` (`types/report-spy.ts`); `BattleFinishedEventPayload` (`events.ts`).
 
+## Expedition reports ([`049`](../049-exploration-sites-events/spec.md))
+
+`ReportType.EXPEDITION` (« Rapport d'expédition ») with its `report_expedition` row (`site_event_id`, `metadata_json`), one per resolved site event, trouvaille or expedition that found its site gone. `troops` holds the losses, `resources` what rides home, `remaining_resources` what was left behind. `GET /communication/report/:report_id` adds `expedition`; the web renders it with `communication/report/expedition-details.tsx`.
+
 ## Evidence index
 
 | Area | Paths |

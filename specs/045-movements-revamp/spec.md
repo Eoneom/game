@@ -470,6 +470,10 @@ All done on implementation (each spec links back to 045 where the row says).
 
 Only outbound arrivals count (`explorations_finished`, `outposts_founded`, `transports_delivered` / `resources_transported`, `spy_missions`, `reinforcements_arrived`, `wreckage_collected`); `is_return` trips and cancellations never do.
 
+## Expeditions ([`049`](../049-exploration-sites-events/spec.md))
+
+The wizard reads `sites` from the 1 × 1 `/world/cells`: the destination preview adds « Site : … — Danger ●●○ — 2 fouilles restantes »; « Explorer le site » comes first on any cell with a visible site (disabled once searched) and step 2 shows « Consigne si vous ne répondez pas » (Prudence / Audace / Se retirer, `stance` in the URL, sent as `site_stance`). Step 3 adds the expedition warnings (troops wait and count, low capacity, already searched = blocking). « Sortants » rows of a waiting expedition show « En attente d'ordres », the time left and « Décider »; the details panel names the site. The dashboard « Mouvements » card lists waiting expeditions first.
+
 ## Evidence index
 
 | Area | Paths |

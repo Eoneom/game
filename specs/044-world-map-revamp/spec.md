@@ -562,6 +562,10 @@ Opening the map costs **5 requests** (terrain, exploration, markers, movements, 
 - **Movements list progress bars** (045): `departure_at` now allows them; not done.
 - **Duplicate heading**: the wizard's « Envoyer des troupes » title repeats the drawer title.
 
+## Sites of interest ([`049`](../049-exploration-sites-events/spec.md))
+
+Layer « Sites » (toolbar toggle, on by default, token `sites`), drawn between the overlays and the settlement markers (`map/layers/sites.tsx`): ochre rounded squares with a type icon, gold double outline and ✦ for private sites, faded once searched, tier pips at zoom levels 1–4. Hover card and drawer show the site (art, name, description, danger, visits left, expiry, « Vos troupes attendent : Décider »). The cell menu offers « Explorer le site » (disabled « Déjà fouillé », hidden on the route location's cell) and refuses « Établir un avant-poste » on a public site. A waiting expedition's dot stays on the site with « Sur site ». The minimap draws private sites as gold dots; the legend has a « Sites d'intérêt » block.
+
 ## Evidence index
 
 | Area | Paths |

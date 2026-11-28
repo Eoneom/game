@@ -391,6 +391,10 @@ Empire-wide route `/player/$playerId` and the empire entry « Mon profil » righ
 
 Empire entry « Objectifs » → `/objectives`, first among the empire entries, with the claimable count badge (`NavEntryBadge` with the screen reader label « à récupérer »), hidden at 0.
 
+## Journal ([`049`](../049-exploration-sites-events/spec.md))
+
+Empire entry « Journal » right after « Rapports », badge = unread fragments (`GET /journal` `unread_count`). Route `/journal`; the expedition dialog lives at `/expedition/$siteEventId`.
+
 ## Evidence index
 
 | Area | Paths |

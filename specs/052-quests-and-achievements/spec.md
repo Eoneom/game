@@ -662,6 +662,10 @@ _Avoid_: stat, metric (a metric is read from the current state)
 A cosmetic label a Player may display, unlocked by the gold tier of an Achievement.
 _Avoid_: rank (rankings are slice 034), badge
 
+## Exploration ([`049`](../049-exploration-sites-events/spec.md))
+
+`SHIPPED_OBJECTIVE_FEATURES.exploration_sites` is on: Guide steps « site » and « journal » open for players who reach them and « Fouilles » tasks are drawn. 049 counts `sites_explored` (an event drawn at a site), `site_events_resolved` (every resolution, timeout included; not trouvailles), `fragments_found` (new fragments only) and `story_chains_completed` in the transaction of each fact. `StoryStatePort` is `adapter/exploration/story-state.ts` (Journal reads; `holdsRelic` false until 050) and `StoryGrantPort` is `adapter/exploration/story-grant.ts`; `startStoryQuest` is called for the `order` 1 quest of `chain_<id>` / `lore_<arc>` when defined.
+
 ## Evidence index
 
 | Area | Paths |

@@ -73,6 +73,10 @@ Rebuilt by slice [`044`](../044-world-map-revamp/spec.md): full-workspace map wi
 
 `packages/api-client/src/endpoints/world/get-cells.ts` — request query types and response cell shape. Slice 044: `endpoints/world/{terrain,exploration,markers}.ts` and `client.world.getTerrain` / `getExploration` / `getMarkers`.
 
+## Sites of interest ([`049`](../049-exploration-sites-events/spec.md))
+
+`GET /world/sites` lists every site visible to the viewer: active public sites (regardless of fog) and surfacing sites for everyone, `trace` / `dig` sites for their owner only. `GET /world/cells` (both `terrain` and `full` detail) adds `sites` in its bounds with the same visibility. Settling refuses a public site cell (`site:cell-has-site`); a city or outpost created on a cell holding sites moves them to the nearest free cell (`app/command/site/relocate.ts`).
+
 ## Evidence index
 
 | Area | Paths |

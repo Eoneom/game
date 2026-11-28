@@ -445,6 +445,10 @@ Migration `00024_battle_wreckage` (first in the implementation order given under
 - **Hover card**: the « Épaves connues » line is shown for cells and settlements, but a cell under a movement arrow shows the movement card instead.
 - **Durations**: the wizard summary uses the shared « 5min 0s » duration format, not « 5 min ».
 
+## Expeditions ([`049`](../049-exploration-sites-events/spec.md))
+
+The explore arrival keeps calling `revealWreckage` for the destination; expedition reports carry `wreckage_seen` (trouvailles and gone sites), and `reveal_area` outcomes call `revealWreckage` for every cell of the revealed disc. « Fouiller la case » stays on explored empty cells without a site; a site cell offers « Explorer le site » instead.
+
 ## Evidence index
 
 | Area | Paths |

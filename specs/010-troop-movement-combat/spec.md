@@ -111,6 +111,10 @@ On success: `AppEvent.TroopMovementFinished`; if base saga created an outpost, a
 
 Outbound arrivals count in their transaction: `explore` → `explorations_finished`; `base` only when it creates an outpost → `outposts_founded`; `transport` → `transports_delivered` and `resources_transported` (what reached the stock, not the overflow riding home); a successful `spy` mission (intel report) → `spy_missions`; a stationed `reinforce` → `reinforcements_arrived` for the troops' owner. Return trips count nothing. Battle counts are slice 054's battle record (`ObjectiveRecorder.notify` after `recordBattleStats`).
 
+## Expeditions ([`049`](../049-exploration-sites-events/spec.md))
+
+`explore` is redefined: `createTroopMovement` stores `movement.site_id` (the site visible to a human sender on the destination; `site:already-visited` once their visit is used) and `site_stance` (default `careful`); `base` to a public site cell is refused (`site:cell-has-site`). On arrival `finishTroopExploreMovement` explores the cell as before, then a human owner's expedition draws a site event and **waits** (`movement.site_event_id`, no return trip, the row keeps counting toward the cap); a plain explore rolls a 12 % trouvaille (`expedition` report instead of `exploration`). The resolution (`app/command/expedition/{resolve,finish}.ts`) creates the return trip with the surviving troops, recruits and the carried loot (`schedule: 'always'`), or deletes the movement when every unit died. System players never trigger site events. Movement list / get answer waiting expeditions (arrival time = the site event's creation) with `site` and `site_event`.
+
 ## Evidence index
 
 | Area | Paths |

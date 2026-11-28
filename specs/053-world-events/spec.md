@@ -586,6 +586,8 @@ _Avoid_: merchant, market maker, shop
 A system message posted by the server in the global Chat channel about a world event.
 _Avoid_: broadcast, notification, alert
 
+> **Since [`049`](../049-exploration-sites-events/spec.md) (implemented)**: `spawnSite({ type, count, region })` (`app/command/site/spawn.ts`) serves `spawn_sites`; the `world_journal_entry` table, `JournalRepository.unlockWorldEntry` and the « Chroniques du monde » arc of `GET /journal` (shown once an entry is unlocked, entries from `#content/exploration/fragments/world`) serve `unlock_journal_entry`; site events count `site_events_resolved` / `fragments_found` for the `server_counter` triggers.
+
 ## Evidence index
 
 | Area | Paths (existing code this slice touches) |

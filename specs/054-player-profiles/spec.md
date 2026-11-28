@@ -413,6 +413,10 @@ bigint columns follow the 034 convention (`Int8` in `types.ts`, converted with `
 - **Live battles**: the outcome hook is covered by command tests and the cascade fix by SQL; a real PvP battle on Postgres (which could not finish before the foreign key fix) is worth a playtest.
 - **Migration timing**: `cutoff_at` is the migration time, so `00025` must be applied by the 054 server's own boot; applying it while an older server keeps running would leave the battles finished in between out of the record.
 
+## Journal ([`049`](../049-exploration-sites-events/spec.md))
+
+Profiles never show Journal progress, fragments or sites; nothing of 049 is read by `GET /player/:player_id/profile`.
+
 ## Evidence index
 
 | Area | Paths |

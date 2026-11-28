@@ -1,6 +1,6 @@
 # Slice 051 — Lore and story content pack (first release)
 
-**Status**: Planned.
+**Status**: Planned — partially implemented: site content (§2–§4 shipped with [`049`](../049-exploration-sites-events/spec.md), see [Implementation notes — site content](#implementation-notes--site-content)).
 
 ## Summary
 
@@ -481,6 +481,19 @@ PNG 1024², palette-quantised, ≤ 800 KB, subject centred (square crop, readabl
 | `CONTEXT.md` | No new domain terms beyond 049 / 050 (in-world vocabulary stays in this spec). |
 
 > **Since [`052`](../052-quests-and-achievements/spec.md) (implemented)**: `apps/server/src/content/` and the `#content/*` alias exist; fill `STORY_QUESTS` (`#content/quests/story`, validated at boot: unique codes, contiguous `order` per chain, one final last step, known counters and metrics) and `STORY_QUEST_TEXTS` / `STORY_CHAIN_TITLES` (`#content/quests/story-texts`), which the server sends in `ObjectiveView.story` (`title`, `text`, `chain_title`).
+
+## Implementation notes — site content
+
+§2–§4 shipped with slice [`049`](../049-exploration-sites-events/spec.md), in `apps/server/src/content/exploration/`; §1's rules govern the prose. Relics (§5), story chains (§6), story quests (§7) and story world events (§8) are still to write: `chains/index.ts` exports empty `CHAINS` / `CHAIN_FRAGMENTS`, `fragments/world.ts` an empty `WORLD_ENTRIES`, and the engine accepts them empty.
+
+| Part | As shipped |
+| --- | --- |
+| §2 site types | `site-types.ts`: the 8 types with names, one-line descriptions, terrain, visits, tier and spawn weights of 049. Art: placeholders (049 follow-up). |
+| §3 site events | `events/{bunker,convoy,tower,laboratory,grove,depot,ash_altar,spring}.ts` (34 events, every scene, choice, hint and outcome written in French) and `events/trouvaille.ts` (6). Gates: `evt.laboratory.05` needs 4 `before` fragments, `evt.ash_altar.04` 2 `last_years` fragments. `chain_start` sources: `convoy.01`, `tower.02`, `laboratory.01/02/03/05`, `grove.02`, `depot.03` (`any`) and `ash_altar.01/03` (`first_ash_censer`); until the chains ship they grant a loose `before` fragment instead. « (`last_years` when unlocked / Act II; else `before`) » is the engine's fallback of every `lore: 'last_years'` effect. |
+| §3 deviations | `evt.convoy.05` careful requires a salvager (outcomes cannot carry conditions); some bold rewards were raised so bold ≥ careful in expected value (listed in 049's notes). Leave labels are event-specific (« Laisser le bunker à d'autres »), all resolving to « Vos troupes rebroussent chemin. ». |
+| §4 fragments | `fragments/before.ts` (8) and `fragments/last_years.ts` (8) as documents with their source line. `frag.before.7/8` need 4 `before` fragments (Act II); the `last_years` arc is locked until Act II in code; `frag.last_years.6/7/8` need 3 `last_years` fragments (Act III). The « this was us » payoff is only shown, by the temperature table of `frag.last_years.7`. |
+| Typography | Non-breaking space inside « », narrow no-break space before ; : ! ?, non-breaking spaces in numbers and before units; enforced by the validator. |
+| Checks | `content.spec.ts`: counts (8 types, 34 + 6 events, 8 + 8 fragments), every 049 validation rule, lengths, typography, reachability of every loose fragment from a fresh player, no « VARGA » / « Voile » in Act I texts, no four-digit number (calendar year), leave always safe, bold losses ≤ 25 % outside skirmishes, bold expected value ≥ careful at tier 1. Review checklist items 1–4, 6, 7 and 10 were applied to this content; 5, 8 and 9 concern chains and relics. |
 
 ## Evidence index (expected paths)
 

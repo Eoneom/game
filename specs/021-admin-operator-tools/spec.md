@@ -141,6 +141,10 @@ Evidence: `apps/web/src/modules/admin/combat-simulator/`, `apps/server/src/web/h
 
 Admin routes `GET /admin/objective/player?name=`, `GET /admin/objective/stats`, `POST /admin/objective/recompute`, `POST /admin/objective/grant-achievement`, `POST /admin/objective/reset-tasks`, and the page `/admin/objectives` (linked from the operator console header): one player's counters, rows and achievements, the fixes, and the server-wide Guide funnel, 7-day task completion and achievement holders.
 
+## Sites and expeditions ([`049`](../049-exploration-sites-events/spec.md))
+
+`GET /admin/sites` (every site with its owner and pending events, the target count), `POST /admin/sites/spawn` `{ type?, x?, y?, tier? }`, `DELETE /admin/sites/:site_id` (pending events resolve as « Le terrain a changé »), `POST /admin/expedition/event/:id/resolve` `{ choice_id? }` (default choice when omitted). API only, no admin page yet.
+
 ## Evidence index
 
 | Area | Paths |

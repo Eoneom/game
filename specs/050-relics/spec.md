@@ -527,6 +527,8 @@ The achievements built on these counters are private (052), consistent with reli
 
 > **Since [`052`](../052-quests-and-achievements/spec.md) (implemented)**: count `relics_obtained` and `relic_powers_used` with `Factory.getObjectiveRecorder().count` in the transaction of each fact, and implement `StoryStatePort.holdsRelic` (`app/port/story-state.ts`).
 
+> **Since [`049`](../049-exploration-sites-events/spec.md) (implemented)**: `RelicExcavationPort` (`app/port/relic-excavation.ts`, `NoRelicExcavationPort` answering `none_left`) is called for `relic_dig` effects; `StoryStatePort.holdsRelic` answers false; `spawnSite({ type, count, region })` (`app/command/site/spawn.ts`) is ready for relic world effects; `surfacing` sites have their kind, columns (`relic_code`, `world_event_id`) and map marker but no creator yet (`RelicWorldPort` comes with 050). Bind the real port in `Factory.getRelicExcavationPort`.
+
 ## Evidence index (expected paths)
 
 | Area | Paths |
