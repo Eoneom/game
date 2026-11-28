@@ -728,6 +728,10 @@ The « Mouvements » card lists pending expeditions first with « Décider ».
 
 Story effects use `spawnSite({ type, count, region })` and `JournalRepository.unlockWorldEntry`; the five « Chroniques du monde » entries `frag.world.1–5` ship in `content/exploration/fragments/world.ts` (051 §8). The first fragment of a chain or lore arc now starts a real story quest (051 §7).
 
+## World generation ([`055`](../055-world-generation/spec.md))
+
+Site rules map to the new terrains (bunker on hills, mountains, ruins; convoy on any road; tower on megacity or ruins; laboratory on data centres or megacity; grove on forest or marsh; depot on ruins or roads; ash altar on scorched plain, desert, dunes; spring next to a lake or on a river), always on passable cells. Chain anchors that required ruins accept ruins and megacities; forest anchors accept forest and marsh. The target is one public site per 125 land cells (about 900), refilled by a sixteenth of the target per run (at least 5). The boot refuses a world where a site type or chain anchor has no candidate cell (`siteRuleProblems`). Site guardians defend with the site's terrain multiplier.
+
 ## Evidence index
 
 | Area | Paths |

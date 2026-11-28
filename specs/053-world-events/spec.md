@@ -615,6 +615,10 @@ _Avoid_: broadcast, notification, alert
 
 > **Since [`050`](../050-relics/spec.md) (implemented)**: `WorldEventPort` (`app/port/world-event.ts`) has `triggerStory({ code, relic_code, power_id, at }) → { fired }` (called in the transaction of the relic power: « Résonance » → `story_resonance`, « Ce qui regarde en retour » → `story_gaze`) and `finish({ world_event_id, at })` (a won « Résurgence »), both logged no-ops in `NoopWorldEventPort` until 053 binds `WorldEventService`. `RelicWorldPort` (`app/port/relic-world.ts`, `Factory.getRelicWorldPort()`): `pickSurfacingCandidate()`, `surfaceSite({ relic_code, cell, world_event_id, expires_at, at })`, `endSurfacing({ world_event_id, at })`.
 
+## World generation ([`055`](../055-world-generation/spec.md))
+
+Environmental region radii are × 2.5 (13–20, admin 5–38) and a region centre is never a water cell. Horde origins are passable land; each wave movement stores its path (arrival stays fixed). Placement cells (`listCellsForPlacement`) carry the terrain; caravans and crashed convoys stand on passable land.
+
 ## Evidence index
 
 | Area | Paths |

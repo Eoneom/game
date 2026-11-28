@@ -574,6 +574,10 @@ Cell menu: « Utiliser une relique ici » for each cell-target power ready now (
 
 Layer « Événements » (`events` in `layers`, on by default): storm regions hatched with a border, mist regions flat grey, under the markers; caravan, convoy and « Résurgence » points; hover line (name, effect, time left); « Vendre à la caravane » in the cell menu of the caravan cell; region outlines and point dots on the minimap; legend rows. `GET /world/markers` replaces name, owner and `[TAG]` of non-allied markers inside a mist by « Inconnu ».
 
+## World generation ([`055`](../055-world-generation/spec.md))
+
+`GET /world/terrain` now sends base64 terrain, altitude and feature arrays (gzip, ETag `seed:generator_version`, immutable under `?key=`); the terrain layer draws a shaded relief (terrain colour × hillshade from the north-west, rivers, dry riverbeds and roads as lines, bridges and dams as marks) from one pre-rendered 400 × 400 canvas the minimap reuses (half a pixel per cell). Two farther zoom levels (81 and 161 rows) show markers as dots without labels. The hover card and the drawer show the terrain, the altitude band, the features and the four coefficients; the legend lists terrains and features; the « Bonus de terrain » overlay gains « Eau » and « Solaire ». Selected and hovered movements and the wizard's planned route are drawn (`layers/path.tsx`).
+
 ## Evidence index
 
 | Area | Paths |

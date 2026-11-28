@@ -457,6 +457,10 @@ Relic `reveal_area` calls `revealWreckage({ player_ids: [holder], cell_ids: <dis
 
 `WorldEventService.onWreckageEmptied` is bound to `WorldEventPort` (finishes the « Convoi écrasé »). Convoys use `cell_wreckage.createVisible` on a cell without wreckage and `deleteByWorldEvent` at the end or on cancel. Horde battles never haul and their loot vanishes (the one deliberate exception to « loot is delivered or not taken »).
 
+## World generation ([`055`](../055-world-generation/spec.md))
+
+Haul and « Récupérer » movements follow paths (055 §4).
+
 ## Evidence index
 
 | Area | Paths |

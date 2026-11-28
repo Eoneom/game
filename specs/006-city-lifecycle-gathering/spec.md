@@ -61,6 +61,10 @@ Boot: `index.ts` calls `ensureCityResourcesGatherScheduled`. Worker registration
 
 `packages/api-client` endpoints under `endpoints/city/`.
 
+## World generation ([`055`](../055-world-generation/spec.md))
+
+Cell coefficients come from the terrain table with feature modifiers and a ± 0.1 noise (055 §6); the water purifier now reads the cell's `water_coefficient` (it was always 1). Spawns pick a random livable cell (no sea, lake, peak, mountain nor drowned city) with no city.
+
 ## Evidence index
 
 | Area | Paths |

@@ -182,6 +182,10 @@ System players may hold relics, only by capturing a holding city (same theft rol
 
 Harrow owns the horde movements of a « Nuit des cendres »: their troops are created for the movement, outside its economy, and vanish after the battle. `movement.countByPlayer` excludes `world_event_id IS NOT NULL`, so hordes never count toward nor block Harrow's cap; the empire snapshot reads troops by location, so horde troops (always in movement) never enter it. The AI never sends `caravan` movements and does not plan around regions; storm and mist apply to system locations too.
 
+## World generation ([`055`](../055-world-generation/spec.md))
+
+System players spawn on livable cells like humans; their base candidates must be livable and their scouting targets passable. AI targeting keeps straight-line distances as a heuristic; their movements follow paths (055 §4).
+
 ## Evidence index
 
 | Area | Paths |

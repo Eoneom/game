@@ -206,6 +206,10 @@ A successful spy report of tier ≥ 3 on a city lists the relics held there (`me
 
 « Brume »: attacks whose destination is inside a mist region are hidden from their target (no `movement:incoming`, not listed by `GET /troop/movement/incoming`), evaluated at read time so leaving the mist reveals them; spy missions into the region report one tier lower (`IntelService.getSpyReportTier({ gap: gap − 1 })`).
 
+## World generation ([`055`](../055-world-generation/spec.md))
+
+An incoming attack revealed at Détection ≥ 2 carries its route (`path`, turn points) with its origin.
+
 ## Evidence index
 
 | Area | Paths |

@@ -1,6 +1,6 @@
 # Slice 055 — World generation: a warmed continent
 
-**Status**: Planned.
+**Status**: Implemented (2026-11-28).
 
 ## Summary
 
@@ -28,7 +28,7 @@ Outcome of an interview with the player (2026-11-28).
 | Rendering | **Shaded relief now** (colour per terrain, hillshade from altitude, rivers and roads as lines); **drawn tiles later** with art and image generation ([`047`](../047-original-artwork/spec.md)). |
 | Living map | **Not in this slice**: the world is generated once and stays fixed. |
 
-## Vocabulary (to add to `CONTEXT.md` on implementation)
+## Vocabulary (in `CONTEXT.md`)
 
 | Term | Meaning |
 | --- | --- |
@@ -318,16 +318,49 @@ The slice ships a script `yarn workspace @eoneom/server db:reset` that drops and
 - Weather and seasons.
 - Faction home terrains.
 
-## Evidence index (expected paths)
+## Implementation notes
+
+- **Generator** (`core/world/generation/`, version 1): `height.ts` (fractal noise, warped super-ellipse continent mask, ridged ranges, edges forced to sea), `erosion.ts` (2 smoothing passes, 8 thermal passes), `normaliseAltitude` maps the lowest 22.5 % of the cells under 64 and 29 % under 72, `hydrology.ts` (ocean and newly flooded coast by flood fill from the edge, priority-flood pit filling with a flat epsilon, basins ≥ 12 cells and 0.6 deep become lakes, steepest-descent flow and accumulation), `rivers.ts` (catchment ≥ 260 cells on 400 × 400), `climate.ts` (patchy temperature with lapse and lake/sea cooling, moisture with nearness to water, sea upwind and a rain shadow over 28 cells upwind of a seeded wind), `biome.ts`, `human.ts`, `connectivity.ts`, `coefficients.ts`. A 400 × 400 world generates in about 0.65 s.
+- **Proportions by quantiles**: the biome classes are thresholds on this world's own altitude and climate distributions (relief 20.7 % of the land before the human layer, peaks 1.7 %, marsh 7.2 % with the flooded coast and deltas, heat 27 % with dried lakes, forest 3 % only where colder than the median and wetter than the 55th percentile, dead forest 5 % in the warm half), so every seed lands near the targets: over the 20 seeds of the test, water 29–32 %, forest 2.4–2.8 %, heat 23–25 %, relief 20–21 %, peaks 1.7 %, human 7.8–8.2 %, marsh 5.9–6.7 %, livable 92 %, 24–50 river mouths.
+- **Flooded coast**: cells between 64 and 72 connected to the ocean become marsh next to the land (noise) or within 2 cells of a river, sea elsewhere; the human layer turns those within 12 cells of a megacity, and a few river-mouth spots, into drowned cities.
+- **Human layer**: megacities (one per 21 000 land cells, at least 2, spaced 17 % of the world, centre on or next to a river, the sea or a lake), core radius 3.6–5.2 with underground and ruined suburbs to 7.5–10; towns on the best remaining scores with three spacing passes until the human share reaches 8 % less 1.1 % of data centres; roads link every settlement to its nearest linked one plus each megacity to its two nearest megacities, along a road-building cost (rivers cost 6 more, reusing a road 0.35), with bridges on river crossings; dams on the outlets of the largest lakes (≥ 20 cells); data-centre rectangles on flat open land within 4 cells of a river and a road. Salt flats are never built on (rivers end there).
+- **Connectivity**: components of passable cells under the movement rule; pockets cut off by peaks get a lowered pass, islands of 400+ cells a marsh ford (≤ 40 cost), drowned-city patches a flooded street of one sea cell; the rest sinks (sea, or drowned city for built cells, then a second pass). Every generated world is one passable component.
+- **Pathfinding** (`core/world/path/`): `PathFinder` precomputes each cell's entry cost and a component label (unreachable answered without search), reuses its buffers and a typed binary heap; `encoding.ts` stores `movement.path` as « x,y: » plus run-length direction letters and returns turn points. The app reaches it through `RoutePort` (`TerrainRoutePort` over `WorldCellCache`; specs bind `OpenGroundRoutePort`, open plain everywhere) and `planMovementRoute`. Datacenter cells cost 1.25 (not in the table, like ruins).
+- **Movements**: every `TroopService.createMovement` caller plans a route (create, return trips, reinforcement returns, wreckage hauls, exchange convoys and their redirections, horde waves); relic transfers use the route cost too. Base movements to sea, lake or peaks fail with `outpost:terrain-not-allowed` before routing. `GET /troop/movement`, `GET /troop/movement/:id` and the estimate return `path` (turn points; `[origin, destination]` for rows without one), the estimate also `route: { steps, road_steps }`; incoming attacks carry `path` with the origin (Détection ≥ 2).
+- **Cells**: migration `00030_world_terrain` adds `water_coefficient` too: the water purifier coefficient is now set by the terrain (it was hard-coded to 1). 160 000 cells and their resource stocks are inserted in batches of 4 000 rows.
+- **Combat**: `CombatModifiers.terrain` multiplies the defending side's troop life pool (own stacks and reinforcements, after exposure), never defenses; `battle.state_json.terrain` feeds the report line. Expedition skirmishes pass the site's terrain to the guardians.
+- **Sites**: `SiteTerrainRule` is `{ kind: 'any' }` or `{ kind: 'match', terrains, features?, lake_shore? }` (8-neighbourhood shore); spawns draw each type's candidates by a lazy shuffle, so a 900-site boot fill stays fast. Target `round(land / 125)`, per run `max(5, ceil(target / 16))`. The boot logs and refuses a world where `siteRuleProblems` reports a type or chain anchor without candidates.
+- **Terrain endpoint**: gzip once per process (≈ 106 kB for seed 20261128), ETag `"seed:version"` with 304 on `If-None-Match`. `Cache-Control: public, max-age=31536000, immutable` is sent only under `?key=seed:version`; the plain URL answers `public, no-cache`, because a database reset gives a new world under the same URL and an immutable answer would pin the old one for a year.
+- **Web**: `modules/map/relief.ts` (decoding, French labels, palette, hillshade, feature segments), `layers/terrain.tsx` (one 400 × 400 canvas per downloaded world, drawn scaled without smoothing, lines and marks per zoom), `layers/path.tsx` (the wizard's planned route dashed, the selected or hovered movement's route solid; overview arrows stay straight), minimap at half a pixel per cell over the same canvas with an ImageData fog, zoom levels 7 and 8 (81 and 161 rows) with dot markers, cell menu reasons (« Infranchissable (Lac) », « Pas d'avant-poste ici (Sommet) », « Pas de ville ici (Montagne) »), « Eau » and « Solaire » overlay metrics, report « Terrain : … (défense ×1,15) », simulator « Terrain de la bataille », admin « Monde ».
+- **Scripts**: `world:preview` (`scripts/world-preview.ts`, rendering in `adapter/world/preview.ts`) and `db:reset` (`scripts/db-reset.ts`: types the database name to confirm, refuses `NODE_ENV=production` and the `postgres` database, `DROP DATABASE … WITH (FORCE)` then `CREATE DATABASE` through the `postgres` maintenance database).
+- **Measured**: A* p95 7.9 ms (p50 2.5 ms, max 13 ms) over 300 random pairs on seed 20261128; first boot on an empty database: generation 0.6 s, insert 3.6–3.9 s.
+
+## Follow-ups
+
+- **Visual pass**: the relief palette, hillshade strength, line widths and the far zoom levels were checked through tests, the build and the PNG previews, not in a browser.
+- **Overview arrows**: movement arrows stay straight; only the selected or hovered movement and the planned route follow the path. The moving dot could follow the path.
+- **System AI**: targeting radii (cells) were kept from the 100 × 100 world; they cover a smaller share of the continent.
+- **Constants in cells**: anchor distances of chains, relic area radii, caravan reach (20) and horde origin distances were kept; review them with play data.
+- **Coefficient table**: datacenter movement cost (1.25) was added; sea, lake and peak coefficients are neutral (never settled).
+- **Movement test fixtures**: `path` is optional in the API types so older fixtures and cached answers still type-check; the server always sends it.
+
+## Evidence index
 
 | Area | Path |
 | --- | --- |
-| Generator | `apps/server/src/core/world/generation/*` |
-| Terrain values | `apps/server/src/core/world/value/terrain.ts`, `feature.ts`, `core/world/constant/terrain.ts` (costs, coefficients, combat, settle rules) |
-| Pathfinding | `apps/server/src/core/world/path/*` |
+| Generator | `apps/server/src/core/world/generation/*` (`generator.ts`, `height.ts`, `erosion.ts`, `hydrology.ts`, `rivers.ts`, `climate.ts`, `biome.ts`, `human.ts`, `connectivity.ts`, `coefficients.ts`, `grid.ts`, `noise.ts`, `random.ts`, specs `generator.spec.ts`, `biome.spec.ts`, `coefficients.spec.ts`) |
+| Terrain values | `apps/server/src/core/world/value/terrain.ts`, `feature.ts`, `world-info.ts`, `core/world/constant/terrain.ts`, `core/world/cell/entity.ts` |
+| Pathfinding | `apps/server/src/core/world/path/*` (`finder.ts`, `cost.ts`, `heap.ts`, `encoding.ts`), `app/port/route.ts`, `adapter/world/route.ts`, `adapter/world/open-route.ts`, `app/command/troop/movement/route.ts` |
+| Movements | `app/command/troop/movement/create.ts`, `shared.ts`, `finish/exchange.ts`, `finish/base.ts`, `app/command/troop/reinforcement/return-home.ts`, `app/command/wreckage/battle.ts`, `app/command/exchange/place.ts`, `app/command/world-event/horde.ts`, `app/command/relic/transfer.ts`, `app/query/troop/movement/estimate.ts`, `web/handler/troop/movement/*` |
+| Settling, spawn | `app/command/city/settle.ts`, `app/service.ts` (`selectCityFirstCell`), `core/player/system/expansion-cell.ts` |
+| Combat | `core/combat/combat-service.ts`, `core/combat/type/battle-stack.ts`, `app/saga/finish/attack.ts`, `core/expedition/effects.ts`, `app/query/communication/report/get.ts`, `web/handler/admin/combat-simulator/post.ts`, `core/combat/terrain-combat.spec.ts` |
+| Sites, events | `core/site/placement.ts`, `core/site/constant/rules.ts`, `content/exploration/site-types.ts`, `content/exploration/chains/*`, `app/command/site/target.ts`, `app/command/site/validate-world.ts`, `core/world-event/region.ts`, `core/world-event/constant/rules.ts`, `app/command/world-event/plan.ts`, `opportunity.ts` |
+| World, terrain endpoint, admin | `app/command/world/generate.ts`, `app/query/world/world-cells.ts`, `app/query/world/terrain.ts`, `web/handler/world/terrain.ts`, `app/query/world/admin.ts`, `web/handler/admin/world/index.ts`, `adapter/database/repository/world.ts`, `cell.ts`, `resource-stock.ts` |
 | Migration | `apps/server/src/adapter/database/migrations/00030_world_terrain.ts` |
-| Scripts | `apps/server/scripts/world-preview.ts`, `apps/server/scripts/db-reset.ts` |
-| Web | `apps/web/src/modules/map/layers/terrain.tsx`, `modules/map/relief.ts`, `modules/map/layers/path.tsx` |
+| Scripts | `apps/server/scripts/world-preview.ts`, `apps/server/src/adapter/world/preview.ts`, `apps/server/scripts/db-reset.ts` |
+| API client | `packages/api-client/src/endpoints/world/terrain.ts`, `get-cells.ts`, `exploration.ts`, `troop/movement/{list,get,estimate,incoming}.ts`, `admin/world.ts`, `admin/combat-simulator.ts`, `types/report-battle.ts` |
+| Web | `apps/web/src/modules/map/relief.ts`, `modules/map/layers/terrain.tsx`, `modules/map/layers/path.tsx`, `modules/map/{page,minimap,hover-card,legend,cell-menu,markers,viewport,overlays,search,toolbar}.ts(x)`, `modules/movement/send/{index,step-summary}.tsx`, `modules/movement/format.ts`, `modules/communication/report/{details.tsx,translations.ts}`, `modules/admin/combat-simulator/page.tsx`, `modules/admin/world/page.tsx`, `routes/admin/world.tsx` |
+| Docs | `CONTEXT.md`, [`specs/README.md`](../README.md), cross-link sections in [`005`](../005-world-grid-visibility/spec.md), [`006`](../006-city-lifecycle-gathering/spec.md), [`010`](../010-troop-movement-combat/spec.md), [`011`](../011-outposts/spec.md), [`016`](../016-system-controlled-players/spec.md), [`021`](../021-admin-operator-tools/spec.md), [`024`](../024-player-combat-pvp/spec.md), [`025`](../025-lawless-human-faction/spec.md), [`029`](../029-city-defenses/spec.md), [`030`](../030-intelligence/spec.md), [`035`](../035-faction-exchange/spec.md), [`044`](../044-world-map-revamp/spec.md), [`045`](../045-movements-revamp/spec.md), [`048`](../048-battle-wreckage/spec.md), [`049`](../049-exploration-sites-events/spec.md), [`050`](../050-relics/spec.md), [`053`](../053-world-events/spec.md) |
 
 ## Assumptions (confirm on review)
 

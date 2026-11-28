@@ -123,6 +123,10 @@ At creation (`createTroopMovement`, `POST /troop/movement/estimate`, `createRetu
 
 `MovementAction.CARAVAN` (« Vendre à la caravane »): carriers only, whole lots of the caravan's resource, to the cell of an active « Caravane marchande » (`world-event:caravan-not-here`, `world-event:caravan-wrong-resource`, `world-event:caravan-carriers-only`); it counts toward the movement cap and is checked; the sale happens on arrival (`app/command/troop/movement/finish/caravan.ts`) and the return trip brings the water and the unsold lots home (counted, never checked). Storm and mist regions multiply movement durations (× 1.25, × 1.1) when the origin or the destination is inside: `TroopService.getMovementDuration` / `createMovement` take a `duration_multiplier`, fixed at creation (sends, return trips, the carriers' battle return, the estimate). `createMovement({ arrive_at })` gives horde movements a fixed arrival; `movement.world_event_id` marks them.
 
+## World generation ([`055`](../055-world-generation/spec.md))
+
+Every movement follows the fastest A* path over the terrain (`RoutePort`, `app/command/troop/movement/route.ts`): its cost is the distance (2 500 per orthogonal step on plain, × 1.414 diagonal, terrain and river costs, roads 0.5), the compressed cells are stored in `movement.path` and returned as turn points by `GET /troop/movement`, `GET /troop/movement/:id` and the estimate (with `route: { steps, road_steps }`). No path → `movement:unreachable`. Return trips, reinforcement returns, wreckage hauls, exchange convoys and horde waves use paths too. The defender of a battle gets the terrain multiplier of the battle cell on its troops (055 §7).
+
 ## Evidence index
 
 | Area | Paths |

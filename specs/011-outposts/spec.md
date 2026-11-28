@@ -49,6 +49,10 @@ Boot: `ensureOutpostResourcesGatherScheduled` in `index.ts`. Gather success emit
 
 `packages/api-client/src/endpoints/outpost/`.
 
+## World generation ([`055`](../055-world-generation/spec.md))
+
+Outposts and temporary camps cannot stand on sea, lakes or peaks (`outpost:terrain-not-allowed`, checked when the `base` movement is created and again on arrival); cities cannot be founded on those terrains nor on mountains and drowned cities (`city:terrain-not-livable`). The map cell menu greys out the actions with the reason.
+
 ## Evidence index
 
 | Area | Paths |

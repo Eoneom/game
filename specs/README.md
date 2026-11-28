@@ -55,7 +55,7 @@ Feature specs live under `specs/<slice>-<name>/spec.md`. Status reflects **imple
 | 052 | Quests and achievements | Implemented | [spec](./052-quests-and-achievements/spec.md) |
 | 053 | World events | Implemented | [spec](./053-world-events/spec.md) |
 | 054 | Player profiles | Implemented | [spec](./054-player-profiles/spec.md) |
-| 055 | World generation: a warmed continent | Planned | [spec](./055-world-generation/spec.md) |
+| 055 | World generation: a warmed continent | Implemented | [spec](./055-world-generation/spec.md) |
 | 056 | Guilds (professions) | Planned | [spec](./056-guilds/spec.md) |
 
 **Merged slices** (stubs point to canonical spec): **003** → [002](./003-player-registration-signup/spec.md); **020** → [021](./020-system-player-observability/spec.md); **023** → [008](./023-technology-research-queue/spec.md).

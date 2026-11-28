@@ -294,6 +294,10 @@ The holding city's relic `defense_life_multiplier` (« Périmètre » of the Cl�
 
 A horde win removes only the defense units the combat destroyed (the defender-held branch without mycelium regrowth); a horde never deletes the city's defenses nor its fortification queue.
 
+## World generation ([`055`](../055-world-generation/spec.md))
+
+The terrain multiplier of 055 §7 applies to defending troops only: city defenses keep their pools.
+
 ## Evidence index
 
 | Area | Paths |

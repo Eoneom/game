@@ -153,6 +153,10 @@ Admin routes `GET /admin/objective/player?name=`, `GET /admin/objective/stats`, 
 
 World event admin (admin middleware): `GET /admin/world-event` (every event including `scheduled`, params, state, participant and pending horde counts, scheduler status and next start per code), `POST /admin/world-event` (any code, time, duration, lead, region or point, difficulty, resource, story code; `force` skips the overlap rules), `POST /admin/world-event/:id/start-now`, `/end-now`, `/cancel`, `PUT /admin/world-event/scheduler { enabled }`, `GET /admin/world-event/horde-preview?difficulty=`. Page `/admin/world-events` (« Événements mondiaux » in the console menu).
 
+## World generation ([`055`](../055-world-generation/spec.md))
+
+« Monde » page (`/admin/world`, `GET /admin/world`): seed, generator version, generation date, the target proportions of 055 §3 measured on the live world, cells per terrain and a full-world relief preview drawn by the browser. The combat simulator gains a « Terrain de la bataille » select (`terrain` in the request, the defender troop multiplier of 055 §7).
+
 ## Evidence index
 
 | Area | Paths |

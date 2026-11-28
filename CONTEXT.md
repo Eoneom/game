@@ -163,3 +163,27 @@ _Avoid_: merchant, market maker, shop
 **Announcement** (FR « annonce »):
 A system message posted by the server in the global Chat channel about a world event.
 _Avoid_: broadcast, notification, alert
+
+**Terrain** (FR « terrain »):
+The landscape of a cell (plain, marsh, desert, hills, megacity…), one of the ids of [`specs/055`](specs/055-world-generation/spec.md) §2. It sets the cell's coefficients, movement cost, settling rules and the defender's ground in battle.
+_Avoid_: cell type, biome (in UI copy), tile
+
+**Altitude** (FR « altitude »):
+The 0–255 height of a cell; today's sea level is 72 (the old world's was 64). Shown as a band: « Basse », « Moyenne », « Haute ».
+_Avoid_: elevation, height (in UI copy)
+
+**Feature** (FR « élément »):
+A mark drawn over a cell's Terrain: river, dry riverbed, old road, bridge, dam, underground.
+_Avoid_: decoration, overlay, modifier
+
+**Livable** (FR « habitable »):
+A cell where a city may be founded and where players spawn: any Terrain but sea, lake, peak, mountain and drowned city.
+_Avoid_: settleable, buildable
+
+**Path** (FR « itinéraire »):
+The ordered cells a movement crosses, the fastest route computed by the server when it starts; its cost is the movement's distance.
+_Avoid_: trajectory, line
+
+**World seed** (FR « graine du monde »):
+The integer that makes a world generation reproducible, stored with the generator version.
+_Avoid_: map seed, random seed

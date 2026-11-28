@@ -551,6 +551,10 @@ Battle snapshot (`app/saga/finish/attack.ts`): the relic `combat_attack_multipli
 
 Horde battles (`battle.world_event_id`, copied from the movement) never capture: on a horde win the defenses lose only what the combat destroyed (no regrowth), the defender's survivors stay, the bone carts take the city loot (shelter applies) which is credited to no one, nothing is hauled (the wreckage stays on the cell), the horde's survivors vanish; on a defender win or draw the survivors vanish too. Military credit and the battle record count combat losses only (`destroyed_defender_stacks` empty, no loot), then the 053 score is updated in the same transaction.
 
+## World generation ([`055`](../055-world-generation/spec.md))
+
+The battle cell's terrain multiplies the defender's troop life (`CombatModifiers.terrain`, mountain × 1.25 … drowned city × 0.90), never city defenses; `battle.state_json.terrain` keeps the terrain and the report shows « Terrain : Collines (défense ×1,15) ». It applies to every battle on a cell, horde waves and system attacks included; site guardians (049) get it through the expedition skirmish.
+
 ## Evidence index
 
 | Area | Paths |

@@ -277,6 +277,10 @@ Each fill counts `trades_filled` for both parties and `water_earned` (lots × pr
 
 The « Caravane marchande » is a direct sale outside the order book (the book keeps its "no system market maker" rule): `exchange_lot_size` lots, price per faction `ceil(1.5 × median)` of `exchange_trade` over 7 days (fallback 10 / 10 / 6 water per lot under 5 trades), fixed at announcement.
 
+## World generation ([`055`](../055-world-generation/spec.md))
+
+Exchange convoys and their redirected legs follow the fastest path (055 §4); the estimate keeps a straight-line typical distance.
+
 ## Evidence index — part 1 (water)
 
 | Area | Paths |

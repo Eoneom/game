@@ -478,6 +478,10 @@ The wizard reads `sites` from the 1 × 1 `/world/cells`: the destination preview
 
 Send wizard action « Vendre à la caravane » on an active caravan's cell: carriers only, cargo limited to whole lots of the demanded resource capped by stock, capacity and the player's remaining share; the summary shows « Recette estimée : N eau pure » (first come, first served). Incoming rows tag horde attacks.
 
+## World generation ([`055`](../055-world-generation/spec.md))
+
+The recap shows « Itinéraire : 34 cases, dont 12 de route » from the estimate; in the map drawer the planned path is drawn while the wizard is open. Movement details show the route length in cells.
+
 ## Evidence index
 
 | Area | Paths |

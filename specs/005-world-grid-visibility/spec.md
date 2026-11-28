@@ -77,6 +77,10 @@ Rebuilt by slice [`044`](../044-world-map-revamp/spec.md): full-workspace map wi
 
 `GET /world/sites` lists every site visible to the viewer: active public sites (regardless of fog) and surfacing sites for everyone, `trace` / `dig` sites for their owner only. `GET /world/cells` (both `terrain` and `full` detail) adds `sites` in its bounds with the same visibility. Settling refuses a public site cell (`site:cell-has-site`); a city or outpost created on a cell holding sites moves them to the nearest free cell (`app/command/site/relocate.ts`).
 
+## World generation ([`055`](../055-world-generation/spec.md))
+
+`WORLD_SIZE` is 400 (coordinates `1..400`) and `MAX_MARKER_VIEWPORT_SIDE` 400. `CellType` (forest / ruins / lake) is replaced by `Terrain` + `altitude` + `features` (`core/world/value/terrain.ts`, `feature.ts`); the cell also stores `water_coefficient`. The first boot generates the continent with `WorldGenerator.generate({ seed, size })` (`core/world/generation/`) from `WORLD_SEED` (random when unset) and stores the `world` row. `WorldService.getDistance` is now a straight-line estimate (octile × 2 500) used to rank destinations only. `GET /world/cells` returns `terrain`, `altitude`, `features` and the water coefficient on explored cells.
+
 ## Evidence index
 
 | Area | Paths |

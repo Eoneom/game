@@ -558,6 +558,10 @@ The achievements built on these counters are private (052), consistent with reli
 
 `WorldEventService.triggerStory` and `finish` are bound to `WorldEventPort` (« Résonance » fires `story_resonance`, « Ce qui regarde en retour » `story_gaze`, a won « Résurgence » finishes its event). « Résurgence » uses `RelicWorldPort.pickSurfacingCandidate`, `surfaceSite` (cell picked by 053, slice 050 moves it to the nearest free cell) and `endSurfacing` at the end or on cancel.
 
+## World generation ([`055`](../055-world-generation/spec.md))
+
+Dig and surfacing sites are placed on passable cells; area powers keep their radii on the bigger grid. A transfer lasts the cost of the fastest path between the two cities: `RelicService.transferDurationMs(distance)` = 2 500 ms per plain step (`RELIC_TRANSFER_MS_PER_STEP`, the former 10 000 ms per Manhattan cell) / speed, scaled.
+
 ## Evidence index
 
 | Area | Paths |

@@ -80,6 +80,10 @@ The system planner adds the defender's relic `system_aggression` score for the a
 
 Liturgie des cendres units (`penitent_horde`, `hemorrhage_cultist`, `wraith_lancer`, `cinder_titan`, `bone_cart`) make up the hordes of the « Nuit des cendres », owned by Harrow, sized to each targeted city; see 016 for the cap and snapshot exemptions.
 
+## World generation ([`055`](../055-world-generation/spec.md))
+
+Harrow spawns on a livable cell; its movements follow paths, its targeting keeps straight-line distances.
+
 ## Evidence index (when implemented)
 
 | Area | Expected paths |
