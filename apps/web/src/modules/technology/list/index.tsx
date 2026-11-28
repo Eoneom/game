@@ -3,6 +3,7 @@ import { RESEARCH_QUEUE_LIMIT, TechnologyCode } from '@eoneom/api-client'
 
 import { useGetCity } from '#city/hooks'
 import { unmetRequirementName, useRequirementEvaluator } from '#requirement/hook'
+import { isGuildExclusiveListed } from '#guild/visibility'
 import { groupByTechnologyBranch } from '#technology/branch'
 import { useListTechnologies } from '#technology/hooks'
 import { technologyImageSrc } from '#technology/image'
@@ -45,7 +46,8 @@ export const TechnologyList: React.FC<Props> = ({ cityId, selectedCode, onSelect
     return summary
   }, [technologies, researchQueue])
 
-  const groups = useMemo(() => groupByTechnologyBranch(technologies).map(({ branch, items }) => ({
+  // Guild technologies only for members of their guild: a dormant technology has no effect.
+  const groups = useMemo(() => groupByTechnologyBranch(technologies.filter(technology => isGuildExclusiveListed(technology))).map(({ branch, items }) => ({
     id: branch,
     title: TechnologyBranchLabels[branch],
     cards: items.map((technology): CatalogueCardData => {

@@ -8,6 +8,7 @@ import { useGetCity } from '#city/hooks'
 import { freeDefensePoints } from '#defense/capacity'
 import { DefenseCityWallCapacity } from '#defense/city-wall'
 import { DefenseGroup, DefenseGroupLabels, groupByDefenseOwner } from '#defense/group'
+import { isGuildExclusiveListed } from '#guild/visibility'
 import { useCityDefenses } from '#defense/hooks'
 import { defenseImageSrc } from '#defense/image'
 import { DefenseBuildQueue } from '#defense/queue'
@@ -68,7 +69,7 @@ export const DefenseList: React.FC<Props> = ({ cityId, selectedCode, onSelect })
     const capacity = data?.capacity ?? { total: 0, used: 0, queued: 0 }
     const queue = data?.build_queue ?? []
     const free = freeDefensePoints(capacity)
-    const defenseGroups = groupByDefenseOwner(data?.defenses ?? []).map(({ group, items }) => ({
+    const defenseGroups = groupByDefenseOwner((data?.defenses ?? []).filter(defense => isGuildExclusiveListed(defense, defense.count))).map(({ group, items }) => ({
       id: group,
       title: DefenseGroupLabels[group],
       cards: items.map((defense): CatalogueCardData => {

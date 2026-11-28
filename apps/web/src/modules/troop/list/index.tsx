@@ -3,6 +3,7 @@ import { TroopCode } from '@eoneom/api-client'
 
 import { useGetCity } from '#city/hooks'
 import { unmetRequirementName, useRequirementEvaluator } from '#requirement/hook'
+import { isGuildExclusiveListed } from '#guild/visibility'
 import { groupByTroopRole, TroopGroupLabels } from '#troop/group'
 import { useCityRecruitQueue, useListCityTroops, useListOutpostTroops } from '#troop/hooks'
 import { troopImageSrc } from '#troop/image'
@@ -48,7 +49,7 @@ export const TroopList: React.FC<Props> = ({ cityId, selectedCode, onSelect }) =
   const groups = useMemo(() => {
     const queue = recruitQueue?.queue ?? []
     const limit = recruitQueue?.limit ?? 0
-    return troopGroups(troops, (troop): CatalogueCardData => {
+    return troopGroups(troops.filter(troop => isGuildExclusiveListed(troop, troop.count)), (troop): CatalogueCardData => {
       const recruitment = troop.ongoing_recruitment
       const queuedCount = queue.filter(item => item.troop_code === troop.code).length
       return {
@@ -99,7 +100,7 @@ interface OutpostProps {
 export const OutpostTroopList: React.FC<OutpostProps> = ({ outpostId, selectedCode, onSelect }) => {
   const { data: troops = [] } = useListOutpostTroops(outpostId)
 
-  const groups = useMemo(() => troopGroups(troops, (troop): CatalogueCardData => ({
+  const groups = useMemo(() => troopGroups(troops.filter(troop => isGuildExclusiveListed(troop, troop.count)), (troop): CatalogueCardData => ({
     code: troop.code,
     name: troop.guild?.name ?? TroopTranslations[troop.code].name,
     guild: troop.guild,
