@@ -9,7 +9,6 @@ import { queryClient } from '#helpers/query-client'
 import { AuthProvider } from '#auth/context'
 import { LocationProvider } from '#location/context'
 
-import 'react-toastify/dist/ReactToastify.css'
 import './index.css'
 
 const root = ReactDOM.createRoot(

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'react-toastify'
+import { radioError, radioInfo } from '#ui/radio/store'
 import type { ExchangeOrderInput, ExchangeResource } from '@eoneom/api-client'
 
 import { client } from '#helpers/api'
@@ -150,12 +150,12 @@ export const usePlaceExchangeOrder = () => {
       return data
     },
     onSuccess: ({ filled_lots }) => {
-      toast.success(filled_lots > 0
+      radioInfo(filled_lots > 0
         ? `Ordre passé : ${filled_lots} lot${filled_lots > 1 ? 's' : ''} exécuté${filled_lots > 1 ? 's' : ''} immédiatement`
         : 'Ordre placé dans la bourse')
       refresh()
     },
-    onError: (err: Error) => toast.error(translateError(err.message)),
+    onError: (err: Error) => radioError(translateError(err.message)),
   })
 }
 
@@ -169,9 +169,9 @@ export const useCancelExchangeOrder = () => {
       unwrap(await client.exchange.cancelOrder(token, { order_id }))
     },
     onSuccess: () => {
-      toast.success('Ordre annulé : les ressources et les transporteurs sont libérés')
+      radioInfo('Ordre annulé : les ressources et les transporteurs sont libérés')
       refresh()
     },
-    onError: (err: Error) => toast.error(translateError(err.message)),
+    onError: (err: Error) => radioError(translateError(err.message)),
   })
 }

@@ -1,5 +1,4 @@
 import { AppEvent, type MovementIncomingEventPayload } from '@eoneom/api-client'
-import { toast } from 'react-toastify'
 import { translateError } from '#helpers/error-translations'
 import { formatDate } from '#helpers/transform'
 import { wsClient } from '#helpers/websocket'
@@ -12,6 +11,20 @@ import { activityKeys } from '#location/activity-hooks'
 import { mapKeys } from '#map/hooks'
 import { wreckageKey } from '#map/wreckage'
 import { playerKeys } from '#player/hooks'
+import { droppedRadio, finishedCode, recruitmentFinishedRadio } from '#location/worksite'
+import { pushRadio } from '#ui/radio/store'
+import { notifyCompletion } from '#ui/shell/completion'
+import { formatDetail } from '#ui/shell/detail'
+import { readStoredLocation } from '#location/storage'
+
+/** The « Entrants » tab of the current location's movements, with the attack in the detail panel (slice 057). */
+const incomingLink = (movement_id: string) => {
+  const stored = readStoredLocation()
+  const base = stored ? `/${stored.kind}/${stored.id}/world/movement` : null
+  return base
+    ? { to: base, search: { tab: 'entrants', detail: formatDetail('incoming', movement_id) } }
+    : undefined
+}
 
 export function registerTroopWsListeners(): void {
   wsClient.on(AppEvent.TroopMovementFinished, () => {
@@ -44,9 +57,11 @@ export function registerTroopWsListeners(): void {
 
   // Slice 030: an attack was launched at one of our positions (only sent once detection ≥ 1).
   wsClient.on<MovementIncomingEventPayload>(AppEvent.MovementIncoming, ({ movement_id, arrive_at }) => {
-    toast.warn(`Attaque entrante ! Arrivée prévue ${formatDate(arrive_at)}`, {
-      toastId: `movement-incoming-${movement_id}`,
-      autoClose: 8000,
+    pushRadio({
+      id: `movement-incoming-${movement_id}`,
+      channel: 'alerte',
+      text: `Attaque entrante ! Arrivée prévue ${formatDate(arrive_at)}`,
+      link: incomingLink(movement_id),
     })
     queryClient.invalidateQueries({ queryKey: troopKeys.incomingMovements })
   })
@@ -57,6 +72,10 @@ export function registerTroopWsListeners(): void {
   })
 
   wsClient.on<{ city_id: string }>(AppEvent.TroopRecruitmentUpdated, ({ city_id }) => {
+    // A progress event per recruited unit: badge and (throttled) burst each time, the radio at the batch end.
+    const finished = recruitmentFinishedRadio(city_id)
+    if (finished) pushRadio(finished)
+    notifyCompletion('troops', finishedCode(city_id, 'recruitment'))
     queryClient.invalidateQueries({ queryKey: troopKeys.cityList(city_id) })
     queryClient.invalidateQueries({ queryKey: cityKeys.detail(city_id) })
     queryClient.invalidateQueries({ queryKey: activityKeys.all })
@@ -65,7 +84,7 @@ export function registerTroopWsListeners(): void {
   wsClient.on<{ city_id: string, troop_code: string, error_code: string }>(
     AppEvent.TroopQueueItemDropped,
     ({ city_id, error_code }) => {
-      toast.error(`Recrutement retiré de la file : ${translateError(error_code)}`)
+      pushRadio(droppedRadio(`Recrutement retiré de la file : ${translateError(error_code)}`, `/city/${city_id}/base/troop`))
       queryClient.invalidateQueries({ queryKey: troopKeys.cityList(city_id) })
       queryClient.invalidateQueries({ queryKey: activityKeys.all })
     }

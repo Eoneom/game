@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
-import { toast } from 'react-toastify'
+import { radioError, radioInfo } from '#ui/radio/store'
 import type { Coordinates, GenericResponse, RelicCode } from '@eoneom/api-client'
 
 import { client } from '#helpers/api'
@@ -57,7 +57,7 @@ const useRelicMutation = <TArgs, TResult>(run: (token: string, args: TArgs) => P
       success?.(result)
     },
     onError: (error: Error) => {
-      toast.error(translateError(error.message))
+      radioError(translateError(error.message))
     },
   })
 }
@@ -71,7 +71,7 @@ export const useActivateRelic = () => useRelicMutation(
   result => {
     const outcome = result?.outcome
     if (!outcome) return
-    toast.success(outcome.revealed ? 'Le pouvoir se révèle en agissant.' : 'Pouvoir activé.')
+    radioInfo(outcome.revealed ? 'Le pouvoir se révèle en agissant.' : 'Pouvoir activé.')
   }
 )
 

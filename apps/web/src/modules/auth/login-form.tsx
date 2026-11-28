@@ -1,5 +1,5 @@
 import React, { FormEvent, useState } from 'react'
-import { toast } from 'react-toastify'
+import { radioError } from '#ui/radio/store'
 
 import { useLogin } from '#auth/hooks'
 import { Button } from '#ui/button'
@@ -17,7 +17,7 @@ export const AuthLoginForm: React.FC<Props> = ({ onGoToSignup }) => {
     event.preventDefault()
 
     if (!playerName) {
-      toast.error('Le nom est requis pour se connecter')
+      radioError('Le nom est requis pour se connecter')
       return
     }
 

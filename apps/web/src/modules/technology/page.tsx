@@ -10,7 +10,7 @@ import { Technology } from '#types'
 
 interface Props {
   cityId: string
-  /** Selected technology from the URL (`?code=`, slice 043). */
+  /** Selected technology from the URL (`detail=technology:<code>`, slices 043, 057). */
   selectedCode: TechnologyCode | null
   onSelect: (code: TechnologyCode) => void
 }
@@ -29,7 +29,7 @@ export const TechnologyPage: React.FC<Props> = ({ cityId, selectedCode, onSelect
   )
 
   return (
-    <LayoutPage details={details}>
+    <LayoutPage details={details} detail={{ title: 'Technologie', open: Boolean(selectedCode) }}>
       <TechnologyList
         cityId={cityId}
         selectedCode={selectedCode}

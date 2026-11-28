@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'react-toastify'
+import { radioError, radioInfo } from '#ui/radio/store'
 import { SCHEDULED_WORLD_EVENT_CODES, type AdminWorldEvent, type AdminWorldEventCreateRequest, type GenericResponse } from '@eoneom/api-client'
 
 import { useAuth } from '#auth/context'
@@ -147,10 +147,10 @@ export const AdminWorldEventsPage: React.FC = () => {
   const onSuccess = (message: string) => () => {
     void queryClient.invalidateQueries({ queryKey: adminWorldEventKeys })
     void queryClient.invalidateQueries({ queryKey: [ 'world-event' ] })
-    toast.success(message)
+    radioInfo(message)
   }
   const onError = (error: Error) => {
-    toast.error(translateError(error.message))
+    radioError(translateError(error.message))
   }
   const create = useMutation({
     mutationFn: async (body: AdminWorldEventCreateRequest) => unwrap(await client.admin.createWorldEvent(token ?? '', body)),

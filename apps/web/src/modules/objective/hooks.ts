@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'react-toastify'
+import { radioError } from '#ui/radio/store'
 import type { AchievementCode, GenericResponse } from '@eoneom/api-client'
 
 import { client } from '#helpers/api'
@@ -65,7 +65,7 @@ const useObjectiveMutation = <TInput, TOutput>(
       queryClient.invalidateQueries({ queryKey: objectiveKeys.all })
       onSuccess?.(output)
     },
-    onError: (err: Error) => toast.error(translateError(err.message)),
+    onError: (err: Error) => radioError(translateError(err.message)),
   })
 }
 

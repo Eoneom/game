@@ -13,8 +13,7 @@ import {
   terrainValue,
 } from '#map/overlays'
 import { DEFAULT_MAP_LAYERS, parseLayers, serializeLayers, validateMapSearch } from '#map/search'
-import { Route as OutpostMapRoute } from '../../routes/outpost/$outpostId/world/map'
-import { Route as CityMapRoute } from '../../routes/city/$cityId/world/map'
+import { validateShellSearch } from '#ui/shell/search'
 
 const HOUR = 3_600_000
 
@@ -109,11 +108,9 @@ describe('map URL (slice 044)', () => {
     expect(validateMapSearch({ x: 12, zoom: 'abc' })).toEqual({ x: undefined, y: undefined, zoom: undefined, layers: undefined })
   })
 
-  it('is accepted by the city and the outpost map routes', () => {
-    const raw = { x: '40', y: '51', zoom: '2', layers: 'terrain:mixed' }
-    const validate = (route: { options: unknown }) =>
-      (route.options as { validateSearch: (search: Record<string, unknown>) => unknown }).validateSearch(raw)
-    expect(validate(CityMapRoute)).toEqual({ x: 40, y: 51, zoom: 2, layers: 'terrain:mixed' })
-    expect(validate(OutpostMapRoute)).toEqual({ x: 40, y: 51, zoom: 2, layers: 'terrain:mixed' })
+  it('is accepted on every route with the detail panel selection (slice 057 root route)', () => {
+    const raw = { x: '40', y: '51', zoom: '2', layers: 'terrain:mixed', detail: 'cell:40:51' }
+    expect(validateShellSearch(raw)).toEqual({ x: 40, y: 51, zoom: 2, layers: 'terrain:mixed', detail: 'cell:40:51' })
+    expect(validateShellSearch({ detail: 'bogus:1' })).toMatchObject({ detail: undefined })
   })
 })

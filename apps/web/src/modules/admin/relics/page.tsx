@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'react-toastify'
+import { radioError, radioInfo } from '#ui/radio/store'
 import type { AdminRelicCopy, GenericResponse } from '@eoneom/api-client'
 
 import { useAuth } from '#auth/context'
@@ -56,10 +56,10 @@ export const AdminRelicsPage: React.FC = () => {
       : await client.admin.relicAction(token ?? '', copy_id, kind)),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: adminRelicKeys })
-      toast.success('Exemplaire mis à jour')
+      radioInfo('Exemplaire mis à jour')
     },
     onError: (error: Error) => {
-      toast.error(translateError(error.message))
+      radioError(translateError(error.message))
     },
   })
 

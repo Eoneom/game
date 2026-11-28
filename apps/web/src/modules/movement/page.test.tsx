@@ -157,7 +157,7 @@ describe('MovementPage (slice 045)', () => {
 
     renderPage({ tab: 'entrants' })
     expect(screen.getByRole('link', { name: 'Recherchez la Détection' }))
-      .toHaveAttribute('href', `/city/c1/base/technology?code=${TechnologyCode.DETECTION}`)
+      .toHaveAttribute('href', `/city/c1/base/technology?detail=technology%3A${TechnologyCode.DETECTION}`)
   })
 
   it('says no attack is detected once Détection is researched', () => {
@@ -212,19 +212,24 @@ describe('MovementPage (slice 045)', () => {
     renderPage({ sort: '-arrival' })
 
     await userEvent.click(within(screen.getByRole('tabpanel')).getAllByRole('row')[1])
-    expect(navigate).toHaveBeenLastCalledWith({ to: '/city/c1/world/movement/m1', search: { tab: undefined, sort: '-arrival' } })
+    // The movement opens in the detail panel (slice 057): a new history entry, so Back closes it.
+    expect(navigate).toHaveBeenLastCalledWith({
+      to: '/city/c1/world/movement',
+      search: { tab: undefined, sort: '-arrival', detail: 'movement:m1' },
+      replace: false,
+    })
 
     await userEvent.click(screen.getByRole('tab', { name: 'Entrants (1)' }))
     expect(navigate).toHaveBeenLastCalledWith({
       to: '/city/c1/world/movement',
-      search: { tab: 'entrants', sort: '-arrival', incoming: undefined },
+      search: { tab: 'entrants', sort: '-arrival', detail: undefined },
       replace: true,
     })
   })
 
   it('shows an incoming attack in the details panel from the cached list', () => {
     seed({ incomings: [ incoming ] })
-    renderPage({ tab: 'entrants', incoming: 'i1' })
+    renderPage({ tab: 'entrants', detail: 'incoming:i1' })
     expect(screen.getByRole('heading', { name: 'Attaque entrante' })).toBeInTheDocument()
     expect(screen.getByText('Ces informations dépendent de votre niveau de Détection.')).toBeInTheDocument()
   })

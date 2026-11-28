@@ -1,15 +1,15 @@
-import React from 'react'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 
-import { MovementPage } from '#movement/page'
+import { formatDetail } from '#ui/shell/detail'
 
-/** List page with the movement in the details panel; keeps the list search params of the parent route. */
-const MovementDetailsRoute: React.FC = () => {
-  const { cityId, movementId } = Route.useParams()
-  const search = Route.useSearch()
-  return <MovementPage cityId={cityId} movementId={movementId} search={search} />
-}
-
+/** Older movement links (slice 045): the list with the movement in the detail panel (slice 057). */
 export const Route = createFileRoute('/city/$cityId/world/movement/$movementId')({
-  component: MovementDetailsRoute,
+  beforeLoad: ({ params, search }) => {
+    throw redirect({
+      to: '/city/$cityId/world/movement',
+      params: { cityId: params.cityId },
+      search: { ...search, detail: formatDetail('movement', params.movementId) },
+      replace: true,
+    })
+  },
 })

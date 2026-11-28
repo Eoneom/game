@@ -6,9 +6,11 @@ import { useGetMovement } from '#troop/hooks'
 import { MovementDetails } from '#movement/details'
 import { IncomingMovementDetails } from '#movement/incoming/details'
 import { MovementOrigin, movementListPath } from '#movement/navigation'
+import { formatDetail } from '#ui/shell/detail'
 
 const AnyLink = Link as React.ComponentType<{
   to: string
+  search?: Record<string, string>
   className?: string
   children: React.ReactNode
 }>
@@ -21,7 +23,7 @@ interface Props {
   incoming: TroopIncomingMovement[] | undefined
 }
 
-/** Clicked arrow in the drawer (slice 044): own movement details or the incoming attack card. */
+/** Clicked token in the detail panel (slices 044, 057): own movement details or the incoming attack card. */
 export const MapDrawerMovement: React.FC<Props> = ({ origin, movementId, source, incoming }) => {
   const isOwn = source === 'own'
   const { data: movement, isPending, isError } = useGetMovement(isOwn ? movementId : null)
@@ -38,7 +40,7 @@ export const MapDrawerMovement: React.FC<Props> = ({ origin, movementId, source,
   return (
     <div className="space-y-3">
       <MovementDetails movement={movement} />
-      <AnyLink to={`${movementListPath(origin)}/${movementId}`} className="text-meta">Ouvrir dans Mouvements</AnyLink>
+      <AnyLink to={movementListPath(origin)} search={{ detail: formatDetail('movement', movementId) }} className="text-meta">Ouvrir dans Déplacements</AnyLink>
     </div>
   )
 }

@@ -8,19 +8,14 @@ import { TERRAIN_METRIC_LABELS } from '#map/overlays'
 
 const GO_TO_RANGE_ERROR = `Coordonnées entre 1 et ${WORLD_SIZE}`
 
-export interface MapLocationOption {
-  key: string
-  label: string
-  coordinates: Coordinates
-}
-
 interface Props {
+  /** Width cap from the shell: the strip stays in the part of the world the panels leave visible. */
+  style?: React.CSSProperties
   zoom: MapZoomLevel
   rows: number
   columns: number
   onZoom: (level: number) => void
   onGoTo: (coordinates: Coordinates) => void
-  locations: MapLocationOption[]
   onRecenter: (() => void) | null
   layers: MapLayers
   onLayersChange: (layers: MapLayers) => void
@@ -37,14 +32,17 @@ const parseCoordinate = (value: string): number | null => {
   return Number.isInteger(parsed) && parsed >= 1 && parsed <= WORLD_SIZE ? parsed : null
 }
 
-/** Zoom steps, « Aller à », « Mes emplacements », « Recentrer » and the layer toggles (slice 044). */
+/**
+ * Slim floating strip at the top-left of the world (slices 044, 057): zoom steps, « Aller à », « Recentrer » and the
+ * layer toggles behind « Calques ». « Mes emplacements » moved to the HUD location switcher.
+ */
 export const MapToolbar: React.FC<Props> = ({
+  style,
   zoom,
   rows,
   columns,
   onZoom,
   onGoTo,
-  locations,
   onRecenter,
   layers,
   onLayersChange,
@@ -55,6 +53,7 @@ export const MapToolbar: React.FC<Props> = ({
   const [ y, setY ] = useState(String(center.y))
   const [ error, setError ] = useState<string | null>(null)
   const [ editing, setEditing ] = useState(false)
+  const [ layersOpen, setLayersOpen ] = useState(false)
 
   // Follow the map while the player is not typing.
   useEffect(() => {
@@ -80,7 +79,7 @@ export const MapToolbar: React.FC<Props> = ({
   const levels = Array.from({ length: MAX_ZOOM_LEVEL - MIN_ZOOM_LEVEL + 1 }, (_, index) => MAX_ZOOM_LEVEL - index)
 
   return (
-    <div className="map-toolbar flex flex-col gap-2 text-meta">
+    <div className="map-toolbar frame frame--compact absolute right-3 top-3 z-20 flex flex-col gap-2 px-3 py-2 text-meta" style={style}>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="flex items-center gap-1" role="group" aria-label="Zoom">
           <button type="button" className={buttonClass} aria-label="Zoom arrière" disabled={zoom >= MAX_ZOOM_LEVEL} onClick={() => onZoom(zoom + 1)}>−</button>
@@ -103,7 +102,7 @@ export const MapToolbar: React.FC<Props> = ({
           <label className="flex items-center gap-1">
             X
             <input
-              className="field-input field-input--number w-20 py-1"
+              className="field-input field-input--number w-20 py-0.5"
               type="number"
               min={1}
               max={WORLD_SIZE}
@@ -116,7 +115,7 @@ export const MapToolbar: React.FC<Props> = ({
           <label className="flex items-center gap-1">
             Y
             <input
-              className="field-input field-input--number w-20 py-1"
+              className="field-input field-input--number w-20 py-0.5"
               type="number"
               min={1}
               max={WORLD_SIZE}
@@ -130,26 +129,20 @@ export const MapToolbar: React.FC<Props> = ({
           {error && <span role="alert" className="text-danger">{error}</span>}
         </form>
 
-        <label className="flex items-center gap-2">
-          <span className="text-label">Mes emplacements</span>
-          <select
-            className="field-input w-56 py-1"
-            value=""
-            onChange={event => {
-              const option = locations.find(location => location.key === event.target.value)
-              if (option) onGoTo(option.coordinates)
-            }}
-          >
-            <option value="">Choisir…</option>
-            {locations.map(location => <option key={location.key} value={location.key}>{location.label}</option>)}
-          </select>
-        </label>
-
         {onRecenter && <button type="button" className={buttonClass} onClick={onRecenter}>Recentrer</button>}
+        <button
+          type="button"
+          className={buttonClass}
+          aria-expanded={layersOpen}
+          aria-controls="map-layers"
+          onClick={() => setLayersOpen(open => !open)}
+        >
+          Calques {layersOpen ? '▴' : '▾'}
+        </button>
+        {onShowTargets && <button type="button" className={buttonClass} onClick={onShowTargets}>Liste des cibles</button>}
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2" role="group" aria-label="Calques">
-        <span className="text-label">Calques :</span>
+      <div id="map-layers" className={classNames('flex-wrap items-center gap-x-4 gap-y-2', layersOpen ? 'flex' : 'hidden')} role="group" aria-label="Calques">
         <label className="flex cursor-pointer items-center gap-2">
           <input type="checkbox" checked={layers.movements} onChange={event => onLayersChange({ ...layers, movements: event.target.checked })} />
           Mouvements
@@ -191,7 +184,6 @@ export const MapToolbar: React.FC<Props> = ({
           <input type="checkbox" checked={layers.events} onChange={event => onLayersChange({ ...layers, events: event.target.checked })} />
           Événements
         </label>
-        {onShowTargets && <button type="button" className={buttonClass} onClick={onShowTargets}>Liste des cibles</button>}
       </div>
     </div>
   )

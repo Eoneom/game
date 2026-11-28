@@ -5,12 +5,13 @@ import {
   type RelicLostEventPayload,
   type RelicWorldEffectEventPayload,
 } from '@eoneom/api-client'
-import { toast } from 'react-toastify'
 
 import { wsClient } from '#helpers/websocket'
 import { queryClient } from '#helpers/query-client'
 import { reportKeys } from '#communication/report/hooks'
 import { invalidateRelicViews } from '#relic/hooks'
+import { pushRadio } from '#ui/radio/store'
+import { burstOnDock } from '#ui/shell/completion'
 
 const ACQUIRED_TEXT: Record<RelicAcquiredEventPayload['via'], string> = {
   rebuild: 'Une relique a été reconstituée dans le Reliquaire.',
@@ -25,24 +26,25 @@ const LOST_TEXT: Record<RelicLostEventPayload['reason'], string> = {
   dispersed: 'Une de vos reliques s\'est perdue dans les ruines.',
 }
 
-/** Toast text of an acquisition (slice 050). */
+/** Radio text of an acquisition (slice 050). */
 export const relicAcquiredText = (event: RelicAcquiredEventPayload): string => ACQUIRED_TEXT[event.via]
 
-/** Toast text of a loss (slice 050). */
+/** Radio text of a loss (slice 050). */
 export const relicLostText = (event: RelicLostEventPayload): string => LOST_TEXT[event.reason]
 
-/** Slice 050: toasts and cache refreshes for relics; the world effect line goes to every connected player. */
+/** Slice 050: radio messages (slice 057) and cache refreshes for relics; the world effect line goes to every connected player. */
 export function registerRelicWsListeners(): void {
   wsClient.on<RelicAcquiredEventPayload>(AppEvent.RelicAcquired, event => {
     invalidateRelicViews(queryClient)
     void queryClient.invalidateQueries({ queryKey: reportKeys.unreadCount })
-    toast.success(relicAcquiredText(event), { toastId: `relic-acquired-${event.copy_id}` })
+    pushRadio({ id: `relic-acquired-${event.copy_id}`, channel: 'info', text: relicAcquiredText(event), link: { to: '/journal', search: { tab: 'relics' } } })
+    burstOnDock('journal')
   })
 
   wsClient.on<RelicLostEventPayload>(AppEvent.RelicLost, event => {
     invalidateRelicViews(queryClient)
     void queryClient.invalidateQueries({ queryKey: reportKeys.unreadCount })
-    toast.warn(relicLostText(event), { toastId: `relic-lost-${event.copy_id}` })
+    pushRadio({ id: `relic-lost-${event.copy_id}`, channel: 'alerte', text: relicLostText(event), link: { to: '/journal', search: { tab: 'relics' } } })
   })
 
   for (const event of [
@@ -61,11 +63,11 @@ export function registerRelicWsListeners(): void {
   wsClient.on<RelicCopyCityEventPayload>(AppEvent.RelicStudyFinished, () => {
     invalidateRelicViews(queryClient)
     void queryClient.invalidateQueries({ queryKey: reportKeys.unreadCount })
-    toast.info('Une étude du Reliquaire est terminée.')
+    pushRadio({ channel: 'chantier', text: 'Une étude du Reliquaire est terminée.', link: { to: '/journal', search: { tab: 'relics' } } })
   })
 
   wsClient.on<RelicWorldEffectEventPayload>(AppEvent.RelicWorldEffect, event => {
     void queryClient.invalidateQueries({ queryKey: [ 'world', 'sites' ] })
-    toast.info(event.message, { autoClose: 12_000 })
+    pushRadio({ channel: 'monde', text: event.message })
   })
 }

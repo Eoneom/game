@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { toast } from 'react-toastify'
+import { radioError, radioInfo } from '#ui/radio/store'
 
 import { useAdminSession } from '#admin/session'
 import { client } from '#helpers/api'
@@ -100,12 +100,12 @@ export const useForceSystemPlayerTick = (is_admin: boolean | undefined) => {
       return res.data
     },
     onSuccess: data => {
-      toast.success(
+      radioInfo(
         `Tick ${data.tick_index} exécuté pour ${data.system_player_count} joueur(s) système. Prochain tick ${data.next_tick_index}.`,
       )
     },
     onError: (err: Error) => {
-      toast.error(translateError(err.message))
+      radioError(translateError(err.message))
     },
   })
 }

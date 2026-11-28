@@ -22,9 +22,8 @@ vi.mock('#world-event/hooks', async importOriginal => ({
 }))
 
 import { WorldEventsPage } from '#world-event/page'
-import { WorldEventBanner } from '#ui/world-event-banner'
 
-describe('world events page and banner (slice 053)', () => {
+describe('world events page (slice 053)', () => {
   let store: Record<string, string>
 
   beforeEach(() => {
@@ -76,23 +75,5 @@ describe('world events page and banner (slice 053)', () => {
     // The convoy cell is explored: « Récupérer » rather than « Explorer ».
     fireEvent.click(screen.getByRole('button', { name: 'Récupérer' }))
     expect(navigate).toHaveBeenLastCalledWith({ to: '/city/c1/world/movement/send', search: { step: 'ordre', x: 20, y: 20, action: 'collect' } })
-  })
-
-  it('shows the top event in the banner and hides a dismissed one for this browser', () => {
-    data = { current: [ worldEventView({ starts_at: 0, ends_at: 3_600_000 }) ], recent: [] }
-    const { unmount } = render(<WorldEventBanner />)
-    expect(screen.getByRole('status')).toHaveTextContent('Tempête radioactive sur (42, 57)')
-    fireEvent.click(screen.getByRole('button', { name: /Masquer/ }))
-    expect(screen.queryByRole('status')).not.toBeInTheDocument()
-    unmount()
-    render(<WorldEventBanner />)
-    expect(screen.queryByRole('status')).not.toBeInTheDocument()
-  })
-
-  it('never offers to hide an active horde', () => {
-    data = { current: [ worldEventView({ id: 'h', kind: 'horde', code: 'ash_night', region: null, effects: null, horde: { wave: 0, wave_count: 6, next_wave_at: null, destroyed_ratio: 0, tier: 0 } }) ], recent: [] }
-    render(<WorldEventBanner />)
-    expect(screen.getByRole('status')).toHaveTextContent('Nuit des cendres')
-    expect(screen.queryByRole('button', { name: /Masquer/ })).not.toBeInTheDocument()
   })
 })

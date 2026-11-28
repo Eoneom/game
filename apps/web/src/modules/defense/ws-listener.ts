@@ -1,14 +1,19 @@
 import { AppEvent } from '@eoneom/api-client'
-import { toast } from 'react-toastify'
 import { translateError } from '#helpers/error-translations'
 import { wsClient } from '#helpers/websocket'
 import { queryClient } from '#helpers/query-client'
 import { cityKeys } from '#city/hooks'
 import { defenseKeys } from '#defense/hooks'
 import { activityKeys } from '#location/activity-hooks'
+import { droppedRadio, finishedCode, fortificationFinishedRadio } from '#location/worksite'
+import { pushRadio } from '#ui/radio/store'
+import { notifyCompletion } from '#ui/shell/completion'
 
 export function registerDefenseWsListeners(): void {
   wsClient.on<{ city_id: string }>(AppEvent.DefenseBuildUpdated, ({ city_id }) => {
+    const finished = fortificationFinishedRadio(city_id)
+    if (finished) pushRadio(finished)
+    notifyCompletion('defense', finishedCode(city_id, 'fortification'))
     queryClient.invalidateQueries({ queryKey: defenseKeys.list(city_id) })
     queryClient.invalidateQueries({ queryKey: cityKeys.detail(city_id) })
     queryClient.invalidateQueries({ queryKey: activityKeys.all })
@@ -17,7 +22,7 @@ export function registerDefenseWsListeners(): void {
   wsClient.on<{ city_id: string, defense_code: string, error_code: string }>(
     AppEvent.DefenseQueueItemDropped,
     ({ city_id, error_code }) => {
-      toast.error(`Fortification retirée de la file : ${translateError(error_code)}`)
+      pushRadio(droppedRadio(`Fortification retirée de la file : ${translateError(error_code)}`, `/city/${city_id}/base/defense`))
       queryClient.invalidateQueries({ queryKey: defenseKeys.list(city_id) })
       queryClient.invalidateQueries({ queryKey: activityKeys.all })
     }

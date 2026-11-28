@@ -102,7 +102,7 @@ describe('map layers (slice 044)', () => {
         <TerrainLayer view={view} grid={GRID} />
         <OverlayLayer view={view} metric={null} exploration={undefined} occupied={[]} showValues={false} targets={null} wreckage={null} now={0} />
         <MarkersLayer markers={markers} showLabels={false} />
-        <MovementsLayer view={view} stage={STAGE} arrows={[]} rings={[]} showAllEta={false} hoveredId={null} selectedId={null} />
+        <MovementsLayer view={view} stage={STAGE} arrows={[]} rings={[]} showAllEta={false} hoveredId={null} selectedId={null} ownColor="#5dade2" />
         <SelectionLayer view={view} hovered={null} selected={null} pulseToken={0} />
       </>
     )

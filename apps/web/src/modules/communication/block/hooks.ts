@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'react-toastify'
+import { radioError, radioInfo } from '#ui/radio/store'
 
 import { client } from '#helpers/api'
 import { isError } from '#helpers/assertion'
@@ -45,10 +45,10 @@ export const useBlockPlayer = () => {
       if (isError(res)) throw new Error(res.error_code)
     },
     onSuccess: (_data, playerName) => {
-      toast.success(`${playerName} est bloqué`)
+      radioInfo(`${playerName} est bloqué`)
       invalidateBlockedContent(queryClient)
     },
-    onError: (err: Error) => toast.error(translateError(err.message)),
+    onError: (err: Error) => radioError(translateError(err.message)),
   })
 }
 
@@ -63,6 +63,6 @@ export const useUnblockPlayer = () => {
       if (isError(res)) throw new Error(res.error_code)
     },
     onSuccess: () => invalidateBlockedContent(queryClient),
-    onError: (err: Error) => toast.error(translateError(err.message)),
+    onError: (err: Error) => radioError(translateError(err.message)),
   })
 }

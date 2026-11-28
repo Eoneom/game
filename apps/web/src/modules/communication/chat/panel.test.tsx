@@ -1,3 +1,4 @@
+import React from 'react'
 import { render, screen, fireEvent, act } from '@testing-library/react'
 import { AppEvent, ChatChannel, FactionCode, type CommunicationChatMessage } from '@eoneom/api-client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -170,7 +171,7 @@ describe('ChatPanel', () => {
     allianceMember = false
   })
 
-  it('opens to 288 px with a log of messages controlled by the toggle (slice 041)', () => {
+  it('opens upward to 320 px with a log of messages controlled by the toggle (slices 041, 057)', () => {
     const { container } = render(<ChatPanel />)
     const section = container.querySelector('section[aria-label="Discussion"]')
     const toggle = screen.getByRole('button', { name: /Discussion/ })
@@ -179,9 +180,27 @@ describe('ChatPanel', () => {
 
     fireEvent.click(toggle)
 
-    expect(section).toHaveClass('h-72')
+    expect(section).toHaveClass('h-80')
     expect(screen.getByRole('tabpanel')).toHaveAttribute('id', 'chat-messages')
     expect(screen.getByRole('log', { name: 'Messages' })).toHaveTextContent('bonjour')
+  })
+
+  it('shows the last message heard and the unread count on the collapsed bar (slice 057)', () => {
+    render(<ChatPanel />)
+    expect(screen.getByRole('button', { name: 'Ouvrir la discussion' })).toHaveTextContent('Aucun nouveau message')
+
+    act(() => {
+      wsHandlers.get(AppEvent.ChatMessage)?.({ channel: ChatChannel.FACTION, message: message('m3', 'bob', 'Bob', 'à l’aide') })
+      wsHandlers.get(AppEvent.ChatMessage)?.({ channel: ChatChannel.GLOBAL, message: message('m4', 'eve', 'Eve', 'salut') })
+    })
+
+    const bar = screen.getByRole('button', { name: 'Ouvrir la discussion' })
+    expect(bar).toHaveTextContent('Global · Eve : salut')
+    expect(bar).toHaveTextContent('2 non lus')
+
+    fireEvent.click(bar)
+    expect(screen.queryByRole('button', { name: 'Ouvrir la discussion' })).not.toBeInTheDocument()
+    expect(screen.getByRole('log', { name: 'Messages' })).toBeInTheDocument()
   })
 
   it('moves between tabs with the arrow keys, Home and End, and selects with a click (slice 041)', () => {

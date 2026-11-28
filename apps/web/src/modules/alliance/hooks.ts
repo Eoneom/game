@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'react-toastify'
+import { radioError, radioInfo } from '#ui/radio/store'
 
 import { client } from '#helpers/api'
 import { isError } from '#helpers/assertion'
@@ -99,7 +99,7 @@ export const useAllianceApplications = () => {
   })
 }
 
-/** Every alliance action refreshes the alliance data; `success` is the toast shown on success. */
+/** Every alliance action refreshes the alliance data; `success` is the radio message shown on success. */
 export const useAllianceAction = <V>(
   action: (token: string, variables: V) => Promise<ApiResult<unknown>>,
   { success, onSuccess }: { success?: string; onSuccess?: () => void } = {}
@@ -113,13 +113,13 @@ export const useAllianceAction = <V>(
       unwrap(await action(token, variables))
     },
     onSuccess: () => {
-      if (success) toast.success(success)
+      if (success) radioInfo(success)
       queryClient.invalidateQueries({ queryKey: allianceKeys.all })
       queryClient.invalidateQueries({ queryKey: ['reinforcements'] })
       queryClient.invalidateQueries({ queryKey: ['chat'] })
       onSuccess?.()
     },
-    onError: (err: Error) => toast.error(translateError(err.message)),
+    onError: (err: Error) => radioError(translateError(err.message)),
   })
 }
 

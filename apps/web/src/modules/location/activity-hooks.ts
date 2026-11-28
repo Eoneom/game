@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 
 import { client } from '#helpers/api'
 import { isError } from '#helpers/assertion'
@@ -42,7 +42,3 @@ export const useLocationActivity = () => {
   })
 }
 
-export const useInvalidateLocationActivity = () => {
-  const queryClient = useQueryClient()
-  return () => queryClient.invalidateQueries({ queryKey: activityKeys.all })
-}

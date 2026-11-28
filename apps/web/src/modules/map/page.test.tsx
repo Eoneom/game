@@ -159,14 +159,32 @@ beforeEach(() => {
 
 afterEach(cleanup)
 
-const renderMap = (onSearchChange = vi.fn()) => {
-  render(<MapPage origin={{ kind: 'city', id: 'c1' }} search={{}} onSearchChange={onSearchChange} />)
+/** The shell keeps `detail=` in the URL (slice 057); here a state stands in for it. */
+const Harness: React.FC<{ onSearchChange: (patch: object) => void, onDetailChange: (detail: string | undefined) => void }> = ({ onSearchChange, onDetailChange }) => {
+  const [ detail, setDetail ] = React.useState<string | undefined>()
+  return (
+    <MapPage
+      origin={{ kind: 'city', id: 'c1' }}
+      search={{}}
+      onSearchChange={onSearchChange}
+      detail={detail}
+      onDetailChange={next => {
+        onDetailChange(next)
+        setDetail(next)
+      }}
+    />
+  )
+}
+
+const renderMap = (onSearchChange = vi.fn(), onDetailChange = vi.fn()) => {
+  render(<Harness onSearchChange={onSearchChange} onDetailChange={onDetailChange} />)
   return onSearchChange
 }
 
-describe('MapPage (slice 044)', () => {
-  it('opens the cell menu on a system city and hands the attack to the send wizard in the drawer', () => {
-    renderMap()
+describe('MapPage (slices 044, 057)', () => {
+  it('opens the cell menu on a system city and hands the attack to the send wizard in the detail panel', () => {
+    const onDetailChange = vi.fn()
+    renderMap(vi.fn(), onDetailChange)
     expect(screen.getByText('15×15')).toBeInTheDocument()
 
     click(pointOf(52, 50))
@@ -179,6 +197,7 @@ describe('MapPage (slice 044)', () => {
     expect(wizard.origin).toEqual({ kind: 'city', id: 'c1' })
     expect(wizard.state).toMatchObject({ step: 'ordre', x: 52, y: 50, action: MovementAction.ATTACK })
     expect(screen.getByRole('complementary', { name: 'Envoyer des troupes' })).toBeInTheDocument()
+    expect(onDetailChange).toHaveBeenLastCalledWith('send:52:50:attack')
   })
 
   it('disables « Espionner » without the Espionnage technology', () => {
@@ -188,8 +207,9 @@ describe('MapPage (slice 044)', () => {
     expect(screen.getByRole('menuitem', { name: /Espionner/ })).toBeDisabled()
   })
 
-  it('shows cell details in the drawer from « Détails », and settles an explored empty cell', () => {
-    renderMap()
+  it('shows cell details in the detail panel from « Détails », and settles an explored empty cell', () => {
+    const onDetailChange = vi.fn()
+    renderMap(vi.fn(), onDetailChange)
     click(pointOf(51, 52))
     expect(screen.getAllByRole('menuitem').map(item => item.textContent)).toEqual([
       'Établir un avant-poste',
@@ -203,8 +223,11 @@ describe('MapPage (slice 044)', () => {
     // Without a record the drawer says nothing about wreckage (slice 048).
     expect(within(drawer).queryByText('Épaves')).toBeNull()
 
+    expect(onDetailChange).toHaveBeenLastCalledWith('cell:51:52')
+
     fireEvent.click(within(drawer).getByRole('button', { name: 'Fermer le panneau' }))
     expect(screen.queryByRole('complementary')).toBeNull()
+    expect(onDetailChange).toHaveBeenLastCalledWith(undefined)
   })
 
   it('offers « Récupérer » on the own cell with a record, and shows the « Épaves » line in the drawer (slice 048)', () => {
@@ -230,14 +253,14 @@ describe('MapPage (slice 044)', () => {
     expect(wizard.state).toMatchObject({ step: 'ordre', x: 50, y: 50, action: MovementAction.COLLECT })
   })
 
-  it('opens the own movement details when its arrow is clicked', () => {
+  it('opens the own movement details when its token or the path ahead is clicked', () => {
     renderMap()
     click(pointOf(44, 50))
     expect(screen.getByTestId('movement-details')).toHaveTextContent('own-1')
-    expect(screen.getByRole('link', { name: 'Ouvrir dans Mouvements' })).toHaveAttribute('href', '/city/c1/world/movement/own-1')
+    expect(screen.getByRole('link', { name: 'Ouvrir dans Déplacements' })).toHaveAttribute('href', '/city/c1/world/movement')
   })
 
-  it('opens the incoming attack card on its arrow from Détection 2', () => {
+  it('opens the incoming attack card on its path from Détection 2', () => {
     data.incoming = [ {
       id: 'in-1',
       target: { kind: 'city', id: 'c1', name: 'Core', coordinates: { x: 50, y: 50 } },
@@ -260,6 +283,7 @@ describe('MapPage (slice 044)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Aller' }))
     expect(screen.getByRole('alert')).toHaveTextContent(`Coordonnées entre 1 et ${WORLD_SIZE}`)
 
+    fireEvent.click(screen.getByRole('button', { name: /Calques/ }))
     fireEvent.click(screen.getByRole('checkbox', { name: 'Cibles et menaces' }))
     expect(onSearchChange).toHaveBeenCalledWith({ layers: 'movements,targets,wreckage,sites,events' })
   })

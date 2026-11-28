@@ -1,6 +1,6 @@
 import React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'react-toastify'
+import { radioError, radioInfo } from '#ui/radio/store'
 import type { GenericResponse } from '@eoneom/api-client'
 
 import { useAuth } from '#auth/context'
@@ -34,9 +34,9 @@ export const AdminGuildsPage: React.FC = () => {
     mutationFn: async (run: () => Promise<GenericResponse<{ ok: true }>>) => unwrap(await run()),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: adminGuildKeys })
-      toast.success('Fait')
+      radioInfo('Fait')
     },
-    onError: (err: Error) => toast.error(translateError(err.message)),
+    onError: (err: Error) => radioError(translateError(err.message)),
   })
   if (isPending || !data) return <p className="m-0 text-meta text-label">Chargement…</p>
   return (

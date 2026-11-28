@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
-import { toast } from 'react-toastify'
+import { radioError } from '#ui/radio/store'
 
 import {
   AdminCombatSimulatorRequest,
@@ -111,7 +111,7 @@ export const useCombatSimulator = (is_admin: boolean | undefined) => {
       return res.data
     },
     onError: (err: Error) => {
-      toast.error(translateError(err.message))
+      radioError(translateError(err.message))
     },
   })
 }

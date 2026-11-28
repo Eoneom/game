@@ -103,7 +103,7 @@ export const MapMinimap: React.FC<Props> = ({ view, grid, explored, own, allied,
     return (
       <button
         type="button"
-        className="absolute bottom-2 left-2 z-10 surface-panel border-edge px-3 py-1.5 text-meta text-amber hover:text-ink"
+        className="frame frame--compact px-3 py-1.5 text-meta text-amber hover:text-ink"
         onClick={() => setHidden(false)}
       >
         Afficher la minicarte
@@ -120,7 +120,7 @@ export const MapMinimap: React.FC<Props> = ({ view, grid, explored, own, allied,
   }
 
   return (
-    <div className="absolute bottom-2 left-2 z-10 surface-panel border-edge p-1">
+    <div className="frame frame--compact shrink-0 p-1">
       <div
         className="relative cursor-crosshair"
         style={{ width: SIZE, height: SIZE, touchAction: 'none' }}

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'react-toastify'
+import { radioError } from '#ui/radio/store'
 import type { CombatStrategy } from '@eoneom/api-client'
 
 import { client } from '#helpers/api'
@@ -65,7 +65,7 @@ export const useSettleCity = () => {
       queryClient.invalidateQueries({ queryKey: ['outposts'] })
       queryClient.invalidateQueries({ queryKey: cityKeys.detail(newCityId) })
     },
-    onError: (err: Error) => toast.error(translateError(err.message)),
+    onError: (err: Error) => radioError(translateError(err.message)),
   })
 }
 
@@ -82,6 +82,6 @@ export const useSetCityCombatStrategy = (cityId: string) => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: cityKeys.detail(cityId) })
     },
-    onError: (err: Error) => toast.error(translateError(err.message)),
+    onError: (err: Error) => radioError(translateError(err.message)),
   })
 }

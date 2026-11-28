@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'react-toastify'
+import { radioError } from '#ui/radio/store'
 import type { Coordinates, GenericResponse, WorldSite } from '@eoneom/api-client'
 
 import { client } from '#helpers/api'
@@ -83,7 +83,7 @@ export const useChooseExpeditionChoice = (siteEventId: string) => {
       queryClient.invalidateQueries({ queryKey: [ 'movement' ] })
     },
     onError: (error: Error) => {
-      toast.error(translateError(error.message))
+      radioError(translateError(error.message))
     },
   })
 }

@@ -10,7 +10,7 @@ import { Building } from '#types'
 
 interface Props {
   cityId: string
-  /** Selected building from the URL (`?code=`, slice 043). */
+  /** Selected building from the URL (`detail=building:<code>`, slices 043, 057). */
   selectedCode: BuildingCode | null
   onSelect: (code: BuildingCode) => void
 }
@@ -29,7 +29,7 @@ export const BuildingPage: React.FC<Props> = ({ cityId, selectedCode, onSelect }
   )
 
   return (
-    <LayoutPage details={details}>
+    <LayoutPage details={details} detail={{ title: 'Bâtiment', open: Boolean(selectedCode) }}>
       <BuildingList
         cityId={cityId}
         selectedCode={selectedCode}

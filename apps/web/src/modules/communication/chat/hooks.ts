@@ -4,7 +4,7 @@ import type {
   CommunicationChatHistoryDataResponse,
   CommunicationChatMessage,
 } from '@eoneom/api-client'
-import { toast } from 'react-toastify'
+import { radioError } from '#ui/radio/store'
 
 import { client } from '#helpers/api'
 import { isError } from '#helpers/assertion'
@@ -77,6 +77,6 @@ export const usePostChatMessage = (channel: ChatChannel, { onSuccess }: { onSucc
       prependChatMessage(queryClient, channel, message)
       onSuccess?.()
     },
-    onError: (err: Error) => toast.error(translateError(err.message)),
+    onError: (err: Error) => radioError(translateError(err.message)),
   })
 }

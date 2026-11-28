@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { useMutation } from '@tanstack/react-query'
-import { toast } from 'react-toastify'
+import { radioError } from '#ui/radio/store'
 import { FactionCode } from '@eoneom/api-client'
 
 import { client } from '#helpers/api'
@@ -107,7 +107,7 @@ export const useLogin = () => {
       })
     },
     onError: (err: Error) => {
-      toast.error(translateError(err.message))
+      radioError(translateError(err.message))
     },
   })
 }
@@ -139,7 +139,7 @@ export const useSignup = () => {
       })
     },
     onError: (err: Error) => {
-      toast.error(translateError(err.message))
+      radioError(translateError(err.message))
     },
   })
 }
@@ -163,7 +163,7 @@ export const useLogout = () => {
         invalidateSession()
         return
       }
-      toast.error(translateError(err.message))
+      radioError(translateError(err.message))
     },
   })
 }

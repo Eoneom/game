@@ -29,7 +29,7 @@ export const ReportPage: React.FC<{
     setCurrentPage(1)
   }
 
-  return <LayoutPage details={report && <ReportDetails report={report}/>}>
+  return <LayoutPage details={report && <ReportDetails report={report}/>} detail={{ title: 'Rapport', open: Boolean(selectedReportId) }}>
     <InboxTabs active="report" />
     <ReportList
       reports={reports}

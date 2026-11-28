@@ -189,3 +189,14 @@ export const boundsContain = (outer: ViewportBounds, inner: ViewportBounds): boo
 export const isInBounds = (coordinates: Coordinates, bounds: ViewportBounds): boolean =>
   coordinates.x >= bounds.min_x && coordinates.x <= bounds.max_x
   && coordinates.y >= bounds.min_y && coordinates.y <= bounds.max_y
+
+/**
+ * Centre that shows `target` in the middle of the part of the stage left visible when `occludedLeft` pixels on the
+ * left (dock side) are covered by panels (slice 057). Unchanged before the stage is measured.
+ */
+export const centerForVisibleArea = (target: MapPoint, zoom: MapZoomLevel, stage: StageSize, occludedLeft: number): MapPoint => {
+  if (stage.height <= 0 || occludedLeft <= 0) return target
+  const cellSize = stage.height / MAP_ZOOM_ROWS[zoom - 1]
+  const visible = Math.max(0, stage.width - occludedLeft)
+  return visible <= 0 ? target : { x: target.x - occludedLeft / 2 / cellSize, y: target.y }
+}

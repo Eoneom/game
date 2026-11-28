@@ -2,11 +2,9 @@ import {
   BuildingGetDataResponse,
   BuildingListDataResponse,
   CityGetDataResponse,
-  CityListDataResponse,
   CommunicationGetReportDataResponse,
   CommunicationListReportDataResponse,
   OutpostGetDataResponse,
-  OutpostListDataResponse,
   TechnologyGetDataResponse,
   TechnologyListDataResponse,
   TroopGetDataResponse,
@@ -16,7 +14,6 @@ import {
 } from '@eoneom/api-client'
 
 export type City = CityGetDataResponse
-export type CityItem = CityListDataResponse['cities'][number]
 
 export type Building = BuildingGetDataResponse
 export type BuildingItem = BuildingListDataResponse['buildings'][number]
@@ -36,4 +33,3 @@ export type Report = CommunicationGetReportDataResponse
 export type ReportItem = CommunicationListReportDataResponse['reports'][number]
 
 export type Outpost = OutpostGetDataResponse
-export type OutpostItem = OutpostListDataResponse['outposts'][number]

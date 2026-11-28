@@ -1,10 +1,11 @@
 import { AppEvent, type GuildJobUpdatedEventPayload } from '@eoneom/api-client'
-import { toast } from 'react-toastify'
 
 import { wsClient } from '#helpers/websocket'
 import { queryClient } from '#helpers/query-client'
 import { reportKeys } from '#communication/report/hooks'
 import { invalidateGuild } from '#guild/hooks'
+import { pushRadio } from '#ui/radio/store'
+import { burstOnDock } from '#ui/shell/completion'
 
 const STATUS_TOAST: Record<string, string> = {
   taken: 'Une de vos commandes de guilde a été prise',
@@ -19,7 +20,8 @@ export function registerGuildWsListeners(): void {
     invalidateGuild(queryClient)
     void queryClient.invalidateQueries({ queryKey: reportKeys.unreadCount })
     const text = STATUS_TOAST[event.status]
-    if (text) toast.info(text)
+    if (text) pushRadio({ channel: 'guilde', text, link: { to: '/guilds' } })
+    if (event.status === 'delivered') burstOnDock('guilds')
   })
   wsClient.on(AppEvent.GuildBoardUpdated, () => invalidateGuild(queryClient))
   wsClient.on(AppEvent.WorldRoadsUpdated, () => {

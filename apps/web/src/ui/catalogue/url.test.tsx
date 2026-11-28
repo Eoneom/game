@@ -4,14 +4,15 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { BuildingCode, DefenseCode, TechnologyCode, TroopCode } from '@eoneom/api-client'
 
-/** Slice 043: catalogue routes keep the selection in `?code=`. */
+/** Slices 043, 057: catalogue selection in `detail=<kind>:<code>`; older `?code=` links redirect to it. */
 
-const navigate = vi.fn()
+const openDetail = vi.fn()
 let search: Record<string, unknown> = {}
 
 interface FakeRoute {
   options: {
     validateSearch: (search: Record<string, unknown>) => { code?: string }
+    beforeLoad: (context: { params: Record<string, string>, search: Record<string, unknown> }) => void
     component: React.FC
   }
 }
@@ -21,8 +22,13 @@ vi.mock('@tanstack/react-router', () => ({
     options,
     useParams: () => ({ cityId: 'c1', outpostId: 'o1' }),
     useSearch: () => search,
-    useNavigate: () => navigate,
   }),
+  redirect: (options: unknown) => ({ redirect: options }),
+}))
+
+vi.mock('#ui/shell/detail', async importOriginal => ({
+  ...await importOriginal<typeof import('#ui/shell/detail')>(),
+  useDetail: () => ({ detail: null, open: openDetail, close: vi.fn() }),
 }))
 
 interface PageProps {
@@ -49,9 +55,9 @@ const routes = async () => ({
   outpostTroop: (await import('../../routes/outpost/$outpostId/troop')).Route as unknown as FakeRoute,
 })
 
-describe('catalogue routes ?code= (043)', () => {
+describe('catalogue routes detail= (043, 057)', () => {
   beforeEach(() => {
-    navigate.mockReset()
+    openDetail.mockReset()
     search = {}
   })
 
@@ -71,16 +77,35 @@ describe('catalogue routes ?code= (043)', () => {
     expect(outpostTroop.options.validateSearch({ code: TroopCode.EXPLORER })).toEqual({ code: TroopCode.EXPLORER })
   })
 
+  it('redirects an older ?code= link to the detail panel', async () => {
+    const { building, defense, outpostTroop } = await routes()
+    const redirectOf = (route: FakeRoute, params: Record<string, string>, code: string) => {
+      try {
+        route.options.beforeLoad({ params, search: { code } })
+      } catch (thrown) {
+        return thrown
+      }
+      return null
+    }
+    expect(redirectOf(building, { cityId: 'c1' }, BuildingCode.RESEARCH_LAB)).toEqual({ redirect: {
+      to: '/city/$cityId/base/building', params: { cityId: 'c1' }, search: { detail: 'building:research_lab' }, replace: true,
+    } })
+    expect(redirectOf(defense, { cityId: 'c1' }, 'city_wall')).toMatchObject({ redirect: { search: { detail: 'defense:city_wall' } } })
+    expect(redirectOf(outpostTroop, { outpostId: 'o1' }, TroopCode.EXPLORER)).toMatchObject({ redirect: { to: '/outpost/$outpostId/troop', search: { detail: 'troop:explorer' } } })
+    expect(() => building.options.beforeLoad({ params: { cityId: 'c1' }, search: {} })).not.toThrow()
+  })
+
   it('selects from the URL on load', async () => {
     const { building } = await routes()
-    search = { code: BuildingCode.RESEARCH_LAB }
+    search = { detail: 'building:research_lab' }
     const Component = building.options.component
     render(<Component />)
     expect(screen.getByRole('button')).toHaveTextContent('selected:research_lab')
   })
 
-  it('shows no selection without a code', async () => {
+  it('shows no selection without a detail, or with another kind', async () => {
     const { technology } = await routes()
+    search = { detail: 'building:research_lab' }
     const Component = technology.options.component
     render(<Component />)
     expect(screen.getByRole('button')).toHaveTextContent('selected:none')
@@ -92,10 +117,11 @@ describe('catalogue routes ?code= (043)', () => {
     [ 'troop', 'legionnaire' ],
     [ 'defense', 'city_wall' ],
     [ 'outpostTroop', 'explorer' ],
-  ] as const)('replaces the history entry when a %s card is selected', async (name, code) => {
+  ] as const)('opens the detail panel when a %s card is selected', async (name, code) => {
     const Component = (await routes())[name].options.component
     render(<Component />)
     await userEvent.click(screen.getByRole('button'))
-    expect(navigate).toHaveBeenCalledWith({ search: { code }, replace: true })
+    const kind = name === 'outpostTroop' ? 'troop' : name
+    expect(openDetail).toHaveBeenCalledWith(kind, code)
   })
 })

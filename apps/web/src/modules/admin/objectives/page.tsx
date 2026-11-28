@@ -1,6 +1,6 @@
 import React, { useId, useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { toast } from 'react-toastify'
+import { radioError, radioInfo } from '#ui/radio/store'
 import {
   ACHIEVEMENT_CODES,
   ACHIEVEMENT_TIERS,
@@ -103,10 +103,10 @@ export const AdminObjectivesPage: React.FC = () => {
   const action = useMutation({
     mutationFn: async (run: () => Promise<GenericResponse<unknown>>) => unwrap(await run()),
     onSuccess: () => {
-      toast.success('Action effectuée')
+      radioInfo('Action effectuée')
       void player.refetch()
     },
-    onError: (err: Error) => toast.error(translateError(err.message)),
+    onError: (err: Error) => radioError(translateError(err.message)),
   })
   const run = (call: (token: string) => Promise<GenericResponse<unknown>>) => token && action.mutate(() => call(token))
 

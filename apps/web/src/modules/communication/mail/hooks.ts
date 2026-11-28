@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { CommunicationMailBox, CommunicationSendMailRequest } from '@eoneom/api-client'
-import { toast } from 'react-toastify'
+import { radioError, radioInfo } from '#ui/radio/store'
 
 import { client } from '#helpers/api'
 import { isError } from '#helpers/assertion'
@@ -79,11 +79,11 @@ export const useSendMail = ({ onSuccess }: { onSuccess?: () => void } = {}) => {
       return res.data
     },
     onSuccess: () => {
-      toast.success('Lettre envoyée')
+      radioInfo('Lettre envoyée')
       queryClient.invalidateQueries({ queryKey: mailKeys.all })
       onSuccess?.()
     },
-    onError: (err: Error) => toast.error(translateError(err.message)),
+    onError: (err: Error) => radioError(translateError(err.message)),
   })
 }
 
@@ -101,7 +101,7 @@ export const useMarkMailUnread = () => {
       queryClient.invalidateQueries({ queryKey: ['mails', 'list'] })
       queryClient.invalidateQueries({ queryKey: mailKeys.unreadCount })
     },
-    onError: (err: Error) => toast.error(translateError(err.message)),
+    onError: (err: Error) => radioError(translateError(err.message)),
   })
 }
 
@@ -116,12 +116,12 @@ export const useDeleteMail = ({ onSuccess }: { onSuccess?: () => void } = {}) =>
       if (isError(res)) throw new Error(res.error_code)
     },
     onSuccess: () => {
-      toast.success('Lettre supprimée')
+      radioInfo('Lettre supprimée')
       queryClient.invalidateQueries({ queryKey: ['mails', 'list'] })
       queryClient.invalidateQueries({ queryKey: mailKeys.unreadCount })
       onSuccess?.()
     },
-    onError: (err: Error) => toast.error(translateError(err.message)),
+    onError: (err: Error) => radioError(translateError(err.message)),
   })
 }
 

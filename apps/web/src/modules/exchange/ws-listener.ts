@@ -3,13 +3,13 @@ import {
   type ExchangeBookUpdatedEventPayload,
   type ExchangeFilledEventPayload,
 } from '@eoneom/api-client'
-import { toast } from 'react-toastify'
 
 import { wsClient } from '#helpers/websocket'
 import { queryClient } from '#helpers/query-client'
 import { exchangeKeys } from '#exchange/hooks'
 import { reportKeys } from '#communication/report/hooks'
 import { activityKeys } from '#location/activity-hooks'
+import { pushRadio } from '#ui/radio/store'
 
 let registered = false
 
@@ -26,7 +26,7 @@ export function registerExchangeWsListeners(): void {
   })
 
   wsClient.on<ExchangeFilledEventPayload>(AppEvent.ExchangeFilled, ({ lots, price }) => {
-    toast.info(`Bourse : ${lots} lot${lots > 1 ? 's' : ''} échangé${lots > 1 ? 's' : ''} à ${price} eau pure`)
+    pushRadio({ channel: 'info', text: `Bourse : ${lots} lot${lots > 1 ? 's' : ''} échangé${lots > 1 ? 's' : ''} à ${price} eau pure`, link: { to: '/exchange' } })
     queryClient.invalidateQueries({ queryKey: exchangeKeys.mine })
     queryClient.invalidateQueries({ queryKey: exchangeKeys.summary })
     queryClient.invalidateQueries({ queryKey: ['movements'] })

@@ -49,6 +49,8 @@ const surfaces: Record<string, Rgb> = {
   'chrome-3': color('chrome-3'),
   'copper/30 on chrome-2': blend(color('copper'), 0.3, color('chrome-2')),
   'danger-deep/50 on chrome-2': blend(color('danger-deep'), 0.5, color('chrome-2')),
+  // Title plates, radio messages and the HUD location switcher (slice 057).
+  plate: color('plate'),
 }
 
 const cases: { text: string; surface: string; min: number }[] = [
@@ -63,6 +65,7 @@ const cases: { text: string; surface: string; min: number }[] = [
   { text: 'edge', surface: 'chrome', min: 3 },
   { text: 'edge', surface: 'chrome-2', min: 3 },
   { text: 'amber', surface: 'chrome-2', min: 3 },
+  ...[ 'ink', 'amber', 'amber-dim', 'label', 'terminal', 'danger' ].map(text => ({ text, surface: 'plate', min: 4.5 })),
 ]
 
 describe('palette contrast (040)', () => {

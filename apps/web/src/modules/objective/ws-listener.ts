@@ -3,17 +3,15 @@ import {
   type ObjectiveCompletedEventPayload,
   type ObjectiveOverviewDataResponse,
 } from '@eoneom/api-client'
-import { createElement } from 'react'
-import { toast } from 'react-toastify'
 
 import { wsClient } from '#helpers/websocket'
 import { queryClient } from '#helpers/query-client'
 import { objectiveKeys } from '#objective/hooks'
 import { completionToastText, groupedToastText } from '#objective/translations'
 import { playerKeys } from '#player/hooks'
-import { ObjectiveToastContent } from '#objective/toast-content'
+import { dismissRadio, pushRadio, updateRadio } from '#ui/radio/store'
 
-/** More than this many completions within the window collapse into one toast. */
+/** More than this many completions within the window collapse into one radio message. */
 const OBJECTIVE_TOAST_GROUP_LIMIT = 3
 const OBJECTIVE_TOAST_GROUP_WINDOW_MS = 2000
 
@@ -24,7 +22,7 @@ type ToastApi = {
 }
 
 /**
- * Completion toasts (slice 052): each one at once, but when more than 3 arrive within 2 s (after the backfill or a
+ * Completion messages (slice 052, radio since 057): each one at once, but when more than 3 arrive within 2 s (after the backfill or a
  * chain of satisfied Guide steps) they are replaced by one « N objectifs accomplis » that keeps counting.
  */
 export class ObjectiveToaster {
@@ -64,13 +62,10 @@ export class ObjectiveToaster {
 
 const toaster = new ObjectiveToaster({
   show: (text, { toastId, link }) => {
-    toast.success(createElement(ObjectiveToastContent, { text, link }), {
-      toastId,
-      autoClose: 6000,
-    })
+    pushRadio({ id: toastId, channel: 'info', text, ...(link ? { action: 'Voir', link: { to: '/objectives' } } : {}) })
   },
-  update: (toastId, text) => toast.update(toastId, { render: createElement(ObjectiveToastContent, { text, link: true }) }),
-  dismiss: toastId => toast.dismiss(toastId),
+  update: (toastId, text) => updateRadio(toastId, text),
+  dismiss: toastId => dismissRadio(toastId),
 })
 
 /** Story titles are server content: read from the panel already in cache. */

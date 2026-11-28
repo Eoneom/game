@@ -49,7 +49,7 @@ export const MapLegend: React.FC<Props> = ({ layers }) => {
     return (
       <button
         type="button"
-        className="absolute bottom-2 right-2 z-10 surface-panel border-edge px-3 py-1.5 text-meta text-amber hover:text-ink"
+        className="frame frame--compact px-3 py-1.5 text-meta text-amber hover:text-ink"
         aria-expanded={false}
         onClick={() => setOpen(true)}
       >
@@ -59,7 +59,7 @@ export const MapLegend: React.FC<Props> = ({ layers }) => {
   }
 
   return (
-    <section aria-label="Légende" className="absolute bottom-2 right-2 z-10 max-h-[70%] w-72 overflow-auto surface-panel border-edge p-3 text-meta text-ink">
+    <section aria-label="Légende" className="frame frame--compact min-h-0 w-72 shrink overflow-auto p-3 text-meta text-ink">
       <header className="mb-2 flex items-center justify-between">
         <h2 className="m-0 text-heading text-amber">Légende</h2>
         <button type="button" className="cursor-pointer text-meta text-label hover:text-amber" aria-expanded onClick={() => setOpen(false)}>

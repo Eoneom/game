@@ -1,5 +1,5 @@
 import React, { FormEvent, useState } from 'react'
-import { toast } from 'react-toastify'
+import { radioError } from '#ui/radio/store'
 import classNames from 'classnames'
 import { FactionCode, playableFactionCodes } from '@eoneom/api-client'
 
@@ -22,17 +22,17 @@ export const AuthSignupForm: React.FC<Props> = ({ onGoToLogin }) => {
     event.preventDefault()
 
     if (!playerName) {
-      toast.error('Le nom est requis pour s\'inscrire')
+      radioError('Le nom est requis pour s\'inscrire')
       return
     }
 
     if (!cityName) {
-      toast.error('Le nom de la ville est requis pour s\'inscrire')
+      radioError('Le nom de la ville est requis pour s\'inscrire')
       return
     }
 
     if (!factionCode) {
-      toast.error('La faction est requise pour s\'inscrire')
+      radioError('La faction est requise pour s\'inscrire')
       return
     }
 

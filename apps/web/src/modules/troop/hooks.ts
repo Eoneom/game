@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'react-toastify'
+import { radioError, radioInfo } from '#ui/radio/store'
 import { CombatStrategy, Coordinates, MovementAction, Resource, Stance, TroopCode, TroopListDataResponse } from '@eoneom/api-client'
 
 import { client } from '#helpers/api'
@@ -105,7 +105,7 @@ export const useRecruitTroop = (cityId: string) => {
       queryClient.invalidateQueries({ queryKey: activityKeys.all })
       triggerFxBurst()
     },
-    onError: (err: Error) => toast.error(translateError(err.message)),
+    onError: (err: Error) => radioError(translateError(err.message)),
   })
 }
 
@@ -123,7 +123,7 @@ export const useCancelTroop = (cityId: string) => {
       queryClient.invalidateQueries({ queryKey: troopKeys.cityList(cityId ?? '') })
       queryClient.invalidateQueries({ queryKey: cityKeys.detail(cityId ?? '') })
     },
-    onError: (err: Error) => toast.error(translateError(err.message)),
+    onError: (err: Error) => radioError(translateError(err.message)),
   })
 }
 
@@ -143,7 +143,7 @@ export const useCancelQueuedTroopRecruitment = (cityId: string) => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: troopKeys.cityList(cityId) })
     },
-    onError: (err: Error) => toast.error(translateError(err.message)),
+    onError: (err: Error) => radioError(translateError(err.message)),
   })
 }
 
@@ -241,7 +241,7 @@ export const useCreateMovement = () => {
       return res.data
     },
     onSuccess: () => {
-      toast.success('Les troupes sont en route')
+      radioInfo('Les troupes sont en route')
       queryClient.invalidateQueries({ queryKey: troopKeys.movements })
       queryClient.invalidateQueries({ queryKey: outpostKeys.all })
       queryClient.invalidateQueries({ queryKey: ['outpost'] })
@@ -250,6 +250,6 @@ export const useCreateMovement = () => {
       queryClient.invalidateQueries({ queryKey: activityKeys.all })
       triggerFxBurst()
     },
-    onError: (err: Error) => toast.error(translateError(err.message)),
+    onError: (err: Error) => radioError(translateError(err.message)),
   })
 }

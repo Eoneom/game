@@ -4,7 +4,6 @@ import {
   type WorldEventScoreUpdatedEventPayload,
   type WorldEventUpdatedEventPayload,
 } from '@eoneom/api-client'
-import { toast } from 'react-toastify'
 
 import { wsClient } from '#helpers/websocket'
 import { queryClient } from '#helpers/query-client'
@@ -12,6 +11,7 @@ import { reportKeys } from '#communication/report/hooks'
 import { troopKeys } from '#troop/hooks'
 import { invalidateWorldEvents, worldEventKeys } from '#world-event/hooks'
 import { HORDE_TIER_LABELS, WORLD_EVENT_NAMES, formatPercent } from '#world-event/translations'
+import { pushRadio } from '#ui/radio/store'
 
 /** « Nouvel événement : Caravane marchande » when an event is announced (or starts without announcement). */
 export const updatedToastText = (event: WorldEventUpdatedEventPayload): string | null => {
@@ -41,7 +41,7 @@ export const resetTierToasts = (): void => {
   last_tier = new Map()
 }
 
-/** Slice 053: world events refresh the banner, the page, the map and the incoming attacks; a few toasts. */
+/** Slice 053: world events refresh the HUD badges, the page, the map and the incoming attacks; a few radio messages (« MONDE », « ALERTE »). */
 export function registerWorldEventWsListeners(): void {
   wsClient.on<WorldEventUpdatedEventPayload>(AppEvent.WorldEventUpdated, event => {
     invalidateWorldEvents(queryClient)
@@ -49,20 +49,20 @@ export function registerWorldEventWsListeners(): void {
     void queryClient.invalidateQueries({ queryKey: [ 'world', 'wreckage' ] })
     void queryClient.invalidateQueries({ queryKey: reportKeys.unreadCount })
     const text = updatedToastText(event)
-    if (text) toast.info(text, { toastId: `world-event-${event.world_event_id}-${event.status}` })
+    if (text) pushRadio({ id: `world-event-${event.world_event_id}-${event.status}`, channel: 'monde', text, link: { to: '/events' } })
   })
 
   wsClient.on<WorldEventHordeWaveEventPayload>(AppEvent.WorldEventHordeWave, event => {
     invalidateWorldEvents(queryClient)
     void queryClient.invalidateQueries({ queryKey: troopKeys.incomingMovements })
     void queryClient.invalidateQueries({ queryKey: worldEventKeys.horde(event.world_event_id) })
-    toast.warn(waveToastText(event), { toastId: `horde-wave-${event.world_event_id}-${event.wave}` })
+    pushRadio({ id: `horde-wave-${event.world_event_id}-${event.wave}`, channel: 'alerte', text: waveToastText(event), link: { to: '/events' } })
   })
 
   wsClient.on<WorldEventScoreUpdatedEventPayload>(AppEvent.WorldEventScoreUpdated, event => {
     void queryClient.invalidateQueries({ queryKey: worldEventKeys.list })
     void queryClient.invalidateQueries({ queryKey: worldEventKeys.horde(event.world_event_id) })
     const text = tierToastText(event)
-    if (text) toast.success(text, { toastId: `horde-tier-${event.world_event_id}-${event.tier}` })
+    if (text) pushRadio({ id: `horde-tier-${event.world_event_id}-${event.tier}`, channel: 'monde', text, link: { to: '/events' } })
   })
 }

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'react-toastify'
+import { radioError } from '#ui/radio/store'
 import type { CombatStrategy } from '@eoneom/api-client'
 
 import { client } from '#helpers/api'
@@ -58,7 +58,7 @@ export const useSetOutpostPermanent = (outpostId: string) => {
       queryClient.invalidateQueries({ queryKey: outpostKeys.detail(outpostId) })
       queryClient.invalidateQueries({ queryKey: outpostKeys.all })
     },
-    onError: (err: Error) => toast.error(translateError(err.message)),
+    onError: (err: Error) => radioError(translateError(err.message)),
   })
 }
 
@@ -75,6 +75,6 @@ export const useSetOutpostCombatStrategy = (outpostId: string) => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: outpostKeys.detail(outpostId) })
     },
-    onError: (err: Error) => toast.error(translateError(err.message)),
+    onError: (err: Error) => radioError(translateError(err.message)),
   })
 }

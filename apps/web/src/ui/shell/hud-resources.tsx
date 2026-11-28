@@ -1,0 +1,195 @@
+import React, { useEffect, useRef } from 'react'
+import classNames from 'classnames'
+import { useRouterState } from '@tanstack/react-router'
+
+import type { City, Outpost } from '#types'
+import { useNow } from '#hook/now'
+import { formatCompactDuration, transformDecimals } from '#helpers/transform'
+import { getEnergyDisplayStatus } from '#helpers/energy'
+import { IconEnergy } from '#ui/icon/energy'
+import { IconMushroom } from '#ui/icon/mushroom'
+import { IconPlasma } from '#ui/icon/plasma'
+import { IconPlastic } from '#ui/icon/plastic'
+import { IconWater } from '#ui/icon/water'
+import { HeaderResourcePanel, RESOURCE_PANEL_ID } from '#ui/header/resources/panel'
+import { useResourcePanel } from '#ui/header/resources/context'
+import { formatExactAmount, WAREHOUSE_WARN_RATIO } from '#ui/header/resources/format'
+
+/** Stock `elapsedMs` after the fetch at the production rate, capped by the warehouse (never lowered). */
+export const tickedStock = ({ value, perSecond, elapsedMs, capacity }: {
+  value: number
+  perSecond: number
+  elapsedMs: number
+  capacity?: number
+}): number => {
+  const next = Math.max(0, value + perSecond * Math.max(0, elapsedMs) / 1000)
+  if (capacity === undefined || capacity <= 0) return next
+  return value >= capacity ? value : Math.min(capacity, next)
+}
+
+/** « +640/h », « −12/h ». */
+export const formatHourlyRate = (perSecond: number): string => {
+  const hourly = Math.round(perSecond * 3600)
+  return `${hourly < 0 ? '−' : '+'}${transformDecimals(Math.abs(hourly))}/h`
+}
+
+interface StockCounterProps {
+  name: string
+  icon: React.ReactNode
+  value: number
+  perSecond: number
+  capacity?: number
+  expanded: boolean
+  onToggle: () => void
+}
+
+const counterClass = 'hud-counter relative flex cursor-pointer items-center gap-2 rounded-sm border px-2 py-0.5 text-left transition-colors'
+
+/** One resource: icon, live amount, hourly rate below; red and slowly blinking when the store is full. */
+const StockCounter: React.FC<StockCounterProps> = ({ name, icon, value, perSecond, capacity, expanded, onToggle }) => {
+  const full = capacity !== undefined && capacity > 0 && value >= capacity
+  const near = !full && capacity !== undefined && capacity > 0 && value >= capacity * WAREHOUSE_WARN_RATIO
+  const toFull = capacity !== undefined && capacity > 0 && perSecond > 0 && !full ? (capacity - value) / perSecond : null
+  const title = [
+    `${name} : ${formatExactAmount(value)}${capacity !== undefined ? ` / ${formatExactAmount(capacity)}` : ''}`,
+    formatHourlyRate(perSecond),
+    capacity === undefined ? 'stockage illimité' : full ? 'Plein' : toFull !== null ? `plein dans ${formatCompactDuration(toFull)}` : null,
+  ].filter(Boolean).join(' · ')
+
+  return (
+    <button
+      type="button"
+      aria-expanded={expanded}
+      aria-controls={RESOURCE_PANEL_ID}
+      title={title}
+      data-resource={name}
+      data-full={full || undefined}
+      className={classNames(
+        counterClass,
+        full ? 'terminal-lines full-blink border-danger/70 bg-danger-deep/40' : 'border-transparent hover:border-rust/60'
+      )}
+      onClick={onToggle}
+    >
+      <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center text-label">{icon}</span>
+      <span className="flex flex-col leading-none">
+        <span aria-hidden className={classNames('font-mono text-body font-medium tabular-nums', full ? 'text-danger' : 'text-amber')}>
+          {transformDecimals(Math.floor(value))}
+          {near ? <span className="ml-1 inline-block h-1.5 w-1.5 rounded-full bg-danger align-middle" data-warning="near" /> : null}
+        </span>
+        <span aria-hidden className={classNames('font-mono text-caption tabular-nums', perSecond < 0 ? 'text-danger' : 'text-terminal')}>
+          {formatHourlyRate(perSecond)}
+        </span>
+      </span>
+      <span className="sr-only">{`${title}${near ? ', entrepôt presque plein' : ''}. Afficher le détail de la production.`}</span>
+    </button>
+  )
+}
+
+const EnergyCounter: React.FC<{ consumption: number, production: number, expanded: boolean, onToggle: () => void }> = ({
+  consumption,
+  production,
+  expanded,
+  onToggle,
+}) => {
+  const status = getEnergyDisplayStatus(consumption, production)
+  const surplus = production - consumption
+  const title = `Énergie : ${formatExactAmount(consumption)} consommée / ${formatExactAmount(production)} produite`
+  return (
+    <button
+      type="button"
+      aria-expanded={expanded}
+      aria-controls={RESOURCE_PANEL_ID}
+      title={title}
+      data-resource="Énergie"
+      className={classNames(counterClass, 'border-transparent hover:border-rust/60')}
+      onClick={onToggle}
+    >
+      <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center text-label"><IconEnergy /></span>
+      <span className="flex flex-col leading-none">
+        <span aria-hidden className={classNames('font-mono text-body font-medium tabular-nums', status === 'danger' ? 'text-danger' : status === 'warn' ? 'text-amber' : 'text-terminal')}>
+          {transformDecimals(consumption)}/{transformDecimals(production)}
+        </span>
+        <span aria-hidden className={classNames('font-mono text-caption tabular-nums', surplus < 0 ? 'text-danger' : 'text-terminal')}>
+          {surplus < 0 ? '−' : '+'}{transformDecimals(Math.abs(surplus))} libre
+        </span>
+      </span>
+      <span className="sr-only">{`${title}. Afficher le détail de la production.`}</span>
+    </button>
+  )
+}
+
+interface Props {
+  city: City | null
+  outpost: Outpost | null
+  /** When the location was fetched: the counters tick from there. */
+  fetchedAt: number
+}
+
+/**
+ * HUD resources (slice 057 §4): plastique, champignon, plasma, eau, énergie, ticking every second from the production
+ * rate; a click on any counter opens the 041 production breakdown below.
+ */
+export const HudResources: React.FC<Props> = ({ city, outpost, fetchedAt }) => {
+  const { isOpen, close, toggle } = useResourcePanel()
+  const now = useNow(1000)
+  const pathname = useRouterState({ select: state => state.location.pathname })
+  const rootRef = useRef<HTMLDivElement | null>(null)
+  const locationKey = city?.id ?? outpost?.id ?? null
+
+  // A route or location change closes the panel; so does a click outside.
+  const firstRender = useRef(true)
+  useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false
+      return
+    }
+    close()
+  }, [ pathname, locationKey, close ])
+
+  useEffect(() => {
+    if (!isOpen) return
+    const onPointerDown = (event: MouseEvent) => {
+      if (rootRef.current?.contains(event.target as Node)) return
+      close()
+    }
+    document.addEventListener('mousedown', onPointerDown)
+    return () => document.removeEventListener('mousedown', onPointerDown)
+  }, [ isOpen, close ])
+
+  const location = city ?? outpost
+  if (!location) return null
+  const elapsedMs = now - fetchedAt
+  const stock = (key: 'plastic' | 'mushroom' | 'plasma' | 'water', capacity?: number) => tickedStock({
+    value: (location as City)[key] ?? 0,
+    perSecond: (location.earnings_per_second as City['earnings_per_second'])[key] ?? 0,
+    elapsedMs,
+    capacity,
+  })
+
+  return (
+    <div
+      ref={rootRef}
+      role="group"
+      aria-label="Ressources"
+      className="relative flex shrink-0 items-center gap-1"
+      onKeyDown={event => {
+        if (event.key === 'Escape' && isOpen) {
+          event.preventDefault()
+          close()
+        }
+      }}
+    >
+      <StockCounter name="Plastique" icon={<IconPlastic />} value={stock('plastic', location.warehouses_capacity.plastic)} perSecond={location.earnings_per_second.plastic} capacity={location.warehouses_capacity.plastic} expanded={isOpen} onToggle={toggle} />
+      <StockCounter name="Champignon" icon={<IconMushroom />} value={stock('mushroom', location.warehouses_capacity.mushroom)} perSecond={location.earnings_per_second.mushroom} capacity={location.warehouses_capacity.mushroom} expanded={isOpen} onToggle={toggle} />
+      <StockCounter name="Plasma" icon={<IconPlasma />} value={stock('plasma')} perSecond={location.earnings_per_second.plasma} expanded={isOpen} onToggle={toggle} />
+      {city ? (
+        <>
+          {/* Eau pure (slice 035): cities only, unlimited storage. */}
+          <StockCounter name="Eau pure" icon={<IconWater />} value={stock('water')} perSecond={city.earnings_per_second.water} expanded={isOpen} onToggle={toggle} />
+          <EnergyCounter consumption={city.energy_consumption} production={city.energy} expanded={isOpen} onToggle={toggle} />
+        </>
+      ) : null}
+      {isOpen ? <HeaderResourcePanel city={city} outpost={city ? null : outpost} onClose={close} align="left" /> : null}
+    </div>
+  )
+}

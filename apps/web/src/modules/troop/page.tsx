@@ -29,7 +29,7 @@ const troopDetailsPanel = (
   </LayoutDetailsEmpty>
 )
 
-/** City troop page (slice 043): `?code=` selects a troop code, resolved to its row id for the details. */
+/** City troop page (slices 043, 057): `detail=troop:<code>` selects a troop code, resolved to its row id for the details. */
 export const TroopPage: React.FC<{ cityId: string } & SelectionProps> = ({ cityId, selectedCode, onSelect }) => {
   const { data: troops = [] } = useListCityTroops(cityId)
   const selectedTroopId = troops.find(troop => troop.code === selectedCode)?.id ?? null
@@ -44,7 +44,7 @@ export const TroopPage: React.FC<{ cityId: string } & SelectionProps> = ({ cityI
   )
 
   return (
-    <LayoutPage details={details}>
+    <LayoutPage details={details} detail={{ title: 'Unité', open: Boolean(selectedCode) }}>
       <div className="space-y-4">
         {city && city.id === cityId && (
           <GarrisonCombatStrategy
@@ -84,7 +84,7 @@ export const OutpostTroopPage: React.FC<{ outpostId: string } & SelectionProps> 
   )
 
   return (
-    <LayoutPage details={details}>
+    <LayoutPage details={details} detail={{ title: 'Unité', open: Boolean(selectedCode) }}>
       <div className="space-y-4">
         {outpost && outpost.id === outpostId && (
           <GarrisonCombatStrategy

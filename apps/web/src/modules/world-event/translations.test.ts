@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { bannerLine, bannerPriority, effectLines, formatClockCountdown, formatCountdown } from '#world-event/translations'
 import { worldEventView } from '#world-event/fixtures'
-import { canDismiss, bannerEvents } from '#ui/world-event-banner'
 import { caravanCargo, caravanCargoMaximums, caravanRevenue } from '#world-event/caravan'
 import { updatedToastText, waveToastText, tierToastText, resetTierToasts } from '#world-event/ws-listener'
 import { worldEventHoverLine } from '#world-event/map'
@@ -37,14 +36,11 @@ describe('world events (slice 053) — copy', () => {
       .toBe('Chroniques : Ce qui regarde en retour')
   })
 
-  it('puts an active horde first, never lets it be hidden, and hides dismissed events', () => {
+  it('puts an active horde first, then story, environment and opportunity events (HUD badge order, slice 057)', () => {
     const horde = worldEventView({ id: 'h', kind: 'horde', code: 'ash_night' })
     const storm = worldEventView({ id: 's' })
     const story = worldEventView({ id: 't', kind: 'story', code: 'story_gaze' })
-    expect(bannerPriority(horde)).toBeLessThan(bannerPriority(story))
-    expect(bannerEvents([ storm, story, horde ], []).map(event => event.id)).toEqual([ 'h', 't', 's' ])
-    expect(canDismiss(horde)).toBe(false)
-    expect(bannerEvents([ storm, horde ], [ 'h:active', 's:active' ]).map(event => event.id)).toEqual([ 'h' ])
+    expect([ storm, story, horde ].sort((a, b) => bannerPriority(a) - bannerPriority(b)).map(event => event.id)).toEqual([ 'h', 't', 's' ])
   })
 
   it('lists the effects of a region and its hover line', () => {

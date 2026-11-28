@@ -2,9 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { FactionCode, MovementAction, MovementKind, TroopIncomingMovement } from '@eoneom/api-client'
 
 import { MovementItem } from '#types'
-import { hitTest, movementProgress, offsetSegment, pointToSegmentDistance } from '#map/geometry'
-import { arrowOffsets, arrowSegments, formatCountdown, toMapArrows } from '#map/movements'
-import { mapWindow, worldToStage } from '#map/viewport'
+import { hitTest, movementProgress, pointToSegmentDistance } from '#map/geometry'
+import { formatCountdown, toMapArrows } from '#map/movements'
 
 const own = (overrides: Partial<MovementItem> = {}): MovementItem => ({
   id: 'm1',
@@ -45,34 +44,14 @@ describe('map hit tests (slice 044)', () => {
     expect(hitTest({ point: { x: 302, y: 103 }, segments, markers })).toEqual({ kind: 'movement', id: 'a' })
     expect(hitTest({ point: { x: 600, y: 600 }, segments, markers })).toEqual({ kind: 'cell' })
   })
-
-  it('offsets parallel movements sideways', () => {
-    const [ from, to ] = offsetSegment({ x: 0, y: 0 }, { x: 10, y: 0 }, 4)
-    expect(from).toEqual({ x: 0, y: 4 })
-    expect(to).toEqual({ x: 10, y: 4 })
-    const offsets = arrowOffsets(toMapArrows({
-      own: [ own({ id: 'a' }), own({ id: 'b', origin: { x: 20, y: 10 }, destination: { x: 10, y: 10 } }), own({ id: 'c', destination: { x: 30, y: 30 } }) ],
-      incoming: [],
-    }).arrows)
-    expect(offsets.get('a')).toBe(-2)
-    expect(offsets.get('b')).toBe(-2)
-    expect(offsets.get('c')).toBe(0)
-  })
 })
 
 describe('movements on the map (slice 044)', () => {
-  it('places the dot from departure_at and arrive_at', () => {
+  it('computes the share of the trip from departure_at and arrive_at', () => {
     expect(movementProgress({ now: 1_000, departure_at: 1_000, arrive_at: 11_000 })).toBe(0)
     expect(movementProgress({ now: 6_000, departure_at: 1_000, arrive_at: 11_000 })).toBe(0.5)
     expect(movementProgress({ now: 20_000, departure_at: 1_000, arrive_at: 11_000 })).toBe(1)
     expect(movementProgress({ now: 0, departure_at: 1_000, arrive_at: 11_000 })).toBe(0)
-
-    const view = mapWindow({ center: { x: 15, y: 10 }, zoom: 3, stage: { width: 1480, height: 860 } })
-    const { arrows } = toMapArrows({ own: [ own() ], incoming: [] })
-    const [ segment ] = arrowSegments({ arrows, offsets: new Map(), view, stage: { width: 1480, height: 860 }, now: 6_000 })
-    const middle = worldToStage({ x: 15, y: 10 }, view)
-    expect(segment.dot.x).toBeCloseTo(middle.px)
-    expect(segment.dot.y).toBeCloseTo(middle.py)
   })
 
   it('keeps an attack in battle on its destination and draws return trips in the base style', () => {
@@ -102,18 +81,6 @@ describe('movements on the map (slice 044)', () => {
       destination: { x: 12, y: 12 },
       departure_at: 5_000,
     }) ])
-  })
-
-  it('draws only the arrows crossing the window', () => {
-    const view = mapWindow({ center: { x: 50, y: 50 }, zoom: 1, stage: { width: 700, height: 700 } })
-    const { arrows } = toMapArrows({
-      own: [
-        own({ id: 'crossing', origin: { x: 40, y: 50 }, destination: { x: 60, y: 50 } }),
-        own({ id: 'away', origin: { x: 1, y: 1 }, destination: { x: 5, y: 5 } }),
-      ],
-      incoming: [],
-    })
-    expect(arrowSegments({ arrows, offsets: new Map(), view, stage: { width: 700, height: 700 }, now: 0 }).map(segment => segment.id)).toEqual([ 'crossing' ])
   })
 
   it('formats the ETA as a compact countdown', () => {

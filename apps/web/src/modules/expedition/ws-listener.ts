@@ -3,16 +3,15 @@ import {
   type ExpeditionEventPendingEventPayload,
   type JournalFragmentAddedEventPayload,
 } from '@eoneom/api-client'
-import { createElement } from 'react'
-import { toast } from 'react-toastify'
 
 import { wsClient } from '#helpers/websocket'
 import { queryClient } from '#helpers/query-client'
 import { expeditionKeys } from '#expedition/hooks'
-import { ExpeditionToastContent } from '#expedition/toast-content'
 import { troopKeys } from '#troop/hooks'
 import { reportKeys } from '#communication/report/hooks'
 import { mapKeys } from '#map/hooks'
+import { pushRadio } from '#ui/radio/store'
+import { burstOnDock } from '#ui/shell/completion'
 
 /** « Vos troupes attendent vos ordres — Bunker effondré (42, 57) » */
 export const pendingToastText = (event: ExpeditionEventPendingEventPayload): string =>
@@ -21,20 +20,24 @@ export const pendingToastText = (event: ExpeditionEventPendingEventPayload): str
 /** « Nouveau fragment : “Inventaire du niveau −3” » */
 export const fragmentToastText = (event: JournalFragmentAddedEventPayload): string => `Nouveau fragment : “${event.title}”`
 
-/** Slice 049: toasts and cache refreshes for expeditions, the Journal and sites. */
+/** Slice 049: radio messages (slice 057) and cache refreshes for expeditions, the Journal and sites. */
 export function registerExpeditionWsListeners(): void {
   wsClient.on<ExpeditionEventPendingEventPayload>(AppEvent.ExpeditionEventPending, event => {
     queryClient.invalidateQueries({ queryKey: expeditionKeys.pending })
     queryClient.invalidateQueries({ queryKey: expeditionKeys.sites })
     queryClient.invalidateQueries({ queryKey: troopKeys.movements })
-    toast.info(createElement(ExpeditionToastContent, {
+    // The troops wait for a choice that times out: an « ALERTE », kept until dismissed.
+    pushRadio({
+      id: `expedition-${event.site_event_id}`,
+      channel: 'alerte',
       text: pendingToastText(event),
-      label: 'Décider',
-      to: `/expedition/${event.site_event_id}`,
-    }), { toastId: `expedition-${event.site_event_id}`, autoClose: 10_000 })
+      action: 'Décider',
+      link: { to: `/expedition/${event.site_event_id}` },
+    })
   })
 
   wsClient.on(AppEvent.ExpeditionEventResolved, () => {
+    burstOnDock('movements')
     queryClient.invalidateQueries({ queryKey: expeditionKeys.pending })
     queryClient.invalidateQueries({ queryKey: expeditionKeys.sites })
     queryClient.invalidateQueries({ queryKey: [ 'expedition', 'event' ] })
@@ -46,12 +49,13 @@ export function registerExpeditionWsListeners(): void {
 
   wsClient.on<JournalFragmentAddedEventPayload>(AppEvent.JournalFragmentAdded, event => {
     queryClient.invalidateQueries({ queryKey: expeditionKeys.journal })
-    toast.success(createElement(ExpeditionToastContent, {
+    pushRadio({
+      id: `fragment-${event.fragment_id}`,
+      channel: 'monde',
       text: fragmentToastText(event),
-      label: 'Lire',
-      to: '/journal',
-      search: { fragment: event.fragment_id },
-    }), { toastId: `fragment-${event.fragment_id}`, autoClose: 8000 })
+      action: 'Lire',
+      link: { to: '/journal', search: { fragment: event.fragment_id } },
+    })
   })
 
   wsClient.on(AppEvent.SiteUpdated, () => {

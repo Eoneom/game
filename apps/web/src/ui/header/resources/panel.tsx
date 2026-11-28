@@ -15,7 +15,7 @@ import {
   outpostProductionRows,
   ProductionBreakdownTable,
 } from '#ui/production-breakdown-table'
-import { formatExactAmount, WAREHOUSE_WARN_RATIO } from '#ui/header/resources/item'
+import { formatExactAmount, WAREHOUSE_WARN_RATIO } from '#ui/header/resources/format'
 
 export const RESOURCE_PANEL_ID = 'resource-panel'
 
@@ -163,13 +163,15 @@ interface Props {
   city: City | null
   outpost: Outpost | null
   onClose: () => void
+  /** Edge the panel hangs from: the right of the 041 header button, the left of the 057 HUD counters. */
+  align?: 'left' | 'right'
 }
 
 /**
  * Header resource panel (slice 041): non-modal disclosure under the compact resource button.
  * Stocks and warehouses, per-hour production breakdown, and the city energy readout.
  */
-export const HeaderResourcePanel = React.forwardRef<HTMLDivElement, Props>(({ city, outpost, onClose }, ref) => {
+export const HeaderResourcePanel = React.forwardRef<HTMLDivElement, Props>(({ city, outpost, onClose, align = 'right' }, ref) => {
   const titleId = `${RESOURCE_PANEL_ID}-title`
   const temporary = !city && outpost?.type === OutpostType.TEMPORARY
 
@@ -179,7 +181,10 @@ export const HeaderResourcePanel = React.forwardRef<HTMLDivElement, Props>(({ ci
       id={RESOURCE_PANEL_ID}
       role="region"
       aria-labelledby={titleId}
-      className="surface-panel absolute right-0 top-full z-30 mt-2 w-[760px] space-y-4 p-4 text-left shadow-[0_8px_24px_rgba(0,0,0,.45)]"
+      className={classNames(
+        'surface-panel absolute top-full z-30 mt-2 w-[760px] space-y-4 p-4 text-left shadow-[0_8px_24px_rgba(0,0,0,.45)]',
+        align === 'left' ? 'left-0' : 'right-0'
+      )}
     >
       <div className="flex items-center justify-between gap-4">
         <h2 id={titleId} className="m-0 text-heading text-amber">Ressources</h2>

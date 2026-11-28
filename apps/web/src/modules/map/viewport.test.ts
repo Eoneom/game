@@ -6,6 +6,7 @@ import {
   boundsContain,
   cellAtStagePoint,
   centerAfterZoom,
+  centerForVisibleArea,
   clampCenter,
   mapWindow,
   panByKey,
@@ -91,5 +92,21 @@ describe('map viewport (slice 044)', () => {
     expect(padded).toEqual({ min_x: 31, max_x: 70, min_y: 1, max_y: 15 })
     expect(boundsContain(padded, { min_x: 45, max_x: 65, min_y: 2, max_y: 12 })).toBe(true)
     expect(boundsContain(padded, { min_x: 45, max_x: 71, min_y: 2, max_y: 12 })).toBe(false)
+  })
+})
+
+describe('visible area next to the panels (slice 057)', () => {
+  it('shifts the centre so the target sits in the middle of the world right of the panels', () => {
+    // Zoom 3: 15 rows on 860 px, cells of 57.33 px; 688 px of panels on the left hide 12 cells, half of them shifts the centre.
+    const center = centerForVisibleArea({ x: 100, y: 50 }, 3, STAGE, 688)
+    expect(center.x).toBeCloseTo(94)
+    expect(center.y).toBe(50)
+    const view = mapWindow({ center, zoom: 3, stage: STAGE })
+    expect(worldToStage({ x: 100, y: 50 }, view).px).toBeCloseTo(688 + (STAGE.width - 688) / 2, 0)
+  })
+
+  it('keeps the target centred without panels or before the stage is measured', () => {
+    expect(centerForVisibleArea({ x: 100, y: 50 }, 3, STAGE, 0)).toEqual({ x: 100, y: 50 })
+    expect(centerForVisibleArea({ x: 100, y: 50 }, 3, { width: 0, height: 0 }, 688)).toEqual({ x: 100, y: 50 })
   })
 })

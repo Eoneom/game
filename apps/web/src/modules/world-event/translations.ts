@@ -103,7 +103,7 @@ export const effectLines = (event: WorldEventView): string[] => {
   return lines
 }
 
-export type BannerTone = 'warning' | 'danger' | 'info'
+type BannerTone = 'warning' | 'danger' | 'info'
 
 /** One banner line (slice 053 « Shell banner ») and its tone. */
 export const bannerLine = (event: WorldEventView, now: number, touched = false): { text: string, tone: BannerTone } => {

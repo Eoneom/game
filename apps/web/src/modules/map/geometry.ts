@@ -2,10 +2,8 @@
 
 export type Point = { x: number; y: number }
 
-/** Pointer within this distance (px) of an arrow or its dot selects the movement. */
+/** Pointer within this distance (px) of a movement's path or its token selects the movement. */
 const ARROW_HIT_PX = 6
-/** Movements sharing a segment are offset by this many px each. */
-const SEGMENT_OFFSET_PX = 4
 
 export const pointToSegmentDistance = (p: Point, a: Point, b: Point): number => {
   const dx = b.x - a.x
@@ -32,18 +30,6 @@ export const movementProgress = ({
 }): number => {
   if (arrive_at <= departure_at) return now >= arrive_at ? 1 : 0
   return Math.max(0, Math.min(1, (now - departure_at) / (arrive_at - departure_at)))
-}
-
-/** Perpendicular offset (px) of the `index`-th of `count` movements drawn on the same segment, centred on it. */
-export const segmentOffset = (index: number, count: number): number => (index - (count - 1) / 2) * SEGMENT_OFFSET_PX
-
-/** Shifts a segment sideways by `offset` px. */
-export const offsetSegment = (a: Point, b: Point, offset: number): [Point, Point] => {
-  const length = Math.hypot(b.x - a.x, b.y - a.y)
-  if (length === 0 || offset === 0) return [ a, b ]
-  const nx = -(b.y - a.y) / length * offset
-  const ny = (b.x - a.x) / length * offset
-  return [ { x: a.x + nx, y: a.y + ny }, { x: b.x + nx, y: b.y + ny } ]
 }
 
 export interface SegmentTarget {

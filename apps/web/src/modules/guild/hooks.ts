@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
-import { toast } from 'react-toastify'
+import { radioError, radioInfo } from '#ui/radio/store'
 import type { GenericResponse, GuildCode } from '@eoneom/api-client'
 
 import { client } from '#helpers/api'
@@ -82,9 +82,9 @@ const useGuildMutation = <TInput, TOutput>(
     },
     onSuccess: (output: TOutput) => {
       invalidateGame(queryClient)
-      if (success) toast.success(typeof success === 'string' ? success : success(output))
+      if (success) radioInfo(typeof success === 'string' ? success : success(output))
     },
-    onError: (err: Error) => toast.error(translateError(err.message)),
+    onError: (err: Error) => radioError(translateError(err.message)),
   })
 }
 

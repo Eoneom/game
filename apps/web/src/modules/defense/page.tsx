@@ -41,7 +41,7 @@ export const DefensePage: React.FC<Props> = ({ cityId, selectedCode, onSelect })
       )
 
   return (
-    <LayoutPage details={details}>
+    <LayoutPage details={details} detail={{ title: selectedCode === 'city_wall' ? 'Enceinte' : 'Défense', open: Boolean(selectedCode) }}>
       <DefenseList
         cityId={cityId}
         selectedCode={selectedCode}

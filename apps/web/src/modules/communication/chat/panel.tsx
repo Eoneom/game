@@ -130,7 +130,10 @@ const ChatMessageRow: React.FC<{
   </li>
 )
 
-/** Collapsible chat panel at the bottom of every authenticated page (slice 032). */
+/**
+ * Collapsible chat bar at the bottom of the shell (slices 032, 057): one line by default with the last message and the
+ * unread count, expanding upward to 320 px.
+ */
 export const ChatPanel: React.FC = () => {
   const navigate = useNavigate()
   const [ storedPanel, setPanel ] = useState<ChatPanelState>(readChatPanelState)
@@ -146,6 +149,9 @@ export const ChatPanel: React.FC = () => {
   const panel: ChatPanelState = storedPanel.tab === ChatChannel.ALLIANCE && !isAllianceMember
     ? { ...storedPanel, tab: ChatChannel.GLOBAL }
     : storedPanel
+  // Collapsed bar (slice 057): the last message heard on any channel and the unread count.
+  const [ lastHeard, setLastHeard ] = useState<{ channel: ChatChannel, message: CommunicationChatMessage } | null>(null)
+  const [ unreadCount, setUnreadCount ] = useState(0)
   const [ draft, setDraft ] = useState('')
   const [ menuMessageId, setMenuMessageId ] = useState<string | null>(null)
   const listRef = useRef<HTMLDivElement | null>(null)
@@ -167,16 +173,19 @@ export const ChatPanel: React.FC = () => {
     writeChatPanelState(next)
     if (next.open) {
       setUnseen(current => ({ ...current, [next.tab]: false }))
+      setUnreadCount(0)
     }
     setMenuMessageId(null)
   }
 
   useEffect(() => {
     return wsClient.on<ChatMessageEventPayload>(AppEvent.ChatMessage, ({ channel, message }) => {
+      setLastHeard({ channel, message })
       if (message.author?.id === viewerIdRef.current) return
       const { open, tab } = panelRef.current
       if (open && tab === channel) return
       setUnseen(current => ({ ...current, [channel]: true }))
+      if (!open) setUnreadCount(count => count + 1)
     })
   }, [])
 
@@ -216,13 +225,17 @@ export const ChatPanel: React.FC = () => {
   }
 
   const hasActivity = unseen[ChatChannel.GLOBAL] || unseen[ChatChannel.FACTION] || (isAllianceMember && unseen[ChatChannel.ALLIANCE])
+  const channelLabel = (channel: ChatChannel) => [ ...BASE_TABS, ALLIANCE_TAB ].find(entry => entry.channel === channel)?.label ?? ''
+  const preview = lastHeard
+    ? `${channelLabel(lastHeard.channel)} · ${lastHeard.message.author ? allianceDisplayName(lastHeard.message.author.name, lastHeard.message.author.alliance_tag) : 'Annonce'} : ${lastHeard.message.body}`
+    : null
 
   return (
     <section
       aria-label="Discussion"
       className={classNames(
-        'chat-panel surface-frame relative z-20 flex shrink-0 flex-col border-t border-rust/70',
-        panel.open ? 'h-72' : 'h-10'
+        'chat-panel surface-frame relative z-20 flex shrink-0 flex-col border-t border-rust/70 shadow-[0_-6px_18px_rgba(0,0,0,0.4)]',
+        panel.open ? 'h-80' : 'h-10'
       )}
     >
       <div className="flex h-10 shrink-0 items-center gap-2 px-3">
@@ -266,6 +279,22 @@ export const ChatPanel: React.FC = () => {
             </button>
           ))}
         </div>
+        {!panel.open ? (
+          <button
+            type="button"
+            className="ml-2 flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left text-meta text-amber-dim hover:text-amber"
+            aria-label="Ouvrir la discussion"
+            onClick={() => updatePanel({ ...panel, open: true })}
+          >
+            <span className="min-w-0 flex-1 truncate">{preview ?? 'Aucun nouveau message'}</span>
+            {unreadCount > 0 ? (
+              <span className="shrink-0 rounded-sm bg-copper/30 px-1.5 py-0.5 font-mono text-caption text-amber">
+                {unreadCount} <span className="sr-only">non lus</span>
+              </span>
+            ) : null}
+          </button>
+        ) : null}
+        <span aria-hidden className="ml-auto text-label">{panel.open ? '▾' : '▴'}</span>
       </div>
 
       <div

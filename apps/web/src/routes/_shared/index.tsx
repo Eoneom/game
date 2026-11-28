@@ -1,10 +1,6 @@
-import React from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 
-const WelcomePage: React.FC = () => {
-  return <section id="content"><h1>Bienvenue</h1></section>
-}
-
+/** `/` renders nothing over the world: `SharedRoot` lands on the city dashboard (slice 057). */
 export const Route = createFileRoute('/_shared/')({
-  component: WelcomePage,
+  component: () => null,
 })

@@ -1,10 +1,11 @@
 import { Coordinates, MovementAction, MovementKind, TroopIncomingMovement } from '@eoneom/api-client'
 
 import { MovementItem } from '#types'
-import { lerpPoint, movementProgress, offsetSegment, Point, segmentOffset, SegmentTarget } from '#map/geometry'
-import { MapWindow, worldToStage } from '#map/viewport'
 
-/** A movement drawn as an arrow (slice 044): own movements, and incoming attacks once Détection reveals the origin. */
+/**
+ * A movement on the map (slice 044): own movements, and incoming attacks once Détection reveals the origin. Drawn as a
+ * token along its path since slice 057 (`#map/token`).
+ */
 export interface MapArrow {
   id: string
   source: 'own' | 'incoming'
@@ -18,7 +19,7 @@ export interface MapArrow {
   inBattle: boolean
   /** Expedition waiting at its site for a choice (slice 049): the dot stays on the destination, « Sur site ». */
   onSite?: boolean
-  /** Turn points of the route it follows (slice 055), drawn when the movement is selected or hovered. */
+  /** Turn points of the route it follows (slice 055): the token travels along it (slice 057). */
   path?: [number, number][]
 }
 
@@ -67,69 +68,6 @@ export const toMapArrows = ({
     }
   }
   return { arrows, rings }
-}
-
-const segmentKey = ({ origin, destination }: MapArrow): string => {
-  const a = `${origin.x}:${origin.y}`
-  const b = `${destination.x}:${destination.y}`
-  return a < b ? `${a}|${b}` : `${b}|${a}`
-}
-
-/** Perpendicular offset (px) of each arrow so movements on the same segment stay clickable. */
-export const arrowOffsets = (arrows: MapArrow[]): Map<string, number> => {
-  const groups = new Map<string, MapArrow[]>()
-  for (const arrow of arrows) {
-    const key = segmentKey(arrow)
-    groups.set(key, [ ...(groups.get(key) ?? []), arrow ])
-  }
-  const offsets = new Map<string, number>()
-  for (const group of groups.values()) {
-    group.forEach((arrow, index) => {
-      // Same side whatever the direction: offsets follow the sorted endpoints.
-      const forward = `${arrow.origin.x}:${arrow.origin.y}` <= `${arrow.destination.x}:${arrow.destination.y}`
-      const offset = segmentOffset(index, group.length)
-      offsets.set(arrow.id, forward ? offset : -offset)
-    })
-  }
-  return offsets
-}
-
-interface ArrowSegment extends SegmentTarget {
-  arrow: MapArrow
-  dot: Point
-}
-
-const toStage = (point: Point, view: MapWindow): Point => {
-  const { px, py } = worldToStage(point, view)
-  return { x: px, y: py }
-}
-
-/** Stage segments of the arrows crossing the window (off-screen ends are clipped by the stage). */
-export const arrowSegments = ({
-  arrows,
-  offsets,
-  view,
-  stage,
-  now,
-}: {
-  arrows: MapArrow[]
-  offsets: Map<string, number>
-  view: MapWindow
-  stage: { width: number; height: number }
-  now: number
-}): ArrowSegment[] => {
-  const segments: ArrowSegment[] = []
-  for (const arrow of arrows) {
-    const offset = offsets.get(arrow.id) ?? 0
-    const [ from, to ] = offsetSegment(toStage(arrow.origin, view), toStage(arrow.destination, view), offset)
-    if (Math.max(from.x, to.x) < 0 || Math.min(from.x, to.x) > stage.width) continue
-    if (Math.max(from.y, to.y) < 0 || Math.min(from.y, to.y) > stage.height) continue
-    const progress = arrow.inBattle || arrow.onSite
-      ? 1
-      : movementProgress({ now, departure_at: arrow.departure_at, arrive_at: arrow.arrive_at })
-    segments.push({ id: arrow.id, arrow, from, to, dot: lerpPoint(from, to, progress) })
-  }
-  return segments
 }
 
 const pad = (value: number): string => String(value).padStart(2, '0')

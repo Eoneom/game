@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'react-toastify'
+import { radioError } from '#ui/radio/store'
 
 import { client } from '#helpers/api'
 import { isError } from '#helpers/assertion'
@@ -74,7 +74,7 @@ export const useMarkReportAsRead = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['reports'] })
     },
-    onError: (err: Error) => toast.error(translateError(err.message)),
+    onError: (err: Error) => radioError(translateError(err.message)),
   })
 }
 
@@ -91,7 +91,7 @@ export const useMarkAllReportsAsRead = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['reports'] })
     },
-    onError: (err: Error) => toast.error(translateError(err.message)),
+    onError: (err: Error) => radioError(translateError(err.message)),
   })
 }
 

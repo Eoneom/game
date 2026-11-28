@@ -36,6 +36,7 @@ import {
   usePathNavigate,
   worldMapPath,
 } from '#movement/navigation'
+import { detailIdOf, formatDetail } from '#ui/shell/detail'
 
 const AnyLink = Link as React.ComponentType<{
   to: string
@@ -53,8 +54,8 @@ type MovementPageProps = (
   | { cityId: string; outpostId?: never }
   | { cityId?: never; outpostId: string }
 ) & {
-  movementId?: string
-  search: MovementListSearch
+  /** List params and the shell's `detail=movement:<id>` / `incoming:<id>` (slice 057). */
+  search: MovementListSearch & { detail?: string }
 }
 
 const EmptyState: React.FC<{ children: React.ReactNode }> = ({ children }) => (
@@ -82,7 +83,7 @@ const TabEmptyState: React.FC<{
             {technologyCityId ? (
               <AnyLink
                 to={`/city/${technologyCityId}/base/technology`}
-                search={{ code: TechnologyCode.DETECTION }}
+                search={{ detail: formatDetail('technology', TechnologyCode.DETECTION) }}
                 className={textLinkClass}
               >
                 Recherchez la Détection
@@ -106,8 +107,11 @@ const TabEmptyState: React.FC<{
   }
 }
 
-/** Movements page (slice 045): cap meter, four tabs of compact tables, the selected movement on the right. */
-export const MovementPage: React.FC<MovementPageProps> = ({ cityId, outpostId, movementId, search }) => {
+/**
+ * Movements page (slice 045): cap meter, four tabs of compact tables. The selected movement is a `detail=` param;
+ * in the game shell the world draws it in the detail panel (slice 057), alone it shows on the right.
+ */
+export const MovementPage: React.FC<MovementPageProps> = ({ cityId, outpostId, search }) => {
   const origin = movementOriginOf({ cityId, outpostId })
   const navigate = usePathNavigate()
   const now = useNow()
@@ -120,7 +124,9 @@ export const MovementPage: React.FC<MovementPageProps> = ({ cityId, outpostId, m
   const { data: capacity } = useMovementCapacity()
   const { data: technologyList } = useListTechnologies()
   const detectionLevel = technologyList?.technologies.find(technology => technology.code === TechnologyCode.DETECTION)?.level ?? 0
-  const selectedIncoming = search.incoming ? incoming.find(movement => movement.id === search.incoming) : undefined
+  const incomingId = detailIdOf(search.detail, 'incoming') ?? search.incoming
+  const movementId = detailIdOf(search.detail, 'movement') ?? undefined
+  const selectedIncoming = incomingId ? incoming.find(movement => movement.id === incomingId) : undefined
   const { data: movement } = useGetMovement(selectedIncoming ? null : movementId)
 
   useArrivalRefetch({
@@ -131,12 +137,13 @@ export const MovementPage: React.FC<MovementPageProps> = ({ cityId, outpostId, m
   useArrivalRefetch({ arrivals: incoming, now, queryKey: troopKeys.incomingMovements })
 
   const listPath = movementListPath(origin)
-  const currentPath = movementId ? `${listPath}/${movementId}` : listPath
-  const listSearch = (next: MovementListSearch) => ({
+  const listSearch = (next: MovementListSearch & { detail?: string }) => ({
     tab: next.tab && next.tab !== DEFAULT_MOVEMENT_TAB ? next.tab : undefined,
     sort: next.sort && next.sort !== DEFAULT_MOVEMENT_SORT ? next.sort : undefined,
-    incoming: next.incoming,
+    detail: next.detail,
   })
+  // Opening a movement adds a history entry (Back closes it); switching to another one replaces it.
+  const select = (detail: string) => navigate({ to: listPath, search: listSearch({ tab, sort, detail }), replace: Boolean(search.detail) })
 
   const ownRows = (value: OwnMovementTab) => movementsOfTab(movements, value)
   const counts: Record<MovementTab, number> = {
@@ -156,7 +163,7 @@ export const MovementPage: React.FC<MovementPageProps> = ({ cityId, outpostId, m
   const tabRows = tab === 'entrants' ? incoming : ownRows(tab)
 
   return (
-    <LayoutPage details={details}>
+    <LayoutPage details={details} detail={{ title: 'Mouvement', open: false }}>
       <div className="space-y-3">
         <header className="flex flex-wrap items-end justify-between gap-3">
           <div className="space-y-1">
@@ -176,7 +183,7 @@ export const MovementPage: React.FC<MovementPageProps> = ({ cityId, outpostId, m
         <MovementTabs
           tab={tab}
           counts={counts}
-          onSelect={next => navigate({ to: currentPath, search: listSearch({ ...search, tab: next }), replace: true })}
+          onSelect={next => navigate({ to: listPath, search: listSearch({ ...search, tab: next }), replace: true })}
         />
 
         <div id={movementTabPanelId} role="tabpanel" aria-labelledby={movementTabId(tab)}>
@@ -191,21 +198,21 @@ export const MovementPage: React.FC<MovementPageProps> = ({ cityId, outpostId, m
             <IncomingMovementTable
               movements={incoming}
               sort={sort}
-              onSort={next => navigate({ to: currentPath, search: listSearch({ ...search, sort: next }), replace: true })}
+              onSort={next => navigate({ to: listPath, search: listSearch({ ...search, sort: next }), replace: true })}
               now={now}
               selectedId={selectedIncoming?.id}
-              onSelect={id => navigate({ to: listPath, search: listSearch({ tab, sort, incoming: id }) })}
+              onSelect={id => select(formatDetail('incoming', id))}
             />
           ) : (
             <MovementTable
               tab={tab}
               movements={ownRows(tab)}
               sort={sort}
-              onSort={next => navigate({ to: currentPath, search: listSearch({ ...search, sort: next }), replace: true })}
+              onSort={next => navigate({ to: listPath, search: listSearch({ ...search, sort: next }), replace: true })}
               now={now}
               directory={directory}
               selectedId={selectedIncoming ? undefined : movementId}
-              onSelect={id => navigate({ to: `${listPath}/${id}`, search: listSearch({ tab, sort }) })}
+              onSelect={id => select(formatDetail('movement', id))}
             />
           )}
         </div>

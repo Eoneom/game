@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import type { CommunicationCreateAbuseReportRequest } from '@eoneom/api-client'
-import { toast } from 'react-toastify'
+import { radioError, radioInfo } from '#ui/radio/store'
 
 import { client } from '#helpers/api'
 import { isError } from '#helpers/assertion'
@@ -16,8 +16,8 @@ export const useReportAbuse = () => {
       const res = await client.communication.reportAbuse(token, body)
       if (isError(res)) throw new Error(res.error_code)
     },
-    onSuccess: () => toast.success('Signalement envoyé'),
-    onError: (err: Error) => toast.error(translateError(err.message)),
+    onSuccess: () => radioInfo('Signalement envoyé'),
+    onError: (err: Error) => radioError(translateError(err.message)),
   })
 }
 

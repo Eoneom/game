@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react'
 import { Outlet, useNavigate } from '@tanstack/react-router'
-import { toast } from 'react-toastify'
+import { pushRadio } from '#ui/radio/store'
 
 import { useLocation } from '#location/context'
 import { useListOutposts, useGetOutpost } from '#outpost/hooks'
@@ -34,7 +34,7 @@ export const OutpostRoot: React.FC<Props> = ({ outpostId }) => {
     if (!outpostExists) {
       const cityId = citiesData?.cities[0]?.id
       if (!cityId) return
-      toast.warn('L\'avant poste temporaire a été supprimé')
+      pushRadio({ channel: 'alerte', text: 'L\'avant-poste temporaire a été supprimé' })
       setCity(cityId)
       navigate({ to: `/city/${cityId}/base` })
     }

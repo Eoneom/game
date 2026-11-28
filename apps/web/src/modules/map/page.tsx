@@ -7,20 +7,22 @@ import { useGetOutpost, useListOutposts } from '#outpost/hooks'
 import { useListIncomingMovements, useListMovements, useListTroops, useMovementCapacity } from '#troop/hooks'
 import { useListTechnologies } from '#technology/hooks'
 import { MovementSendWizard } from '#movement/send'
-import { MovementSendState, parseMovementSendSearch, SendableAction } from '#movement/send/search'
+import { parseMovementSendSearch, SendableAction } from '#movement/send/search'
 import { MovementOrigin, usePathNavigate } from '#movement/navigation'
 import { Layer } from 'react-konva'
+import { factionColor } from '#faction/color'
+import { DetailPanel, useShell } from '#ui/shell/detail-panel'
+import { cellDetailId, formatDetail, parseCellId, parseSendId, readDetail, sendDetailId } from '#ui/shell/detail'
 
 import { MapCanvas } from '#map/canvas'
 import { MapCellAction, MapCellMenu, MapRelicPower, mapCellActions } from '#map/cell-menu'
 import { useRelics } from '#relic/hooks'
 import { RelicUseConfirm, readyCellPowers } from '#relic/map-use'
-import { MapDrawer } from '#map/drawer'
 import { MapDrawerCell } from '#map/drawer/cell'
 import { MapDrawerMovement } from '#map/drawer/movement'
 import { MapDrawerTargets } from '#map/drawer/targets'
 import { hitTest } from '#map/geometry'
-import { MOVEMENT_STYLES, INCOMING_STYLE } from '#map/helper'
+import { CURRENT_LOCATION_RING } from '#map/helper'
 import { cellTerrain } from '#map/relief'
 import { MapPath, PathLayer } from '#map/layers/path'
 import { MapHoverCard, MapHoverTarget } from '#map/hover-card'
@@ -39,24 +41,51 @@ import { siteAt, useWorldSites } from '#expedition/hooks'
 import { MapMinimap } from '#map/minimap'
 import { EventsLayer, MIST_COLOR, STORM_COLOR } from '#map/layers/events'
 import { caravanAt, regionEventsAt, useWorldEvents } from '#world-event/hooks'
-import { arrowOffsets, arrowSegments, toMapArrows } from '#map/movements'
+import { toMapArrows } from '#map/movements'
+import { movementTokens, tokenTargets } from '#map/token'
 import { combatAttack } from '#map/overlays'
 import { MapLayers, MapSearch, parseLayers, serializeLayers } from '#map/search'
-import { MapLocationOption, MapToolbar } from '#map/toolbar'
+import { MapToolbar } from '#map/toolbar'
 import {
   DEFAULT_ZOOM_LEVEL,
   LABEL_MIN_CELL_PX,
   MapPoint,
   cellAtStagePoint,
+  centerForVisibleArea,
   panByKey,
   worldToStage,
 } from '#map/viewport'
 
+/** Detail panel contents the world draws (slice 057): today's 044 drawer, driven by `detail=`. */
 type DrawerState =
   | { kind: 'cell'; coordinates: Coordinates }
   | { kind: 'movement'; id: string; source: 'own' | 'incoming' }
-  | { kind: 'send'; state: MovementSendState }
+  | { kind: 'send'; key: string; destination: Coordinates; action?: SendableAction }
   | { kind: 'targets' }
+
+/** The map kinds of a `detail` search param, `null` for the others (drawn by the main panel's screen). */
+const drawerOfDetail = (detail: string | undefined): DrawerState | null => {
+  const ref = readDetail(detail)
+  if (!ref) return null
+  switch (ref.kind) {
+  case 'cell': {
+    const coordinates = parseCellId(ref.id)
+    return coordinates ? { kind: 'cell', coordinates } : null
+  }
+  case 'movement':
+    return { kind: 'movement', id: ref.id, source: 'own' }
+  case 'incoming':
+    return { kind: 'movement', id: ref.id, source: 'incoming' }
+  case 'send': {
+    const send = parseSendId(ref.id)
+    return send ? { kind: 'send', key: ref.id, destination: send.destination, action: send.action as SendableAction | undefined } : null
+  }
+  case 'targets':
+    return { kind: 'targets' }
+  default:
+    return null
+  }
+}
 
 /** URL writes wait for the view to settle (pan end, zoom, minimap drag). */
 const URL_WRITE_DELAY_MS = 300
@@ -69,33 +98,61 @@ interface MapPageProps {
   search: MapSearch
   /** Replaces the route search params (no history entry). */
   onSearchChange: (patch: Partial<MapSearch>) => void
+  /** `detail=<kind>:<id>` of the shell (slice 057); the map kinds open the detail panel. */
+  detail?: string
+  /** Opens (`kind:id`), replaces or closes (`undefined`) the detail panel. */
+  onDetailChange: (detail: string | undefined) => void
 }
 
 /**
- * World map (slice 044): full workspace with the toolbar, the Konva stage, the minimap, the legend and the drawer.
- * Reads `x`, `y`, `zoom` and `layers` from the route.
+ * The world (slices 044, 057): the Konva stage fills the shell behind the panels, with a floating toolbar strip at the
+ * top-left, the legend and the minimap at the bottom-left. Map clicks open the detail panel. Reads `x`, `y`, `zoom`,
+ * `layers` and `detail` from the URL.
  */
-export const MapPage: React.FC<MapPageProps> = ({ origin, search, onSearchChange }) => {
+export const MapPage: React.FC<MapPageProps> = ({ origin, search, onSearchChange, detail, onDetailChange }) => {
   const { data: city } = useGetCity(origin.kind === 'city' ? origin.id : undefined)
   const { data: outpost } = useGetOutpost(origin.kind === 'outpost' ? origin.id : undefined)
-  const home = city?.coordinates ?? outpost?.coordinates ?? null
+  // The world stays mounted across location switches (slice 057): keep the last home while the next one loads.
+  const lastHome = useRef<Coordinates | null>(null)
+  const home = city?.coordinates ?? outpost?.coordinates ?? lastHome.current
+  lastHome.current = home
 
   if (!home) {
-    return <div className="map-root flex flex-1 items-center justify-center text-body text-label">Chargement de la carte…</div>
+    return <div className="map-root absolute inset-0 flex items-center justify-center text-body text-label">Chargement de la carte…</div>
   }
-  return <MapWorkspace key={`${origin.kind}-${origin.id}`} origin={origin} home={home} search={search} onSearchChange={onSearchChange} />
+  return (
+    <MapWorkspace
+      origin={origin}
+      home={home}
+      search={search}
+      onSearchChange={onSearchChange}
+      detail={detail}
+      onDetailChange={onDetailChange}
+    />
+  )
 }
 
-const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, home, search, onSearchChange }) => {
+const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, home, search, onSearchChange, detail, onDetailChange }) => {
   const navigate = usePathNavigate()
   const focus = search.x !== undefined && search.y !== undefined ? { x: search.x, y: search.y } : null
-  const { view, stage, zoom, panTo, zoomTo, jumpTo, resize } = useMapView({ center: focus ?? home, zoom: search.zoom })
+  const { view, stage, zoom, panTo, zoomTo, jumpTo: jumpToCenter, resize } = useMapView({ center: focus ?? home, zoom: search.zoom })
   const layers = parseLayers(search.layers)
   const now = useNow(30_000)
+  // Panels cover the left of the world (dock side): jumps centre the target in the part left visible (slice 057).
+  const occludedLeft = useShell()?.occludedLeft ?? 0
+  const jumpTo = (target: Coordinates, level?: typeof zoom) =>
+    jumpToCenter(centerForVisibleArea(target, level ?? zoom, stage, occludedLeft), level)
 
   const [ selected, setSelected ] = useState<Coordinates | null>(focus)
   const [ menuOpen, setMenuOpen ] = useState(false)
-  const [ drawer, setDrawer ] = useState<DrawerState | null>(null)
+  const drawer = useMemo(() => drawerOfDetail(detail), [ detail ])
+  const setDrawer = (next: DrawerState | null) => {
+    if (!next) onDetailChange(undefined)
+    else if (next.kind === 'cell') onDetailChange(formatDetail('cell', cellDetailId(next.coordinates)))
+    else if (next.kind === 'movement') onDetailChange(formatDetail(next.source === 'own' ? 'movement' : 'incoming', next.id))
+    else if (next.kind === 'send') onDetailChange(formatDetail('send', sendDetailId(next.destination, next.action)))
+    else onDetailChange(formatDetail('targets'))
+  }
   const [ hover, setHover ] = useState<MapHoverTarget | null>(null)
   const [ pulseToken, setPulseToken ] = useState(focus ? 1 : 0)
   const interacted = useRef(false)
@@ -133,7 +190,6 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
     () => (layers.movements ? arrows : arrows.filter(arrow => arrow.source === 'incoming')),
     [ arrows, layers.movements ]
   )
-  const offsets = useMemo(() => arrowOffsets(shownArrows), [ shownArrows ])
 
   const current = useMemo(() => ({ kind: origin.kind, id: origin.id }), [ origin.kind, origin.id ])
   const screen = useMemo(() => screenMarkers({
@@ -161,6 +217,24 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
     ? [ { ...event.region, color: event.code === 'radioactive_storm' ? STORM_COLOR : MIST_COLOR } ]
     : []), [ currentEvents ])
   const eventPoints = useMemo(() => currentEvents.flatMap(event => event.point && !event.region ? [ event.point ] : []), [ currentEvents ])
+
+  // Landing (slice 057): the home cell in the middle of the part of the world the panels leave visible.
+  const landed = useRef(Boolean(focus))
+  useEffect(() => {
+    if (landed.current || stage.height === 0) return
+    landed.current = true
+    jumpTo(home)
+  }, [ stage.height ])
+
+  // A cell opened in the detail panel stays visible: when the panels cover it, the map recentres on it (§1).
+  const detailCell = drawer?.kind === 'cell' ? drawer.coordinates : null
+  useEffect(() => {
+    if (!detailCell || stage.width === 0) return
+    const { px } = worldToStage(detailCell, view)
+    if (px > occludedLeft + view.cellSize && px < stage.width - view.cellSize) return
+    interacted.current = true
+    jumpTo(detailCell)
+  }, [ detailCell?.x, detailCell?.y, occludedLeft ])
 
   // URL: x, y, zoom once the view settles after a player action; layers at once.
   useEffect(() => {
@@ -200,7 +274,7 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
 
   const setLayers = (next: MapLayers) => {
     onSearchChange({ layers: serializeLayers(next) })
-    if (next.targets && !layers.targets) setDrawer(previous => previous ?? { kind: 'targets' })
+    if (next.targets && !layers.targets && !detail) setDrawer({ kind: 'targets' })
     if (!next.targets && drawer?.kind === 'targets') setDrawer(null)
   }
 
@@ -210,10 +284,10 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
     setMenuOpen(false)
   }
 
-  const segmentsAt = (at: number) => arrowSegments({ arrows: shownArrows, offsets, view, stage, now: at })
+  const tokensAt = (at: number) => movementTokens({ arrows: shownArrows, view, stage, now: at })
 
   const pick = (point: { px: number; py: number }): MapHoverTarget | null => {
-    const hit = hitTest({ point: { x: point.px, y: point.py }, segments: segmentsAt(Date.now()), markers: screen })
+    const hit = hitTest({ point: { x: point.px, y: point.py }, segments: tokenTargets(tokensAt(Date.now())), markers: screen })
     if (hit.kind === 'movement') {
       const arrow = shownArrows.find(entry => entry.id === hit.id)
       if (arrow) return { kind: 'movement', coordinates: arrow.destination, arrow }
@@ -263,27 +337,18 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
       event.preventDefault()
       navigateView(zoomTo)(zoom + 1)
     } else if (event.key === 'Escape') {
+      // Handled here: the shell's Escape (detail, then main panel) skips prevented events (slice 057).
+      if (menuOpen || drawer || selected) event.preventDefault()
       if (menuOpen) setMenuOpen(false)
       else if (drawer) closeDrawer()
       else setSelected(null)
     }
   }
 
-  useEffect(() => {
-    const onEscape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented) return
-      const element = event.target as HTMLElement | null
-      if (element?.closest('#map, [role="menu"]')) return
-      if (drawer && drawer.kind !== 'send') closeDrawer()
-    }
-    document.addEventListener('keydown', onEscape)
-    return () => document.removeEventListener('keydown', onEscape)
-  })
-
   const openWizard = (destination: Coordinates, action: SendableAction) => {
     setMenuOpen(false)
     setSelected(destination)
-    setDrawer({ kind: 'send', state: parseMovementSendSearch({ step: 'ordre', x: destination.x, y: destination.y, action }) })
+    setDrawer({ kind: 'send', key: sendDetailId(destination, action), destination, action })
   }
 
   // Slice 050: cell-target relic powers ready now, and the confirmation of one used on a cell.
@@ -336,20 +401,10 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
 
   const menuContext = menuOpen && selected ? cellContext(selected) : null
 
-  const locationOptions: MapLocationOption[] = [
-    ...(cities?.cities ?? []).map(entry => ({
-      key: `city-${entry.id}`,
-      label: `${entry.name} (${entry.coordinates.x}, ${entry.coordinates.y})`,
-      coordinates: entry.coordinates,
-    })),
-    ...(outposts?.outposts ?? []).map(entry => ({
-      key: `outpost-${entry.id}`,
-      label: `Avant-poste (${entry.coordinates.x}, ${entry.coordinates.y})`,
-      coordinates: entry.coordinates,
-    })),
-  ]
-
-  const ownLocations = useMemo(() => locationOptions.map(option => option.coordinates), [ cities, outposts ])
+  const ownLocations = useMemo(() => [
+    ...(cities?.cities ?? []).map(entry => entry.coordinates),
+    ...(outposts?.outposts ?? []).map(entry => entry.coordinates),
+  ], [ cities, outposts ])
   const allied = useMemo(() => [ ...(worldMarkers?.cities ?? []), ...(worldMarkers?.outposts ?? []) ]
     .filter(entry => entry.relation === 'ally')
     .map(entry => entry.coordinates), [ worldMarkers ])
@@ -363,8 +418,8 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
   const hoverAnchor = (() => {
     if (!hover) return null
     if (hover.kind === 'movement') {
-      const segment = segmentsAt(Date.now()).find(entry => entry.id === hover.arrow.id)
-      return segment ? { x: segment.dot.x + 6, y: segment.dot.y } : null
+      const token = tokensAt(Date.now()).find(entry => entry.id === hover.arrow.id)
+      return token ? { x: token.position.x + 10, y: token.position.y } : null
     }
     const rect = cellRect(hover.coordinates)
     return { x: rect.x + rect.size, y: rect.y }
@@ -398,13 +453,13 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
   } else if (drawer?.kind === 'send') {
     drawerTitle = 'Envoyer des troupes'
     drawerContent = (
-      <MovementSendWizard
+      <MapSendWizard
+        key={drawer.key}
         origin={origin}
-        state={drawer.state}
-        onStateChange={next => setDrawer({ kind: 'send', state: next })}
+        destination={drawer.destination}
+        action={drawer.action}
         onSent={movementId => setDrawer({ kind: 'movement', id: movementId, source: 'own' })}
         onCancel={closeDrawer}
-        layout="drawer"
         onRouteChange={setPlannedPath}
       />
     )
@@ -425,30 +480,25 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
     )
   }
 
-  // Routes (slice 055): the wizard's planned path, then the selected and the hovered movement's path.
-  const routes: MapPath[] = []
-  if (drawer?.kind === 'send' && plannedPath) routes.push({ key: 'planned', points: plannedPath, color: '#ffe27a', dashed: true })
-  const routeOf = (id: string | null | undefined) => (id ? shownArrows.find(arrow => arrow.id === id) : undefined)
-  for (const arrow of [ routeOf(drawer?.kind === 'movement' ? drawer.id : null), routeOf(hover?.kind === 'movement' ? hover.arrow.id : null) ]) {
-    if (!arrow?.path || routes.some(route => route.key === arrow.id)) continue
-    const style = arrow.style === 'incoming' ? INCOMING_STYLE : MOVEMENT_STYLES[arrow.style]
-    routes.push({ key: arrow.id, points: arrow.path, color: style.color })
-  }
+  // The wizard's planned route (slice 055); movement routes are drawn ahead of their tokens only (slice 057).
+  const routes: MapPath[] = drawer?.kind === 'send' && plannedPath
+    ? [ { key: 'planned', points: plannedPath, color: '#ffe27a', dashed: true } ]
+    : []
 
   const hoverIntel = hover?.kind === 'marker' && layers.targets
     ? targetAt(hover.coordinates)?.intel ?? null
     : undefined
 
   return (
-    <div className="map-root flex min-h-0 flex-1 flex-col gap-3">
+    <div className="map-root absolute inset-0">
       <h1 className="sr-only">Carte du monde</h1>
       <MapToolbar
+        style={{ maxWidth: `calc(100% - ${occludedLeft + 24}px)` }}
         zoom={zoom}
         rows={view.rows}
         columns={view.columns}
         onZoom={navigateView(zoomTo)}
         onGoTo={goTo}
-        locations={locationOptions}
         onRecenter={() => {
           interacted.current = true
           jumpTo(home, DEFAULT_ZOOM_LEVEL)
@@ -460,8 +510,8 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
         onShowTargets={layers.targets && drawer?.kind !== 'targets' ? () => setDrawer({ kind: 'targets' }) : null}
         center={{ x: Math.round(view.center.x), y: Math.round(view.center.y) }}
       />
-      <div className="relative flex min-h-[24rem] flex-1 overflow-hidden rounded-sm border border-rust/55 bg-chrome">
-        <div className="relative min-w-0 flex-1">
+      <div className="absolute inset-0 overflow-hidden bg-chrome">
+        <div className="relative h-full w-full">
           <MapCanvas
             view={view}
             onResize={resize}
@@ -500,6 +550,7 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
               showAllEta={zoom <= 4}
               hoveredId={hover?.kind === 'movement' ? hover.arrow.id : null}
               selectedId={drawer?.kind === 'movement' ? drawer.id : null}
+              ownColor={markers ? factionColor(markers.viewer.faction_code) : CURRENT_LOCATION_RING}
             />
             <SelectionLayer
               view={view}
@@ -543,25 +594,51 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
               onClose={() => setMenuOpen(false)}
             />
           )}
-          <MapMinimap
-            view={view}
-            grid={grid}
-            explored={exploration}
-            own={ownLocations}
-            allied={allied}
-            threatened={threatened}
-            privateSites={privateSites}
-            eventRegions={eventRegions}
-            eventPoints={eventPoints}
-            onRecenter={navigateView(panTo)}
-          />
-          <MapLegend layers={layers} />
+          <div className="pointer-events-none absolute bottom-2 right-2 z-10 flex max-h-[calc(100%-5rem)] flex-col items-end gap-2 [&>*]:pointer-events-auto">
+            <MapLegend layers={layers} />
+            <MapMinimap
+              view={view}
+              grid={grid}
+              explored={exploration}
+              own={ownLocations}
+              allied={allied}
+              threatened={threatened}
+              privateSites={privateSites}
+              eventRegions={eventRegions}
+              eventPoints={eventPoints}
+              onRecenter={navigateView(panTo)}
+            />
+          </div>
         </div>
-        {drawer && drawerContent && (
-          <MapDrawer title={drawerTitle} onClose={closeDrawer}>{drawerContent}</MapDrawer>
-        )}
       </div>
+      {drawer && drawerContent && (
+        <DetailPanel title={drawerTitle} onClose={closeDrawer}>{drawerContent}</DetailPanel>
+      )}
     </div>
+  )
+}
+
+/** The send wizard (045) in the detail panel, started from the map: its state lives here, the destination in the URL. */
+const MapSendWizard: React.FC<{
+  origin: MovementOrigin
+  destination: Coordinates
+  action?: SendableAction
+  onSent: (movementId: string) => void
+  onCancel: () => void
+  onRouteChange: (path: [number, number][] | null) => void
+}> = ({ origin, destination, action, onSent, onCancel, onRouteChange }) => {
+  const [ state, setState ] = useState(() => parseMovementSendSearch({ step: 'ordre', x: destination.x, y: destination.y, action }))
+  useEffect(() => () => onRouteChange(null), [])
+  return (
+    <MovementSendWizard
+      origin={origin}
+      state={state}
+      onStateChange={setState}
+      onSent={onSent}
+      onCancel={onCancel}
+      layout="drawer"
+      onRouteChange={onRouteChange}
+    />
   )
 }
 

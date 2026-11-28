@@ -1,12 +1,47 @@
 import React from 'react'
 
+import { DetailPanel, useShell } from '#ui/shell/detail-panel'
+import { useDetail } from '#ui/shell/detail'
+
+interface ShellDetail {
+  /** Title of the detail panel (« Bâtiment », « Rapport »…). */
+  title: string
+  /** A selection is in the `detail=` param; without it the detail panel stays closed (no empty placeholder). */
+  open: boolean
+  /** « × » of the detail panel; removes `detail=` by default. */
+  onClose?: () => void
+}
+
 interface Props {
   children: React.ReactNode
   details?: React.ReactNode
+  /**
+   * In the game shell (slice 057), `details` open in the detail panel next to the main panel when `open`. Without it,
+   * `details` stack under the list (the send wizard's recap).
+   */
+  detail?: ShellDetail
 }
 
-/** List + details page: on `xl` the details panel is a fixed 28 rem column (slice 043); stacked below. */
-export const LayoutPage: React.FC<Props> = ({ details, children }) => {
+const ShellLayoutPage: React.FC<Props> = ({ details, detail, children }) => {
+  const { close } = useDetail()
+  const showDetails = details !== undefined && details !== null
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
+      <section className="workspace-list min-h-0 flex-1">{children}</section>
+      {showDetails && !detail ? <aside className="action-panel surface-panel p-3">{details}</aside> : null}
+      {showDetails && detail?.open ? <DetailPanel title={detail.title} onClose={detail.onClose ?? close}>{details}</DetailPanel> : null}
+    </div>
+  )
+}
+
+/**
+ * List + details page: on `xl` the details panel is a fixed 28 rem column (slice 043); stacked below. Inside the game
+ * shell the list fills the main panel and the details move to the detail panel (slice 057).
+ */
+export const LayoutPage: React.FC<Props> = ({ details, detail, children }) => {
+  const shell = useShell()
+  if (shell) return <ShellLayoutPage details={details} detail={detail}>{children}</ShellLayoutPage>
+
   const showDetails = details !== undefined && details !== null
 
   return (

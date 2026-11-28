@@ -9,6 +9,7 @@ import { MailCompose } from '#communication/mail/compose'
 import { BlockedPlayers } from '#communication/block/list'
 import { useGetMail, useListMail } from '#communication/mail/hooks'
 import { replyRecipientName, replySubject } from '#communication/mail/reply'
+import { detailIdOf, formatDetail } from '#ui/shell/detail'
 
 export type MailView = 'compose' | 'blocked'
 
@@ -20,6 +21,8 @@ export interface MailPageSearch {
   to?: string
   /** Letter being answered for `compose`. */
   reply_to?: string
+  /** `mail:<id>`: the open letter in the detail panel (slice 057); `mail_id` stays for older links. */
+  detail?: string
 }
 
 export const MailPage: React.FC<{
@@ -30,7 +33,8 @@ export const MailPage: React.FC<{
   const [ currentPage, setCurrentPage ] = useState(1)
 
   const { data: listData } = useListMail(box, currentPage)
-  const { data: mail } = useGetMail(search.view ? null : search.mail_id)
+  const mailId = detailIdOf(search.detail, 'mail') ?? search.mail_id
+  const { data: mail } = useGetMail(search.view ? null : mailId)
   const { data: repliedMail } = useGetMail(search.view === 'compose' ? search.reply_to : null)
 
   let details: React.ReactNode = null
@@ -60,7 +64,14 @@ export const MailPage: React.FC<{
   }
 
   return (
-    <LayoutPage details={details}>
+    <LayoutPage
+      details={details}
+      detail={{
+        title: search.view === 'compose' ? 'Nouvelle lettre' : search.view === 'blocked' ? 'Joueurs bloqués' : 'Lettre',
+        open: Boolean(search.view || mailId),
+        onClose: () => onNavigate({ box }),
+      }}
+    >
       <InboxTabs active="mail" />
       <MailList
         box={box}
@@ -68,13 +79,13 @@ export const MailPage: React.FC<{
         currentPage={currentPage}
         total={listData?.total ?? 0}
         pageSize={listData?.page_size ?? 0}
-        selectedMailId={search.view ? null : search.mail_id ?? null}
+        selectedMailId={search.view ? null : mailId ?? null}
         onBoxChange={(next) => {
           setCurrentPage(1)
           onNavigate({ box: next })
         }}
         onPageChange={setCurrentPage}
-        onMailSelect={(mailId) => onNavigate({ box, mail_id: mailId })}
+        onMailSelect={(id) => onNavigate({ box, detail: formatDetail('mail', id) })}
         onCompose={() => onNavigate({ box, view: 'compose' })}
         onShowBlocked={() => onNavigate({ box, view: 'blocked' })}
       />
