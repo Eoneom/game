@@ -48,12 +48,12 @@ interface DockButtonProps {
 
 const buttonClass = 'dock-button frame frame--compact relative flex h-12 w-12 items-center [@media(max-height:860px)]:h-10 [@media(max-height:860px)]:w-10 justify-center no-underline transition-colors hover:no-underline'
 
-/** Label tooltip shown on hover and keyboard focus. */
+/** Label tooltip shown on hover and keyboard focus (`:focus-visible`: a mouse click also focuses the button, which must not keep the label open). */
 const DockLabel: React.FC<{ id: string, children: React.ReactNode }> = ({ id, children }) => (
   <span
     id={id}
     role="tooltip"
-    className="dock-label frame frame--compact pointer-events-none absolute left-full top-1/2 z-50 ml-3 hidden -translate-y-1/2 whitespace-nowrap px-3 py-1 font-display text-meta text-ink group-hover:block group-focus-within:block"
+    className="dock-label frame frame--compact pointer-events-none absolute left-full top-1/2 z-50 ml-3 hidden -translate-y-1/2 whitespace-nowrap px-3 py-1 font-display text-meta text-ink group-hover:block group-has-[:focus-visible]:block"
   >
     {children}
   </span>
