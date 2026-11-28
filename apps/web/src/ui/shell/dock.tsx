@@ -130,8 +130,9 @@ export const Dock: React.FC<{ active: DockEntryKey | null }> = ({ active }) => {
 
   const location = cityId ? `/city/${cityId}` : outpostId ? `/outpost/${outpostId}` : null
 
+  // Above the panel rail (z-20) of the world: the labels overflow onto the panels next to the dock.
   return (
-    <nav aria-label="Navigation principale" className="dock surface-frame relative z-20 flex h-full w-16 shrink-0 flex-col border-r border-rust/70 py-2">
+    <nav aria-label="Navigation principale" className="dock surface-frame relative z-40 flex h-full w-16 shrink-0 flex-col border-r border-rust/70 py-2">
       <ul className="m-0 flex list-none flex-col items-center gap-1.5 p-0 [@media(max-height:860px)]:gap-0.5">
         {cityId ? (
           <>
