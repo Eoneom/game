@@ -267,7 +267,7 @@ Exclusives appear in the existing building, technology, troop and defense endpoi
 - **Left menu** entry « Guildes » (empire section).
 - **Page `/guilds`**: without a guild, eight cards (faction name, domain, passive, boost, exclusives, services) with « Rejoindre »; cooldown shown when active. With a guild: header card (name, passive, boost gauge with steps, next fade, « Renforcer l'élan » with cost per step and city select), exclusives list with links to their pages, « Quitter » with the cooldown it will cause.
 - **Board** tab: guild select (all eight, for posting), open jobs with filters by service, « Prendre » for members, « Publier une commande » form per service (parameters, reward, city that pays, preview of the escrow), « Mes commandes » (posted and taken, with deadline countdown and status).
-- Exclusives show a guild badge in catalogues ([`043`](../043-catalogue-card-grids/spec.md)); dormant ones are greyed out with « En sommeil — rejoignez la guilde X ».
+- Exclusives show a guild badge in catalogues ([`043`](../043-catalogue-card-grids/spec.md)); dormant ones are greyed out with « En sommeil — rejoignez la guilde X ». **Buildings** are the exception (player decision, 2026-11-28): the building catalogue lists only the **player's own guild's building**, in the « Spécial » family; without a guild, or for another guild's building, nothing is shown (no separate « Guilde » family).
 - Header ([`041`](../041-app-shell-navigation/spec.md)): small guild emblem with the boost percentage.
 
 ## 9. Persistence

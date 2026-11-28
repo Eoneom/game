@@ -127,5 +127,4 @@ export const BuildingFamilyLabels: Record<BuildingFamily, string> = {
   [BuildingFamily.STORAGE]: 'Stockage',
   [BuildingFamily.MILITARY]: 'Militaire',
   [BuildingFamily.SPECIAL]: 'Spécial',
-  [BuildingFamily.GUILD]: 'Guilde',
 }

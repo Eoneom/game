@@ -19,6 +19,21 @@ describe('building_family (043)', () => {
     expect(building_family[BuildingCode.COMMAND_CENTER]).toBe(BuildingFamily.MILITARY)
     expect(building_family[BuildingCode.RESEARCH_LAB]).toBe(BuildingFamily.SPECIAL)
     expect(building_family[BuildingCode.TRADING_POST]).toBe(BuildingFamily.SPECIAL)
+    expect(building_family[BuildingCode.ARMY_BARRACKS]).toBe(BuildingFamily.SPECIAL)
+  })
+
+  it('lists a guild building only to members of its guild (slice 056)', () => {
+    const guild = (dormant: boolean) => ({ dormant })
+    expect(isBuildingListed({ code: BuildingCode.ARMY_BARRACKS, guild: guild(false) })).toBe(true)
+    expect(isBuildingListed({ code: BuildingCode.ARMY_BARRACKS, guild: guild(true) })).toBe(false)
+    const groups = groupByBuildingFamily([
+      { code: BuildingCode.RESEARCH_LAB },
+      { code: BuildingCode.ARMY_BARRACKS, guild: guild(false) },
+      { code: BuildingCode.SHADOWS_DEN, guild: guild(true) },
+    ].filter(isBuildingListed))
+    expect(groups).toEqual([
+      { family: BuildingFamily.SPECIAL, items: [ { code: BuildingCode.RESEARCH_LAB }, { code: BuildingCode.ARMY_BARRACKS, guild: guild(false) } ] },
+    ])
   })
 
   it('has French labels for every family', () => {
@@ -27,7 +42,6 @@ describe('building_family (043)', () => {
       [BuildingFamily.STORAGE]: 'Stockage',
       [BuildingFamily.MILITARY]: 'Militaire',
       [BuildingFamily.SPECIAL]: 'Spécial',
-      [BuildingFamily.GUILD]: 'Guilde',
     })
   })
 })
