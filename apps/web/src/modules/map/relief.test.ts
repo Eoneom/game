@@ -4,6 +4,7 @@ import { FEATURE_BITS, Feature, TERRAIN_IDS, Terrain } from '@eoneom/api-client'
 import {
   WorldTerrainGrid,
   altitudeBand,
+  TERRAIN_OUTDATED_ERROR,
   cellTerrain,
   decodeTerrain,
   featureCells,
@@ -56,6 +57,11 @@ describe('terrain decoding (slice 055 §8)', () => {
     expect(cellTerrain(world, { x: 4, y: 4 })?.terrain).toBe(Terrain.MOUNTAIN)
     expect(cellTerrain(world, { x: 5, y: 1 })).toBeUndefined()
     expect(cellTerrain(undefined, { x: 1, y: 1 })).toBeUndefined()
+  })
+
+  it('refuses a terrain document of the old shape (a copy cached before slice 055)', () => {
+    const old = { size: 100, terrain: 'frl' } as unknown as Parameters<typeof decodeTerrain>[0]
+    expect(() => decodeTerrain(old)).toThrow(TERRAIN_OUTDATED_ERROR)
   })
 
   it('labels terrains, altitude bands and features in French', () => {

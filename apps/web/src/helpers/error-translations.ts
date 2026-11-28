@@ -215,6 +215,8 @@ const ErrorTranslations: Record<string, string> = {
 
   [WorldError.ALREADY_EXISTS]: 'Ce monde existe déjà',
   [WorldError.CELL_NOT_FOUND]: 'Case introuvable',
+  // Web-side (`#map/relief` TERRAIN_OUTDATED_ERROR): the terrain document is not the current shape.
+  'world:terrain-outdated': 'Carte du monde périmée : rechargez la page (Ctrl+Maj+R)',
   [WorldError.CELL_CITY_MISMATCH]: 'La case ne correspond pas à cette ville',
   [WorldError.CELL_OUTPOST_MISMATCH]: 'La case ne correspond pas à cet avant-poste',
   [WorldError.EXPLORATION_NOT_FOUND]: 'Exploration introuvable',

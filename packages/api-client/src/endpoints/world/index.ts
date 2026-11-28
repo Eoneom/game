@@ -30,8 +30,12 @@ export class WorldEndpoint {
     return this.fetcher.get(`/world/cells?${params.toString()}`, { token })
   }
 
+  /**
+   * Always revalidated (a 304 when unchanged): before slice 055 the terrain was cached for a day without asking, so a
+   * browser could keep drawing an old world after a database reset.
+   */
   public async getTerrain(token: string): Promise<WorldTerrainResponse> {
-    return this.fetcher.get('/world/terrain', { token })
+    return this.fetcher.get('/world/terrain', { token, cache: 'no-cache' })
   }
 
   public async getExploration(token: string): Promise<WorldExplorationResponse> {

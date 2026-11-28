@@ -7,13 +7,19 @@ export class Fetcher {
 
   public async get<T>(
     path: string,
-    { token, searchParams }: { token: string; searchParams?: Record<string, string | number> }
+    { token, searchParams, cache }: {
+      token: string
+      searchParams?: Record<string, string | number>
+      /** Browser cache mode; `no-cache` revalidates a stored response with the server before using it. */
+      cache?: RequestCache
+    }
   ): Promise<T> {
     return this.request({
       method: 'GET',
       path,
       token,
-      searchParams
+      searchParams,
+      cache
     })
   }
 
@@ -64,13 +70,15 @@ export class Fetcher {
     path,
     body,
     token,
-    searchParams
+    searchParams,
+    cache
   }: {
     method: string,
     path: string,
     body?: unknown
     token?: string
     searchParams?: Record<string, string | number>
+    cache?: RequestCache
   }): Promise<T> {
     const url = this.getUrl(path, searchParams)
     const headers = new Headers({ 'Content-Type': 'application/json' })
@@ -80,7 +88,8 @@ export class Fetcher {
     return fetch(url, {
       method,
       headers,
-      body: JSON.stringify(body)
+      body: JSON.stringify(body),
+      ...(cache ? { cache } : {})
     }).then(data => data.json())
   }
 

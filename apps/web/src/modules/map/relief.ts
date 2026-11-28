@@ -23,7 +23,17 @@ const decodeBase64 = (value: string): Uint8Array => {
   return bytes
 }
 
-export const decodeTerrain = (data: WorldTerrainDataResponse): WorldTerrainGrid => ({
+/** Thrown when the terrain document is not the slice 055 shape (an old cached copy, for example). */
+export const TERRAIN_OUTDATED_ERROR = 'world:terrain-outdated'
+
+export const decodeTerrain = (data: WorldTerrainDataResponse): WorldTerrainGrid => {
+  if (typeof data.terrain !== 'string' || typeof data.altitude !== 'string' || typeof data.features !== 'string' || !Array.isArray(data.terrain_ids)) {
+    throw new Error(TERRAIN_OUTDATED_ERROR)
+  }
+  return decodeTerrainArrays(data)
+}
+
+const decodeTerrainArrays = (data: WorldTerrainDataResponse): WorldTerrainGrid => ({
   size: data.size,
   seed: data.seed,
   generator_version: data.generator_version,
