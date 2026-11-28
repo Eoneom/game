@@ -20,6 +20,7 @@ import {
   spyOutcomeLabel,
 } from '#communication/report/spy-translations'
 import { spyWreckageLine } from '#communication/report/wreckage'
+import { PlayerLink } from '#player/link'
 
 const SpyIntel: React.FC<{ spy: ReportSpyMetadata }> = ({ spy }) => (
   <>
@@ -114,7 +115,8 @@ export const SpyDetectedReportDetails: React.FC<{ report: Report, spyDetected: R
   <LayoutDetailsContent>
     <h1>{ReportTypeLabels[report.type]}</h1>
     <p className="details-meta">
-      Espion : {spyDetected.spy_owner.name} ({FactionTranslations[spyDetected.spy_owner.faction_code].name})
+      Espion : <PlayerLink id={spyDetected.spy_owner.id} name={spyDetected.spy_owner.name} />
+      {' '}({FactionTranslations[spyDetected.spy_owner.faction_code].name})
     </p>
     <p className="details-meta">Lieu visé : {formatSpyTarget(spyDetected.target)}</p>
     <p className="details-meta">Éclaireurs ennemis détruits : {spyDetected.scouts_destroyed}</p>

@@ -9,6 +9,7 @@ import { formatDate } from '#helpers/transform'
 import { Button } from '#ui/button'
 import { useDeleteMail, useMarkMailUnread } from '#communication/mail/hooks'
 import { promptAbuseReason, useReportAbuse } from '#communication/abuse-report/hooks'
+import { PlayerLink } from '#player/link'
 
 interface Props {
   mail: CommunicationGetMailDataResponse
@@ -27,7 +28,8 @@ export const MailDetails: React.FC<Props> = ({ mail, box, onReply, onDeleted }) 
       <header className="space-y-1">
         <h2 className="m-0 break-words text-heading text-amber">{mail.subject}</h2>
         <p className="m-0 text-meta text-amber-dim">
-          De <strong>{mail.sender.name}</strong> à <strong>{mail.recipient.name}</strong> · {formatDate(mail.sent_at)}
+          De <strong><PlayerLink id={mail.sender.id} name={mail.sender.name} /></strong>
+          {' '}à <strong><PlayerLink id={mail.recipient.id} name={mail.recipient.name} /></strong> · {formatDate(mail.sent_at)}
         </p>
       </header>
       <p className="m-0 max-w-[72ch] whitespace-pre-wrap break-words text-body text-ink">{mail.body}</p>

@@ -16,6 +16,7 @@ import { Route as SharedRouteRouteImport } from './routes/_shared/route'
 import { Route as AllianceIndexRouteImport } from './routes/alliance/index'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as SharedIndexRouteImport } from './routes/_shared/index'
+import { Route as PlayerPlayerIdRouteImport } from './routes/player/$playerId'
 import { Route as InboxReportRouteImport } from './routes/inbox/report'
 import { Route as InboxMailRouteImport } from './routes/inbox/mail'
 import { Route as AllianceAllianceIdRouteImport } from './routes/alliance/$allianceId'
@@ -84,6 +85,11 @@ const SharedIndexRoute = SharedIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => SharedRouteRoute,
+} as any)
+const PlayerPlayerIdRoute = PlayerPlayerIdRouteImport.update({
+  id: '/player/$playerId',
+  path: '/player/$playerId',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const InboxReportRoute = InboxReportRouteImport.update({
   id: '/inbox/report',
@@ -280,6 +286,7 @@ export interface FileRoutesByFullPath {
   '/alliance/$allianceId': typeof AllianceAllianceIdRoute
   '/inbox/mail': typeof InboxMailRoute
   '/inbox/report': typeof InboxReportRoute
+  '/player/$playerId': typeof PlayerPlayerIdRoute
   '/admin/': typeof AdminIndexRoute
   '/alliance/': typeof AllianceIndexRoute
   '/city/$cityId/movement': typeof CityCityIdMovementRouteRouteWithChildren
@@ -318,6 +325,7 @@ export interface FileRoutesByTo {
   '/alliance/$allianceId': typeof AllianceAllianceIdRoute
   '/inbox/mail': typeof InboxMailRoute
   '/inbox/report': typeof InboxReportRoute
+  '/player/$playerId': typeof PlayerPlayerIdRoute
   '/': typeof SharedIndexRoute
   '/admin': typeof AdminIndexRoute
   '/alliance': typeof AllianceIndexRoute
@@ -362,6 +370,7 @@ export interface FileRoutesById {
   '/alliance/$allianceId': typeof AllianceAllianceIdRoute
   '/inbox/mail': typeof InboxMailRoute
   '/inbox/report': typeof InboxReportRoute
+  '/player/$playerId': typeof PlayerPlayerIdRoute
   '/_shared/': typeof SharedIndexRoute
   '/admin/': typeof AdminIndexRoute
   '/alliance/': typeof AllianceIndexRoute
@@ -407,6 +416,7 @@ export interface FileRouteTypes {
     | '/alliance/$allianceId'
     | '/inbox/mail'
     | '/inbox/report'
+    | '/player/$playerId'
     | '/admin/'
     | '/alliance/'
     | '/city/$cityId/movement'
@@ -445,6 +455,7 @@ export interface FileRouteTypes {
     | '/alliance/$allianceId'
     | '/inbox/mail'
     | '/inbox/report'
+    | '/player/$playerId'
     | '/'
     | '/admin'
     | '/alliance'
@@ -488,6 +499,7 @@ export interface FileRouteTypes {
     | '/alliance/$allianceId'
     | '/inbox/mail'
     | '/inbox/report'
+    | '/player/$playerId'
     | '/_shared/'
     | '/admin/'
     | '/alliance/'
@@ -529,6 +541,7 @@ export interface RootRouteChildren {
   AllianceAllianceIdRoute: typeof AllianceAllianceIdRoute
   InboxMailRoute: typeof InboxMailRoute
   InboxReportRoute: typeof InboxReportRoute
+  PlayerPlayerIdRoute: typeof PlayerPlayerIdRoute
   AllianceIndexRoute: typeof AllianceIndexRoute
 }
 
@@ -582,6 +595,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof SharedIndexRouteImport
       parentRoute: typeof SharedRouteRoute
+    }
+    '/player/$playerId': {
+      id: '/player/$playerId'
+      path: '/player/$playerId'
+      fullPath: '/player/$playerId'
+      preLoaderRoute: typeof PlayerPlayerIdRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/inbox/report': {
       id: '/inbox/report'
@@ -992,6 +1012,7 @@ const rootRouteChildren: RootRouteChildren = {
   AllianceAllianceIdRoute: AllianceAllianceIdRoute,
   InboxMailRoute: InboxMailRoute,
   InboxReportRoute: InboxReportRoute,
+  PlayerPlayerIdRoute: PlayerPlayerIdRoute,
   AllianceIndexRoute: AllianceIndexRoute,
 }
 export const routeTree = rootRouteImport

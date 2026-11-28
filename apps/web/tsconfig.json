@@ -58,6 +58,9 @@
       "#outpost/*": [
         "./src/modules/outpost/*"
       ],
+      "#player/*": [
+        "./src/modules/player/*"
+      ],
       "#ranking/*": [
         "./src/modules/ranking/*"
       ],

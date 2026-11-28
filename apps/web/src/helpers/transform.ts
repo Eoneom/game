@@ -52,6 +52,14 @@ export const formatDate = (timestamp: number): string => {
   return `${dd}/${mm}/${yyyy} ${hh}:${min}`
 }
 
+/** Day precision, short month: « 3 sept. 2026 » (join dates, slice 054). */
+export const formatDay = (timestamp: number): string =>
+  new Date(timestamp).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
+
+/** Day and short month without the year: « 2 sept. » (achievement tier history, slice 054). */
+export const formatDayMonth = (timestamp: number): string =>
+  new Date(timestamp).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+
 export const transformHourlyEarnings = (value: number): string => {
   return `~${transformDecimals(Math.round(value * 3600))}/h`
 }

@@ -115,6 +115,7 @@ describe('map layers (slice 044)', () => {
       relation: 'system',
       name: null,
       outpost_type: OutpostType.PERMANENT,
+      owner_player_id: 'sys',
       owner_name: 'Harrow',
       alliance_tag: 'SYS',
       faction_code: FactionCode.THE_ASH_LITURGY,

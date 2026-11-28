@@ -95,12 +95,18 @@ describe('ChatPanel', () => {
     expect(mutatePost).toHaveBeenCalledWith('salut')
   })
 
-  it('offers Écrire / Bloquer / Signaler on other authors only', () => {
+  it('offers Voir le profil / Écrire / Bloquer / Signaler on other authors only', () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true)
     render(<ChatPanel />)
     fireEvent.click(screen.getByRole('button', { name: /Discussion/ }))
 
     expect(screen.queryByRole('button', { name: 'Moi' })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Bob' }))
+    // Slice 054: the profile comes first.
+    expect(screen.getAllByRole('menuitem').map(item => item.textContent)).toEqual([ 'Voir le profil', 'Écrire', 'Bloquer', 'Signaler' ])
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Voir le profil' }))
+    expect(navigate).toHaveBeenCalledWith({ to: '/player/$playerId', params: { playerId: 'bob' } })
 
     fireEvent.click(screen.getByRole('button', { name: 'Bob' }))
     fireEvent.click(screen.getByRole('menuitem', { name: 'Écrire' }))

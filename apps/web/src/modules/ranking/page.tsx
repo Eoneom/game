@@ -12,6 +12,7 @@ import { LayoutPage } from '#ui/layout/page'
 import { Button } from '#ui/button'
 import { FactionTranslations } from '#faction/translations'
 import { allianceDisplayName } from '#alliance/translations'
+import { PlayerLink } from '#player/link'
 import { useRankingList, useRankingMe } from '#ranking/hooks'
 import {
   RankingCategoryLabels,
@@ -49,15 +50,8 @@ const entityKey = (row: RankingRow): string => row.entity.kind === RankingKind.F
 const RowName: React.FC<{ row: RankingRow }> = ({ row }) => {
   const { entity } = row
   if (entity.kind === RankingKind.PLAYER) {
-    return (
-      <AnyLink
-        to="/inbox/mail"
-        search={{ view: 'compose', to: entity.name }}
-        className={linkClass}
-      >
-        {allianceDisplayName(entity.name, entity.alliance_tag)}
-      </AnyLink>
-    )
+    // Opens the profile (slice 054); « Écrire » lives there.
+    return <PlayerLink id={entity.id} name={entity.name} alliance_tag={entity.alliance_tag} />
   }
   if (entity.kind === RankingKind.ALLIANCE) {
     if (entity.name === null) {

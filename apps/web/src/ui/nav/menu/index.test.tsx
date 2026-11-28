@@ -71,6 +71,7 @@ vi.mock('#troop/hooks', () => ({
   useListIncomingMovements: () => ({ data: incoming }),
   useMovementCapacity: () => ({ data: capacity }),
 }))
+vi.mock('#alliance/hooks', () => ({ useMyAlliance: () => ({ data: { alliance: null, cooldown_until: null, viewer_player_id: 'me' } }) }))
 
 import { NavMenu } from './index'
 
@@ -168,6 +169,10 @@ describe('NavMenu', () => {
     expect(entry('Courrier')).toHaveAttribute('href', '/inbox/mail')
     expect(entry('Alliance')).toHaveAttribute('href', '/alliance')
     expect(entry('Classements')).toHaveAttribute('href', '/ranking')
+    // Slice 054: the own profile, right after the rankings.
+    expect(entry('Mon profil')).toHaveAttribute('href', '/player/me')
+    const empire = screen.getAllByRole('link').map(link => link.textContent)
+    expect(empire.indexOf('Mon profil')).toBe(empire.indexOf('Classements') + 1)
     expect(entry('Bourse')).toHaveAttribute('href', '/exchange')
     expect(screen.queryByText(/non lus/)).not.toBeInTheDocument()
     unmount()

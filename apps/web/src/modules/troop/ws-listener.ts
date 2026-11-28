@@ -11,6 +11,7 @@ import { reportKeys } from '#communication/report/hooks'
 import { activityKeys } from '#location/activity-hooks'
 import { mapKeys } from '#map/hooks'
 import { wreckageKey } from '#map/wreckage'
+import { playerKeys } from '#player/hooks'
 
 export function registerTroopWsListeners(): void {
   wsClient.on(AppEvent.TroopMovementFinished, () => {
@@ -37,6 +38,8 @@ export function registerTroopWsListeners(): void {
     queryClient.invalidateQueries({ queryKey: mapKeys.markers })
     // Participants learn what the battle left on the cell (slice 048).
     queryClient.invalidateQueries({ queryKey: wreckageKey })
+    // The battle record of every participant changed (slice 054), the viewer's own profile included.
+    queryClient.invalidateQueries({ queryKey: playerKeys.profiles })
   })
 
   // Slice 030: an attack was launched at one of our positions (only sent once detection ≥ 1).

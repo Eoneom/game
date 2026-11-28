@@ -5,6 +5,7 @@ import { WorldTarget, WorldTargetIntel } from '@eoneom/api-client'
 
 import { allianceDisplayName } from '#alliance/translations'
 import { outpostLabel } from '#map/markers'
+import { PlayerLink } from '#player/link'
 import {
   BALANCE_LABELS,
   Balance,
@@ -89,7 +90,7 @@ export const MapDrawerTargets: React.FC<Props> = ({ targets, loading, radius, at
               <div>
                 <p className="m-0 text-body text-ink">{targetName(target)}</p>
                 <p className="m-0 text-meta text-label">
-                  {allianceDisplayName(target.owner_name, target.alliance_tag)} · ({target.coordinates.x}, {target.coordinates.y}) · {target.nearest.distance} cases
+                  <PlayerLink id={target.owner_player_id} name={target.owner_name} alliance_tag={target.alliance_tag} /> · ({target.coordinates.x}, {target.coordinates.y}) · {target.nearest.distance} cases
                 </p>
               </div>
               <span className={classNames('shrink-0 text-caption uppercase tracking-wide', target.category === 'threat' ? 'text-danger' : 'text-amber')}>

@@ -20,6 +20,7 @@ import {
 } from '#alliance/translations'
 import { fieldClass, sectionTitleClass } from '#alliance/no-alliance'
 import { AllianceRanks } from '#ranking/alliance-ranks'
+import { PlayerLink } from '#player/link'
 import { RANKING_ALLIANCE_MIN_MEMBERS } from '#ranking/translations'
 
 type MyAllianceData = NonNullable<AllianceMineDataResponse['alliance']>
@@ -124,7 +125,7 @@ const MemberRow: React.FC<{
     <li className="space-y-1 rounded-sm border border-rust/30 p-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <span className="text-body text-amber">{member.name}</span>
+          <span className="text-body"><PlayerLink id={member.player_id} name={member.name} /></span>
           <span className="ml-2 text-caption uppercase tracking-wider text-label">{AllianceRoleLabels[member.role]}</span>
         </div>
         {!isViewer && (

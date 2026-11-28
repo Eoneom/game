@@ -5,6 +5,7 @@ import { client } from '#helpers/api'
 import { isError } from '#helpers/assertion'
 import { translateError } from '#helpers/error-translations'
 import { useAuth } from '#auth/context'
+import { playerKeys } from '#player/hooks'
 
 const blockKeys = {
   list: ['blocked-players'] as const,
@@ -14,6 +15,8 @@ const invalidateBlockedContent = (queryClient: ReturnType<typeof useQueryClient>
   queryClient.invalidateQueries({ queryKey: blockKeys.list })
   // Blocked authors are filtered out of chat history by the server.
   queryClient.invalidateQueries({ queryKey: ['chat'] })
+  // Profiles show « Bloquer » or « Débloquer » (slice 054).
+  queryClient.invalidateQueries({ queryKey: playerKeys.profiles })
 }
 
 export const useListBlockedPlayers = () => {

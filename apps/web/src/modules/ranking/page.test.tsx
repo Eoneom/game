@@ -61,13 +61,13 @@ describe('RankingPage', () => {
     }
   })
 
-  it('shows rank, change, tagged name linking to a letter, faction, points and the update time', () => {
+  it('shows rank, change, tagged name linking to the profile, faction, points and the update time', () => {
     render(<RankingPage search={{}} onNavigate={vi.fn()} />)
 
     const rows = screen.getAllByRole('row')
     const alice = within(rows[1])
     expect(alice.getByText('▲2')).toBeInTheDocument()
-    expect(alice.getByRole('link', { name: '[ABC] Alice' })).toHaveAttribute('href', expect.stringContaining('/inbox/mail?view=compose&to=Alice'))
+    expect(alice.getByRole('link', { name: '[ABC] Alice' })).toHaveAttribute('href', expect.stringMatching(/^\/player\/\$playerId\?playerId=p1/))
     expect(alice.getByText('La confédération')).toBeInTheDocument()
     expect(within(rows[2]).getByText('▼1')).toBeInTheDocument()
     expect(screen.getByText('Mis à jour à 14:07')).toBeInTheDocument()

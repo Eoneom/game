@@ -55,10 +55,11 @@ const ChatMessageRow: React.FC<{
   isOwn: boolean
   menuOpen: boolean
   onToggleMenu: () => void
+  onProfile: () => void
   onWrite: () => void
   onBlock: () => void
   onReport: () => void
-}> = ({ message, isOwn, menuOpen, onToggleMenu, onWrite, onBlock, onReport }) => (
+}> = ({ message, isOwn, menuOpen, onToggleMenu, onProfile, onWrite, onBlock, onReport }) => (
   <li className="relative flex gap-2 text-meta leading-snug">
     <time className="shrink-0 font-mono text-caption text-label" dateTime={new Date(message.created_at).toISOString()}>
       {formatChatTime(message.created_at)}
@@ -87,6 +88,11 @@ const ChatMessageRow: React.FC<{
           role="menu"
           className="absolute left-12 z-30 m-0 mt-1 list-none rounded-sm border border-rust/60 bg-chrome p-1 text-meta shadow-lg"
         >
+          <li>
+            <button type="button" role="menuitem" className="block w-full px-2 py-1 text-left text-amber hover:bg-rust/30" onClick={onProfile}>
+              Voir le profil
+            </button>
+          </li>
           <li>
             <button type="button" role="menuitem" className="block w-full px-2 py-1 text-left text-amber hover:bg-rust/30" onClick={onWrite}>
               Écrire
@@ -276,6 +282,10 @@ export const ChatPanel: React.FC = () => {
                     isOwn={message.author.id === viewerId}
                     menuOpen={menuMessageId === message.id}
                     onToggleMenu={() => setMenuMessageId(current => current === message.id ? null : message.id)}
+                    onProfile={() => {
+                      setMenuMessageId(null)
+                      navigate({ to: '/player/$playerId', params: { playerId: message.author.id } })
+                    }}
                     onWrite={() => {
                       setMenuMessageId(null)
                       navigate({ to: '/inbox/mail', search: { view: 'compose', to: message.author.name } })

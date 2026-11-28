@@ -5,8 +5,9 @@ import { LayoutPage } from '#ui/layout/page'
 import { formatDate } from '#helpers/transform'
 import { translateError } from '#helpers/error-translations'
 import { useAllianceDetails } from '#alliance/hooks'
-import { allianceDisplayName } from '#alliance/translations'
+import { AllianceRoleLabels, allianceDisplayName } from '#alliance/translations'
 import { FactionTranslations } from '#faction/translations'
+import { PlayerLink } from '#player/link'
 
 const AnyLink = Link as React.ComponentType<{
   to: string
@@ -15,7 +16,10 @@ const AnyLink = Link as React.ComponentType<{
   children: React.ReactNode
 }>
 
-/** Public view of an alliance (slice 033 `GET /alliance/:alliance_id`), opened from the rankings (slice 034). */
+/**
+ * Public view of an alliance (slice 033 `GET /alliance/:alliance_id`), opened from the rankings (slice 034) and
+ * profiles; members link to their profiles (slice 054).
+ */
 export const AlliancePublicView: React.FC<{ allianceId: string }> = ({ allianceId }) => {
   const { data, isPending, error } = useAllianceDetails(allianceId)
 
@@ -33,15 +37,23 @@ export const AlliancePublicView: React.FC<{ allianceId: string }> = ({ allianceI
         </header>
         {data.chef && (
           <p className="m-0 text-body text-amber-dim">
-            Chef :{' '}
-            <AnyLink to="/inbox/mail" search={{ view: 'compose', to: data.chef.name }} className="text-amber hover:underline">
-              {data.chef.name}
-            </AnyLink>
+            Chef : <PlayerLink id={data.chef.id} name={data.chef.name} />
           </p>
         )}
         {data.description
           ? <p className="m-0 whitespace-pre-wrap text-body text-amber-dim">{data.description}</p>
           : <p className="m-0 text-body text-label">Pas de description.</p>}
+        <section aria-labelledby="alliance-public-members" className="space-y-1">
+          <h3 id="alliance-public-members" className="m-0 text-caption uppercase tracking-wider text-label">Membres</h3>
+          <ul className="m-0 list-none space-y-0.5 p-0">
+            {data.members.map(member => (
+              <li key={member.player_id} className="flex items-baseline gap-2 text-body">
+                <PlayerLink id={member.player_id} name={member.name} />
+                <span className="text-caption uppercase tracking-wider text-label">{AllianceRoleLabels[member.role]}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
         <AnyLink to="/ranking" search={{ kind: 'alliance' }} className="text-meta text-amber-dim hover:text-amber hover:underline">
           ← Classement des alliances
         </AnyLink>

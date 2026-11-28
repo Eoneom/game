@@ -17,6 +17,7 @@ import {
 import { DefenseTranslations } from '#defense/translations'
 import { defenseImageSrc } from '#defense/image'
 import { SpyDetectedReportDetails, SpyReportDetails } from '#communication/report/spy-details'
+import { PlayerLink } from '#player/link'
 import {
   BattleWreckageSection,
   CollectReportDetails,
@@ -141,7 +142,7 @@ export const ReportDetails: React.FC<Props> = ({ report }) => {
         </p>
         {report.reinforcement && (
           <p className="details-meta">
-            {report.reinforcement.owner_name} a stationné des troupes dans votre ville. Elles défendent avec votre
+            <PlayerLink id={report.reinforcement.owner_player_id} name={report.reinforcement.owner_name} /> a stationné des troupes dans votre ville. Elles défendent avec votre
             garnison ; seul leur propriétaire peut les rappeler.
           </p>
         )}
@@ -181,7 +182,8 @@ export const ReportDetails: React.FC<Props> = ({ report }) => {
         </p>
         {report.battle_players && (
           <p className="details-meta">
-            {report.battle_players.attacker_name} contre {report.battle_players.defender_name}
+            <PlayerLink id={battle.attacker_player_id} name={report.battle_players.attacker_name} />
+            {' '}contre <PlayerLink id={battle.defender_player_id} name={report.battle_players.defender_name} />
           </p>
         )}
         {battle.perspective === 'reinforcement' && (

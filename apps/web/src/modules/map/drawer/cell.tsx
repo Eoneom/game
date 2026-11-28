@@ -18,6 +18,7 @@ import { TerrainMetric } from '#map/search'
 import { MapCellAction } from '#map/cell-menu'
 import { IntelSummary, NO_REPORT } from '#map/drawer/targets'
 import { formatWreckageAmounts, wreckageSeenLine } from '#map/wreckage'
+import { PlayerLink } from '#player/link'
 
 interface Props {
   coordinates: Coordinates
@@ -46,7 +47,7 @@ const SettlementBlock: React.FC<{ city: WorldMarkerCity | null; outpost: WorldMa
     <div className="details-block space-y-1">
       <p className="m-0 text-title text-ink">{allianceDisplayName(name, marker.alliance_tag)}</p>
       <p className="m-0 text-meta text-label">
-        {allianceDisplayName(marker.owner_name, marker.alliance_tag)} · {FactionTranslations[marker.faction_code].name}
+        <PlayerLink id={marker.player_id} name={marker.owner_name} alliance_tag={marker.alliance_tag} /> · {FactionTranslations[marker.faction_code].name}
       </p>
       <p className="m-0 text-meta text-label">Relation : <span className="text-ink">{RELATION_NAMES[marker.relation]}</span></p>
       {city && outpost && <p className="m-0 text-meta text-label">Avec {outpostLabel(outpost.type).toLowerCase()} sur la case.</p>}

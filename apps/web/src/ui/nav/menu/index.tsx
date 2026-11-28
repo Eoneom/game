@@ -11,6 +11,7 @@ import { useObservabilitySession } from '#admin/system-player-observability/hook
 import { useGetCity } from '#city/hooks'
 import { useGetOutpost } from '#outpost/hooks'
 import { useListIncomingMovements, useMovementCapacity } from '#troop/hooks'
+import { useMyAlliance } from '#alliance/hooks'
 import { formatCoordinates } from '#helpers/transform'
 import { NavEntry, NavEntryBadge, NavEntryCount } from '#ui/nav/menu/entry'
 import {
@@ -58,6 +59,9 @@ export const NavMenu: React.FC = () => {
   const { data: activity } = useLocationActivity()
   const { data: incoming = [] } = useListIncomingMovements()
   const movementCap = useMovementCapSlot()
+  // The session player's id comes with the own-alliance query (shared with the chat panel).
+  const { data: myAlliance } = useMyAlliance()
+  const ownPlayerId = myAlliance?.viewer_player_id ?? null
 
   const isCurrent = (href: string) => pathname === href || pathname.startsWith(`${href}/`)
   const isExact = (href: string) => pathname === href || pathname === `${href}/`
@@ -235,6 +239,14 @@ export const NavMenu: React.FC = () => {
           />
           <NavEntry to="/alliance" label="Alliance" current={isCurrent('/alliance')} />
           <NavEntry to="/ranking" label="Classements" current={isCurrent('/ranking')} />
+          {ownPlayerId ? (
+            <NavEntry
+              to="/player/$playerId"
+              params={{ playerId: ownPlayerId }}
+              label="Mon profil"
+              current={isCurrent(`/player/${ownPlayerId}`)}
+            />
+          ) : null}
           <NavEntry to="/exchange" label="Bourse" current={isCurrent('/exchange')} />
           {observabilitySession?.is_admin ? (
             <NavEntry to="/admin" label="Observabilité IA" current={isCurrent('/admin')} />
