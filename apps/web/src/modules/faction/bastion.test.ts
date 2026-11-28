@@ -28,9 +28,9 @@ describe('L\'Ordre du Bastion (slice 037)', () => {
     expect(DefenseTranslations[DefenseCode.BARBED_WIRE].name).toBe('Barbelés')
   })
 
-  it('uses existing artwork as placeholders for the Bastion roster and defenses', () => {
-    expect(troopImageSrc(TroopCode.GRENADIER)).toBe('/troops/legionnaire.png')
-    expect(troopImageSrc(TroopCode.SIEGE_TANK)).toBe('/troops/war_machine.png')
+  it('has dedicated artwork for the Bastion roster and defenses', () => {
+    expect(troopImageSrc(TroopCode.GRENADIER)).toBe('/troops/grenadier.png')
+    expect(troopImageSrc(TroopCode.SIEGE_TANK)).toBe('/troops/siege_tank.png')
     expect(defenseImageSrc(DefenseCode.FIELD_ARTILLERY)).toMatch(/\.png$/)
     expect(defenseImageSrc(DefenseCode.BARBED_WIRE)).toMatch(/\.png$/)
   })

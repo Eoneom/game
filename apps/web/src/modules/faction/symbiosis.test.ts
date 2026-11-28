@@ -24,8 +24,8 @@ describe('La Symbiose (slice 036)', () => {
     expect(DefenseTranslations[DefenseCode.SPORE_CLOUD].name).toBe('Nuage de spores')
   })
 
-  it('uses existing artwork as placeholders for the Symbiose roster', () => {
-    expect(troopImageSrc(TroopCode.ROOT_WARDEN)).toBe('/troops/legionnaire.png')
+  it('has dedicated artwork for the Symbiose roster', () => {
+    expect(troopImageSrc(TroopCode.ROOT_WARDEN)).toBe('/troops/root_warden.png')
     expect(troopImageSrc(TroopCode.LEGIONNAIRE)).toBe('/troops/legionnaire.png')
     expect(troopImageSrc(TroopCode.CINDER_TITAN)).toBe('/troops/cinder_titan.png')
   })

@@ -6,6 +6,7 @@ import { client } from '#helpers/api'
 import { isError } from '#helpers/assertion'
 import { translateError } from '#helpers/error-translations'
 import { useAuth } from '#auth/context'
+import { setGuildArtFaction } from '#guild/art'
 
 /** Query keys of slice 056. */
 const guildKeys = {
@@ -30,7 +31,10 @@ export const useGuildOverview = () => {
     queryKey: guildKeys.overview,
     queryFn: async () => {
       if (!token) throw new Error('no token')
-      return unwrap(await client.guild.overview(token))
+      const overview = unwrap(await client.guild.overview(token))
+      // Guild exclusive pictures follow the viewer's faction, like their names (#guild/art).
+      setGuildArtFaction(overview.faction_code)
+      return overview
     },
     enabled: !!token,
     staleTime: MINUTE_MS,
