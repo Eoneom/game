@@ -344,6 +344,10 @@ The slice ships a script `yarn workspace @eoneom/server db:reset` that drops and
 - **Coefficient table**: datacenter movement cost (1.25) was added; sea, lake and peak coefficients are neutral (never settled).
 - **Movement test fixtures**: `path` is optional in the API types so older fixtures and cached answers still type-check; the server always sends it.
 
+## Guilds ([`056`](../056-guilds/spec.md))
+
+« Tracer une route » (Convoyeurs, Relais level 3, once per week) lays the `road` feature along the fastest path of up to 10 cells: `world.road_revision` is part of the `/world/terrain` key and ETag (`seed:generator_version:road_revision`), `WorldCellCache` reloads with the path finder, and `world:roads-updated` makes clients refetch the terrain.
+
 ## Evidence index
 
 | Area | Path |

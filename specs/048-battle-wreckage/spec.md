@@ -461,6 +461,10 @@ Relic `reveal_area` calls `revealWreckage({ player_ids: [holder], cell_ids: <dis
 
 Haul and « Récupérer » movements follow paths (055 §4).
 
+## Guilds ([`056`](../056-guilds/spec.md))
+
+The Ombres see every wreckage on the cells they explored; the « Charognard » hauls twice its capacity on « Récupérer » and reveals the wreckage of the cells it crosses; the Ombres boost multiplies salvage hauling. « Récupération » and « Rapatriement » carry collected wreckage to the requester's city.
+
 ## Evidence index
 
 | Area | Paths |

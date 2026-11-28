@@ -201,6 +201,10 @@ Migration (next free number after `027`):
 
 Horde movements (`movement.world_event_id`) are excluded from the movement cap count; `caravan` movements count and are checked, their return trips count and are never checked.
 
+## Guilds ([`056`](../056-guilds/spec.md))
+
+The Armée get one more simultaneous movement (`getMovementCapacity`).
+
 ## Evidence index
 
 | Area | Paths |

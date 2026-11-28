@@ -137,7 +137,7 @@ The city building that rebuilds Relics, studies their unknown powers and protect
 _Avoid_: vault, museum, temple
 
 **Dormant** (FR « en sommeil »):
-A Relic copy whose powers do not work until something awakens it.
+A Relic copy whose powers do not work until something awakens it; also the state of a former Guild member's exclusives, which exist but give no effect and cannot be built, recruited or upgraded (slice 056).
 _Avoid_: inactive, locked, disabled
 
 **World event** (FR « événement »):
@@ -187,3 +187,19 @@ _Avoid_: trajectory, line
 **World seed** (FR « graine du monde »):
 The integer that makes a world generation reproducible, stored with the generator version.
 _Avoid_: map seed, random seed
+
+**Guild** (FR « guilde »):
+A profession a Player chooses (Bâtisseurs, Savants…). It gives a passive bonus, exclusives, a fading Boost and access to its Guild board. A Player belongs to at most one Guild. Not a team: members do not share chat, resources or vision. See [`specs/056`](specs/056-guilds/spec.md).
+_Avoid_: alliance, clan, order (as a team)
+
+**Guild board** (FR « tableau de guilde »):
+Per Guild and Faction, the list of paid Jobs posted by any Player of that Faction and taken by a member of that Guild.
+_Avoid_: market, quest board, bounty board
+
+**Job** (FR « commande »):
+One Guild board entry: a service, its parameters, a Water reward held in escrow, a deadline.
+_Avoid_: quest, mission, contract, task (a task is an Objective)
+
+**Boost** (FR « élan »):
+A Guild's temporary empire-wide bonus, bought in steps with Water, losing one step per day at 04:00.
+_Avoid_: buff, power-up

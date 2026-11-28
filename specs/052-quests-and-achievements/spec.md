@@ -674,6 +674,10 @@ _Avoid_: rank (rankings are slice 034), badge
 
 World event rewards are `player_objective` rows of kind `reward` (`code = 'ash_night'`, `world_event_id`, `status = 'completed'`, `expires_at` + 14 days) with `period_key` `<world_event_id>:<n>`, since the unique index `(player_id, kind, code, period_key)` would otherwise allow one row per player for every horde. Counters `horde_waves_repelled`, `world_events_participated`, `caravan_sales`, `water_earned` are counted; `start_story_quest_for_all` calls `startStoryQuest`; `server_counter` story triggers sum `player_counter`. `STORY_QUESTS` and its texts ship with 051 §7. The base production of rewards ignores storms (`world_events: false`).
 
+## Guilds ([`056`](../056-guilds/spec.md))
+
+Counters `guild_jobs_delivered` and `guild_jobs_posted`; Guide step `guide_guild` « Choisir une guilde » (metric `in_guild`, skippable) after the Command Center step; achievement `craftsman` « Homme de métier » (1 / 10 / 50).
+
 ## Evidence index
 
 | Area | Paths |

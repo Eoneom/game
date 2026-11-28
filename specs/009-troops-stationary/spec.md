@@ -91,6 +91,10 @@ Tests: `apps/server/src/app/command/{city,outpost}/set-combat-strategy.spec.ts`,
 
 `progressTroopRecruitment` counts `troops_recruited` with the units each progress adds to the stack, in its transaction.
 
+## Guilds ([`056`](../056-guilds/spec.md))
+
+Guild units (`builders.engineer`, `merchants.caravan`, `haulers.megahauler`, `army.elite`, `army.breacher`, `diggers.digger`, `shadows.shade`, `shadows.scavenger`) belong to every playable faction (`TroopService.rosterFor`; `troop_faction` is now partial) and cannot be recruited outside their guild; a running recruitment is refunded when the player leaves. The Caserne d'élite shortens recruitment in its city. New role `engineer`.
+
 ## Evidence index
 
 | Area | Paths |

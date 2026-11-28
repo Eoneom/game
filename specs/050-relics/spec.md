@@ -562,6 +562,10 @@ The achievements built on these counters are private (052), consistent with reli
 
 Dig and surfacing sites are placed on passable cells; area powers keep their radii on the bigger grid. A transfer lasts the cost of the fastest path between the two cities: `RelicService.transferDurationMs(distance)` = 2 500 ms per plain step (`RELIC_TRANSFER_MS_PER_STEP`, the former 10 000 ms per Manhattan cell) / speed, scaled.
 
+## Guilds ([`056`](../056-guilds/spec.md))
+
+Rétro-ingénierie (Savants) makes relic studies 15 % faster per level.
+
 ## Evidence index
 
 | Area | Paths |

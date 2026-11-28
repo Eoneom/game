@@ -425,6 +425,10 @@ Confirmed: relics are absent from profiles, rankings and markers; the `relic_bea
 
 Horde battles go through `recordBattleStats` like any battle against a system player, without capture and without loot: the host gets `defenses_held` or `defenses_lost`.
 
+## Guilds ([`056`](../056-guilds/spec.md))
+
+Profiles show the player's guild (in their faction's name) and the guild jobs delivered.
+
 ## Evidence index
 
 | Area | Paths |

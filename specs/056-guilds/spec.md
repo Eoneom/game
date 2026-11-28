@@ -1,6 +1,6 @@
 # Slice 056 — Guilds (professions)
 
-**Status**: Planned.
+**Status**: Implemented. See [Implementation notes](#implementation-notes), [Follow-ups](#follow-ups) and the [Evidence index](#evidence-index).
 
 ## Summary
 
@@ -153,7 +153,7 @@ Numbers are a first balance pass. « Boost » values are the **maximum** (10 ste
 | Boost | Non-combat movement speed up to **× 2**. |
 | Unit `haulers.megahauler` « Mégaporteur » (carrier, capacity 5 × the faction's largest carrier, speed 0.6) | Hauls for every movement kind that carries resources. |
 | Building `haulers.relay` « Relais routier » (max 5, in cities and outposts) | Movements **leaving or reaching** a city or outpost with a relay go **+5 % per level** faster. |
-| Ability (with [`055`](../055-world-generation/spec.md)) « Tracer une route » | With a Relais level 3, a member sends a convoy that lays a `road` feature along a path of up to 10 cells, once per week. Ships disabled until 055 is implemented. |
+| Ability (with [`055`](../055-world-generation/spec.md)) « Tracer une route » | With a Relais level 3, a member sends a convoy that lays a `road` feature along a path of up to 10 cells, once per week. Enabled: 055 shipped before this slice (see [Implementation notes](#implementation-notes)). |
 | Service A « Transport » | Requester names an origin city they own, a destination (own or same-faction city) and the amounts; the member's carriers pick up and **deliver**. Resources in transit are the requester's; if the convoy is lost in battle, they are lost and the job fails without strike. |
 | Service B « Rapatriement » | Requester names an outpost or a wreckage cell (048) they can access; delivered when the member's carriers bring its resources to the requester's chosen city. |
 
@@ -299,15 +299,71 @@ Migration `00031_guilds` (after 055's `00030`):
 - Art for exclusives and guild emblems (047 follow-up; placeholders).
 - Anti-abuse beyond strikes and limits (feeding between accounts stays with 038).
 
-## Evidence index (expected paths)
+## Implementation notes
+
+**Layering.** Pure rules in `core/guild` (`GuildService`: join / leave / cooldown, boost cost and multiplier, the `GuildBonuses` folded from the membership and the four guild technologies, strikes, take rules, deadlines, payout, Maison de négoce conversion). The rest of the game asks a `GuildPort` (`app/port/guild.ts`): `bonuses`, `assertUsable` (dormancy), `buildingLevel` (0 while dormant), `relayLevel`, `engineerSpeed`, `raisedCodes`, `membershipOf`, `profile`, and the completion triggers. `EngineGuildPort` (`adapter/guild/engine.ts`) binds it in production, `NeutralGuildPort` in every spec (`test-support/vitest-setup.ts`), so the existing suites stay untouched. Board commands live in `app/command/guild/*` (membership, board, params, triggers, tick, dormancy, exclusives, admin), views in `app/query/guild/*`, persistence in `PostgresGuildRepository` and `report_guild` (through the report repository).
+
+**Codes.** The 22 exclusives are dotted neutral codes added to the existing enums (`BuildingCode.ARMY_BARRACKS = 'army.barracks'`…), with one entry in every exhaustive table (costs, requirements, characteristics, order, roles) and the same numbers for every faction. `GUILD_BUILDINGS / GUILD_TECHNOLOGIES / GUILD_TROOPS / GUILD_DEFENSES` give their guild, `GUILD_MAX_LEVEL` their cap (merged into `BUILDING_MAX_LEVEL`; technologies get the cap in `research` / `startTechnologyResearch`). `troop_faction` became partial: guild units belong to every playable faction (`TroopService.rosterFor`), are created at 0 with every human city and outpost, and stay out of `codesForFaction` (system rosters). Guild defenses are available to playable factions only; system players never research guild technologies nor build guild buildings. A new `TroopRole.ENGINEER` carries the « Ingénieur de chantier ». Faction names and descriptions are in `content/guilds/{confederation,symbiosis,bastion}.ts`, the shared French rules text in `content/guilds/rules.ts`; catalogue endpoints add `guild: { guild_code, guild_name, name, description, dormant }` to exclusive entries only.
+
+**Membership and dormancy.** Leaving refunds in full what an exclusive was building, researching or recruiting and drops its waiting queue items (`app/command/guild/dormancy.ts`); every start / enqueue path calls `assertUsable` (`guild:dormant`, skippable when a queue advances). Dormant buildings and technologies give nothing (each effect reads the level through the port, which checks the owner's membership); dormant units and defenses keep fighting and moving.
+
+**Passives and boosts** are applied where the slice they touch computes: building queue limit, cost and time (`start-upgrade`, `upgrade`); research cost, time and queue limit; defense build time; water production (folded into the owner's production multiplier of the breakdown); exchange order limit and convoy speed; carrier capacity (`getLogisticsModifier`), movement cap, troop attack (`getCombatModifiers`), defense structure and damage (`getFortificationMultiplier`); movement speed (`AppService.getGuildSpeedMultiplier`, folded into the relic speed multiplier at creation, return trips and the estimate: Convoyeurs boost without combat units, returning carriers, Relais routier at either end); espionage level and strength (`finish/spy.ts`); hidden wreckage on explored cells (`WorldWreckageQuery`); site rewards and the likely outcome of each choice (`expedition/finish.ts`, `expedition/view.ts`). The building and technology lists show the charged costs.
+
+**Exclusives.** Brise-murs: the share of their attack that lands on defenses (defense life ÷ total life) counts twice (`combat-service.ts`). Bastion mobile: while one stands, the other defenses' life is ÷ 0.9. Atelier de réparation: `onDefensesLost` after a held defense. Caserne d'élite, Bibliothèque, Repaire: city levels read through the port. Ingénieurs: +5 % building speed each in the city (any owner), cap 50 %. Ombre: worth 3 scouts, Détection counted 0 below level 5 when only Ombres go. Charognard: × 2 on « Récupérer », reveals the wreckage of the cells crossed. Fouilleur: a second expedition on a public site, +25 % haul. Stratigraphie: an extra loose lore fragment roll when an outcome gave none. Rétro-ingénierie: faster studies. Maison de négoce (`POST /guild/house/convert`), own Surélévation (`POST /guild/raise`), Cartothèque (`POST /guild/mapper`) and « Tracer une route » (`POST /guild/road`) are guild actions.
+
+**« Tracer une route » is enabled** (055 shipped): from a city with a Relais level 3, the fastest path to the chosen cell (1 to 10 steps) gets the `road` flag in `cell.features`, `world.road_revision` is bumped and is part of the `/world/terrain` key and ETag (`seed:generator_version:road_revision`), `WorldCellCache` reloads (terrain arrays and path finder), and `world:roads-updated` makes clients refetch the terrain. Verified: the ETag went from `…:1:0` to `…:1:1` and a 6-step route went from 3 to 6 road steps (distance 15 933 → 9 570).
+
+**Board.** One `guild_job` row per job; `escrow_json` holds the water reward plus any held goods (Surélévation cost, Conversion input, Transport goods, Fortification cost); `waiting_for_json` holds what the trigger looks for (cell, city, target player, the delivery movement, stay start, fortification end, conversion output, payout city). Triggers: transport arrival (`Commande`, `Conversion`, deliveries of `Transport` / `Rapatriement` / `Récupération`, and pickups that send the carriers on as a new transport), collect arrival (salvage and wreckage repatriation leave for the requester's city), support or reinforcement arrival (stays and fortification timer), battle outcome (`Raid commandé`), spy success (report copied), expedition resolution (fragments copied), explore arrival (`Repérage`), and the direct « Livrer » of `Transfert de savoir`, `Accord de recherche`, `Surélévation`. Job `guild.tick` (every minute, every 5 s at least under `GAME_TIME_SCALE`) fails missed deadlines back to open with a strike, expires 7-day jobs with a refund and runs the stays; `guild.boost-fade` runs at the next 04:00 Europe/Paris (`objectivePeriod`) and reschedules itself.
+
+**Support movement.** `MovementAction.SUPPORT` (« Soutenir »): non-combat troops to an own or same-faction human city, stationed like reinforcements until recalled (`finish/support.ts`), host notified with a `reinforcement` report. « Renfort à gages » lets the taker reinforce that same-faction city outside any alliance (`resolveReinforceTarget`). Empty carriers may travel for a pickup; the send wizard offers transport, support and reinforcement on faction cities.
+
+**Objectives, profiles, admin, web.** Counters `guild_jobs_delivered` / `guild_jobs_posted`, Guide step `guide_guild` (« Choisir une guilde », metric `in_guild`, skippable) after `guide_command_center`, achievement `craftsman` « Homme de métier » (1 / 10 / 50). Public profiles show the guild in the player's faction name and the jobs delivered. `/admin/guilds` lists members, players under cooldown or strikes and open / taken jobs, with reset cooldown, clear strikes, fail and refund. Web: menu entry « Guildes », page `/guilds` (catalogue, « Ma guilde » with the boost gauge and purchase, exclusives and actions, « Quitter » with the cooldown it causes, « Tableau » with filters, « Prendre », per-service « Publier une commande » with the escrow preview, « Mes commandes »), header emblem with the boost, guild badges and « En sommeil — rejoignez la guilde X » on catalogue cards, `guild` report details, admin page.
+
+### Judgment calls
+
+- Dotted neutral codes in the existing enums rather than one code per faction, so numbers stay identical (§2); « +30 % over the best regular infantry » and « 3 × / 5 × the largest carrier » are fixed against the reference legionnaire and the 10 000 carriers.
+- The player row also gets `guild_state_json` (exclusive cooldowns, board record, a received research agreement, recent defense losses); `building.raised` and `world.road_revision` are added for Surélévation and the terrain key.
+- Surélévation is immediate (one level above the maximum; for buildings without a maximum, a level outside the city's level cap), paid 3 × the current level; the raiser's Atelier is busy for the next level's build time; one raised building per Atelier level per city.
+- « Tracer une route » lays the road at once (no convoy movement), along the fastest path from the city.
+- « Conversion »: the requester's input is held; the member delivers the converted output from their own stock at their Maison's rate when taking, and the held input leaves with the member's carriers.
+- « Transport » / « Rapatriement »: the member sends empty carriers to the pickup (origin city or the requester's outpost) or collects the wreckage; the goods continue as a new transport. A missed deadline is not enforced while the goods are on their way.
+- « Réparation »: losses of the last 72 h are remembered on the defender for every human player; the support team may be any non-combat troops.
+- `guild:board-updated` goes to every connected player of the board's faction (anyone may post there), throttled to 5 s per board.
+- Water production of the Marchands boost is shown with the owner's production modifier of the breakdown.
+
+### Bugs found in earlier slices
+
+None blocking. Two observations: transports cannot deliver into another player's city (only guild jobs now do), and the catalogue queue limits are web constants (`BUILDING_UPGRADE_QUEUE_LIMIT`), which do not know the Bâtisseurs and Méthode slots.
+
+## Follow-ups
+
+- Relais routier in outposts (outposts have no buildings yet): the relay only acts in cities.
+- Rétro-ingénierie level 3 hint on the Reliquaire's « ??? » powers (`GuildBonuses.relic_hint` is computed, not shown).
+- Cartothèque level 5: guardian strength of dig sites.
+- « Sites visible from 50 % farther » (Fouilleurs): every active public site is already visible to everyone, so the passive has no effect yet.
+- Heavy turret « high energy use »: defenses have no energy model.
+- Fortification does not re-check the city's defense capacity at completion.
+- Catalogue queue limits on the web ignore the Bâtisseurs and Méthode extra slots (the server accepts them).
+- Art for exclusives and guild emblems (047); glyph placeholders on the web.
+
+## Evidence index
 
 | Area | Path |
 | --- | --- |
-| Domain | `apps/server/src/core/guild/*` |
-| Content | `apps/server/src/content/guilds/*` (names, exclusives, services, per faction) |
-| Commands / queries | `apps/server/src/app/command/guild/*`, `apps/server/src/app/query/guild/*` |
+| Domain | `apps/server/src/core/guild/{constant/code.ts,constant/exclusive.ts,constant/rules.ts,service.ts,type.ts,report.ts,error.ts}`, `core/guild/guild.spec.ts` |
+| Content | `apps/server/src/content/guilds/{schema,rules,confederation,symbiosis,bastion,index}.ts`, `content.spec.ts` |
+| Commands | `apps/server/src/app/command/guild/{membership,board,params,trigger,tick,schedule,dormancy,exclusive,admin,shared}.ts`, `board.spec.ts`, `app/test-support/guild-world.ts` |
+| Queries | `apps/server/src/app/query/guild/{overview,board,view,admin}.ts` |
+| Port / adapters | `apps/server/src/app/port/guild.ts`, `adapter/guild/{engine,neutral}.ts`, `app/port/repository/guild.ts`, `adapter/database/repository/guild.ts`, `adapter/job-queue/guild/jobs.ts` |
 | Migration | `apps/server/src/adapter/database/migrations/00031_guilds.ts` |
-| Web | `apps/web/src/modules/guild/*`, `apps/web/src/routes/guilds.tsx` |
+| Support movement | `app/command/troop/movement/support-target.ts`, `finish/support.ts`, `app/saga/finish/support.ts` |
+| Hooks in earlier slices | `start-upgrade.ts`, `upgrade.ts`, `start-research.ts`, `research.ts`, `start-recruit.ts`, `recruit.ts`, `start-build.ts`, `build.ts`, `create.ts`, `shared.ts`, `finish/{transport,collect,reinforce,spy,explore}.ts`, `apply-battle-outcomes.ts`, `expedition/{finish,resolve}.ts`, `expedition/view.ts`, `exchange/place.ts`, `relic/study.ts`, `core/combat/combat-service.ts`, `app/service.ts`, `world/terrain.ts` |
+| HTTP / WS | `web/handler/guild/{index,exclusive-info}.ts`, `web/handler/admin/guilds/index.ts`, `web/router.ts`, `web/ws.ts` |
+| API client | `packages/api-client/src/endpoints/guild/*`, `endpoints/admin/guilds.ts`, `endpoints/shared/guild-exclusive.ts`, `types/report-guild.ts`, `events.ts` |
+| Web | `apps/web/src/modules/guild/*`, `routes/guilds.tsx`, `modules/admin/guilds/page.tsx`, `routes/admin/guilds.tsx`, `modules/communication/report/guild-details.tsx`, `ui/catalogue/card.tsx`, `ui/header/index.tsx`, `ui/nav/menu/index.tsx`, `modules/movement/send/actions.ts` |
+| Tests | `core/guild/guild.spec.ts`, `content/guilds/content.spec.ts`, `core/combat/guild-combat.spec.ts`, `app/command/guild/board.spec.ts`, `web/handler/world/map-handlers.spec.ts`, `apps/web/src/modules/guild/page.test.tsx` |
+
+**Verification** on a scratch copy of the game database (`eoneom_056_check`, migrated 00030 → 00031, server on port 3100 with `GAME_TIME_SCALE=500`, five Confédération players and one Symbiose player): join, `guild:already-member`, leave with a recruitment of « Garde d'élite » cancelled and fully refunded, `guild:dormant` on recruiting and upgrading, `guild:cooldown`, admin reset; boost bought (3 steps, 14 000 water, `guild:boost-max`), faded 3 → 2 and 1 → 0 with the `boost_faded` report and the next fade at 04:00 Paris; passives: Bâtisseurs 4 waiting upgrades, Savants research 3 000 / 4 000 → 2 700 / 3 600, Marchands 5 open orders on a level-3 trading post, Convoyeurs capacity 11 000 → 13 200, Armée movement cap 10 → 11, Gardiens 10 ramparts 319 s → 240 s (at scale 1), Fouilleurs likely outcome on each choice, Ombres hidden wreckage seen (and not after leaving); services delivered through their real triggers: Chantier assisté (support stay), Commande (transport), Transport (pickup then delivery), Espionnage commandé (spy report copied), Raid commandé (battle), Expédition commandée (expedition), Récupération (collect then transport), plus Transfert de savoir and Accord de recherche (« Livrer »); a missed deadline reopened the job with a strike and `guild:struck`; cancel and 7-day expiry refunded the escrow; profile, admin list and guild reports checked; migration down then up, copy dropped.
 
 ## Assumptions (confirm on review)
 
@@ -320,5 +376,5 @@ Migration `00031_guilds` (after 055's `00030`):
 7. **Strikes**: 24 h ban per strike, 7 days at 3 strikes within 30 days.
 8. **« Renfort à gages » allows reinforcing a same-faction city outside one's alliance** for the job's duration only.
 9. The **guild and delivered-jobs count are public** on profiles.
-10. **« Tracer une route » ships disabled** until 055 is implemented.
+10. **« Tracer une route » ships disabled** until 055 is implemented. *(055 shipped first: the ability is enabled.)*
 11. Migration number **00031** assumes 055 lands first; renumber if not.

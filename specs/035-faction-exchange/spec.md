@@ -281,6 +281,10 @@ The « Caravane marchande » is a direct sale outside the order book (the book k
 
 Exchange convoys and their redirected legs follow the fastest path (055 §4); the estimate keeps a straight-line typical distance.
 
+## Guilds ([`056`](../056-guilds/spec.md))
+
+The Marchands hold two more open orders per city and their exchange convoys go 25 % faster; their boost multiplies water production. Guild boosts and board rewards are paid in water, with a 5 % guild tax destroyed on each delivery.
+
 ## Evidence index — part 1 (water)
 
 | Area | Paths |

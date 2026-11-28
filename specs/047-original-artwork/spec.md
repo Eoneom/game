@@ -105,7 +105,7 @@ Placeholder column = what the card shows today.
 | [ ] | `advanced_recycling` | Recyclage avancé | Économie | `/buildings/recycling_plant.png` | Fine sorting line: conveyor of shredded waste, magnetic and optical sorters splitting clean plastic flakes into bins. |
 | [ ] | `agronomy` | Agronomie | Économie | `/buildings/mushroom_farm.png` | Humidity-controlled grow trays of mushrooms, misting nozzles, substrate gauges, warm grow lights. |
 | [ ] | `storage_compression` | Compression | Économie | `/buildings/plastic_warehouse.png` | Hydraulic press compacting plastic into dense cubes, neat stacks of compressed bales, pressure dial. |
-| [ ] | `plasma_containment` | Confinement plasma | Économie | `/buildings/central_inductor.png` | Magnetic containment ring holding a stable plasma core, field emitters, calm violet-blue glow. |
+| [x] | `plasma_containment` | Confinement plasma | Économie | `/buildings/central_inductor.png` | Magnetic containment ring holding a stable plasma core, field emitters, calm violet-blue glow. |
 | [ ] | `espionage` | Espionnage | Renseignement | `/troops/explorer.png` | A hidden observer in a ruin at dusk with binoculars and an improvised listening relay (wire antenna, headset). |
 | [ ] | `detection` | Détection | Renseignement | `/buildings/research_lab.png` | Perimeter watch post: vibration sensors in the ground, proximity beacons, a scope screen with blips at night. |
 
@@ -128,7 +128,7 @@ Placeholder column = what the card shows today.
 | [ ] | `mycelial_porter` | Portefaix mycélien | carrier | `light_transporter` | Slow fungal beast of burden, cargo bundles grown into its back, broad padded feet. |
 | [ ] | `symbiont_grower` | Cultivateur symbiote | cultivator | `spore_acolyte` | Calm human with mushrooms growing from shoulders and forearms, harvesting from their own skin. |
 | [ ] | `decomposer` | Décomposeur | salvager | `recycler` | Squat creature digesting plastic debris, translucent belly with flakes inside, mandibles. |
-| [ ] | `root_warden` | Garde-racine | combat (line) | `legionnaire` | Infantry fused with roots anchoring into the ground, bark-like armour, shield of woven roots. |
+| [x] | `root_warden` | Garde-racine | combat (line) | `legionnaire` | Infantry fused with roots anchoring into the ground, bark-like armour, shield of woven roots. |
 | [ ] | `spore_swarm` | Essaim de spores | combat (fast) | `interceptor` | A fast hunting cloud of spores shaped like a striking predator, motion streaks. |
 | [ ] | `fungal_colossus` | Colosse fongique | combat (siege) | `assault_behemoth` | Towering mycelium mass crushing a scrap wall, caps and fruiting bodies along its spine. |
 | [ ] | `toxic_howler` | Hurleur toxique | combat (shock) | `shock_trooper` | Creature with swollen vocal sacs spitting a yellow-green paralytic mist. |
@@ -142,7 +142,7 @@ Placeholder column = what the card shows today.
 | [ ] | `supply_truck` | Camion de ravitaillement | carrier | `light_transporter` | Old armoured military truck patched with plates, canvas cover, jerrycans strapped on. |
 | [ ] | `quartermaster` | Intendant | cultivator | `farmer` | Quartermaster with a clipboard among ration crates and bunker mushroom beds. |
 | [ ] | `scrapper` | Ferrailleur | salvager | `recycler` | Soldier cutting up a pre-collapse vehicle carcass with a torch, salvage piled behind. |
-| [ ] | `grenadier` | Grenadier | combat (line) | `legionnaire` | Heavily armoured line infantry, steel helmet and plate vest, grenade bandolier, immovable stance. |
+| [x] | `grenadier` | Grenadier | combat (line) | `legionnaire` | Heavily armoured line infantry, steel helmet and plate vest, grenade bandolier, immovable stance. |
 | [ ] | `dragoon` | Dragon mécanisé | combat (fast) | `interceptor` | Armoured motorcycle with sidecar gun, rider in goggles, dust trail. |
 | [ ] | `siege_tank` | Char de siège | combat (siege) | `war_machine` | Pre-collapse tank restored piece by piece, mismatched plates, long gun, treads in rubble. |
 | [ ] | `mobile_mortar` | Mortier mobile | combat (shock) | `shock_trooper` | Towed heavy mortar and its crew, one loading, muzzle flash, shell crates. |

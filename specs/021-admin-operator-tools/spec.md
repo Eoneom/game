@@ -157,6 +157,10 @@ World event admin (admin middleware): `GET /admin/world-event` (every event incl
 
 « Monde » page (`/admin/world`, `GET /admin/world`): seed, generator version, generation date, the target proportions of 055 §3 measured on the live world, cells per terrain and a full-world relief preview drawn by the browser. The combat simulator gains a « Terrain de la bataille » select (`terrain` in the request, the defender troop multiplier of 055 §7).
 
+## Guilds ([`056`](../056-guilds/spec.md))
+
+`/admin/guilds`: members per guild and faction, boosts, players under cooldown or strikes, open and taken jobs; reset cooldown, clear strikes, fail or refund a job.
+
 ## Evidence index
 
 | Area | Paths |

@@ -67,6 +67,10 @@ Scheduling/cancel: `adapter/job-queue/building/finish-upgrade.ts`.
 
 New building `reliquary` (« Reliquaire », family Spécial, non-production energy consumer `base` 40 / ×1.25). It is the only building with a maximum level: `BUILDING_MAX_LEVEL` (`core/building/constant/max-level.ts`) caps it at **5**; `startBuildingUpgrade` and the queue refuse a level beyond it with `building:max-level-reached` (skippable when the queue advances), and the web upgrade button reads « Niveau maximum ». Migration `00028_relics` adds a level-0 row for every existing city. `GET /city/:city_id/building/reliquary` metadata: consumption, `max_level`, current / next theft protection. System players never build it.
 
+## Guilds ([`056`](../056-guilds/spec.md))
+
+Guild buildings (`builders.workshop`, `scholars.library`, `merchants.house`, `haulers.relay`, `army.barracks`, `wardens.repair`, `diggers.mapper`, `shadows.den`) are regular building rows with a maximum level (`GUILD_MAX_LEVEL`, merged into `BUILDING_MAX_LEVEL`), refused with `guild:dormant` outside their guild. The Bâtisseurs get one more waiting slot; building cost × Préfabrication, time ÷ their boost and ÷ the engineers standing in the city (+5 % each, cap 50 %). « Surélévation » (`building.raised`) raises one building one level above its maximum, outside the city's level cap.
+
 ## Evidence index
 
 | Area | Paths |

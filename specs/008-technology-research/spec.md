@@ -83,6 +83,10 @@ French UI: `apps/web/src/modules/technology/translations.ts` — **Expansion des
 
 `finishTechnologyResearch` counts `research_finished` (one per finished level) through `ObjectiveRecorder.count` in its transaction, never when the level was already finished.
 
+## Guilds ([`056`](../056-guilds/spec.md))
+
+Guild technologies (`builders.prefab`, `scholars.reverse`, `scholars.method`, `diggers.stratigraphy`) have a maximum level and sleep outside their guild. The Savants pay 10 % less and research faster with their boost and the city's Bibliothèque; Méthode adds a waiting slot at levels 5 and 10; a received « Accord de recherche » lowers the cost for anyone. « Transfert de savoir » gives one level instantly.
+
 ## Evidence index
 
 | Area | Paths |

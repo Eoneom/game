@@ -210,6 +210,10 @@ A successful spy report of tier ≥ 3 on a city lists the relics held there (`me
 
 An incoming attack revealed at Détection ≥ 2 carries its route (`path`, turn points) with its origin.
 
+## Guilds ([`056`](../056-guilds/spec.md))
+
+The Ombres spy with one more espionage level and their boost on the scout count; an « Ombre » counts as 3 scouts and, alone, ignores Détection below level 5; the Repaire lowers incoming spies' success by 10 % per level. « Espionnage commandé » copies a successful report to the requester.
+
 ## Evidence index
 
 | Area | Paths |

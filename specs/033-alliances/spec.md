@@ -287,6 +287,10 @@ Several players can hold the same troop code on one cell. Every cell-scoped troo
 - **Owner notice**: the reinforcement owner gets no report on arrival or automatic return (only movement events); an owner without any city or outpost keeps troops stationed after a departure.
 - **Historical names**: report names use the current tag; inactive chef handover stays out of scope.
 
+## Guilds ([`056`](../056-guilds/spec.md))
+
+« Renfort à gages »: a member who took the job may reinforce that same-faction city outside any alliance (`resolveReinforceTarget` asks `GuildPort.allowsReinforce`). Guilds are professions, not teams: no shared chat, resources or vision.
+
 ## Evidence index
 
 | Area | Paths |

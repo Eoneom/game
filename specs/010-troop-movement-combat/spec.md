@@ -127,6 +127,10 @@ At creation (`createTroopMovement`, `POST /troop/movement/estimate`, `createRetu
 
 Every movement follows the fastest A* path over the terrain (`RoutePort`, `app/command/troop/movement/route.ts`): its cost is the distance (2 500 per orthogonal step on plain, × 1.414 diagonal, terrain and river costs, roads 0.5), the compressed cells are stored in `movement.path` and returned as turn points by `GET /troop/movement`, `GET /troop/movement/:id` and the estimate (with `route: { steps, road_steps }`). No path → `movement:unreachable`. Return trips, reinforcement returns, wreckage hauls, exchange convoys and horde waves use paths too. The defender of a battle gets the terrain multiplier of the battle cell on its troops (055 §7).
 
+## Guilds ([`056`](../056-guilds/spec.md))
+
+`MovementAction.SUPPORT` (« Soutenir »): non-combat troops stationed in an own or same-faction human city until recalled (`finish/support.ts`). Guild speed (Convoyeurs boost without combat units, returning carriers, Relais routier) is folded into the relic speed multiplier at creation. Transport arrivals, collects, battles, spy reports, explores and expeditions are the completion triggers of the guild board; a guild pickup sends empty carriers and continues as a new transport. The « Caravane blindée » only transports and moves home.
+
 ## Evidence index
 
 | Area | Paths |

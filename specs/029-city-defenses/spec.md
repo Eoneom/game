@@ -298,6 +298,10 @@ A horde win removes only the defense units the combat destroyed (the defender-he
 
 The terrain multiplier of 055 §7 applies to defending troops only: city defenses keep their pools.
 
+## Guilds ([`056`](../056-guilds/spec.md))
+
+Guild defenses « Bastion mobile » (absorbs 10 % of the damage aimed at the other defenses while one stands) and « Tourelle lourde »; the Gardiens build defenses 25 % faster, their boost multiplies defense structure and damage like Fortification, and the Atelier de réparation restores (5 × level) % of the defenses lost in a held defense. « Brise-murs » hit defenses twice as hard. « Fortification » and « Réparation » are board services.
+
 ## Evidence index
 
 | Area | Paths |

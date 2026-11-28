@@ -87,6 +87,10 @@ Requirement/pricing types are mostly server-internal; client surfaces resulting 
 
 Requirements: `research_lab` ≥ 5 and `central_inductor` ≥ 3. Costs `base` / `multiplier`: plastic 6 000 / 1.9, mushroom 5 000 / 1.9, plasma 800 / 1.9, duration 900 s / 1.8. Max level 5 (`BUILDING_MAX_LEVEL`). Relic rebuilds, studies, awakenings and power costs are debited from the city stock with the usual `purchase` (`city:not-enough-resources`); cancelling a rebuild or a study refunds it in full.
 
+## Guilds ([`056`](../056-guilds/spec.md))
+
+Guild exclusives follow the pricing and requirements of their kind (`core/pricing/constant/*`, `core/requirement/constant/*`) and also require guild membership (`GuildPort.assertUsable`). `PricingService.scaleResource` applies the guild cost factors; the building and technology lists show the charged costs.
+
 ## Evidence index
 
 | Area | Paths |

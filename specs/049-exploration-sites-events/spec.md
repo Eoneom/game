@@ -732,6 +732,10 @@ Story effects use `spawnSite({ type, count, region })` and `JournalRepository.un
 
 Site rules map to the new terrains (bunker on hills, mountains, ruins; convoy on any road; tower on megacity or ruins; laboratory on data centres or megacity; grove on forest or marsh; depot on ruins or roads; ash altar on scorched plain, desert, dunes; spring next to a lake or on a river), always on passable cells. Chain anchors that required ruins accept ruins and megacities; forest anchors accept forest and marsh. The target is one public site per 125 land cells (about 900), refilled by a sixteenth of the target per run (at least 5). The boot refuses a world where a site type or chain anchor has no candidate cell (`siteRuleProblems`). Site guardians defend with the site's terrain multiplier.
 
+## Guilds ([`056`](../056-guilds/spec.md))
+
+The Fouilleurs see the likely outcome of each choice (`likely_outcome`) and their boost multiplies site rewards; « Fouilleur » units allow a second expedition on a public site and +25 % haul; Stratigraphie adds a chance of a loose lore fragment; the Cartothèque reveals private chain sites weekly. « Expédition commandée » copies the fragments found; « Repérage » reveals the cells around the explored one.
+
 ## Evidence index
 
 | Area | Paths |
