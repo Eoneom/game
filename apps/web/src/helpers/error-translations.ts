@@ -255,3 +255,6 @@ const ErrorTranslations: Record<string, string> = {
 export const translateError = (code: string): string => {
   return ErrorTranslations[code] ?? FALLBACK_MESSAGE
 }
+
+/** The code has a French message (otherwise the player sees the generic « Une erreur est survenue »). */
+export const isTranslatedError = (code: string): boolean => code in ErrorTranslations
