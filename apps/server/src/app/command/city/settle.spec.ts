@@ -17,6 +17,7 @@ import { CellType } from '#core/world/value/cell-type'
 import { id } from '#shared/identification'
 import assert from 'assert'
 import { spyObjectiveRecorder } from '#app/test-support/objective-recorder'
+import { emptyExplorationRepositories } from '#app/test-support/exploration'
 
 describe('citySettle', () => {
   const player_id = id()
@@ -134,6 +135,7 @@ describe('citySettle', () => {
     explorationUpdateOne = vi.fn().mockResolvedValue(undefined)
 
     repository = {
+      ...emptyExplorationRepositories(),
       outpost: {
         getById: vi.fn().mockResolvedValue(outpost),
         delete: outpostDelete

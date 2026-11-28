@@ -54,14 +54,14 @@ describe('task draw and rewards (slice 052)', () => {
       'task_build',
       'task_research',
       'task_explore',
+      'task_sites',
       'task_transport',
       'task_raid',
       'task_loot',
       'task_solidarity',
       'task_salvage',
     ])
-    // Slice 049 has not shipped: no « Fouilles ».
-    expect(codes).not.toContain('task_sites')
+    // Slice 049 shipped: « Fouilles » are drawn for players with scouts.
   })
 
   it('pays 30 min / 4 h of production with minimums', () => {

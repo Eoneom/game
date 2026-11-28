@@ -6,6 +6,7 @@ import { WorldMarkersRequest, WorldMarkersResponse } from './markers'
 import { WorldTargetsResponse } from './targets'
 import { WorldIntelResponse } from './intel'
 import { WorldWreckageResponse } from './wreckage'
+import { WorldSitesResponse } from './sites'
 
 const boundsParams = (bounds: WorldMarkersRequest): URLSearchParams => new URLSearchParams({
   min_x: String(bounds.min_x),
@@ -48,6 +49,11 @@ export class WorldEndpoint {
   /** Cells where the viewer knows of wreckage (slice 048). */
   public async getWreckage(token: string): Promise<WorldWreckageResponse> {
     return this.fetcher.get('/world/wreckage', { token })
+  }
+
+  /** Sites of interest visible to the viewer (slice 049). */
+  public async getSites(token: string): Promise<WorldSitesResponse> {
+    return this.fetcher.get('/world/sites', { token })
   }
 
   public async getIntel(token: string, coordinates: { x: number, y: number }): Promise<WorldIntelResponse> {

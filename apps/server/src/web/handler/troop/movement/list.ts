@@ -35,7 +35,8 @@ const response_mapper = ({ movements }: TroopMovementListQueryResponse): TroopLi
     movement,
     arrive_at,
     battle_id,
-    troops
+    troops,
+    expedition,
   }) => {
     return {
       id: movement.id,
@@ -62,6 +63,8 @@ const response_mapper = ({ movements }: TroopMovementListQueryResponse): TroopLi
         code: troop.code,
         count: troop.count
       })),
+      site: expedition?.site ?? null,
+      site_event: expedition?.site_event ?? null,
     }
   })
 

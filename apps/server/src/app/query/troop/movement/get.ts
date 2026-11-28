@@ -5,6 +5,10 @@ import { MovementAction } from '#core/troop/constant/movement-action'
 import { MovementEntity } from '#core/troop/movement/entity'
 import { TroopEntity } from '#core/troop/entity'
 import { TroopError } from '#core/troop/error'
+import {
+  describeMovementSites,
+  type MovementSiteInfo,
+} from '#app/query/troop/movement/site'
 
 export interface TroopMovementGetQueryRequest {
   player_id: string
@@ -16,6 +20,8 @@ export interface TroopMovementGetQueryResponse {
   troops: TroopEntity[]
   arrive_at: number
   battle_id: string | null
+  /** Expedition fields (slice 049). */
+  expedition: MovementSiteInfo | null
 }
 
 export class TroopMovementGetQuery extends GenericQuery<TroopMovementGetQueryRequest, TroopMovementGetQueryResponse> {
@@ -40,12 +46,29 @@ export class TroopMovementGetQuery extends GenericQuery<TroopMovementGetQueryReq
       }),
     ])
 
+    const expedition = (await describeMovementSites({
+      player_id,
+      movements: [ movement ],
+    })).get(movement_id) ?? null
+
     if (arrive_at !== null) {
       return {
         movement,
         troops,
         arrive_at,
         battle_id: null,
+        expedition,
+      }
+    }
+
+    // A waiting expedition keeps its row without a finish job (slice 049).
+    if (expedition?.arrived_at) {
+      return {
+        movement,
+        troops,
+        arrive_at: expedition.arrived_at,
+        battle_id: null,
+        expedition,
       }
     }
 
@@ -59,6 +82,7 @@ export class TroopMovementGetQuery extends GenericQuery<TroopMovementGetQueryReq
           troops,
           arrive_at: battle.started_at,
           battle_id: battle.id,
+          expedition,
         }
       }
     }

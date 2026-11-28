@@ -11,6 +11,7 @@ import { TroopService } from '#core/troop/service'
 import { id } from '#shared/identification'
 import { MovementAction } from '#core/troop/constant/movement-action'
 import { scaleGameDurationMs } from '#shared/game-time-scale'
+import { emptyExplorationRepositories } from '#app/test-support/exploration'
 
 describe('TroopMovementEstimateQuery', () => {
   const origin = {
@@ -55,6 +56,7 @@ describe('TroopMovementEstimateQuery', () => {
       solar_coefficient: 1
     })
     repository = {
+      ...emptyExplorationRepositories(),
       cell: {
         getCell: vi.fn().mockImplementation(async ({ coordinates }) => {
           if (coordinates.x === destination.x && coordinates.y === destination.y) {

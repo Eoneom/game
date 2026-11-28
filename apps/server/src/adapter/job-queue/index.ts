@@ -78,6 +78,16 @@ export {
 } from '#adapter/job-queue/combat/advance-round'
 
 export {
+  SITE_MAINTAIN_QUEUE,
+  type SiteMaintainJobData,
+} from '#adapter/job-queue/exploration/site-maintain'
+
+export {
+  SITE_EVENT_EXPIRE_QUEUE,
+  type SiteEventExpireJobData,
+} from '#adapter/job-queue/exploration/event-expire'
+
+export {
   JobQueue,
   createJobQueue
 } from '#adapter/job-queue/job-queue'

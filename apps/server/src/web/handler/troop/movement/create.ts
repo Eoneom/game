@@ -13,6 +13,7 @@ import {
   TroopMovementCreateResponse
 } from '@eoneom/api-client/src/endpoints/troop/movement/create'
 import { createTroopMovement } from '#app/command/troop/movement/create'
+import { isStance } from '#core/expedition/constant/stance'
 
 export const troopCreateMovementHandler = async (
   req: Request<TroopMovementCreateRequest>,
@@ -64,6 +65,7 @@ export const troopCreateMovementHandler = async (
       move_troops: troops,
       resources: getResourcesFromBody(req.body.resources),
       combat_strategy: req.body.combat_strategy,
+      site_stance: isStance(req.body.site_stance) ? req.body.site_stance : undefined,
     })
     const response: TroopMovementCreateResponse = {
       status: 'ok',

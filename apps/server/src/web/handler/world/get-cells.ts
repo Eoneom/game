@@ -71,7 +71,8 @@ const response_mapper = ({
   cells,
   explored_cell_ids,
   viewer_faction_code,
-  settlements
+  settlements,
+  sites,
 }: {
   player_id: string
   detail: CellsDetail
@@ -88,7 +89,8 @@ const response_mapper = ({
       explored,
       detail
     })),
-    settlements
+    settlements,
+    sites,
   }
 }
 

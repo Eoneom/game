@@ -46,7 +46,8 @@ const response_mapper = ({
   movement,
   troops,
   arrive_at,
-  battle_id }: TroopMovementGetQueryResponse): TroopGetMovementDataResponse => {
+  battle_id,
+  expedition }: TroopMovementGetQueryResponse): TroopGetMovementDataResponse => {
   const response_movements: TroopGetMovementDataResponse = {
     action: movement.action,
     kind: movement.getKind(),
@@ -70,7 +71,9 @@ const response_mapper = ({
     troops: troops.map((troop) => ({
       code: troop.code,
       count: troop.count
-    }))
+    })),
+    site: expedition?.site ?? null,
+    site_event: expedition?.site_event ?? null,
   }
 
   return response_movements

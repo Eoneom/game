@@ -24,6 +24,10 @@ import { TroopError } from '#core/troop/error'
 import { MovementEntity } from '#core/troop/movement/entity'
 import { TroopService } from '#core/troop/service'
 import { WreckageError } from '#core/wreckage/error'
+import type { Stance } from '#core/expedition/constant/stance'
+import { SiteError } from '#core/site/error'
+import { SiteService } from '#core/site/service'
+import type { Site } from '#core/site/type'
 import { TroopCount } from '#core/troop/type'
 import { WorldService } from '#core/world/service'
 import { Coordinates } from '#core/world/value/coordinates'
@@ -38,6 +42,8 @@ export interface CreateTroopMovementParams {
   move_troops: TroopCount[]
   resources?: Resource
   combat_strategy?: CombatStrategy
+  /** Expedition default if the site event times out (slice 049); ignored without a site. */
+  site_stance?: Stance
 }
 
 export interface CreateTroopMovementResult {
@@ -60,6 +66,7 @@ export async function createTroopMovement({
   move_troops,
   resources = EMPTY_RESOURCES,
   combat_strategy,
+  site_stance,
 }: CreateTroopMovementParams): Promise<CreateTroopMovementResult> {
   return runCommand('troop:move', async () => {
     const repository = Factory.getRepository()
@@ -115,6 +122,20 @@ export async function createTroopMovement({
         destination,
       })
       TroopService.assertCollectArmy({ move_troops })
+    }
+
+    // Slice 049: an explore to a cell with a visible site is an expedition; public sites refuse temporary outposts.
+    const expedition_site = action === MovementAction.EXPLORE
+      ? await resolveExpeditionSite({
+        player_id,
+        destination,
+      })
+      : null
+    if (action === MovementAction.BASE) {
+      await assertNoPublicSite({
+        player_id,
+        destination,
+      })
     }
 
     // Faction logistics bonus (slice 039): carrier capacity now, non-combat speed at creation below.
@@ -196,7 +217,7 @@ export async function createTroopMovement({
     const propulsion_level = await AppService.getTacticalPropulsionLevel({ player_id })
 
     const {
-      movement, arrive_at 
+      movement: created_movement, arrive_at 
     } = TroopService.createMovement({
       player_id,
       origin,
@@ -216,6 +237,13 @@ export async function createTroopMovement({
         ? TroopService.getLocalCollectDuration()
         : undefined,
     })
+    const movement = expedition_site
+      ? MovementEntity.create({
+        ...created_movement,
+        site_id: expedition_site.id,
+        site_stance: site_stance ?? 'careful',
+      })
+      : created_movement
 
     const movement_troops = TroopService.assignToMovement({
       troops: split_troops,
@@ -314,6 +342,61 @@ export async function createTroopMovement({
       deleted_outpost_id,
     }
   })
+}
+
+/**
+ * The site an `explore` targets (slice 049): the viewer's private site, then a surfacing one, then a public one;
+ * `site:already-visited` when the player already used their visit of that public site. System players never run
+ * expeditions.
+ */
+async function resolveExpeditionSite({
+  player_id,
+  destination,
+}: {
+  player_id: string
+  destination: Coordinates
+}): Promise<Site | null> {
+  const repository = Factory.getRepository()
+  const player = await repository.player.get(player_id)
+  if (player.system_controlled) {
+    return null
+  }
+  const destination_cell = await repository.cell.getCell({ coordinates: destination })
+  const sites = await repository.site.listOnCell({ cell_id: destination_cell.id })
+  const site = SiteService.pickVisibleOnCell(sites, player_id, now())
+  if (site?.kind === 'public' && await repository.site.hasVisited({
+    site_id: site.id,
+    player_id,
+  })) {
+    throw new Error(SiteError.ALREADY_VISITED)
+  }
+  return site
+}
+
+/** A temporary outpost cannot be set up on a public site (slice 049), unless the player already holds the cell. */
+async function assertNoPublicSite({
+  player_id,
+  destination,
+}: {
+  player_id: string
+  destination: Coordinates
+}): Promise<void> {
+  const repository = Factory.getRepository()
+  const destination_cell = await repository.cell.getCell({ coordinates: destination })
+  const sites = await repository.site.listOnCell({ cell_id: destination_cell.id })
+  if (!sites.some(site => site.kind === 'public' && SiteService.isActive(site, now()))) {
+    return
+  }
+  const [
+    city,
+    outpost,
+  ] = await Promise.all([
+    repository.city.searchByCell({ cell_id: destination_cell.id }),
+    repository.outpost.searchByCell({ cell_id: destination_cell.id }),
+  ])
+  if (!city?.isOwnedBy(player_id) && !outpost?.isOwnedBy(player_id)) {
+    throw new Error(SiteError.CELL_HAS_SITE)
+  }
 }
 
 /** `collect` needs the destination cell explored by the player (slice 048). */

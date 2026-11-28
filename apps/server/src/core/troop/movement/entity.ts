@@ -2,6 +2,7 @@ import { CombatStrategy } from '#core/combat/value/combat-strategy'
 import { MovementAction } from '#core/troop/constant/movement-action'
 import { MovementKind } from '#core/troop/constant/movement-kind'
 import { BaseEntity } from '#core/type/base/entity'
+import type { Stance } from '#core/expedition/constant/stance'
 import { Resource } from '#shared/resource'
 import { Coordinates } from '#core/world/value/coordinates'
 
@@ -18,6 +19,12 @@ type MovementEntityProps = BaseEntity & {
   is_return?: boolean
   /** Departure time (ms): the `start_at` given to `TroopService.createMovement` (slice 044). Defaults to now. */
   started_at?: number
+  /** Expedition (slice 049): the site visible to the owner on the destination cell at creation. */
+  site_id?: string | null
+  /** Expedition default when the site event times out (slice 049). */
+  site_stance?: Stance | null
+  /** Set while the expedition waits at its site for a choice (slice 049). */
+  site_event_id?: string | null
 }
 
 export class MovementEntity extends BaseEntity {
@@ -30,6 +37,9 @@ export class MovementEntity extends BaseEntity {
   readonly exchange_trade_id: string | null
   readonly is_return: boolean
   readonly started_at: number
+  readonly site_id: string | null
+  readonly site_stance: Stance | null
+  readonly site_event_id: string | null
 
   private constructor({
     id,
@@ -47,6 +57,9 @@ export class MovementEntity extends BaseEntity {
     exchange_trade_id = null,
     is_return = false,
     started_at = Date.now(),
+    site_id = null,
+    site_stance = null,
+    site_event_id = null,
   }: MovementEntityProps) {
     super({ id })
 
@@ -59,6 +72,9 @@ export class MovementEntity extends BaseEntity {
     this.exchange_trade_id = exchange_trade_id
     this.is_return = is_return
     this.started_at = started_at
+    this.site_id = site_id
+    this.site_stance = site_stance
+    this.site_event_id = site_event_id
   }
 
   static create(props: MovementEntityProps): MovementEntity {
@@ -75,6 +91,14 @@ export class MovementEntity extends BaseEntity {
       return MovementKind.CONVOY
     }
     return this.is_return ? MovementKind.RETURN : MovementKind.OUTGOING
+  }
+
+  /** The expedition now waits at its site for a choice (slice 049). */
+  withSiteEvent(site_event_id: string): MovementEntity {
+    return MovementEntity.create({
+      ...this,
+      site_event_id,
+    })
   }
 
   hasResources(): boolean {

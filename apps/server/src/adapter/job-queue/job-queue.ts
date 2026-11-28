@@ -110,6 +110,15 @@ import {
   COMBAT_ROUND_ADVANCE_QUEUE,
   scheduleCombatRoundAdvance,
 } from '#adapter/job-queue/combat/advance-round'
+import {
+  SITE_MAINTAIN_QUEUE,
+  ensureSiteMaintainScheduled,
+  scheduleSiteMaintain,
+} from '#adapter/job-queue/exploration/site-maintain'
+import {
+  SITE_EVENT_EXPIRE_QUEUE,
+  scheduleSiteEventExpire,
+} from '#adapter/job-queue/exploration/event-expire'
 
 export class JobQueue implements JobQueuePort {
   private readonly ctx: JobQueueContext
@@ -154,6 +163,8 @@ export class JobQueue implements JobQueuePort {
     await this.ctx.boss.createQueue(SYSTEM_PLAYER_TICK_QUEUE, { policy: 'stately' })
     await this.ctx.boss.createQueue(BATTLE_RECORD_BACKFILL_QUEUE, { policy: 'stately' })
     await this.ctx.boss.createQueue(OBJECTIVE_RECOMPUTE_QUEUE, { policy: 'stately' })
+    await this.ctx.boss.createQueue(SITE_MAINTAIN_QUEUE, { policy: 'stately' })
+    await this.ctx.boss.createQueue(SITE_EVENT_EXPIRE_QUEUE)
     this.ctx.logger.info('pg-boss started', { schema: PGBOSS_SCHEMA })
   }
 
@@ -380,6 +391,18 @@ export class JobQueue implements JobQueuePort {
     tick_index: number
   }): Promise<string | null> {
     return ensureSystemPlayerTickScheduled(this.ctx, args)
+  }
+
+  async scheduleSiteMaintain(args: { execute_at: number }): Promise<string | null> {
+    return scheduleSiteMaintain(this.ctx, args)
+  }
+
+  async ensureSiteMaintainScheduled(args: { execute_at: number }): Promise<string | null> {
+    return ensureSiteMaintainScheduled(this.ctx, args)
+  }
+
+  async scheduleSiteEventExpire(args: { site_event_id: string, execute_at: number }): Promise<string | null> {
+    return scheduleSiteEventExpire(this.ctx, args)
   }
 
   async scheduleCombatRoundAdvance(args: {

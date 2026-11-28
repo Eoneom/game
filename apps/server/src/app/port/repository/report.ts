@@ -7,6 +7,7 @@ import {
 } from '#core/intel/type'
 import { ReportTradeMetadata } from '#core/exchange/type'
 import { Coordinates } from '#core/world/value/coordinates'
+import type { ReportExpeditionMetadata } from '#core/expedition/report'
 import { Resource } from '#shared/resource'
 
 /** One `spy` or `spy_detected` report with its `report_spy` row (slice 030). */
@@ -66,6 +67,11 @@ export type ReportRepository = GenericRepository<ReportEntity> & {
   createSpyReports(entries: SpyReportEntry[]): Promise<void>
 
   createTradeReports(entries: TradeReportEntry[]): Promise<void>
+
+  /** An `expedition` report with its `report_expedition` row (slice 049). */
+  createExpeditionReport(entry: { report: ReportEntity, site_event_id: string, metadata: ReportExpeditionMetadata }): Promise<void>
+
+  getExpeditionByReportId(report_id: string): Promise<{ site_event_id: string, metadata: ReportExpeditionMetadata } | null>
 
   getTradeByReportId(report_id: string): Promise<{ counterparty_player_id: string, metadata: ReportTradeMetadata } | null>
 

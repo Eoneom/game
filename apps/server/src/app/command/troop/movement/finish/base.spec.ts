@@ -20,6 +20,7 @@ import { FactionCode } from '#core/faction/constant/code'
 import { PlayerEntity } from '#core/player/entity'
 import { id } from '#shared/identification'
 import { spyObjectiveRecorder } from '#app/test-support/objective-recorder'
+import { emptyExplorationRepositories } from '#app/test-support/exploration'
 
 describe('finishTroopBaseMovement', () => {
   const player_id = id()
@@ -73,6 +74,7 @@ describe('finishTroopBaseMovement', () => {
     ensureWorldStockForCell = vi.fn().mockResolvedValue(undefined)
 
     repository = {
+      ...emptyExplorationRepositories(),
       troop: {
         listByMovement: vi.fn().mockResolvedValue([
           movement_troop_explorer,

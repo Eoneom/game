@@ -21,6 +21,7 @@ import { CellEntity } from '#core/world/cell/entity'
 import { CellType } from '#core/world/value/cell-type'
 import { id } from '#shared/identification'
 import assert from 'assert'
+import { emptyExplorationRepositories } from '#app/test-support/exploration'
 
 describe('createTroopMovement', () => {
   const player_id = id()
@@ -88,6 +89,8 @@ describe('createTroopMovement', () => {
     listReservedInCell = vi.fn().mockResolvedValue([])
 
     repository = {
+      ...emptyExplorationRepositories(),
+      player: { get: vi.fn().mockResolvedValue({ system_controlled: false }) } as unknown as Repository['player'],
       cell: { getCell: vi.fn().mockResolvedValue(cell) } as unknown as Repository['cell'],
       city: { searchByCell: vi.fn().mockResolvedValue(null) } as unknown as Repository['city'],
       troop: {
@@ -459,6 +462,8 @@ describe('createTroopMovement', () => {
       })
       stockUpdateOne = vi.fn().mockResolvedValue(undefined)
       repository = {
+        ...emptyExplorationRepositories(),
+        player: { get: vi.fn().mockResolvedValue({ system_controlled: false }) } as unknown as Repository['player'],
         ...repository,
         resource_stock: {
           getByCellId: vi.fn().mockResolvedValue(stock),
@@ -782,6 +787,8 @@ describe('createTroopMovement', () => {
         last_plastic_gather: now(),
         last_mushroom_gather: now() })
       repository = {
+        ...emptyExplorationRepositories(),
+        player: { get: vi.fn().mockResolvedValue({ system_controlled: false }) } as unknown as Repository['player'],
         ...repository,
         resource_stock: {
           getByCellId: vi.fn().mockResolvedValue(stock),

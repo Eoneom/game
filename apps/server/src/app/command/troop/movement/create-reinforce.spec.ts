@@ -19,6 +19,7 @@ import { MovementEntity } from '#core/troop/movement/entity'
 import { CellEntity } from '#core/world/cell/entity'
 import { CellType } from '#core/world/value/cell-type'
 import { Coordinates } from '#core/world/value/coordinates'
+import { emptyExplorationRepositories } from '#app/test-support/exploration'
 
 describe('createTroopMovement reinforce and recall (slice 033)', () => {
   const owner_id = 'owner'
@@ -124,6 +125,7 @@ describe('createTroopMovement reinforce and recall (slice 033)', () => {
     emit = vi.fn()
 
     vi.spyOn(Factory, 'getRepository').mockReturnValue({
+      ...emptyExplorationRepositories(),
       cell: { getCell: vi.fn(async ({ coordinates }: { coordinates: Coordinates }) => cells.find(candidate => candidate.coordinates.x === coordinates.x && candidate.coordinates.y === coordinates.y)) },
       city: { searchByCell: vi.fn(async ({ cell_id }: { cell_id: string }) => cities.find(candidate => candidate.cell_id === cell_id) ?? null) },
       outpost: { searchByCell: vi.fn(async ({ cell_id }: { cell_id: string }) => outposts.find(candidate => candidate.cell_id === cell_id) ?? null) },

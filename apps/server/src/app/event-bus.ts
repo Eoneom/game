@@ -177,6 +177,36 @@ export type ObjectiveCompletedPayload = {
   tier: AchievementTier | null
 }
 
+/** Slice 049: the owner's expedition waits at a site for a choice. */
+type ExpeditionEventPendingPayload = {
+  player_id: string
+  site_event_id: string
+  site_name: string
+  coordinates: { x: number, y: number }
+  expires_at: number
+}
+
+type ExpeditionEventResolvedPayload = {
+  player_id: string
+  site_event_id: string
+  report_id: string
+  by: 'player' | 'timeout'
+}
+
+type JournalFragmentAddedPayload = {
+  player_id: string
+  fragment_id: string
+  arc: string
+  title: string
+}
+
+type SiteUpdatedPayload = {
+  player_id: string
+  site_id: string
+}
+
+type WorldSitesUpdatedPayload = Record<string, never>
+
 export type TroopRecruitmentUpdatedPayload = {
   city_id: string
   player_id: string
@@ -260,6 +290,11 @@ export type AppEventMap = {
   [AppEvent.ObjectiveProgressed]: ObjectiveProgressedPayload
   [AppEvent.ObjectiveUpdated]: ObjectiveUpdatedPayload
   [AppEvent.ObjectiveCompleted]: ObjectiveCompletedPayload
+  [AppEvent.ExpeditionEventPending]: ExpeditionEventPendingPayload
+  [AppEvent.ExpeditionEventResolved]: ExpeditionEventResolvedPayload
+  [AppEvent.JournalFragmentAdded]: JournalFragmentAddedPayload
+  [AppEvent.SiteUpdated]: SiteUpdatedPayload
+  [AppEvent.WorldSitesUpdated]: WorldSitesUpdatedPayload
   [AppEvent.TroopRecruitmentUpdated]: TroopRecruitmentUpdatedPayload
   [AppEvent.TroopQueueItemDropped]: TroopQueueItemDroppedPayload
   [AppEvent.DefenseBuildUpdated]: DefenseBuildUpdatedPayload

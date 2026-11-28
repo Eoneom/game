@@ -13,6 +13,7 @@ import {
 import { BattleTargetKind } from '#core/combat/value/battle-target-kind'
 import { CombatStrategy } from '#core/combat/value/combat-strategy'
 import { id } from '#shared/identification'
+import { emptyExplorationRepositories } from '#app/test-support/exploration'
 
 const makeBattle = ({
   movement_id, status 
@@ -78,6 +79,7 @@ describe('TroopMovementListQuery', () => {
       }),
     ]
     repository = {
+      ...emptyExplorationRepositories(),
       movement: { list: vi.fn().mockResolvedValue(movements) } as unknown as Repository['movement'],
       troop: { listByMovementIds: vi.fn().mockImplementation(async () => troops) } as unknown as Repository['troop'],
       battle: { getByMovementId: vi.fn().mockResolvedValue(null) } as unknown as Repository['battle'],
@@ -200,6 +202,7 @@ describe('TroopMovementListQuery', () => {
         arrive_at: 42_000,
         battle_id: 'battle-id',
         troops,
+        expedition: null,
       },
     ])
   })
@@ -226,6 +229,7 @@ describe('TroopMovementListQuery', () => {
         arrive_at: 10_000,
         battle_id: null,
         troops: [ troops[0] ],
+        expedition: null,
       }
     ])
     expect(repository.movement.list).toHaveBeenCalledWith({ player_id })

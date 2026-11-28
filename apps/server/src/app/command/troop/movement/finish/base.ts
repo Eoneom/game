@@ -21,6 +21,7 @@ import { OutpostError } from '#core/outpost/error'
 import { ResourceStockEntity } from '#core/resources/resource-stock/entity'
 import { CellEntity } from '#core/world/cell/entity'
 import { Resource, WarehouseCapacity } from '#shared/resource'
+import { relocateSitesOnCell } from '#app/command/site/relocate'
 import { id } from '#shared/identification'
 
 export interface FinishTroopBaseMovementParams {
@@ -331,6 +332,11 @@ export async function finishTroopBaseMovement({
 
     await persistFinishBaseSave(finish_save)
     if (finish_save.outpost) {
+      // Sites on the new outpost's cell move away (slice 049).
+      await relocateSitesOnCell({
+        cell_id: finish_save.outpost.cell_id,
+        at: arrived_at,
+      })
       await Factory.getObjectiveRecorder().count({
         player_id,
         counter: 'outposts_founded',

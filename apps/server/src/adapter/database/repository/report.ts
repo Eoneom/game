@@ -8,6 +8,7 @@ import {
   TradeReportEntry,
 } from '#app/port/repository/report'
 import { ReportTradeMetadata } from '#core/exchange/type'
+import type { ReportExpeditionMetadata } from '#core/expedition/report'
 import {
   getReportSpyByReportId,
   insertReportSpyRow,
@@ -515,6 +516,42 @@ export class PostgresReportRepository
           .execute()
       }
     })
+  }
+
+  async createExpeditionReport({
+    report,
+    site_event_id,
+    metadata,
+  }: { report: ReportEntity, site_event_id: string, metadata: ReportExpeditionMetadata }): Promise<void> {
+    await withTransaction(async () => {
+      await this.create(report)
+      await this.db
+        .insertInto('report_expedition')
+        .values({
+          report_id: report.id,
+          site_event_id,
+          metadata_json: JSON.stringify(metadata),
+        })
+        .execute()
+    })
+  }
+
+  async getExpeditionByReportId(report_id: string): Promise<{ site_event_id: string, metadata: ReportExpeditionMetadata } | null> {
+    const row = await this.db
+      .selectFrom('report_expedition')
+      .select([
+        'site_event_id',
+        'metadata_json',
+      ])
+      .where('report_id', '=', report_id)
+      .executeTakeFirst()
+    if (!row) {
+      return null
+    }
+    return {
+      site_event_id: row.site_event_id,
+      metadata: row.metadata_json as unknown as ReportExpeditionMetadata,
+    }
   }
 
   async getTradeByReportId(report_id: string): Promise<{ counterparty_player_id: string, metadata: ReportTradeMetadata } | null> {

@@ -4,6 +4,10 @@ import { GenericQuery } from '#query/generic'
 import { MovementAction } from '#core/troop/constant/movement-action'
 import { MovementEntity } from '#core/troop/movement/entity'
 import { TroopEntity } from '#core/troop/entity'
+import {
+  describeMovementSites,
+  type MovementSiteInfo,
+} from '#app/query/troop/movement/site'
 
 export interface TroopMovementListEntry {
   movement: MovementEntity
@@ -11,6 +15,8 @@ export interface TroopMovementListEntry {
   /** Arrived attack still in battle: `arrive_at` is then the battle start (slice 045). */
   battle_id: string | null
   troops: TroopEntity[]
+  /** Expedition fields (slice 049). */
+  expedition: MovementSiteInfo | null
 }
 
 export interface TroopMovementListQueryRequest {
@@ -29,6 +35,10 @@ export class TroopMovementListQuery extends GenericQuery<TroopMovementListQueryR
   protected async get({ player_id }: TroopMovementListQueryRequest): Promise<TroopMovementListQueryResponse> {
     const movements = await this.repository.movement.list({ player_id })
     const job_queue = Factory.getJobQueue()
+    const sites = await describeMovementSites({
+      player_id,
+      movements,
+    })
 
     const timed = await Promise.all(movements.map(async (movement) => {
       const arrive_at = await resolveMovementArriveAt({
@@ -55,9 +65,19 @@ export class TroopMovementListQuery extends GenericQuery<TroopMovementListQueryR
         }
       }
 
+      // A waiting expedition keeps its row without a finish job (slice 049).
+      const arrived_at = sites.get(movement.id)?.arrived_at
+      if (arrived_at) {
+        return {
+          movement,
+          arrive_at: arrived_at,
+          battle_id: null,
+        }
+      }
+
       return null
     }))
-    const listed = timed.filter((entry): entry is Omit<TroopMovementListEntry, 'troops'> => entry !== null)
+    const listed = timed.filter((entry): entry is Omit<TroopMovementListEntry, 'troops' | 'expedition'> => entry !== null)
 
     const troops = await this.repository.troop.listByMovementIds({ movement_ids: listed.map(entry => entry.movement.id) })
 
@@ -65,6 +85,7 @@ export class TroopMovementListQuery extends GenericQuery<TroopMovementListQueryR
       movements: listed.map(entry => ({
         ...entry,
         troops: troops.filter(troop => troop.movement_id === entry.movement.id),
+        expedition: sites.get(entry.movement.id) ?? null,
       })),
     }
   }

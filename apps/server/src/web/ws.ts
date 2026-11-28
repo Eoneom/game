@@ -35,6 +35,9 @@ function sendToGamePlayers(
 /** `exchange:book-updated` goes out at most once per 2 s per faction book (slice 035). */
 export const EXCHANGE_BOOK_UPDATE_THROTTLE_MS = 2000
 
+/** `world:sites-updated` goes out at most once per 10 s (slice 049). */
+const WORLD_SITES_UPDATE_THROTTLE_MS = 10_000
+
 /**
  * Leading-edge throttle per key: the first call runs at once; calls during the next `interval_ms` collapse into one
  * trailing run at the end of the window.
@@ -446,6 +449,47 @@ export function setupWebSocketServer(
         tier,
       }))
     }
+  })
+
+  // Slice 049: expeditions, Journal and sites.
+  const sendToPlayer = (player_id: string, message: Record<string, unknown>) => {
+    const ws = game_connections.get(player_id)
+    if (ws?.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify(message))
+    }
+  }
+
+  eventBus.on(AppEvent.ExpeditionEventPending, ({
+    player_id, ...payload
+  }) => sendToPlayer(player_id, {
+    type: AppEvent.ExpeditionEventPending,
+    ...payload,
+  }))
+
+  eventBus.on(AppEvent.ExpeditionEventResolved, ({
+    player_id, ...payload
+  }) => sendToPlayer(player_id, {
+    type: AppEvent.ExpeditionEventResolved,
+    ...payload,
+  }))
+
+  eventBus.on(AppEvent.JournalFragmentAdded, ({
+    player_id, ...payload
+  }) => sendToPlayer(player_id, {
+    type: AppEvent.JournalFragmentAdded,
+    ...payload,
+  }))
+
+  eventBus.on(AppEvent.SiteUpdated, ({
+    player_id, site_id
+  }) => sendToPlayer(player_id, {
+    type: AppEvent.SiteUpdated,
+    site_id,
+  }))
+
+  const throttleSitesUpdate = createKeyedThrottle(WORLD_SITES_UPDATE_THROTTLE_MS)
+  eventBus.on(AppEvent.WorldSitesUpdated, () => {
+    throttleSitesUpdate('world', () => sendToGamePlayers({ type: AppEvent.WorldSitesUpdated }, () => true))
   })
 
   eventBus.on(AppEvent.ExchangeBookUpdated, ({

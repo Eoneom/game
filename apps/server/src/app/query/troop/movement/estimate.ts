@@ -9,6 +9,10 @@ import { CellEntity } from '#core/world/cell/entity'
 import { Coordinates } from '#core/world/value/coordinates'
 import { WorldService } from '#core/world/service'
 import { Resource } from '#shared/resource'
+import { Factory } from '#adapter/factory'
+import type { SiteKind } from '#core/site/constant/type'
+import { SiteService } from '#core/site/service'
+import { now } from '#shared/time'
 
 export interface TroopMovementEstimateQueryRequest {
   origin: Coordinates
@@ -36,6 +40,8 @@ export interface TroopMovementEstimateQueryResponse {
   transport_capacity: number
   destination_capacity_exceeded: boolean
   modifiers: TroopMovementEstimateModifiers
+  /** The site an `explore` would target (slice 049). */
+  site: { id: string, name: string, kind: SiteKind, tier: 1 | 2 | 3 | null, visited_by_me: boolean } | null
 }
 
 export class TroopMovementEstimateQuery extends GenericQuery<TroopMovementEstimateQueryRequest, TroopMovementEstimateQueryResponse> {
@@ -99,7 +105,13 @@ export class TroopMovementEstimateQuery extends GenericQuery<TroopMovementEstima
       resources,
     })
 
+    const site = await this.destinationSite({
+      destination_cell,
+      player_id,
+    })
+
     return {
+      site,
       distance,
       speed,
       duration: duration / 1000,
@@ -110,6 +122,31 @@ export class TroopMovementEstimateQuery extends GenericQuery<TroopMovementEstima
         non_combat_speed_multiplier: logistics.non_combat_speed,
         carrier_capacity_multiplier: logistics.transport_capacity,
       },
+    }
+  }
+
+  /** The site visible to the player on the destination cell (slice 049). */
+  private async destinationSite({
+    destination_cell,
+    player_id,
+  }: {
+    destination_cell: CellEntity
+    player_id: string
+  }): Promise<TroopMovementEstimateQueryResponse['site']> {
+    const sites = await this.repository.site.listOnCell({ cell_id: destination_cell.id })
+    const site = SiteService.pickVisibleOnCell(sites, player_id, now())
+    if (!site) {
+      return null
+    }
+    return {
+      id: site.id,
+      name: SiteService.displayName(site, Factory.getExplorationContent()),
+      kind: site.kind,
+      tier: site.tier,
+      visited_by_me: site.kind === 'public' && await this.repository.site.hasVisited({
+        site_id: site.id,
+        player_id,
+      }),
     }
   }
 

@@ -97,3 +97,30 @@ export type ObjectiveCompletedEventPayload = {
   code: string
   tier: AchievementTier | null
 }
+
+/** The player's expedition reached its site and waits for a choice (slice 049). */
+export type ExpeditionEventPendingEventPayload = {
+  site_event_id: string
+  site_name: string
+  coordinates: { x: number, y: number }
+  expires_at: number
+}
+
+/** A site event was resolved, by the player or at the 6 h timeout (slice 049). */
+export type ExpeditionEventResolvedEventPayload = {
+  site_event_id: string
+  report_id: string
+  by: 'player' | 'timeout'
+}
+
+/** A new fragment joined the player's Journal (slice 049). */
+export type JournalFragmentAddedEventPayload = {
+  fragment_id: string
+  arc: string
+  title: string
+}
+
+/** A private site of the player was created, moved or removed (slice 049). */
+export type SiteUpdatedEventPayload = {
+  site_id: string
+}

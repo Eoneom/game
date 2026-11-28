@@ -20,6 +20,7 @@ import { CellType } from '#core/world/value/cell-type'
 import { id } from '#shared/identification'
 import assert from 'assert'
 import { testResourceStock } from '../../test-support/resource-stock'
+import { emptyExplorationRepositories } from '#app/test-support/exploration'
 
 describe('signupAuth', () => {
   const player_name = 'player_name'
@@ -118,6 +119,7 @@ describe('signupAuth', () => {
     resourceStockUpdateOne = vi.fn().mockResolvedValue(undefined)
 
     repository = {
+      ...emptyExplorationRepositories(),
       player: {
         exist: playerExist,
         create: playerCreate

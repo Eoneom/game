@@ -157,7 +157,9 @@ describe('troopListMovementHandler', () => {
                 code: TroopCode.EXPLORER,
                 count: 2
               }
-            ] 
+            ],
+            site: null,
+            site_event: null,
           },
           expect.objectContaining({
             id: 'm2',

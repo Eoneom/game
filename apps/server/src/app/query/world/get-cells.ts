@@ -1,3 +1,5 @@
+import { listVisibleWorldSites } from '#app/query/world/sites'
+import type { WorldSite } from '@eoneom/api-client/src/endpoints/world/sites'
 import { CellEntity } from '#core/world/cell/entity'
 import { CityInBounds } from '#app/port/repository/city'
 import { OutpostInBounds } from '#app/port/repository/outpost'
@@ -46,6 +48,8 @@ export interface WorldGetCellsQueryResponse {
     cities: WorldMapCityMarker[]
     outposts: WorldMapOutpostMarker[]
   }
+  /** Sites visible to the viewer in the bounds (slice 049). */
+  sites: WorldSite[]
 }
 
 export class WorldGetCellsQuery extends GenericQuery<WorldGetCellsQueryRequest, WorldGetCellsQueryResponse> {
@@ -95,7 +99,12 @@ export class WorldGetCellsQuery extends GenericQuery<WorldGetCellsQueryRequest, 
         cells,
         explored_cell_ids: [],
         viewer_faction_code: viewer.faction_code,
-        settlements
+        settlements,
+        // The send wizard reads the destination's site from this 1 × 1 read (slice 049).
+        sites: await listVisibleWorldSites({
+          player_id,
+          bounds,
+        }),
       }
     }
 
@@ -126,7 +135,11 @@ export class WorldGetCellsQuery extends GenericQuery<WorldGetCellsQueryRequest, 
       cells,
       explored_cell_ids: exploration.cell_ids,
       viewer_faction_code: viewer.faction_code,
-      settlements
+      settlements,
+      sites: await listVisibleWorldSites({
+        player_id,
+        bounds,
+      }),
     }
   }
 

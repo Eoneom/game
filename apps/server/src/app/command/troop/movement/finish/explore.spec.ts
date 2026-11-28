@@ -16,6 +16,7 @@ import { ExplorationEntity } from '#core/world/exploration/entity'
 import { id } from '#shared/identification'
 import { testWreckageRepositories } from '#app/test-support/wreckage'
 import { spyObjectiveRecorder } from '#app/test-support/objective-recorder'
+import { emptyExplorationRepositories } from '#app/test-support/exploration'
 
 describe('finishTroopExploreMovement', () => {
   const player_id = id()
@@ -100,9 +101,15 @@ describe('finishTroopExploreMovement', () => {
     ])
 
     repository = {
+      ...emptyExplorationRepositories(),
       ...(wreck.repositories as unknown as Pick<Repository, 'cell_wreckage' | 'wreckage_knowledge'>),
       cell: { getCell: vi.fn().mockResolvedValue({ id: cell_id }) } as unknown as Repository['cell'],
       player: {
+        get: vi.fn(async (player: string) => ({
+          id: player,
+          system_controlled: false,
+          faction_code: 'the_confederation',
+        })),
         listByIds: vi.fn(async (ids: string[]) => ids.map(player => ({
           id: player,
           system_controlled: false,
@@ -127,6 +134,12 @@ describe('finishTroopExploreMovement', () => {
     vi.spyOn(Factory, 'getRepository').mockReturnValue(repository as unknown as Repository)
     vi.spyOn(Factory, 'getJobQueue').mockReturnValue({ scheduleTroopMovementFinish } as unknown as JobQueue)
     vi.spyOn(AppService, 'getExploredCellIds').mockResolvedValue([ cell_id ])
+    // No trouvaille in these cases (slice 049 rolls 12 %).
+    Factory.setRandomSource({
+      next: () => 0.99,
+      int: min => min,
+      seed: () => 1,
+    })
   })
 
   afterEach(() => {

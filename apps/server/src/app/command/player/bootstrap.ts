@@ -13,6 +13,7 @@ import { now } from '#shared/time'
 import { GUIDE_STEPS } from '#core/objective/constant/guide'
 import { conditionTarget } from '#core/objective/objective'
 import { OBJECTIVE_BACKFILL_VERSION } from '#core/objective/backfill'
+import { relocateSitesOnCell } from '#app/command/site/relocate'
 import { META_BACKFILL_VERSION_COUNTER } from '#core/objective/counter'
 
 export interface BootstrapPlayerParams {
@@ -93,6 +94,11 @@ export async function bootstrapPlayer({
     ...troops.map(troop => repository.troop.create(troop)),
     repository.exploration.create(exploration)
   ])
+  // A site on the first city's cell moves away (slice 049).
+  await relocateSitesOnCell({
+    cell_id: city_first_cell.id,
+    at: gather_at,
+  })
 
   if (!system_controlled) {
     await startObjectives({

@@ -30,6 +30,10 @@ import {
   type ObjectiveRecomputeJobData,
   DEFENSE_BUILD_PROGRESS_QUEUE,
   type DefenseBuildProgressJobData,
+  SITE_MAINTAIN_QUEUE,
+  type SiteMaintainJobData,
+  SITE_EVENT_EXPIRE_QUEUE,
+  type SiteEventExpireJobData,
 } from '#adapter/job-queue'
 import type { JobQueue } from '#app/port/job-queue'
 import { finishBuildingUpgrade } from '#app/command/building/finish-upgrade'
@@ -47,6 +51,8 @@ import { expireExchangeOrders } from '#app/command/exchange/expire'
 import { advanceCombatRound } from '#app/command/combat/advance-round'
 import { backfillBattleRecords } from '#app/command/player/backfill-battle-record'
 import { recomputeAllObjectives } from '#app/command/objective/admin'
+import { maintainSites } from '#app/command/site/maintain'
+import { expireSiteEvent } from '#app/command/expedition/resolve'
 import { Factory } from '#adapter/factory'
 
 const asPgBossJobQueue = (queue: JobQueue): PgBossJobQueue => {
@@ -330,6 +336,39 @@ export const registerJobWorkers = async (jobQueue: JobQueue = Factory.getJobQueu
       for (const job of jobs) {
         logger.info('processing objective recompute', { job_id: job.id })
         await recomputeAllObjectives({ rebuild_counters: Boolean(job.data?.rebuild_counters) })
+      }
+    }
+  )
+
+  await queue.work<SiteMaintainJobData, void, { includeMetadata: true }>(
+    SITE_MAINTAIN_QUEUE,
+    { includeMetadata: true },
+    async (jobs) => {
+      for (const job of jobs) {
+        logger.info('processing site maintenance', { job_id: job.id })
+        await maintainSites({ at: job.startAfter.getTime() })
+      }
+    }
+  )
+
+  await queue.work<SiteEventExpireJobData, void, { includeMetadata: true }>(
+    SITE_EVENT_EXPIRE_QUEUE,
+    { includeMetadata: true },
+    async (jobs) => {
+      for (const job of jobs) {
+        const data = job.data
+        if (!data) {
+          logger.warn('site event expire job missing data', { job_id: job.id })
+          continue
+        }
+        logger.info('processing site event expire', {
+          job_id: job.id,
+          site_event_id: data.site_event_id,
+        })
+        await expireSiteEvent({
+          site_event_id: data.site_event_id,
+          at: job.startAfter.getTime(),
+        })
       }
     }
   )

@@ -232,6 +232,21 @@ export interface JobQueue {
     tick_index: number
   }): Promise<string | null>
 
+  /** Public site maintenance (slice 049, queue `world.sites.maintain`), every 30 min. */
+  scheduleSiteMaintain(args: {
+    execute_at: number
+  }): Promise<string | null>
+
+  ensureSiteMaintainScheduled(args: {
+    execute_at: number
+  }): Promise<string | null>
+
+  /** Timeout of a pending site event (slice 049, queue `expedition.event-expire`). */
+  scheduleSiteEventExpire(args: {
+    site_event_id: string
+    execute_at: number
+  }): Promise<string | null>
+
   scheduleCombatRoundAdvance(args: {
     battle_id: string
     round: number

@@ -3,6 +3,8 @@ import { MovementAction } from '@server-core/troop/constant/movement-action'
 import { GenericResponse } from '../../../response'
 import { Coordinates } from '../../shared/coordinates'
 import { Resource } from '../../shared/resource'
+import type { Stance } from '@server-core/expedition/constant/stance'
+import type { SiteKind } from '@server-core/site/constant/type'
 
 export interface TroopMovementEstimateRequest {
   origin: Coordinates
@@ -15,6 +17,8 @@ export interface TroopMovementEstimateRequest {
   resources?: Resource
   /** `collect` on the origin's own cell takes the fixed local pickup duration (slice 048). */
   action?: MovementAction
+  /** Accepted for symmetry with the create request (slice 049); does not change the estimate. */
+  site_stance?: Stance
 }
 
 export interface TroopMovementEstimateDataResponse {
@@ -33,6 +37,8 @@ export interface TroopMovementEstimateDataResponse {
     /** Faction logistics bonus on carrier capacity (slice 039). */
     carrier_capacity_multiplier: number
   }
+  /** The site visible to the viewer on the destination (slice 049). */
+  site: { id: string, name: string, kind: SiteKind, tier: 1 | 2 | 3 | null, visited_by_me: boolean } | null
 }
 
 export type TroopMovementEstimateResponse = GenericResponse<TroopMovementEstimateDataResponse>

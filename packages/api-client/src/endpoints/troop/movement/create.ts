@@ -4,6 +4,7 @@ import { MovementAction } from '@server-core/troop/constant/movement-action'
 import { GenericResponse } from '../../../response'
 import { Coordinates } from '../../shared/coordinates'
 import { Resource } from '../../shared/resource'
+import type { Stance } from '@server-core/expedition/constant/stance'
 
 export interface TroopMovementCreateRequest {
   origin: Coordinates
@@ -15,6 +16,8 @@ export interface TroopMovementCreateRequest {
     count: number
   }[]
   resources?: Resource
+  /** Expedition default if the site event times out (slice 049); `careful` when omitted, ignored without a site. */
+  site_stance?: Stance
 }
 
 interface TroopMovementCreateDataResponse {

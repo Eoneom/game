@@ -118,7 +118,7 @@ describe('evaluatePlayerObjectives (slice 052)', () => {
       })).rejects.toThrow(ObjectiveError.NOT_SKIPPABLE)
     })
 
-    it('skips the steps of unshipped slice 049 automatically, without reward', async () => {
+    it('opens the exploration steps once slice 049 shipped', async () => {
       world.insertObjective({
         kind: 'guide',
         code: 'guide_explore',
@@ -130,9 +130,7 @@ describe('evaluatePlayerObjectives (slice 052)', () => {
       })
       expect(guideRows(world)).toEqual([
         'guide_explore:claimed',
-        'guide_site:skipped',
-        'guide_journal:skipped',
-        'guide_carriers:active',
+        'guide_site:active',
       ])
     })
 

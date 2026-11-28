@@ -5,6 +5,7 @@ import { TroopError } from '#core/troop/error'
 import { CombatStrategy } from '#core/combat/value/combat-strategy'
 import { MovementAction } from '#core/troop/constant/movement-action'
 import type { DB } from '#adapter/database/types'
+import type { Stance } from '#core/expedition/constant/stance'
 import {
   fromTimestampRequired,
   toTimestampRequired
@@ -105,6 +106,9 @@ export class PostgresMovementRepository
       exchange_trade_id: row.exchange_trade_id,
       is_return: row.is_return,
       started_at: fromTimestampRequired(row.started_at),
+      site_id: row.site_id,
+      site_stance: row.site_stance as Stance | null,
+      site_event_id: row.site_event_id,
     })
   }
 
@@ -125,6 +129,9 @@ export class PostgresMovementRepository
       exchange_trade_id: entity.exchange_trade_id,
       is_return: entity.is_return,
       started_at: toTimestampRequired(entity.started_at),
+      site_id: entity.site_id,
+      site_stance: entity.site_stance,
+      site_event_id: entity.site_event_id,
     }
   }
 }

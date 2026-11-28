@@ -4,6 +4,7 @@ import {
   ReportSpyMetadata,
 } from '../../../types/report-spy'
 import { ReportTradeMetadata } from '../../../types/report-trade'
+import { ReportExpeditionMetadata } from '../../../types/report-expedition'
 import { ReportType } from '@server-core/communication/value/report-type'
 import { TroopCode } from '@server-core/troop/constant/code'
 import { GenericResponse } from '../../../response'
@@ -44,6 +45,8 @@ export interface CommunicationGetReportDataResponse {
   spy_detected?: ReportSpyDetectedMetadata
   /** `trade` reports (slice 035). */
   trade?: ReportTradeMetadata
+  /** `expedition` reports (slice 049). */
+  expedition?: ReportExpeditionMetadata
 }
 
 export type CommunicationGetReportResponse = GenericResponse<CommunicationGetReportDataResponse>

@@ -12,4 +12,6 @@ export enum ReportType {
   TRADE = 'trade',
   /** « Récupérer » arrival: wreckage picked up and left on the cell (slice 048). */
   COLLECT = 'collect',
+  /** A resolved site event or trouvaille (slice 049). */
+  EXPEDITION = 'expedition',
 }

@@ -7,6 +7,10 @@ import { ensureObjectiveBackfill } from '#app/command/objective/backfill'
 import { registerObjectiveListeners } from '#app/command/objective/listener'
 import { STORY_QUESTS } from '#content/quests/story'
 import { assertStoryQuestsValid } from '#core/objective/story'
+import { EXPLORATION_CONTENT } from '#content/exploration/index'
+import { validateExplorationContent } from '#content/exploration/validate'
+import { ensureSites } from '#app/command/site/ensure'
+import { ExpeditionError } from '#core/expedition/error'
 import { Factory } from '#adapter/factory'
 import { migrateToLatest } from '#adapter/database/migrate'
 import { WorldError } from '#core/world/error'
@@ -24,6 +28,12 @@ import { now } from '#shared/time'
   }
   // Authored story quests (slices 051 / 052) must be consistent: fail fast.
   assertStoryQuestsValid(STORY_QUESTS)
+  // Exploration content (slices 049 / 051): the same rules as its validation tests.
+  const content_problems = validateExplorationContent(EXPLORATION_CONTENT)
+  if (content_problems.length > 0) {
+    logger.error('invalid exploration content', { problems: content_problems })
+    throw new Error(ExpeditionError.INVALID_CONTENT)
+  }
   await repository.connect()
   await migrateToLatest()
   // Slice 052: once slice 054's battle record backfill is done, before the jobs start.
@@ -46,6 +56,14 @@ import { now } from '#shared/time'
       logger.error(err.message)
     }
   }
+
+  // Slice 049: public sites, filled at once on an empty world, then refilled every 30 min.
+  try {
+    await ensureSites({ at: now() })
+  } catch (err) {
+    logger.error('site boot fill failed', { err })
+  }
+  await jobQueue.ensureSiteMaintainScheduled({ execute_at: now() + 60_000 })
 
   try {
     await ensureSystemPlayers()

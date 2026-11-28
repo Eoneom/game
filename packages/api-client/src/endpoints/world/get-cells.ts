@@ -5,6 +5,7 @@ import { OutpostType } from '@server-core/outpost/constant/type'
 import { CellType } from '@server-core/world/value/cell-type'
 
 import { Coordinates } from '../shared/coordinates'
+import type { WorldSite } from './sites'
 
 export type WorldGetCellsDetail = 'terrain' | 'full'
 
@@ -56,6 +57,8 @@ export interface WorldGetCellsDataResponse {
     cities: WorldMapCityMarker[]
     outposts: WorldMapOutpostMarker[]
   }
+  /** Sites visible to the viewer in the bounds (slice 049). */
+  sites: WorldSite[]
 }
 
 export type WorldGetCellsResponse = GenericResponse<WorldGetCellsDataResponse>

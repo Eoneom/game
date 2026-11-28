@@ -26,6 +26,22 @@ import { worldMarkersHandler } from '#web/handler/world/markers'
 import { worldTargetsHandler } from '#web/handler/world/targets'
 import { worldIntelHandler } from '#web/handler/world/intel'
 import { worldWreckageHandler } from '#web/handler/world/wreckage'
+import { worldSitesHandler } from '#web/handler/world/sites'
+import {
+  expeditionEventChooseHandler,
+  expeditionEventGetHandler,
+  expeditionEventListHandler,
+} from '#web/handler/expedition'
+import {
+  journalFragmentHandler,
+  journalOverviewHandler,
+} from '#web/handler/journal'
+import {
+  adminExpeditionResolveHandler,
+  adminSiteDeleteHandler,
+  adminSiteSpawnHandler,
+  adminSitesListHandler,
+} from '#web/handler/admin/sites'
 import { technologyGetHandler } from '#web/handler/technology/get'
 import { outpostListHandler } from '#web/handler/outpost/list'
 import { outpostGetHandler } from '#web/handler/outpost/get'
@@ -225,6 +241,14 @@ export const router = (): Router => {
   r.get('/world/targets', authMiddleware, worldTargetsHandler)
   r.get('/world/intel', authMiddleware, worldIntelHandler)
   r.get('/world/wreckage', authMiddleware, worldWreckageHandler)
+  r.get('/world/sites', authMiddleware, worldSitesHandler)
+
+  // Expeditions and the Journal (slice 049).
+  r.get('/expedition/event', authMiddleware, expeditionEventListHandler)
+  r.get('/expedition/event/:site_event_id', authMiddleware, expeditionEventGetHandler)
+  r.post('/expedition/event/:site_event_id/choose', authMiddleware, expeditionEventChooseHandler)
+  r.get('/journal', authMiddleware, journalOverviewHandler)
+  r.get('/journal/fragment/:fragment_id', authMiddleware, journalFragmentHandler)
 
   r.get('/communication/report', authMiddleware, communicationListReportHandler)
   r.put('/communication/report/mark', authMiddleware, communicationMarkReportHandler)
@@ -291,6 +315,10 @@ export const router = (): Router => {
   r.post('/admin/objective/recompute', authMiddleware, adminMiddleware, adminObjectiveRecomputeHandler)
   r.post('/admin/objective/grant-achievement', authMiddleware, adminMiddleware, adminObjectiveGrantAchievementHandler)
   r.post('/admin/objective/reset-tasks', authMiddleware, adminMiddleware, adminObjectiveResetTasksHandler)
+  r.get('/admin/sites', authMiddleware, adminMiddleware, adminSitesListHandler)
+  r.post('/admin/sites/spawn', authMiddleware, adminMiddleware, adminSiteSpawnHandler)
+  r.delete('/admin/sites/:site_id', authMiddleware, adminMiddleware, adminSiteDeleteHandler)
+  r.post('/admin/expedition/event/:site_event_id/resolve', authMiddleware, adminMiddleware, adminExpeditionResolveHandler)
 
   return r
 }

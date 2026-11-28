@@ -26,9 +26,17 @@ import { ObjectivePlayerAchievementPort } from '#adapter/player-achievement'
 import { ObjectiveRecorder } from '#app/port/objective-recorder'
 import { TransactionalObjectiveRecorder } from '#adapter/objective/recorder'
 import { StoryStatePort } from '#app/port/story-state'
-import { EmptyStoryStatePort } from '#adapter/objective/story-state'
+import { JournalStoryStatePort } from '#adapter/exploration/story-state'
 import { StoryGrantPort } from '#app/port/story-grant'
-import { LoggingStoryGrantPort } from '#adapter/objective/story-grant'
+import { JournalStoryGrantPort } from '#adapter/exploration/story-grant'
+import { RandomSource } from '#app/port/random'
+import { CryptoRandomSource } from '#adapter/exploration/random'
+import { RelicExcavationPort } from '#app/port/relic-excavation'
+import { NoRelicExcavationPort } from '#adapter/exploration/relic-excavation'
+import {
+  EXPLORATION_CONTENT,
+  type ExplorationContent
+} from '#content/exploration/index'
 
 export class Factory {
   private static repository: Repository
@@ -42,6 +50,9 @@ export class Factory {
   private static objectiveRecorder: ObjectiveRecorder
   private static storyState: StoryStatePort
   private static storyGrant: StoryGrantPort
+  private static randomSource: RandomSource
+  private static relicExcavation: RelicExcavationPort
+  private static explorationContent: ExplorationContent
 
   static getRepository(): Repository {
     if (!this.repository) {
@@ -132,22 +143,57 @@ export class Factory {
     this.objectiveRecorder = recorder
   }
 
-  /** Story state read by the `story:*` metrics (slice 052); answers false / 0 until slices 049 and 050 ship. */
+  /** Story state read by the `story:*` metrics (slice 052), from the Journal (slice 049); relics answer false until 050. */
   static getStoryStatePort(): StoryStatePort {
     if (!this.storyState) {
-      this.storyState = new EmptyStoryStatePort()
+      this.storyState = new JournalStoryStatePort()
     }
 
     return this.storyState
   }
 
-  /** Grants of claimed story quests (slice 052); a logged no-op until slice 049 ships. */
+  /** Grants of claimed story quests (slice 052): the next fragment or site of a chain (slice 049). */
   static getStoryGrantPort(): StoryGrantPort {
     if (!this.storyGrant) {
-      this.storyGrant = new LoggingStoryGrantPort()
+      this.storyGrant = new JournalStoryGrantPort()
     }
 
     return this.storyGrant
+  }
+
+  /** Server-side randomness of exploration (slice 049); tests inject their own. */
+  static getRandomSource(): RandomSource {
+    if (!this.randomSource) {
+      this.randomSource = new CryptoRandomSource()
+    }
+
+    return this.randomSource
+  }
+
+  static setRandomSource(source: RandomSource): void {
+    this.randomSource = source
+  }
+
+  /** Relic digs of dig site events (slice 049 → 050); every dig finds nothing until relics ship. */
+  static getRelicExcavationPort(): RelicExcavationPort {
+    if (!this.relicExcavation) {
+      this.relicExcavation = new NoRelicExcavationPort()
+    }
+
+    return this.relicExcavation
+  }
+
+  /** The authored exploration content (slices 049 / 051); tests may swap in a fixture pack. */
+  static getExplorationContent(): ExplorationContent {
+    if (!this.explorationContent) {
+      this.explorationContent = EXPLORATION_CONTENT
+    }
+
+    return this.explorationContent
+  }
+
+  static setExplorationContent(content: ExplorationContent): void {
+    this.explorationContent = content
   }
 
   static runInTransaction<T>(fn: () => Promise<T>): Promise<T> {

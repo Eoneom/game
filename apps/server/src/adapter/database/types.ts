@@ -148,6 +148,15 @@ export interface BattleRound {
   spore_reduction: Generated<number>;
 }
 
+export interface ChainProgress {
+  chain_id: string;
+  completed_at: Timestamp | null;
+  player_id: string;
+  started_at: Timestamp;
+  status: string;
+  step: number;
+}
+
 export interface ChatMessage {
   author_id: string;
   body: string;
@@ -231,6 +240,17 @@ export interface ExplorationCell {
   exploration_id: string;
 }
 
+export interface JournalFragment {
+  acquired_at: Timestamp;
+  arc: string;
+  fragment_id: string;
+  player_id: string;
+  read_at: Timestamp | null;
+  rendered_text: string;
+  site_event_id: string | null;
+  title: string;
+}
+
 export interface Mail {
   body: string;
   deleted_by_recipient: Generated<boolean>;
@@ -259,6 +279,9 @@ export interface Movement {
   plasma: Generated<number>;
   plastic: Generated<number>;
   player_id: string;
+  site_event_id: string | null;
+  site_id: string | null;
+  site_stance: string | null;
   started_at: Generated<Timestamp>;
   water: Generated<number>;
 }
@@ -532,6 +555,12 @@ export interface ReportBattle {
   winner: string;
 }
 
+export interface ReportExpedition {
+  metadata_json: Json;
+  report_id: string;
+  site_event_id: string;
+}
+
 export interface ReportReinforcement {
   owner_player_id: string;
   report_id: string;
@@ -573,6 +602,50 @@ export interface ResourceStock {
   water: Generated<number>;
 }
 
+export interface Site {
+  cell_id: string;
+  chain_id: string | null;
+  chain_step: number | null;
+  depleted_at: Timestamp | null;
+  expires_at: Timestamp | null;
+  id: Generated<string>;
+  kind: string;
+  owner_player_id: string | null;
+  relic_code: string | null;
+  spawned_at: Generated<Timestamp>;
+  tier: number | null;
+  type: string;
+  visits_left: number | null;
+  world_event_id: string | null;
+  x: number;
+  y: number;
+}
+
+export interface SiteEvent {
+  choice_by: string | null;
+  choice_id: string | null;
+  created_at: Generated<Timestamp>;
+  default_choice_id: string;
+  event_id: string;
+  expires_at: Timestamp;
+  id: Generated<string>;
+  movement_id: string | null;
+  outcome_json: Json | null;
+  player_id: string;
+  profile_json: Json;
+  resolved_at: Timestamp | null;
+  seed: Int8;
+  site_id: string | null;
+  site_snapshot_json: Json;
+  status: string;
+}
+
+export interface SiteVisit {
+  player_id: string;
+  site_id: string;
+  visited_at: Generated<Timestamp>;
+}
+
 export interface Technology {
   code: string;
   id: Generated<string>;
@@ -606,6 +679,12 @@ export interface TroopRecruitQueue {
   troop_code: string;
 }
 
+export interface WorldJournalEntry {
+  entry_code: string;
+  unlocked_at: Timestamp;
+  world_event_id: string | null;
+}
+
 export interface WreckageKnowledge {
   cell_id: string;
   mushroom: number;
@@ -629,6 +708,7 @@ export interface DB {
   building_upgrade_queue: BuildingUpgradeQueue;
   cell: Cell;
   cell_wreckage: CellWreckage;
+  chain_progress: ChainProgress;
   chat_message: ChatMessage;
   city: City;
   data_backfill: DataBackfill;
@@ -639,6 +719,7 @@ export interface DB {
   exchange_trade: ExchangeTrade;
   exploration: Exploration;
   exploration_cell: ExplorationCell;
+  journal_fragment: JournalFragment;
   mail: Mail;
   movement: Movement;
   outpost: Outpost;
@@ -662,14 +743,19 @@ export interface DB {
   ranking_snapshot: RankingSnapshot;
   report: Report;
   report_battle: ReportBattle;
+  report_expedition: ReportExpedition;
   report_reinforcement: ReportReinforcement;
   report_spy: ReportSpy;
   report_trade: ReportTrade;
   report_troop: ReportTroop;
   resource_stock: ResourceStock;
+  site: Site;
+  site_event: SiteEvent;
+  site_visit: SiteVisit;
   technology: Technology;
   technology_research_queue: TechnologyResearchQueue;
   troop: Troop;
   troop_recruit_queue: TroopRecruitQueue;
+  world_journal_entry: WorldJournalEntry;
   wreckage_knowledge: WreckageKnowledge;
 }

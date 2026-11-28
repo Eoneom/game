@@ -12,6 +12,8 @@ import { PlayerEndpoint } from './endpoints/player'
 import { TechnologyEndpoint } from './endpoints/technology'
 import { TroopEndpoint } from './endpoints/troop'
 import { WorldEndpoint } from './endpoints/world'
+import { ExpeditionEndpoint } from './endpoints/expedition'
+import { JournalEndpoint } from './endpoints/journal'
 import { AdminEndpoint } from './endpoints/admin'
 import { Fetcher } from './fetcher'
 export { TechnologyCode } from '@server-core/technology/constant/code'
@@ -71,6 +73,7 @@ export { CombatError } from '@server-core/combat/error'
 export type { ReportBattleMetadata, ReportBattleWreckage } from './types/report-battle'
 export type { ReportSpyMetadata, ReportSpyDetectedMetadata, ReportSpyTarget } from './types/report-spy'
 export type { ReportTradeMetadata, ReportTradeCity } from './types/report-trade'
+export type { ReportExpeditionMetadata, ReportExpeditionRound } from './types/report-expedition'
 export { resource_transport_weight } from '@server-core/troop/constant/transport-weight'
 export { AuthError } from '@server-core/auth/error'
 export { BuildingError } from '@server-core/building/error'
@@ -100,6 +103,11 @@ export {
 } from '@server-core/wreckage/constant/share'
 export { AdminError } from '@server-core/admin/error'
 export { ObjectiveError } from '@server-core/objective/error'
+export { SiteError } from '@server-core/site/error'
+export { ExpeditionError } from '@server-core/expedition/error'
+export { JournalError } from '@server-core/journal/error'
+export { SITE_TYPE_CODES } from '@server-core/site/constant/type'
+export { STANCES } from '@server-core/expedition/constant/stance'
 export {
   ACHIEVEMENTS,
   ACHIEVEMENT_CODES,
@@ -131,6 +139,8 @@ export class Client {
   public technology: TechnologyEndpoint
   public troop: TroopEndpoint
   public world: WorldEndpoint
+  public expedition: ExpeditionEndpoint
+  public journal: JournalEndpoint
   public admin: AdminEndpoint
 
   constructor({ base_url }: { base_url: string }) {
@@ -150,6 +160,8 @@ export class Client {
     this.technology = new TechnologyEndpoint({ fetcher: this.fetcher })
     this.troop = new TroopEndpoint({ fetcher: this.fetcher })
     this.world = new WorldEndpoint({ fetcher: this.fetcher })
+    this.expedition = new ExpeditionEndpoint({ fetcher: this.fetcher })
+    this.journal = new JournalEndpoint({ fetcher: this.fetcher })
     this.admin = new AdminEndpoint({ fetcher: this.fetcher })
   }
 }

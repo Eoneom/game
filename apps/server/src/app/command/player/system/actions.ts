@@ -34,6 +34,7 @@ import { troop_role, TroopRole } from '#core/troop/constant/role'
 import { TroopService } from '#core/troop/service'
 import { CellEntity } from '#core/world/cell/entity'
 import { Coordinates } from '#core/world/value/coordinates'
+import { now } from '#shared/time'
 import {
   isSystemBaseCellCandidate,
   shouldDeferExploreForBasing,
@@ -953,6 +954,12 @@ async function findBestBaseDestination({
   return best_destination
 }
 
+/** Cells of active public sites, which system players never settle (slice 049). */
+async function publicSiteCoordinates(): Promise<Coordinates[]> {
+  const sites = await Factory.getRepository().site.listActivePublic({ at: now() })
+  return sites.map(site => site.coordinates)
+}
+
 async function tryBase(
   player_id: string,
   tick_context?: SystemTickContext,
@@ -980,10 +987,12 @@ async function tryBase(
     },
     memory,
     pending_base_destinations,
+    public_site_cells,
   ] = await Promise.all([
     ownedLocationCells(player_id),
     loadSystemPlayerMemory(player_id),
     pendingBaseMovementDestinations(player_id),
+    publicSiteCoordinates(),
   ])
   const base_cell_score = systemExpansionBaseCellScore({
     can_found_city,
@@ -996,7 +1005,11 @@ async function tryBase(
     occupied_cell_ids,
     settlement_coordinates,
     base_cell_score,
-    blocked_base_cells: memory.failed_base_cells,
+    // Public sites refuse temporary outposts (slice 049): never aim at one.
+    blocked_base_cells: [
+      ...memory.failed_base_cells,
+      ...public_site_cells,
+    ],
     pending_base_destinations,
     tick_context,
   })

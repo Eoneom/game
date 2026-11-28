@@ -69,6 +69,12 @@ import { PlayerObjectiveRepository } from '#app/port/repository/player-objective
 import { PostgresPlayerObjectiveRepository } from '#adapter/database/repository/player-objective'
 import { PlayerAchievementRepository } from '#app/port/repository/player-achievement'
 import { PostgresPlayerAchievementRepository } from '#adapter/database/repository/player-achievement'
+import { SiteRepository } from '#app/port/repository/site'
+import { PostgresSiteRepository } from '#adapter/database/repository/site'
+import { SiteEventRepository } from '#app/port/repository/site-event'
+import { PostgresSiteEventRepository } from '#adapter/database/repository/site-event'
+import { JournalRepository } from '#app/port/repository/journal'
+import { PostgresJournalRepository } from '#adapter/database/repository/journal'
 import {
   Kysely,
   sql
@@ -108,6 +114,9 @@ export class PostgresRepository implements Repository {
   player_counter: PlayerCounterRepository
   player_objective: PlayerObjectiveRepository
   player_achievement: PlayerAchievementRepository
+  site: SiteRepository
+  site_event: SiteEventRepository
+  journal: JournalRepository
 
   private db: Kysely<DB>
 
@@ -149,6 +158,9 @@ export class PostgresRepository implements Repository {
     this.player_counter = new PostgresPlayerCounterRepository()
     this.player_objective = new PostgresPlayerObjectiveRepository()
     this.player_achievement = new PostgresPlayerAchievementRepository()
+    this.site = new PostgresSiteRepository()
+    this.site_event = new PostgresSiteEventRepository()
+    this.journal = new PostgresJournalRepository()
   }
 
   async connect(): Promise<void> {

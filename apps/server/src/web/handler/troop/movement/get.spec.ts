@@ -156,7 +156,9 @@ describe('troopGetMovementHandler', () => {
             code: 'WARRIOR',
             count: 8
           }
-        ]
+        ],
+        site: null,
+        site_event: null,
       }
     })
   })

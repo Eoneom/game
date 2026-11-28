@@ -16,6 +16,14 @@ import {
   AdminObjectiveResetTasksResponse,
   AdminObjectiveStatsResponse,
 } from './objective'
+import {
+  AdminExpeditionResolveRequest,
+  AdminExpeditionResolveResponse,
+  AdminSiteDeleteResponse,
+  AdminSiteSpawnRequest,
+  AdminSiteSpawnResponse,
+  AdminSitesResponse,
+} from './sites'
 
 export class AdminEndpoint {
   private fetcher: Fetcher
@@ -64,5 +72,28 @@ export class AdminEndpoint {
 
   resetObjectiveTasks(token: string, body: AdminObjectiveResetTasksRequest): Promise<AdminObjectiveResetTasksResponse> {
     return this.fetcher.post('/admin/objective/reset-tasks', { token, body })
+  }
+
+  /** Sites of interest (slice 049). */
+  getSites(token: string): Promise<AdminSitesResponse> {
+    return this.fetcher.get('/admin/sites', { token })
+  }
+
+  spawnSite(token: string, body: AdminSiteSpawnRequest): Promise<AdminSiteSpawnResponse> {
+    return this.fetcher.post('/admin/sites/spawn', {
+      token,
+      body,
+    })
+  }
+
+  deleteSite(token: string, site_id: string): Promise<AdminSiteDeleteResponse> {
+    return this.fetcher.delete(`/admin/sites/${encodeURIComponent(site_id)}`, { token })
+  }
+
+  resolveExpeditionEvent(token: string, site_event_id: string, body: AdminExpeditionResolveRequest): Promise<AdminExpeditionResolveResponse> {
+    return this.fetcher.post(`/admin/expedition/event/${encodeURIComponent(site_event_id)}/resolve`, {
+      token,
+      body,
+    })
   }
 }

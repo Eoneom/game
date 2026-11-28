@@ -5,6 +5,7 @@ import { CombatStrategy } from '@server-core/combat/value/combat-strategy'
 import { GenericResponse } from '../../../response'
 import { Coordinates } from '../../shared/coordinates'
 import { Resource } from '../../shared/resource'
+import type { MovementSite, MovementSiteEvent } from './list'
 
 export interface TroopGetMovementRequest {
   movement_id: string
@@ -28,6 +29,9 @@ export interface TroopGetMovementDataResponse {
     code: TroopCode
     count: number
   }[]
+  /** Expedition target (slice 049). */
+  site: MovementSite | null
+  site_event: MovementSiteEvent | null
 }
 
 export type TroopGetMovementResponse = GenericResponse<TroopGetMovementDataResponse>

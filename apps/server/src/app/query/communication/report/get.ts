@@ -11,6 +11,7 @@ import {
   ReportSpyMetadata,
 } from '#core/intel/type'
 import { ReportTradeMetadata } from '#core/exchange/type'
+import type { ReportExpeditionMetadata } from '#core/expedition/report'
 
 export interface CommunicationGetReportQueryRequest {
   player_id: string
@@ -28,6 +29,8 @@ export interface CommunicationGetReportQueryResponse {
   spy_detected?: ReportSpyDetectedMetadata
   /** `trade` report: one faction exchange fill (slice 035). */
   trade?: ReportTradeView
+  /** `expedition` report (slice 049). */
+  expedition?: ReportExpeditionMetadata
 }
 
 export type ReportTradeView = ReportTradeMetadata & {
@@ -79,6 +82,16 @@ export class CommunicationGetReportQuery extends GenericQuery<CommunicationGetRe
           counterparty_name: names.get(trade.counterparty_player_id) ?? '',
         },
       }
+    }
+
+    if (report.type === ReportType.EXPEDITION) {
+      const expedition = await this.repository.report.getExpeditionByReportId(report_id)
+      return expedition
+        ? {
+          report,
+          expedition: expedition.metadata,
+        }
+        : { report }
     }
 
     if (report.type === ReportType.REINFORCEMENT) {

@@ -4,6 +4,21 @@ import { MovementKind } from '@server-core/troop/constant/movement-kind'
 import { GenericResponse } from '../../../response'
 import { Coordinates } from '../../shared/coordinates'
 import { Resource } from '../../shared/resource'
+import type { SiteKind } from '@server-core/site/constant/type'
+
+/** The site an expedition targets (slice 049). */
+export interface MovementSite {
+  id: string
+  name: string
+  kind: SiteKind
+}
+
+/** The site event of a waiting expedition (slice 049). */
+export interface MovementSiteEvent {
+  id: string
+  status: 'pending' | 'resolved' | 'expired'
+  expires_at: number
+}
 
 export interface TroopListMovementDataResponse {
   movements: {
@@ -24,6 +39,10 @@ export interface TroopListMovementDataResponse {
       code: TroopCode
       count: number
     }[]
+    /** Expedition target (slice 049). */
+    site: MovementSite | null
+    /** Set once the expedition reached its site; `pending` while it waits for a choice. */
+    site_event: MovementSiteEvent | null
   }[]
 }
 

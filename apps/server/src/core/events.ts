@@ -31,4 +31,12 @@ export enum AppEvent {
   ObjectiveProgressed = 'objective:progressed',
   ObjectiveUpdated = 'objective:updated',
   ObjectiveCompleted = 'objective:completed',
+  /** Slice 049: an expedition arrived at a site and waits for a choice. */
+  ExpeditionEventPending = 'expedition:event-pending',
+  ExpeditionEventResolved = 'expedition:event-resolved',
+  JournalFragmentAdded = 'journal:fragment-added',
+  /** A private site of the player was created, moved or removed. */
+  SiteUpdated = 'site:updated',
+  /** Public sites changed; throttled to once per 10 s in `ws.ts`. */
+  WorldSitesUpdated = 'world:sites-updated',
 }

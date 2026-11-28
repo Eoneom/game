@@ -47,6 +47,7 @@ import assert from 'assert'
 import { createSystemTickContext } from '#app/query/player/system/system-tick-context'
 import { TroopError } from '#core/troop/error'
 import { isSystemTickSkippableError } from './skippable-error'
+import { emptyExplorationRepositories } from '#app/test-support/exploration'
 
 const empty_system_memory = {
   failed_base_cells: [],
@@ -158,6 +159,7 @@ describe('systemTickActions', () => {
       frontier_top_score: null,
     })
     vi.spyOn(Factory, 'getRepository').mockReturnValue({
+      ...emptyExplorationRepositories(),
       player: {
         get: vi.fn().mockResolvedValue({
           faction_code: FactionCode.THE_TECHNOLOGICAL_SINGULARITY,
@@ -2021,6 +2023,7 @@ describe('systemTickActions', () => {
       frontier_top_score: null,
     })
     vi.spyOn(Factory, 'getRepository').mockReturnValue({
+      ...emptyExplorationRepositories(),
       player: {
         get: vi.fn().mockResolvedValue({
           faction_code: FactionCode.THE_TECHNOLOGICAL_SINGULARITY,

@@ -10,6 +10,7 @@ import { PlayerEntity } from '#core/player/entity'
 import { CityEntity } from '#core/city/entity'
 import { OutpostEntity } from '#core/outpost/entity'
 import { id } from '#shared/identification'
+import { emptyExplorationRepositories } from '#app/test-support/exploration'
 
 describe('WorldGetCellsQuery', () => {
   const player_id = id()
@@ -42,6 +43,7 @@ describe('WorldGetCellsQuery', () => {
       })
     ]
     repository = {
+      ...emptyExplorationRepositories(),
       cell: { getByBounds: vi.fn().mockResolvedValue(cells) } as unknown as Repository['cell'],
       exploration: {
         get: vi.fn().mockResolvedValue({

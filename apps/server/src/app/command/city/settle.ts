@@ -10,6 +10,10 @@ import { OutpostType } from '#core/outpost/constant/type'
 import { OutpostError } from '#core/outpost/error'
 import { TroopRole } from '#core/troop/constant/role'
 import { TroopService } from '#core/troop/service'
+import { relocateSitesOnCell } from '#app/command/site/relocate'
+import { SiteError } from '#core/site/error'
+import { SiteService } from '#core/site/service'
+import { now } from '#shared/time'
 
 export interface CitySettleParams {
   outpost_id: string
@@ -66,6 +70,12 @@ export async function citySettle({
       }),
     ])
 
+    // A city is never founded on a public site (slice 049).
+    const cell_sites = await repository.site.listOnCell({ cell_id: cell.id })
+    if (cell_sites.some(site => site.kind === 'public' && SiteService.isActive(site, now()))) {
+      throw new Error(SiteError.CELL_HAS_SITE)
+    }
+
     const founder_troop = TroopService.findByRole({
       troops,
       role: TroopRole.FOUNDER
@@ -121,6 +131,11 @@ export async function citySettle({
       repository.troop.updateOne(settler_troop_to_update),
       repository.exploration.updateOne(exploration_to_update)
     ])
+
+    await relocateSitesOnCell({
+      cell_id: cell.id,
+      at: now(),
+    })
 
     await Factory.getObjectiveRecorder().count({
       player_id,

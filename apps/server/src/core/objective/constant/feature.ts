@@ -8,7 +8,7 @@ const SHIPPED_OBJECTIVE_FEATURES: Record<ObjectiveFeature, boolean> = {
   /** Slice 048 battle wreckage (« Récupérer »). */
   wreckage: true,
   /** Slice 049 exploration sites, site events and the Journal. */
-  exploration_sites: false,
+  exploration_sites: true,
 }
 
 export const isFeatureShipped = (feature: ObjectiveFeature | undefined): boolean => feature === undefined || SHIPPED_OBJECTIVE_FEATURES[feature]

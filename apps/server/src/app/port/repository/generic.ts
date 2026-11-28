@@ -32,6 +32,9 @@ import { DataBackfillRepository } from '#app/port/repository/data-backfill'
 import { PlayerCounterRepository } from '#app/port/repository/player-counter'
 import { PlayerObjectiveRepository } from '#app/port/repository/player-objective'
 import { PlayerAchievementRepository } from '#app/port/repository/player-achievement'
+import { SiteRepository } from '#app/port/repository/site'
+import { SiteEventRepository } from '#app/port/repository/site-event'
+import { JournalRepository } from '#app/port/repository/journal'
 
 export interface GenericRepository<Entity extends BaseEntity> {
   create(entity: Entity | Omit<Entity, 'id'>): Promise<string>
@@ -75,4 +78,7 @@ export interface Repository {
   player_counter: PlayerCounterRepository
   player_objective: PlayerObjectiveRepository
   player_achievement: PlayerAchievementRepository
+  site: SiteRepository
+  site_event: SiteEventRepository
+  journal: JournalRepository
 }

@@ -17,7 +17,8 @@ export const sagaFinishExplore = async ({
     arrived_at,
   })
 
-  if (base_arrive_at <= now()) {
+  // A waiting expedition has no return trip yet (slice 049).
+  if (base_movement && base_arrive_at !== null && base_arrive_at <= now()) {
     await finishTroopBaseMovement({
       player_id,
       movement_id: base_movement.id,
