@@ -119,6 +119,10 @@ Outbound arrivals count in their transaction: `explore` → `explorations_finish
 
 At creation (`createTroopMovement`, `POST /troop/movement/estimate`, `createReturnBaseTrip`), `AppService.getRelicSpeedMultiplier` folds the owner's relic `movement_speed_multiplier` effects (`player` scope, or `city` scope when the movement leaves the holding city; `combat` / `non_combat` from the composition) and `TroopService.createMovement` / `getMovementDuration` / `getSlowestSpeed` take it as `relic_speed_multiplier`, snapshotted like Propulsion. An attack leaving a city under « Nuit sans étoiles » gets `movement.concealed = true` (migration `00028_relics`): it is never notified (`movement:incoming`) nor listed in the target's incoming attacks. The estimate's `modifiers.relic_speed_multiplier` is sent when it is not 1.
 
+## World events ([`053`](../053-world-events/spec.md))
+
+`MovementAction.CARAVAN` (« Vendre à la caravane »): carriers only, whole lots of the caravan's resource, to the cell of an active « Caravane marchande » (`world-event:caravan-not-here`, `world-event:caravan-wrong-resource`, `world-event:caravan-carriers-only`); it counts toward the movement cap and is checked; the sale happens on arrival (`app/command/troop/movement/finish/caravan.ts`) and the return trip brings the water and the unsold lots home (counted, never checked). Storm and mist regions multiply movement durations (× 1.25, × 1.1) when the origin or the destination is inside: `TroopService.getMovementDuration` / `createMovement` take a `duration_multiplier`, fixed at creation (sends, return trips, the carriers' battle return, the estimate). `createMovement({ arrive_at })` gives horde movements a fixed arrival; `movement.world_event_id` marks them.
+
 ## Evidence index
 
 | Area | Paths |

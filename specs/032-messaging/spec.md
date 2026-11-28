@@ -206,6 +206,10 @@ Migration (next free number):
 - **Reason input**: replace `window.prompt` / `window.confirm` with in-game dialogs when the UI kit has one.
 - **Multi-tab**: the WS connection map holds one socket per player (slice 017), so a second tab steals live chat from the first.
 
+## World events ([`053`](../053-world-events/spec.md))
+
+`chat_message.author_id` is nullable and `chat_message.kind` is `player` (default) or `system`. `postWorldEventAnnouncement` stores a `system` message in `global` (no rate limit, no block filter) and fans it out after the commit; history keeps announcements whatever the viewer blocked; reporting one answers `communication:report-invalid`. The web renders them with the label « Annonce », no author menu.
+
 ## Evidence index
 
 | Area | Paths |

@@ -670,6 +670,10 @@ _Avoid_: rank (rankings are slice 034), badge
 
 `relics_obtained` is counted when a player becomes a holder by rebuild, excavation (dig or « Résurgence ») or theft (not evacuation, transfer or admin assign); `relic_powers_used` on each successful activation (actives and `on_activate` world powers). `StoryStatePort.holdsRelic` answers `held` or `in_transit` copies. `SHIPPED_OBJECTIVE_FEATURES.relics` is on.
 
+## World events ([`053`](../053-world-events/spec.md))
+
+World event rewards are `player_objective` rows of kind `reward` (`code = 'ash_night'`, `world_event_id`, `status = 'completed'`, `expires_at` + 14 days) with `period_key` `<world_event_id>:<n>`, since the unique index `(player_id, kind, code, period_key)` would otherwise allow one row per player for every horde. Counters `horde_waves_repelled`, `world_events_participated`, `caravan_sales`, `water_earned` are counted; `start_story_quest_for_all` calls `startStoryQuest`; `server_counter` story triggers sum `player_counter`. `STORY_QUESTS` and its texts ship with 051 §7. The base production of rewards ignores storms (`world_events: false`).
+
 ## Evidence index
 
 | Area | Paths |

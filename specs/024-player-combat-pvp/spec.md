@@ -547,6 +547,10 @@ See project `docs/combat-spec-interview.md` (max 5 open questions): exploration 
 
 Battle snapshot (`app/saga/finish/attack.ts`): the relic `combat_attack_multiplier` / `combat_life_multiplier` of each side are multiplied into `attacker_modifiers` (`attacking_from_city` when the attack left the holding city, `always`) and `defender_modifiers` (`defending_city` for the target city, `always`); reinforcement owners get their own `always` multipliers in `defender_owner_modifiers`; the target city's `defense_life_multiplier` goes into `defender_modifiers.defense_life` (applied to defense life with Fortification and the siege malus). `applyBattleOutcomes`: after a city changes hands, `RelicPort.captureCity` rolls the theft of every copy held there (`p = clamp(0.55 − 0.08 × Reliquaire + 0.10 × [surviving carrier] + Σ deltas, 0.10, 0.90)`, random source), evacuates or disperses, and the battle reports carry `outcome.relics`; the `relic` reports are written once the battle reports exist. A capture still takes no loot; the target city's relic `loot_shelter_multiplier` scales its shelter for later non-capturing loots.
 
+## World events ([`053`](../053-world-events/spec.md))
+
+Horde battles (`battle.world_event_id`, copied from the movement) never capture: on a horde win the defenses lose only what the combat destroyed (no regrowth), the defender's survivors stay, the bone carts take the city loot (shelter applies) which is credited to no one, nothing is hauled (the wreckage stays on the cell), the horde's survivors vanish; on a defender win or draw the survivors vanish too. Military credit and the battle record count combat losses only (`destroyed_defender_stacks` empty, no loot), then the 053 score is updated in the same transaction.
+
 ## Evidence index
 
 | Area | Paths |

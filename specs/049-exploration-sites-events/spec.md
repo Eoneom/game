@@ -715,7 +715,7 @@ The « Mouvements » card lists pending expeditions first with « Décider ».
 - **Visual pass**: the map markers, drawer block, wizard stance control, dialog and Journal were checked through tests and the build only, not in a browser.
 - **Relocated traces**: the Journal shows the open site's current coordinates, but not the « La piste s'est déplacée » line; the stored fragment text keeps the old coordinates.
 - **Dig sites**: done in [`050`](../050-relics/spec.md) (`site.consolation_at`).
-- **Content still to come**: story quests (051 §7) and world entries (053); chains, relics and `RelicWorldPort` shipped with [`050`](../050-relics/spec.md).
+- **Content**: done — chains, relics and `RelicWorldPort` shipped with [`050`](../050-relics/spec.md), story quests (051 §7) and the world entries with [`053`](../053-world-events/spec.md).
 - **Balance**: guardian strengths and the expected-value valuation of `content.spec.ts` are first-pass; tune with the combat simulator and play data.
 - **Admin page**: the site and expedition routes have no admin UI yet.
 - **Pending badge**: `GET /expedition/event` has no web consumer (movement rows and the map carry the pending state).
@@ -723,6 +723,10 @@ The « Mouvements » card lists pending expeditions first with « Décider ».
 ## Relics ([`050`](../050-relics/spec.md))
 
 `RelicExcavationPort.dig({ player_id, relic_code, site, origin, at }) → { result: 'claimed' | 'none_left' | 'blocked', copy_id }` is bound to the relic engine (`adapter/exploration/relic-excavation.ts` → `app/command/relic/excavate.ts`): limits checked, copy claimed, placed in the origin city or the nearest city, dig or surfacing site deleted. An empty or blocked dig gives the consolation (plasma 500 + water 100) once per dig site (`site.consolation_at`, migration `00028_relics`), says so in the outcome text and keeps the site; the dig event's fragment still completes the story. `surfacing` sites play the chain's dig event without its fragment (`evt.<chain>.<nn>.surfacing`, built in `buildExplorationContent`). `StoryStatePort.holdsRelic` reads the copies. Resolution no longer writes back the id of a site it deleted (trace step done, relic dug). Relic `expedition_reward_multiplier` scales the resources found before the transport cap. The six chains of 051 §6 now exist, so `chain_start` grants chain fragments (the `before` fallback only when no chain is startable). Journal: « Reliques » tab and relic block on chain arcs.
+
+## World events ([`053`](../053-world-events/spec.md))
+
+Story effects use `spawnSite({ type, count, region })` and `JournalRepository.unlockWorldEntry`; the five « Chroniques du monde » entries `frag.world.1–5` ship in `content/exploration/fragments/world.ts` (051 §8). The first fragment of a chain or lore arc now starts a real story quest (051 §7).
 
 ## Evidence index
 

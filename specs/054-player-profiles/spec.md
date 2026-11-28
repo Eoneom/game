@@ -421,6 +421,10 @@ Profiles never show Journal progress, fragments or sites; nothing of 049 is read
 
 Confirmed: relics are absent from profiles, rankings and markers; the `relic_bearer` achievement stays private.
 
+## World events ([`053`](../053-world-events/spec.md))
+
+Horde battles go through `recordBattleStats` like any battle against a system player, without capture and without loot: the host gets `defenses_held` or `defenses_lost`.
+
 ## Evidence index
 
 | Area | Paths |

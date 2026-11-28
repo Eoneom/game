@@ -273,6 +273,10 @@ Part 2 delivers the order book, escrow of resources and carriers, matching, exch
 
 Each fill counts `trades_filled` for both parties and `water_earned` (lots × price) for the seller, in the fill's transaction (`countExchangeFill` in `app/command/exchange/shared.ts`, called by `executeFill`). Objective rewards are credited with `stock.refund`, like deliveries.
 
+## World events ([`053`](../053-world-events/spec.md))
+
+The « Caravane marchande » is a direct sale outside the order book (the book keeps its "no system market maker" rule): `exchange_lot_size` lots, price per faction `ceil(1.5 × median)` of `exchange_trade` over 7 days (fallback 10 / 10 / 6 water per lot under 5 trades), fixed at announcement.
+
 ## Evidence index — part 1 (water)
 
 | Area | Paths |

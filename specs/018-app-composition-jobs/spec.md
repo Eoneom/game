@@ -65,6 +65,10 @@ Express + CORS + JSON body → `router()` → error middleware → `createServer
 - Queue `objective.recompute` (stately): the admin « Recalculer » for every human player.
 - `#content/*` import alias (`apps/server/src/content/`) for authored data files.
 
+## World events ([`053`](../053-world-events/spec.md))
+
+Three queues: `world-event.tick` (stately, singleton `global`, self-rescheduling every 5 min real time, `ensureWorldEventTickScheduled` at boot after `ensureSystemPlayers`), `world-event.transition` (one job per future transition, singleton `<id>:<to>:<time>`), `world-event.horde.wave` (stately, `<id>:<wave>`). Boot validates `STORY_EVENTS` (`world-event:invalid-story-events`), reloads the environment modifier cache, and `WORLD_EVENT_SCHEDULER_ENABLED=false` forces the scheduler pause.
+
 ## Evidence index
 
 | Area | Paths |

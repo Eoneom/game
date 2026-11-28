@@ -570,6 +570,10 @@ Layer « Sites » (toolbar toggle, on by default, token `sites`), drawn between 
 
 Cell menu: « Utiliser une relique ici » for each cell-target power ready now (awake held copy, off cooldown), with a confirmation popover (`modules/relic/map-use.tsx`), outside the movement cap. Targets list: « ✦ » next to the report tier when that report listed relics. The revealed-disc outline after « Relevé » / « Regard » is a follow-up.
 
+## World events ([`053`](../053-world-events/spec.md))
+
+Layer « Événements » (`events` in `layers`, on by default): storm regions hatched with a border, mist regions flat grey, under the markers; caravan, convoy and « Résurgence » points; hover line (name, effect, time left); « Vendre à la caravane » in the cell menu of the caravan cell; region outlines and point dots on the minimap; legend rows. `GET /world/markers` replaces name, owner and `[TAG]` of non-allied markers inside a mist by « Inconnu ».
+
 ## Evidence index
 
 | Area | Paths |

@@ -549,10 +549,14 @@ The achievements built on these counters are private (052), consistent with reli
 
 - **Art**: `apps/web/public/relics/<code>.png` and `apps/web/public/buildings/reliquary.png` (051 §9 briefs); placeholders until then, then the 047 uniqueness test.
 - **Map**: the brief outline of the revealed disc after « Relevé » / « Regard »; « Choisir sur la carte » from the panel's target picker.
-- **World events (053)**: bind `WorldEventPort.triggerStory` / `finish` and call `RelicWorldPort`; story quests (051 §7) and story world events (051 §8).
+- **World events (053)**: done — `WorldEventPort.triggerStory` / `finish` are bound and « Résurgence » calls `RelicWorldPort`; story quests (051 §7) and story world events (051 §8) shipped with 053.
 - **Jobs**: an admin reset or a change of hands does not cancel pending `relic.world-trigger` jobs (they are ignored when they fire).
 - **Balance**: guardian strengths and rebuild costs are first-pass; tune with the combat simulator and play data.
 - **Visual pass**: the panel, card, Journal tab and report details were checked through tests and the build only, not in a browser.
+
+## World events ([`053`](../053-world-events/spec.md))
+
+`WorldEventService.triggerStory` and `finish` are bound to `WorldEventPort` (« Résonance » fires `story_resonance`, « Ce qui regarde en retour » `story_gaze`, a won « Résurgence » finishes its event). « Résurgence » uses `RelicWorldPort.pickSurfacingCandidate`, `surfaceSite` (cell picked by 053, slice 050 moves it to the nearest free cell) and `endSurfacing` at the end or on cancel.
 
 ## Evidence index
 

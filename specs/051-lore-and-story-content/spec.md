@@ -1,6 +1,6 @@
 # Slice 051 — Lore and story content pack (first release)
 
-**Status**: Planned — partially implemented: site content, relics and chains (§2–§4 shipped with [`049`](../049-exploration-sites-events/spec.md), §5–§6 with [`050`](../050-relics/spec.md); story quests §7 and story world events §8 still to write). See [Implementation notes — site content](#implementation-notes--site-content) and [Implementation notes — relics and chains](#implementation-notes--relics-and-chains).
+**Status**: Implemented. Site content (§2–§4) shipped with [`049`](../049-exploration-sites-events/spec.md), relics and chains (§5–§6) with [`050`](../050-relics/spec.md), story quests (§7) and story world events (§8) with [`053`](../053-world-events/spec.md). See [Implementation notes — site content](#implementation-notes--site-content), [Implementation notes — relics and chains](#implementation-notes--relics-and-chains) and [Implementation notes — story quests and story events](#implementation-notes--story-quests-and-story-events).
 
 ## Summary
 
@@ -480,6 +480,8 @@ PNG 1024², palette-quantised, ≤ 800 KB, subject centred (square crop, readabl
 | [`047`](../047-original-artwork/spec.md) | Site, relic and Reliquaire art added to the uniqueness test. |
 | `CONTEXT.md` | No new domain terms beyond 049 / 050 (in-world vocabulary stays in this spec). |
 
+> **Since [`053`](../053-world-events/spec.md) (implemented)**: `STORY_EVENTS` is validated at boot (`storyEventProblems`: unique `story_` codes, known counters, world event codes, site types, Journal entries and quests, `relic` triggers naming an existing relic and power, no `after_event` cycle; `world-event:invalid-story-events`) and played by `WorldEventService`; story texts reach the web in `WorldEventView.story` and in the `world_event` report sent to every player.
+
 > **Since [`052`](../052-quests-and-achievements/spec.md) (implemented)**: `apps/server/src/content/` and the `#content/*` alias exist; fill `STORY_QUESTS` (`#content/quests/story`, validated at boot: unique codes, contiguous `order` per chain, one final last step, known counters and metrics) and `STORY_QUEST_TEXTS` / `STORY_CHAIN_TITLES` (`#content/quests/story-texts`), which the server sends in `ObjectiveView.story` (`title`, `text`, `chain_title`).
 
 ## Implementation notes — site content
@@ -497,7 +499,7 @@ PNG 1024², palette-quantised, ≤ 800 KB, subject centred (square crop, readabl
 
 ## Implementation notes — relics and chains
 
-§5 and §6 shipped with slice [`050`](../050-relics/spec.md); §1's rules govern the prose. §7 (`STORY_QUESTS`) and §8 (`STORY_EVENTS`, `frag.world.*`) are still empty.
+§5 and §6 shipped with slice [`050`](../050-relics/spec.md); §1's rules govern the prose. §7 (`STORY_QUESTS`) and §8 (`STORY_EVENTS`, `frag.world.*`) followed with slice 053 (next section).
 
 | Part | As shipped |
 | --- | --- |
@@ -508,7 +510,19 @@ PNG 1024², palette-quantised, ≤ 800 KB, subject centred (square crop, readabl
 | Deviations | « Bordereau n° 44-71 » and « Lot 412 » (the content test refuses four-digit numbers, read as years); clock times written « 23 h 51 ». Bold choices of chain steps add a small reward to their risk; chain events are not part of the bold ≥ careful expected-value test. |
 | Checks | `content/exploration/content.spec.ts`: six chains, 38 fragments, 3 excavation chains, no « VARGA » / « Voile » in Act I chains, gates of the Prisme and the Œil, a `chain_start` source for every chain, coordinates in revealing fragments, surfacing variants of the dig events; `content/relics/content.spec.ts`: every relic rule, power ids, rebuild costs, a snapshot of the French effect texts. Review checklist items 1–4, 6–10 were applied; 5 (skirmishes against a mid-game army) is left to the combat simulator. |
 
-## Evidence index (expected paths)
+## Implementation notes — story quests and story events
+
+§7 and §8 shipped with slice [`053`](../053-world-events/spec.md); §1's rules govern the prose. With them the pack is complete.
+
+| Part | As shipped |
+| --- | --- |
+| §7 story quests | `apps/server/src/content/quests/story.ts`: the 25 steps of the table, codes `<chain_code>_<nn>`, `story:*` state conditions, resource rewards only, the last step of each chain `is_final`. `content/quests/story-texts.ts`: a French title and a text (≤ 200 characters, no coordinates) per step, pointing to the Journal and the map, and `STORY_CHAIN_TITLES` for the eight chains. `chain_varga_eye_03` reads `story:site_visited:varga_eye.7`, the chain step of the crater dig. Slice 049 starts step 1 with the chain's first fragment or the arc's first fragment; slice 052 opens the next step on claim. |
+| §8 story world events | `apps/server/src/content/world-events/story.ts`: the five `STORY_EVENTS` of the table with their triggers (`after_days` 3, `server_counter` `fragments_found` 300 and `site_events_resolved` 1 000, `relic` « Résonance » and « Ce qui regarde en retour ») and effects; `story_ash_bells` has a one-hour announcement. `content/world-events/story-texts.ts`: titles and bodies as narrated scenes in the present tense. `content/exploration/fragments/world.ts`: the five « Chroniques du monde » entries `frag.world.1–5` as documents with their source line (a scavenger's notebook, a radio transcript, a Liturgy homily, an engineer's shift report, testimonies at dawn). |
+| Tone | Story events and world entries are read by every player whatever their Journal progress: no « VARGA » nor « Voile » appears in them, and the last entry only echoes the « objectif toujours actif » of the Œil chain without naming anything. |
+| Choices | Quest texts name « Técla Orée » or « Marchetti » only where the chain's own documents already did; the Prisme steps say « la chercheuse » rather than naming Varga. Story events stay « En cours » for 12 h (scaled) so the banner shows them (053 notes). |
+| Checks | `content/world-events/content.spec.ts`: the five story events, the boot validation against the real relics, Journal entries and quests, the relic powers carrying `trigger_world_event` matching the `relic` triggers, the 25 quests valid for 052 with existing fragments, chain steps and relics, lengths, typography and no four-digit number in every text. Review checklist items 1, 2, 2b, 6, 7 and 10 were applied to these texts (the others concern events, chains and relics). |
+
+## Evidence index
 
 | Area | Paths |
 | --- | --- |
@@ -516,8 +530,8 @@ PNG 1024², palette-quantised, ≤ 800 KB, subject centred (square crop, readabl
 | Lore fragments | `apps/server/src/content/exploration/fragments/{before,last_years}.ts` |
 | Chains | `apps/server/src/content/exploration/chains/{mother_compass,strain_heart,rampart_key,first_ash_censer,ostrel_prism,varga_eye}.ts` |
 | Relics | `apps/server/src/content/relics/{mother_compass,strain_heart,rampart_key,first_ash_censer,ostrel_prism,varga_eye}.ts` |
-| Story quests and world events | `apps/server/src/content/quests/{story,story-texts}.ts`, `apps/server/src/content/world-events/{story,story-texts}.ts`, world entries in `content/exploration/fragments/world.ts` |
-| Tests | `apps/server/src/content/exploration/content.spec.ts`, `content/relics/content.spec.ts`, `content/balance.spec.ts` |
+| Story quests and world events | `apps/server/src/content/quests/{story,story-texts}.ts`, `apps/server/src/content/world-events/{story,story-texts}.ts`, world entries in `content/exploration/fragments/world.ts`, type `apps/server/src/core/world-event/type/story-event.ts`, validation `core/world-event/story.ts` |
+| Tests | `apps/server/src/content/exploration/content.spec.ts`, `content/relics/content.spec.ts`, `content/world-events/content.spec.ts` |
 | Art | `apps/web/public/sites/*.png`, `apps/web/public/relics/*.png`, `apps/web/public/buildings/reliquary.png` |
 
 ## Assumptions (confirm on review)

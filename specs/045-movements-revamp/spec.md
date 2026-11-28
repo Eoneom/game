@@ -474,6 +474,10 @@ Only outbound arrivals count (`explorations_finished`, `outposts_founded`, `tran
 
 The wizard reads `sites` from the 1 × 1 `/world/cells`: the destination preview adds « Site : … — Danger ●●○ — 2 fouilles restantes »; « Explorer le site » comes first on any cell with a visible site (disabled once searched) and step 2 shows « Consigne si vous ne répondez pas » (Prudence / Audace / Se retirer, `stance` in the URL, sent as `site_stance`). Step 3 adds the expedition warnings (troops wait and count, low capacity, already searched = blocking). « Sortants » rows of a waiting expedition show « En attente d'ordres », the time left and « Décider »; the details panel names the site. The dashboard « Mouvements » card lists waiting expeditions first.
 
+## World events ([`053`](../053-world-events/spec.md))
+
+Send wizard action « Vendre à la caravane » on an active caravan's cell: carriers only, cargo limited to whole lots of the demanded resource capped by stock, capacity and the player's remaining share; the summary shows « Recette estimée : N eau pure » (first come, first served). Incoming rows tag horde attacks.
+
 ## Evidence index
 
 | Area | Paths |

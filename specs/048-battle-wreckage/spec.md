@@ -453,6 +453,10 @@ The explore arrival keeps calling `revealWreckage` for the destination; expediti
 
 Relic `reveal_area` calls `revealWreckage({ player_ids: [holder], cell_ids: <disc>, seen_at, source: 'exploration' })` after exploring the disc. `WorldEventPort` gained `triggerStory` and `finish` (logged no-ops in `NoopWorldEventPort` until 053). The theft roll of a capture is independent of loot and haul.
 
+## World events ([`053`](../053-world-events/spec.md))
+
+`WorldEventService.onWreckageEmptied` is bound to `WorldEventPort` (finishes the « Convoi écrasé »). Convoys use `cell_wreckage.createVisible` on a cell without wreckage and `deleteByWorldEvent` at the end or on cancel. Horde battles never haul and their loot vanishes (the one deliberate exception to « loot is delivered or not taken »).
+
 ## Evidence index
 
 | Area | Paths |

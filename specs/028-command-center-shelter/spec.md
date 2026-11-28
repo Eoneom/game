@@ -197,6 +197,10 @@ Migration (next free number after `027`):
 - **Artwork**: no dedicated images yet. `apps/web/src/modules/building/image.ts` maps `command_center` → research lab art and `underground_shelter` → mushroom warehouse art until `/buildings/<code>.png` exists; remove each placeholder entry when its image lands.
 - **Balance**: costs, shelter amounts and the AI saturation threshold need a playtest on the observability screen.
 
+## World events ([`053`](../053-world-events/spec.md))
+
+Horde movements (`movement.world_event_id`) are excluded from the movement cap count; `caravan` movements count and are checked, their return trips count and are never checked.
+
 ## Evidence index
 
 | Area | Paths |

@@ -139,3 +139,27 @@ _Avoid_: vault, museum, temple
 **Dormant** (FR « en sommeil »):
 A Relic copy whose powers do not work until something awakens it.
 _Avoid_: inactive, locked, disabled
+
+**World event** (FR « événement »):
+A dated happening the server runs for the whole world (horde, environmental, opportunity, story), announced ahead of time. Not to be confused with the internal domain events of the event bus. See [`specs/053`](specs/053-world-events/spec.md).
+_Avoid_: event (alone), season, incident
+
+**Horde** (FR « horde »):
+A Liturgie des cendres attack force created by a world event for one Wave against one human city; it never captures a city and vanishes after its battle.
+_Avoid_: raid, army, invasion
+
+**Wave** (FR « vague »):
+One round of a Horde world event: every human city is attacked once, at about the same time.
+_Avoid_: round (a battle round is slice 024), assault
+
+**Region** (FR « région »):
+The square area of the map affected by an environmental world event.
+_Avoid_: zone, area, sector, territory
+
+**Caravan** (FR « caravane marchande »):
+A world event that buys one resource for Water at a premium from any Player who brings it with carriers.
+_Avoid_: merchant, market maker, shop
+
+**Announcement** (FR « annonce »):
+A system message posted by the server in the global Chat channel about a world event.
+_Avoid_: broadcast, notification, alert

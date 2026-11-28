@@ -407,6 +407,10 @@ No energy, queues, defense or Bourse cards (outposts have none of these). The qu
 
 « Reliques » card (`modules/relic/dashboard-card.tsx`), shown when the city holds, rebuilds or receives a relic or has a Reliquaire: the Reliquaire level, the copies there and the complete schemas to rebuild; it links to the Reliquaire, whose details hold the relic panel.
 
+## World events ([`053`](../053-world-events/spec.md))
+
+« Attaques entrantes » rows tag horde attacks « Horde — vague k/n »; the production card shows a « Tempête −30 % » chip when the city is inside a storm.
+
 ## Evidence index
 
 | Area | Paths |

@@ -76,6 +76,10 @@ No forbidden behaviors at launch (cities, research, outposts, transport all allo
 
 The system planner adds the defender's relic `system_aggression` score for the attacking AI's faction to city targets (`scoreAttackTarget({ relic_aggression_bonus })`): the Ash Liturgy is drawn (+600) to the holder of the Encensoir de la Première Cendre.
 
+## World events ([`053`](../053-world-events/spec.md))
+
+Liturgie des cendres units (`penitent_horde`, `hemorrhage_cultist`, `wraith_lancer`, `cinder_titan`, `bone_cart`) make up the hordes of the « Nuit des cendres », owned by Harrow, sized to each targeted city; see 016 for the cap and snapshot exemptions.
+
 ## Evidence index (when implemented)
 
 | Area | Expected paths |

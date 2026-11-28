@@ -290,6 +290,10 @@ Migration (next free number):
 
 The holding city's relic `defense_life_multiplier` (« Périmètre » of the Clé du Protocole Rempart, ×1.15) is snapshotted as `defender_modifiers.defense_life` and multiplies the defense life pool together with Fortification.
 
+## World events ([`053`](../053-world-events/spec.md))
+
+A horde win removes only the defense units the combat destroyed (the defender-held branch without mycelium regrowth); a horde never deletes the city's defenses nor its fortification queue.
+
 ## Evidence index
 
 | Area | Paths |

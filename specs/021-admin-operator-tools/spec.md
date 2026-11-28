@@ -149,6 +149,10 @@ Admin routes `GET /admin/objective/player?name=`, `GET /admin/objective/stats`, 
 
 `GET /admin/relics` (the 18 copies with holder, city, dormant flag, cooldowns, live effects, rebuild and study), `POST /admin/relics/:copy_id/release` (dispersal), `/assign { city_id }` (an unclaimed copy to that city's owner, limits ignored, logged), `/reset` (cooldowns, effects and study cleared), `/awaken`. Web: « Reliques » page of the operator console (`/admin/relics`, `modules/admin/relics/page.tsx`).
 
+## World events ([`053`](../053-world-events/spec.md))
+
+World event admin (admin middleware): `GET /admin/world-event` (every event including `scheduled`, params, state, participant and pending horde counts, scheduler status and next start per code), `POST /admin/world-event` (any code, time, duration, lead, region or point, difficulty, resource, story code; `force` skips the overlap rules), `POST /admin/world-event/:id/start-now`, `/end-now`, `/cancel`, `PUT /admin/world-event/scheduler { enabled }`, `GET /admin/world-event/horde-preview?difficulty=`. Page `/admin/world-events` (« Événements mondiaux » in the console menu).
+
 ## Evidence index
 
 | Area | Paths |

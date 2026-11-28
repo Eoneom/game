@@ -178,6 +178,10 @@ System players never run expeditions: their `explore` on a site cell is a plain 
 
 System players may hold relics, only by capturing a holding city (same theft roll and limits; their Reliquaire level is 0, they never build one). Their passives and drawbacks apply and `on_acquire` / `held_for` world powers fire; they never activate powers, rebuild, study, dig or transfer (`relic:system-player`).
 
+## World events ([`053`](../053-world-events/spec.md))
+
+Harrow owns the horde movements of a « Nuit des cendres »: their troops are created for the movement, outside its economy, and vanish after the battle. `movement.countByPlayer` excludes `world_event_id IS NOT NULL`, so hordes never count toward nor block Harrow's cap; the empire snapshot reads troops by location, so horde troops (always in movement) never enter it. The AI never sends `caravan` movements and does not plan around regions; storm and mist apply to system locations too.
+
 ## Evidence index
 
 | Area | Paths |

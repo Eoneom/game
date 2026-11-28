@@ -87,6 +87,10 @@ Boot: `ensureReportCleanupScheduled` in `index.ts`.
 
 New `ReportType.RELIC` (« Relique ») with `report_relic` (`report_id` PK, `relic_code`, `copy_id`, `metadata_json`, `core/relic/report.ts`): events `rebuilt`, `excavated`, `stolen` (thief and victim, with the battle report id, `p_theft` and roll), `evacuated`, `dispersed` (reason), `transferred`, `awakened`, `power_revealed`, `world_effect`. Battle reports of a captured city carry `outcome.relics` (the attacker sees stolen / dispersed lines, the defender all of them); spy reports of tier ≥ 3 on a city carry `relics: { code, name }[]`; expedition reports' `relic.result` may be `blocked`. `GET /communication/report/:report_id` answers `relic` for relic reports.
 
+## World events ([`053`](../053-world-events/spec.md))
+
+New report types `world_event` (`report_world_event`: `metadata_json` with a horde summary, an environment notice or a story text, `core/world-event/type.ts`) and `caravan` (`report_caravan`: resource, lots sold, price, water, unsold lots). Horde battles create the defender and reinforcement reports only (no Harrow report), tagged `outcome.world_event` (« Nuit des cendres — vague k/n »); the defender sees what the horde carried away. `GET /communication/report/:report_id` answers `world_event` and `caravan`.
+
 ## Evidence index
 
 | Area | Paths |

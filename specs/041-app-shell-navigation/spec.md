@@ -395,6 +395,10 @@ Empire entry « Objectifs » → `/objectives`, first among the empire entries, 
 
 Empire entry « Journal » right after « Rapports », badge = unread fragments (`GET /journal` `unread_count`). Route `/journal`; the expedition dialog lives at `/expedition/$siteEventId`.
 
+## World events ([`053`](../053-world-events/spec.md))
+
+Shell banner `ui/world-event-banner` (32 px strip under the header: top-priority event, « +N », « Détails » → `/events`, « × » per event and status in `localStorage`, never for an active horde); empire entry « Événements » after « Objectifs » with a red dot while an event is active; the header resource panel's breakdown shows a « Tempête radioactive −30 % » line (`GET /city/:city_id` `world_event`); the incoming attacks badge says « Horde — vague k/n ».
+
 ## Evidence index
 
 | Area | Paths |

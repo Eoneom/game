@@ -97,6 +97,10 @@ Forwarded to the owner: `expedition:event-pending` (`site_event_id`, `site_name`
 
 Forwarded to the player concerned: `relic:acquired` (`copy_id`, `relic_code`, `city_id`, `via`), `relic:lost` (`reason` `stolen` / `evacuated` / `dispersed`), `relic:effect-started` / `relic:effect-ended`, `relic:rebuild-finished` / `relic:study-finished`, `relic:awakened`. `relic:world-effect` (`relic_code`, `message`) goes to every connected player and never names the holder or the place. Web listener: `modules/relic/ws-listener.ts` (toasts, invalidation of `['relic']`, the city, sites and exploration).
 
+## World events ([`053`](../053-world-events/spec.md))
+
+World events go to every connected player: `world-event:updated` `{ world_event_id, kind, code, status }`, `world-event:horde-wave` `{ world_event_id, wave, wave_count, arrive_from, arrive_to }`, `world-event:score-updated` `{ world_event_id, destroyed_ratio, tier }` (at most once per 30 s per event, with the latest value). `chat:message` carries `kind: 'system'` announcements (`author: null`). `GET /troop/movement/incoming` rows carry `world_event_id` and `horde_wave`; attacks into the mist are left out of the list and of `movement:incoming`.
+
 ## Evidence index
 
 | Area | Paths |
