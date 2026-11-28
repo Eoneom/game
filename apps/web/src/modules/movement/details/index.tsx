@@ -55,12 +55,23 @@ export const MovementDetails: React.FC<Props> = ({ movement, mapPath }) => {
     ? `En bataille depuis ${pad(started.getHours())}:${pad(started.getMinutes())}`
     : movement.kind === MovementKind.RETURN || (movement.kind === MovementKind.CONVOY && movement.action !== MovementAction.EXCHANGE)
       ? 'Retour en cours'
-      : 'En route'
+      : movement.site_event?.status === 'pending' ? 'En attente d\'ordres sur le site' : 'En route'
 
   return (
     <LayoutDetailsContent>
       <h2>{movementTitle(movement)}</h2>
       <p className={movement.battle_id ? 'text-danger' : 'text-amber'}>{status}</p>
+      {movement.site && (
+        <p className="details-meta">
+          Expédition : {movement.site.name}
+          {movement.site_event?.status === 'pending' && (
+            <>
+              {' · '}
+              <Link to="/expedition/$siteEventId" params={{ siteEventId: movement.site_event.id }} className="text-amber underline">Décider</Link>
+            </>
+          )}
+        </p>
+      )}
 
       <div className="details-block space-y-1">
         <p className="details-meta">

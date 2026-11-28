@@ -16,6 +16,8 @@ export interface MapArrow {
   arrive_at: number
   /** Arrived attack still in battle: the dot stays on the destination. */
   inBattle: boolean
+  /** Expedition waiting at its site for a choice (slice 049): the dot stays on the destination, « Sur site ». */
+  onSite?: boolean
 }
 
 /** Incoming attack at Détection 1: target ring and ETA only. */
@@ -41,6 +43,7 @@ export const toMapArrows = ({
     departure_at: movement.departure_at,
     arrive_at: movement.arrive_at,
     inBattle: movement.battle_id !== null,
+    onSite: movement.site_event?.status === 'pending',
   }))
   const rings: MapIncomingRing[] = []
   for (const attack of incoming) {
@@ -117,7 +120,7 @@ export const arrowSegments = ({
     const [ from, to ] = offsetSegment(toStage(arrow.origin, view), toStage(arrow.destination, view), offset)
     if (Math.max(from.x, to.x) < 0 || Math.min(from.x, to.x) > stage.width) continue
     if (Math.max(from.y, to.y) < 0 || Math.min(from.y, to.y) > stage.height) continue
-    const progress = arrow.inBattle
+    const progress = arrow.inBattle || arrow.onSite
       ? 1
       : movementProgress({ now, departure_at: arrow.departure_at, arrive_at: arrow.arrive_at })
     segments.push({ id: arrow.id, arrow, from, to, dot: lerpPoint(from, to, progress) })

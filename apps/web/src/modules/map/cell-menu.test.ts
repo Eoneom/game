@@ -128,3 +128,26 @@ describe('map cell menu gating (slice 044)', () => {
     expect(result.notice).toMatch(/Emplacement actuel/)
   })
 })
+
+describe('map cell menu: sites of interest (slice 049)', () => {
+  it('replaces the plain explore by « Explorer le site » and refuses an outpost on a public site', () => {
+    expect(summary(context({ site: { kind: 'public', visited_by_me: false } }))).toEqual([
+      [ 'Explorer le site', MovementAction.EXPLORE, null ],
+      [ 'Établir un avant-poste', MovementAction.BASE, 'Impossible sur un site d\'intérêt' ],
+    ])
+    expect(summary(context({ explored: false, site: { kind: 'public', visited_by_me: false } }))).toEqual([
+      [ 'Explorer le site', MovementAction.EXPLORE, null ],
+    ])
+  })
+
+  it('disables the site after the player searched it, never a private site', () => {
+    expect(summary(context({ explored: false, site: { kind: 'public', visited_by_me: true } }))).toEqual([
+      [ 'Explorer le site', MovementAction.EXPLORE, 'Déjà fouillé' ],
+    ])
+    expect(summary(context({ site: { kind: 'trace', visited_by_me: false } }))[0]).toEqual([ 'Explorer le site', MovementAction.EXPLORE, null ])
+  })
+
+  it('hides it on the route location\'s own cell', () => {
+    expect(summary(context({ isOrigin: true, site: { kind: 'public', visited_by_me: false } }))).toEqual([])
+  })
+})

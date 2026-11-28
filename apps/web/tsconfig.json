@@ -58,6 +58,12 @@
       "#objective/*": [
         "./src/modules/objective/*"
       ],
+      "#expedition/*": [
+        "./src/modules/expedition/*"
+      ],
+      "#journal/*": [
+        "./src/modules/journal/*"
+      ],
       "#outpost/*": [
         "./src/modules/outpost/*"
       ],

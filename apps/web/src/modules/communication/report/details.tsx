@@ -23,6 +23,7 @@ import {
   CollectReportDetails,
   explorationWreckageLine,
 } from '#communication/report/wreckage'
+import { ExpeditionReportDetails } from '#communication/report/expedition-details'
 import {
   ExchangeResourceLabels,
   ExchangeSideLabels,
@@ -67,6 +68,10 @@ export const ReportDetails: React.FC<Props> = ({ report }) => {
 
   if (report.type === ReportType.SPY_DETECTED && report.spy_detected) {
     return <SpyDetectedReportDetails report={report} spyDetected={report.spy_detected} />
+  }
+
+  if (report.type === ReportType.EXPEDITION && report.expedition) {
+    return <ExpeditionReportDetails report={report} expedition={report.expedition} />
   }
 
   if (report.type === ReportType.COLLECT) {

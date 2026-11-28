@@ -1,4 +1,4 @@
-import { CombatStrategy, MovementAction, TroopCode, WORLD_SIZE } from '@eoneom/api-client'
+import { CombatStrategy, MovementAction, STANCES, Stance, TroopCode, WORLD_SIZE } from '@eoneom/api-client'
 
 import { pickSearchValue } from '#helpers/search'
 
@@ -41,6 +41,8 @@ export interface MovementSendState {
   troops: TroopSelection
   cargo: MovementSendCargo
   strategy?: CombatStrategy
+  /** Expedition default if the site event times out (slice 049); « Prudence » when absent. */
+  stance?: Stance
 }
 
 /** URL shape of the state: `troops` is `code:count` pairs joined by `,`. */
@@ -55,6 +57,7 @@ export interface MovementSendSearch {
   plasma?: number
   water?: number
   strategy?: CombatStrategy
+  stance?: Stance
 }
 
 const CARGO_KEYS = [ 'plastic', 'mushroom', 'plasma', 'water' ] as const
@@ -116,6 +119,7 @@ export const parseMovementSendSearch = (raw: Record<string, unknown>): MovementS
       water: toAmount(raw.water),
     },
     strategy: pickSearchValue(Object.values(CombatStrategy), raw.strategy),
+    stance: pickSearchValue(STANCES, raw.stance),
   }
 }
 
@@ -134,6 +138,7 @@ export const serializeMovementSendState = (state: MovementSendState): MovementSe
     if (state.cargo[key] > 0) search[key] = state.cargo[key]
   }
   if (state.strategy) search.strategy = state.strategy
+  if (state.stance) search.stance = state.stance
   return search
 }
 

@@ -51,6 +51,7 @@ const baseEstimate: TroopMovementEstimateDataResponse = {
   transport_capacity: 0,
   destination_capacity_exceeded: false,
   modifiers: { propulsion_level: 2, non_combat_speed_multiplier: 1, carrier_capacity_multiplier: 1 },
+  site: null,
 }
 
 const troopEntry = (code: TroopCode, count: number, exchange_reserved = 0) => ({

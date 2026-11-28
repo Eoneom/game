@@ -28,6 +28,8 @@ import { TerrainLayer } from '#map/layers/terrain'
 import { MapLegend } from '#map/legend'
 import { screenMarkers, settlementsAt } from '#map/markers'
 import { isWreckageFresh, useWorldWreckage, wreckageAt } from '#map/wreckage'
+import { SitesLayer } from '#map/layers/sites'
+import { siteAt, useWorldSites } from '#expedition/hooks'
 import { MapMinimap } from '#map/minimap'
 import { arrowOffsets, arrowSegments, toMapArrows } from '#map/movements'
 import { combatAttack } from '#map/overlays'
@@ -104,6 +106,7 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
   const { data: outposts } = useListOutposts()
   const { data: troops } = useListTroops(origin.kind === 'city' ? { cityId: origin.id } : { outpostId: origin.id })
   const { data: knownWreckage } = useWorldWreckage()
+  const { data: sites } = useWorldSites()
   const targetsQuery = useWorldTargets(layers.targets)
   const targets = layers.targets ? targetsQuery.data?.targets ?? null : null
 
@@ -133,6 +136,12 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
   const wreckageMarkers = useMemo(() => layers.wreckage
     ? [ ...(knownWreckage?.values() ?? []) ].map(entry => ({ coordinates: { x: entry.x, y: entry.y }, fresh: isWreckageFresh(entry, now) }))
     : null, [ knownWreckage, layers.wreckage, now ])
+
+  // « Sites » (slice 049): every visible site; the minimap shows the private ones.
+  const shownSites = useMemo(() => layers.sites ? [ ...(sites?.values() ?? []) ] : [], [ sites, layers.sites ])
+  const privateSites = useMemo(() => [ ...(sites?.values() ?? []) ]
+    .filter(site => site.kind === 'trace' || site.kind === 'dig')
+    .map(site => site.coordinates), [ sites ])
 
   // URL: x, y, zoom once the view settles after a player action; layers at once.
   useEffect(() => {
@@ -267,6 +276,7 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
       isOrigin: sameCell(coordinates, home),
       espionageLevel,
       knownWreckage: Boolean(wreckageAt(knownWreckage, coordinates)),
+      site: siteAt(sites, coordinates) ?? null,
       movementCapacity: capacity,
       outpostCapacity: outposts ? { count: outposts.outposts.length, limit: outposts.count_limit } : undefined,
     })
@@ -345,6 +355,7 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
         intel={listedIntel ? listedIntel.intel : cellIntel.data}
         attack={attack}
         wreckage={wreckageAt(knownWreckage, drawer.coordinates)}
+        site={siteAt(sites, drawer.coordinates)}
         now={now}
         actions={drawerContext.actions}
         notice={drawerContext.notice}
@@ -431,6 +442,7 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
               wreckage={wreckageMarkers}
               now={now}
             />
+            <SitesLayer view={view} sites={shownSites} showPips={zoom <= 4} />
             <MarkersLayer markers={screen} showLabels={view.cellSize >= LABEL_MIN_CELL_PX} />
             <MovementsLayer
               view={view}
@@ -457,6 +469,7 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
               explored={exploration?.get(cellKey(hover.coordinates))}
               intel={hoverIntel}
               wreckage={hover.kind === 'movement' ? undefined : wreckageAt(knownWreckage, hover.coordinates)}
+              site={hover.kind === 'cell' && layers.sites ? siteAt(sites, hover.coordinates) : undefined}
               now={now}
             />
           )}
@@ -483,6 +496,7 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
             own={ownLocations}
             allied={allied}
             threatened={threatened}
+            privateSites={privateSites}
             onRecenter={navigateView(panTo)}
           />
           <MapLegend layers={layers} />

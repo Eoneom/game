@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 
-import { RELATION_ORDER, RELATION_STYLES, WRECKAGE_COLOR, movementLegend, terrainLegend } from '#map/helper'
+import { PRIVATE_SITE_OUTLINE, RELATION_ORDER, RELATION_STYLES, SITE_COLOR, WRECKAGE_COLOR, movementLegend, terrainLegend } from '#map/helper'
 import { TERRAIN_BIN_BOUNDS, TERRAIN_METRIC_LABELS, TERRAIN_RAMPS, terrainBinLabel } from '#map/overlays'
 import { MapLayers } from '#map/search'
 
@@ -103,6 +103,16 @@ export const MapLegend: React.FC<Props> = ({ layers }) => {
           <ul className="m-0 list-none space-y-1 p-0">
             <li className="flex items-center gap-2"><Swatch color={WRECKAGE_COLOR} />Épaves connues</li>
             <li>Plein : vues il y a moins de 24 h ; estompé : plus anciennes</li>
+          </ul>
+        </>
+      )}
+      {layers.sites && (
+        <>
+          <h3 className="m-0 mt-3 text-meta font-semibold text-label">Sites d'intérêt</h3>
+          <ul className="m-0 list-none space-y-1 p-0">
+            <li className="flex items-center gap-2"><Swatch color={SITE_COLOR} />Bunker, convoi, tour, laboratoire, bosquet, dépôt, autel, source</li>
+            <li className="flex items-center gap-2"><span aria-hidden className="inline-block h-3.5 w-3.5 shrink-0 border-2 border-double" style={{ borderColor: PRIVATE_SITE_OUTLINE, background: SITE_COLOR }} />✦ Piste ou site de fouille (vous seul)</li>
+            <li>●○○ Danger · estompé : déjà fouillé</li>
           </ul>
         </>
       )}

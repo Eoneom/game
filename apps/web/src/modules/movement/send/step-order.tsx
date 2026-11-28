@@ -11,6 +11,8 @@ import { MovementSendTroopInput } from '#movement/send/troops/input'
 import { MovementSendResources } from '#movement/send/resources'
 import { MovementCreateCombatStrategy } from '#movement/send/strategy'
 import { MovementSendCollectCapacity } from '#movement/send/collect-capacity'
+import { MovementSendStance } from '#movement/send/stance'
+import type { Stance } from '@eoneom/api-client'
 
 const TroopRoleLabels: Record<TroopRole, string> = {
   [TroopRole.COMBAT]: 'Combat',
@@ -40,6 +42,9 @@ interface Props {
   onCargoChange: (cargo: MovementSendCargo) => void
   strategy: CombatStrategy
   onStrategyChange: (strategy: CombatStrategy) => void
+  /** Expedition stance (slice 049); `null` when the order is not an expedition. */
+  stance?: Stance | null
+  onStanceChange?: (stance: Stance) => void
   /** « Récupérer » (slice 048): carriers' capacity in units against the wreckage last seen, `null` when unknown. */
   collect?: { capacity: number; known_total: number | null } | null
   blockers: string[]
@@ -63,6 +68,8 @@ export const MovementSendStepOrder: React.FC<Props> = ({
   onCargoChange,
   strategy,
   onStrategyChange,
+  stance = null,
+  onStanceChange,
   collect = null,
   blockers,
 }) => {
@@ -210,6 +217,8 @@ export const MovementSendStepOrder: React.FC<Props> = ({
       {action === MovementAction.ATTACK && (
         <MovementCreateCombatStrategy strategy={strategy} onChange={onStrategyChange} />
       )}
+
+      {stance && onStanceChange && <MovementSendStance stance={stance} onChange={onStanceChange} />}
 
       {blockers.length > 0 && (
         <p className="m-0 text-meta text-label">{blockers[0]}</p>

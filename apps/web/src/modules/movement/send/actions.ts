@@ -49,6 +49,16 @@ export const SEARCH_CELL_HINT = 'Révèle les épaves éventuelles'
 export const BLIND_COLLECT_HINT = 'Aucune épave connue ici : vous irez à l\'aveugle.'
 export const COLLECTORS_ONLY = 'Seuls les transporteurs et les récupérateurs ramassent les épaves.'
 
+/** The site an `explore` would target (slice 049). */
+interface SiteOptions {
+  site?: { kind: 'public' | 'trace' | 'dig' | 'surfacing'; visited_by_me: boolean } | null
+}
+
+const EXPLORE_SITE_LABEL = 'Explorer le site'
+const SITE_ALREADY_VISITED = 'Vous avez déjà fouillé ce site.'
+const SITE_BASE_REFUSED = 'Impossible sur un site d\'intérêt'
+const SITE_EXPLORE_HINT = 'Vos troupes attendront vos ordres sur place.'
+
 /** What the viewer knows of a cell's wreckage, for « Récupérer » (slice 048). */
 interface WreckageOptions {
   /** A record of the viewer, or visible event wreckage, on the destination. */
@@ -88,18 +98,38 @@ export const actionChoices = ({
   wreckage_known = false,
   requested,
   local = false,
+  site = null,
 }: {
   kind: DestinationKind
   espionage_level: number
-} & WreckageOptions): ActionChoice[] => {
+} & WreckageOptions & SiteOptions): ActionChoice[] => {
   const actions: SendableAction[] = local ? [] : [ ...actionsForDestination(kind) ]
+  // « Explorer le site » (slice 049): offered on any cell with a visible site, first.
+  if (site && !local) {
+    const index = actions.indexOf(MovementAction.EXPLORE)
+    if (index >= 0) actions.splice(index, 1)
+    actions.unshift(MovementAction.EXPLORE)
+  }
   if (offersCollect({ kind, wreckage_known, requested })) actions.push(MovementAction.COLLECT)
-  return actions.map(action => ({
-    action,
-    label: actionLabel(action, kind),
-    disabled_reason: action === MovementAction.SPY && espionage_level < 1 ? ESPIONAGE_REQUIRED : undefined,
-    hint: choiceHint(action, kind, wreckage_known),
-  }))
+  return actions.map(action => {
+    if (site && action === MovementAction.EXPLORE) {
+      const visited = site.kind === 'public' && site.visited_by_me
+      return {
+        action,
+        label: EXPLORE_SITE_LABEL,
+        disabled_reason: visited ? SITE_ALREADY_VISITED : undefined,
+        hint: visited ? undefined : SITE_EXPLORE_HINT,
+      }
+    }
+    return {
+      action,
+      label: actionLabel(action, kind),
+      disabled_reason: action === MovementAction.SPY && espionage_level < 1
+        ? ESPIONAGE_REQUIRED
+        : action === MovementAction.BASE && site?.kind === 'public' ? SITE_BASE_REFUSED : undefined,
+      hint: choiceHint(action, kind, wreckage_known),
+    }
+  })
 }
 
 /** The action the wizard uses: the requested one when the destination allows it, else the only choice, if any. */
@@ -109,13 +139,14 @@ export const resolveAction = ({
   espionage_level,
   wreckage_known,
   local,
+  site,
 }: {
   requested: SendableAction | undefined
   kind: DestinationKind | undefined
   espionage_level: number
-} & Omit<WreckageOptions, 'requested'>): SendableAction | undefined => {
+} & Omit<WreckageOptions, 'requested'> & SiteOptions): SendableAction | undefined => {
   if (!kind) return undefined
-  const enabled = actionChoices({ kind, espionage_level, wreckage_known, requested, local }).filter(choice => !choice.disabled_reason)
+  const enabled = actionChoices({ kind, espionage_level, wreckage_known, requested, local, site }).filter(choice => !choice.disabled_reason)
   if (requested && enabled.some(choice => choice.action === requested)) return requested
   return enabled.length === 1 ? enabled[0].action : undefined
 }

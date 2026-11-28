@@ -18,6 +18,8 @@ interface Props {
   spy?: boolean
   /** Transport with water to an own outpost, which stores none (slice 035). */
   waterToOutpost?: boolean
+  /** An expedition (slice 049): troops wait at the site; low capacity and a site already searched are flagged. */
+  expedition?: { transport_capacity: number | null; already_visited: boolean } | null
 }
 
 interface Warning {
@@ -36,6 +38,7 @@ export const MovementCreateWarning: React.FC<Props> = ({
   outpostLimitReached = false,
   spy = false,
   waterToOutpost = false,
+  expedition = null,
 }) => {
   const warnings: Warning[] = []
 
@@ -85,6 +88,29 @@ export const MovementCreateWarning: React.FC<Props> = ({
       text: 'L\'eau ne peut pas être stockée dans un avant-poste : elle reviendra avec les transporteurs.',
       blocking: false,
     })
+  }
+
+  if (expedition?.already_visited) {
+    warnings.push({
+      key: 'site-visited',
+      text: 'Vous avez déjà fouillé ce site.',
+      blocking: true,
+    })
+  }
+
+  if (expedition) {
+    warnings.push({
+      key: 'expedition',
+      text: 'Les troupes restent sur le site jusqu\'à votre décision et comptent dans vos mouvements.',
+      blocking: false,
+    })
+    if (expedition.transport_capacity !== null && expedition.transport_capacity < 1000) {
+      warnings.push({
+        key: 'expedition-capacity',
+        text: `Aucun transporteur : capacité de transport limitée à ${expedition.transport_capacity}.`,
+        blocking: false,
+      })
+    }
   }
 
   if (!warnings.length) {

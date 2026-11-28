@@ -11,6 +11,7 @@ const data = vi.hoisted(() => ({
   incoming: [] as unknown[],
   espionage: 1,
   wreckage: new Map<string, unknown>(),
+  sites: new Map<string, unknown>(),
 }))
 
 vi.mock('react-konva', () => ({
@@ -85,6 +86,11 @@ vi.mock('#map/wreckage', async importOriginal => ({
   useWorldWreckage: () => ({ data: data.wreckage }),
 }))
 
+vi.mock('#expedition/hooks', async importOriginal => ({
+  ...await importOriginal<typeof import('#expedition/hooks')>(),
+  useWorldSites: () => ({ data: data.sites }),
+}))
+
 vi.mock('#movement/send', () => ({
   MovementSendWizard: ({ state, origin }: { state: unknown; origin: unknown }) => (
     <div data-testid="wizard">{JSON.stringify({ origin, state })}</div>
@@ -125,6 +131,7 @@ beforeEach(() => {
   data.incoming = []
   data.espionage = 1
   data.wreckage = new Map()
+  data.sites = new Map()
 })
 
 afterEach(cleanup)
@@ -231,7 +238,7 @@ describe('MapPage (slice 044)', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Coordonnées entre 1 et 100')
 
     fireEvent.click(screen.getByRole('checkbox', { name: 'Cibles et menaces' }))
-    expect(onSearchChange).toHaveBeenCalledWith({ layers: 'movements,targets,wreckage' })
+    expect(onSearchChange).toHaveBeenCalledWith({ layers: 'movements,targets,wreckage,sites' })
   })
 
   it('writes the centre and zoom to the URL once the view settles', async () => {

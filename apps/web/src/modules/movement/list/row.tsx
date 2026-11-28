@@ -9,6 +9,7 @@ import { formatArrivalClock, secondsUntil } from '#movement/clock'
 import { formatTroopLines, formatUnitCount, totalUnits } from '#movement/format'
 import { LocationDirectory, formatLocationLabel } from '#movement/location-label'
 import { OwnMovementTab, rowOrderLabel } from '#movement/list/sort'
+import { Link } from '@tanstack/react-router'
 
 const ACTION_GLYPHS: Record<MovementAction, string> = {
   [MovementAction.EXPLORE]: '◎',
@@ -54,10 +55,31 @@ export const ArrivalCountdown: React.FC<{ arrive_at: number; now: number; battle
   )
 }
 
+/** A waiting expedition (slice 049): « En attente d'ordres », the time left and « Décider ». */
+const WaitingOrders: React.FC<{ siteEventId: string; expires_at: number; now: number }> = ({ siteEventId, expires_at, now }) => (
+  <span className="inline-flex flex-wrap items-center gap-2">
+    <span className="inline-block rounded-sm border border-amber/60 bg-chrome px-1.5 py-0.5 text-caption text-amber">En attente d&apos;ordres</span>
+    <span className="font-mono tabular-nums text-label">{formatTime(secondsUntil(expires_at, now))}</span>
+    <Link
+      to="/expedition/$siteEventId"
+      params={{ siteEventId }}
+      className="text-caption uppercase tracking-wide text-amber underline"
+      onClick={event => event.stopPropagation()}
+    >
+      Décider
+    </Link>
+  </span>
+)
+
 /** One own movement (slice 045); Enter on the focused row opens it like a click. */
 export const MovementRow: React.FC<Props> = ({ tab, movement, now, directory, selected, onSelect }) => {
   const units = totalUnits(movement.troops)
-  const arrival = (
+  const waiting = movement.site_event?.status === 'pending' ? movement.site_event : null
+  const arrival = waiting ? (
+    <td className={cellClass} colSpan={2}>
+      <WaitingOrders siteEventId={waiting.id} expires_at={waiting.expires_at} now={now} />
+    </td>
+  ) : (
     <>
       <td className={cellClass}>
         <ArrivalCountdown arrive_at={movement.arrive_at} now={now} battle={Boolean(movement.battle_id)} />

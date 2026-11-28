@@ -26,6 +26,7 @@ let isAdmin = false
 let unreadReports = 0
 let unreadMail = 0
 let claimableObjectives = 0
+let unreadFragments = 0
 const outpostType = { value: OutpostType.PERMANENT }
 
 vi.mock('@tanstack/react-router', () => ({
@@ -73,6 +74,7 @@ vi.mock('#troop/hooks', () => ({
   useMovementCapacity: () => ({ data: capacity }),
 }))
 vi.mock('#objective/hooks', () => ({ useObjectiveOverview: () => ({ data: { claimable_count: claimableObjectives } }) }))
+vi.mock('#expedition/hooks', () => ({ useJournal: () => ({ data: { arcs: [], unread_count: unreadFragments } }) }))
 vi.mock('#alliance/hooks', () => ({ useMyAlliance: () => ({ data: { alliance: null, cooldown_until: null, viewer_player_id: 'me' } }) }))
 
 import { NavMenu } from './index'
@@ -126,6 +128,7 @@ describe('NavMenu', () => {
     unreadReports = 0
     unreadMail = 0
     claimableObjectives = 0
+    unreadFragments = 0
     outpostType.value = OutpostType.PERMANENT
   })
 
@@ -185,6 +188,18 @@ describe('NavMenu', () => {
     renderMenu()
     expect(entry('Rapports 3 non lus')).toBeInTheDocument()
     expect(entry('Courrier 1 non lus')).toBeInTheDocument()
+  })
+
+  it('lists « Journal » after « Rapports » with its unread fragments (slice 049)', () => {
+    const { unmount } = renderMenu()
+    expect(entry('Journal')).toHaveAttribute('href', '/journal')
+    const links = screen.getAllByRole('link').map(link => link.textContent)
+    expect(links.indexOf('Journal')).toBe(links.indexOf('Rapports') + 1)
+    unmount()
+
+    unreadFragments = 2
+    renderMenu()
+    expect(entry('Journal 2 fragments non lus')).toBeInTheDocument()
   })
 
   it('puts « Objectifs » first among the empire entries with its claimable badge (slice 052)', () => {

@@ -14,17 +14,19 @@ export interface MapLayers {
   targets: boolean
   /** « Épaves »: markers on cells where the viewer knows of wreckage (slice 048). */
   wreckage: boolean
+  /** « Sites » : sites of interest (slice 049). */
+  sites: boolean
 }
 
-/** Movements and wreckage on, overlays off. */
-export const DEFAULT_MAP_LAYERS: MapLayers = { movements: true, terrain: null, targets: false, wreckage: true }
+/** Movements, wreckage and sites on, overlays off. */
+export const DEFAULT_MAP_LAYERS: MapLayers = { movements: true, terrain: null, targets: false, wreckage: true, sites: true }
 
 /** `?x=&y=&zoom=&layers=` of `…/world/map` (city and outpost routes). */
 export interface MapSearch {
   x?: number
   y?: number
   zoom?: MapZoomLevel
-  /** Comma list of `movements`, `terrain` (or `terrain:<metric>`), `targets`, `wreckage`; absent = default, empty = none. */
+  /** Comma list of `movements`, `terrain` (or `terrain:<metric>`), `targets`, `wreckage`, `sites`; absent = default, empty = none. */
   layers?: string
 }
 
@@ -44,7 +46,7 @@ const toCoordinate = (value: unknown): number | undefined => {
 export const parseLayers = (value: string | undefined): MapLayers => {
   if (value === undefined) return DEFAULT_MAP_LAYERS
   const tokens = value.split(',').map(token => token.trim()).filter(Boolean)
-  const layers: MapLayers = { movements: false, terrain: null, targets: false, wreckage: false }
+  const layers: MapLayers = { movements: false, terrain: null, targets: false, wreckage: false, sites: false }
   let known = 0
   for (const token of tokens) {
     const [ name, metric ] = token.split(':')
@@ -56,6 +58,9 @@ export const parseLayers = (value: string | undefined): MapLayers => {
       known++
     } else if (name === 'wreckage') {
       layers.wreckage = true
+      known++
+    } else if (name === 'sites') {
+      layers.sites = true
       known++
     } else if (name === 'terrain') {
       layers.terrain = pickSearchValue(TERRAIN_METRICS, metric) ?? 'plastic'
@@ -72,12 +77,14 @@ export const serializeLayers = (layers: MapLayers): string | undefined => {
     && layers.terrain === null
     && !layers.targets
     && layers.wreckage === DEFAULT_MAP_LAYERS.wreckage
+    && layers.sites === DEFAULT_MAP_LAYERS.sites
   ) return undefined
   return [
     layers.movements ? 'movements' : null,
     layers.terrain ? (layers.terrain === 'plastic' ? 'terrain' : `terrain:${layers.terrain}`) : null,
     layers.targets ? 'targets' : null,
     layers.wreckage ? 'wreckage' : null,
+    layers.sites ? 'sites' : null,
   ].filter(Boolean).join(',')
 }
 

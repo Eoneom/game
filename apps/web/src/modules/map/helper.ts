@@ -57,6 +57,10 @@ export const CURRENT_LOCATION_RING = '#e8c547'
 export const SELECTION_COLOR = '#ffe27a'
 export const HOVER_COLOR = 'rgba(255, 255, 255, 0.85)'
 export const DANGER_COLOR = '#ff5a44'
+/** Sites of interest (slice 049): ochre, distinct from the five relation colours. */
+export const SITE_COLOR = '#c98a2e'
+/** Private sites (traces, dig sites): gold double outline. */
+export const PRIVATE_SITE_OUTLINE = '#f2d27a'
 
 interface MovementStyle {
   color: string

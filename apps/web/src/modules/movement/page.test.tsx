@@ -50,6 +50,8 @@ const movement = (overrides: Partial<MovementItem>): MovementItem => ({
   battle_id: null,
   resources: { plastic: 0, mushroom: 0, plasma: 0, water: 0 },
   troops: [ { code: TroopCode.EXPLORER, count: 2 } ],
+  site: null,
+  site_event: null,
   ...overrides,
 })
 

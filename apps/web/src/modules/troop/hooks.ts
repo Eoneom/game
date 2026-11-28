@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'react-toastify'
-import { CombatStrategy, Coordinates, MovementAction, Resource, TroopCode, TroopListDataResponse } from '@eoneom/api-client'
+import { CombatStrategy, Coordinates, MovementAction, Resource, Stance, TroopCode, TroopListDataResponse } from '@eoneom/api-client'
 
 import { client } from '#helpers/api'
 import { isError } from '#helpers/assertion'
@@ -232,6 +232,8 @@ export const useCreateMovement = () => {
       troops: { code: TroopCode; count: number }[]
       resources?: Resource
       combat_strategy?: CombatStrategy
+      /** Expedition default at the timeout (slice 049). */
+      site_stance?: Stance
     }) => {
       if (!token) throw new Error('no token')
       const res = await client.troop.createMovement(token, params)

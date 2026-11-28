@@ -70,7 +70,7 @@ export const MovementsLayer: React.FC<Props> = ({ view, stage, arrows, rings, sh
             ctx.stroke()
 
             if (showAllEta || emphasized) {
-              const label = arrow.inBattle ? 'Bataille' : formatCountdown((arrow.arrive_at - now) / 1000)
+              const label = arrow.inBattle ? 'Bataille' : arrow.onSite ? 'Sur site' : formatCountdown((arrow.arrive_at - now) / 1000)
               ctx.font = LABEL_FONT
               ctx.textAlign = 'left'
               ctx.textBaseline = 'middle'

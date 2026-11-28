@@ -16,6 +16,8 @@ export interface MapCellContext {
   knownWreckage?: boolean
   movementCapacity?: { used: number; limit: number }
   outpostCapacity?: { count: number; limit: number }
+  /** A site visible to the viewer on the cell (slice 049). */
+  site?: { kind: 'public' | 'trace' | 'dig' | 'surfacing'; visited_by_me: boolean } | null
 }
 
 export interface MapCellAction {
@@ -35,6 +37,9 @@ const CURRENT_LOCATION_NOTICE = 'Emplacement actuel : choisissez une autre case 
 export const ESPIONAGE_DISABLED = 'Recherchez Espionnage'
 export const OUTPOST_LIMIT_REACHED = 'Limite d\'avant-postes atteinte'
 export const SEARCH_CELL_HINT = 'Révèle les épaves éventuelles'
+const EXPLORE_SITE_LABEL = 'Explorer le site'
+const SITE_VISITED_REASON = 'Déjà fouillé'
+const SITE_BASE_REASON = 'Impossible sur un site d\'intérêt'
 
 export const movementLimitReason = ({ used, limit }: { used: number; limit: number }): string =>
   `Mouvements ${used} / ${limit} — limite atteinte`
@@ -98,6 +103,21 @@ export const mapCellActions = (context: MapCellContext): { actions: MapCellActio
       send(MovementAction.ATTACK, 'Attaquer'),
       send(MovementAction.SPY, 'Espionner', context.espionageLevel < 1 ? ESPIONAGE_DISABLED : undefined),
     ]
+  }
+
+  // « Explorer le site » (slice 049) replaces the plain explore on a cell holding a visible site.
+  if (context.site && !settlement) {
+    actions = actions
+      .filter(action => action.action !== MovementAction.EXPLORE)
+      .map(action => action.action === MovementAction.BASE && context.site?.kind === 'public' && !action.disabledReason
+        ? { ...action, disabledReason: SITE_BASE_REASON }
+        : action)
+    actions.unshift({
+      key: 'explore_site',
+      label: EXPLORE_SITE_LABEL,
+      action: MovementAction.EXPLORE,
+      disabledReason: context.site.kind === 'public' && context.site.visited_by_me ? SITE_VISITED_REASON : undefined,
+    })
   }
 
   if (context.isOrigin) {

@@ -1,5 +1,5 @@
 import React from 'react'
-import { Coordinates, WorldTargetIntel, WorldWreckageKnowledge } from '@eoneom/api-client'
+import { Coordinates, WorldSite, WorldTargetIntel, WorldWreckageKnowledge } from '@eoneom/api-client'
 
 import { allianceDisplayName } from '#alliance/translations'
 import { FactionTranslations } from '#faction/translations'
@@ -9,6 +9,7 @@ import { ScreenMarker, outpostLabel } from '#map/markers'
 import { MapArrow, formatCountdown } from '#map/movements'
 import { ExploredCell, formatCoefficient, formatReportAge } from '#map/overlays'
 import { wreckageHoverLine } from '#map/wreckage'
+import { siteLines } from '#expedition/translations'
 
 export type MapHoverTarget =
   | { kind: 'cell'; coordinates: Coordinates }
@@ -26,13 +27,15 @@ interface Props {
   intel: WorldTargetIntel | null | undefined
   /** Wreckage the viewer knows of on the hovered cell (slice 048). */
   wreckage?: WorldWreckageKnowledge
+  /** The site visible to the viewer on the hovered cell (slice 049). */
+  site?: WorldSite
   now: number
 }
 
 const CARD_WIDTH = 256
 
 /** HTML tooltip of the map (slice 044): settlement, movement or empty cell. */
-export const MapHoverCard: React.FC<Props> = ({ target, anchor, stage, terrain, explored, intel, wreckage, now }) => {
+export const MapHoverCard: React.FC<Props> = ({ target, anchor, stage, terrain, explored, intel, wreckage, site, now }) => {
   const left = anchor.x + 8 + CARD_WIDTH > stage.width ? Math.max(0, anchor.x - CARD_WIDTH - 8) : anchor.x + 8
   const top = Math.max(0, Math.min(anchor.y, stage.height - 140))
   const coordinates = `(${target.coordinates.x}, ${target.coordinates.y})`
@@ -63,7 +66,7 @@ export const MapHoverCard: React.FC<Props> = ({ target, anchor, stage, terrain, 
           ({arrow.origin.x}, {arrow.origin.y}) → ({arrow.destination.x}, {arrow.destination.y})
         </p>
         <p className="m-0 font-mono tabular-nums">
-          {arrow.inBattle ? 'En bataille' : `Arrivée dans ${formatCountdown((arrow.arrive_at - now) / 1000)}`}
+          {arrow.inBattle ? 'En bataille' : arrow.onSite ? 'Sur site : en attente d\'ordres' : `Arrivée dans ${formatCountdown((arrow.arrive_at - now) / 1000)}`}
         </p>
       </>
     )
@@ -76,6 +79,12 @@ export const MapHoverCard: React.FC<Props> = ({ target, anchor, stage, terrain, 
           ? <p className="m-0 font-mono tabular-nums">▣ {formatCoefficient(explored.plastic)} · ◍ {formatCoefficient(explored.mushroom)}</p>
           : <p className="m-0">Inexplorée</p>}
         {wreckage && <p className="m-0 text-amber-dim">{wreckageHoverLine(wreckage, now)}</p>}
+        {site && (
+          <>
+            <p className="m-0 text-body font-semibold text-ink">{site.name}</p>
+            {siteLines(site, now).map(line => <p key={line} className="m-0">{line}</p>)}
+          </>
+        )}
       </>
     )
   }

@@ -29,6 +29,7 @@ const cells: WorldGetCellsDataResponse = {
       { id: 'o3', player_id: 'enemy', faction_code: FactionCode.THE_ASH_LITURGY, alliance_tag: null, type: OutpostType.TEMPORARY, coordinates: { x: 7, y: 7 } },
     ],
   },
+  sites: [],
 }
 
 const myAlliance: AllianceMineDataResponse = {

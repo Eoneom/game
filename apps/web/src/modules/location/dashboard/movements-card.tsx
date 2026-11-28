@@ -13,6 +13,7 @@ import { troopKeys, useListIncomingMovements, useListMovements, useMovementCapac
 import { DashboardCard, DashboardEmpty, DashboardLink, queryCardState } from '#location/dashboard/card'
 import { LocationMovementGroup, classifyLocationMovements } from '#location/dashboard/movements'
 import { useCountdownRefetch } from '#location/dashboard/refetch'
+import { Link } from '@tanstack/react-router'
 
 const MAX_ROWS = 5
 
@@ -24,6 +25,8 @@ interface Row {
   destination: Coordinates
   arrive_at: number
   battle: boolean
+  /** A waiting expedition's site event (slice 049): listed first with « Décider ». */
+  site_event_id?: string
 }
 
 const groupLabel = (group: LocationMovementGroup, action: MovementAction): string => {
@@ -76,6 +79,7 @@ export const LocationMovementsCard: React.FC<Props> = ({ origin, coordinates }) 
         destination: movement.destination,
         arrive_at: movement.arrive_at,
         battle: Boolean(movement.battle_id),
+        site_event_id: movement.site_event?.status === 'pending' ? movement.site_event.id : undefined,
       })),
       ...incoming_here.map(movement => ({
         id: movement.id,
@@ -85,8 +89,9 @@ export const LocationMovementsCard: React.FC<Props> = ({ origin, coordinates }) 
         destination: movement.target.coordinates,
         arrive_at: movement.arrive_at,
         battle: false,
+        site_event_id: undefined,
       })),
-    ].sort((a, b) => a.arrive_at - b.arrive_at)
+    ].sort((a, b) => Number(Boolean(b.site_event_id)) - Number(Boolean(a.site_event_id)) || a.arrive_at - b.arrive_at)
     return {
       counts: {
         outgoing: classified.outgoing.length,
@@ -100,7 +105,7 @@ export const LocationMovementsCard: React.FC<Props> = ({ origin, coordinates }) 
 
   // Fallback refresh when an arrival passes without a WebSocket event (once per row).
   const due = rows
-    .filter(row => !row.battle && row.arrive_at <= now && !handled.current.has(row.id))
+    .filter(row => !row.battle && !row.site_event_id && row.arrive_at <= now && !handled.current.has(row.id))
     .map(row => row.id)
     .join(',')
   useEffect(() => {
@@ -167,7 +172,9 @@ export const LocationMovementsCard: React.FC<Props> = ({ origin, coordinates }) 
                       {formatCoordinates(row.destination)}
                     </td>
                     <td className={classNames('px-2 py-1 text-right font-mono tabular-nums', row.danger ? 'text-danger' : 'text-amber')}>
-                      {row.battle ? 'En bataille' : remaining > 0 ? formatDurationMmSs(remaining) : 'Arrivée…'}
+                      {row.site_event_id
+                        ? <Link to="/expedition/$siteEventId" params={{ siteEventId: row.site_event_id }} className="text-amber underline">Décider</Link>
+                        : row.battle ? 'En bataille' : remaining > 0 ? formatDurationMmSs(remaining) : 'Arrivée…'}
                     </td>
                   </tr>
                 )

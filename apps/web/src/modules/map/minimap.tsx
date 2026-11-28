@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Coordinates, WORLD_SIZE } from '@eoneom/api-client'
 
-import { DANGER_COLOR, MINIMAP_TERRAIN_COLORS, RELATION_STYLES, TerrainChar } from '#map/helper'
+import { DANGER_COLOR, MINIMAP_TERRAIN_COLORS, PRIVATE_SITE_OUTLINE, RELATION_STYLES, TerrainChar } from '#map/helper'
 import { MapPoint, MapWindow } from '#map/viewport'
 
 /** 2 px per cell. */
@@ -17,6 +17,8 @@ interface Props {
   allied: Coordinates[]
   /** Targets of incoming attacks (red ring). */
   threatened: Coordinates[]
+  /** The viewer's private sites as gold dots (slice 049); public sites are left out (density). */
+  privateSites?: Coordinates[]
   onRecenter: (center: MapPoint) => void
 }
 
@@ -25,7 +27,7 @@ interface Props {
  * allied (green) locations, incoming attack targets (red ring). The visible window is an HTML rectangle on top;
  * clicking or dragging recentres the main map.
  */
-export const MapMinimap: React.FC<Props> = ({ view, terrain, explored, own, allied, threatened, onRecenter }) => {
+export const MapMinimap: React.FC<Props> = ({ view, terrain, explored, own, allied, threatened, privateSites = [], onRecenter }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [ hidden, setHidden ] = useState(false)
   const dragging = useRef(false)
@@ -60,6 +62,7 @@ export const MapMinimap: React.FC<Props> = ({ view, terrain, explored, own, alli
     }
     allied.forEach(coordinates => dot(coordinates, RELATION_STYLES.ally.fill))
     own.forEach(coordinates => dot(coordinates, RELATION_STYLES.mine.fill))
+    privateSites.forEach(coordinates => dot(coordinates, PRIVATE_SITE_OUTLINE))
     ctx.strokeStyle = DANGER_COLOR
     ctx.lineWidth = 1.5
     for (const coordinates of threatened) {
@@ -67,7 +70,7 @@ export const MapMinimap: React.FC<Props> = ({ view, terrain, explored, own, alli
       ctx.arc((coordinates.x - 0.5) * CELL_PX, (WORLD_SIZE - coordinates.y + 0.5) * CELL_PX, 5, 0, Math.PI * 2)
       ctx.stroke()
     }
-  }, [ terrain, explored, own, allied, threatened, hidden ])
+  }, [ terrain, explored, own, allied, threatened, privateSites, hidden ])
 
   const recenterAt = (event: React.PointerEvent<HTMLDivElement>) => {
     const rect = event.currentTarget.getBoundingClientRect()

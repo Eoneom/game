@@ -107,7 +107,10 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
   const wreckageEntry = wreckageAt(knownWreckage, destination)
   const local = sameCell(destination, originCoordinates)
   const allowLocal = Boolean(wreckageAt(knownWreckage, originCoordinates)) || state.action === MovementAction.COLLECT
-  const wreckageOptions = { wreckage_known: Boolean(wreckageEntry), local }
+  // Slice 049: a visible site turns the explore into an expedition.
+  const site = destinationInfo?.site ?? null
+  const wreckageOptions = { wreckage_known: Boolean(wreckageEntry), local, site }
+  const stance = state.stance ?? 'careful'
 
   // Carriers reserved for the faction exchange stay in the city but cannot move (slice 035).
   const available = useMemo(() => (troopQuery.data ?? [])
@@ -201,6 +204,7 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
       troops,
       resources: isTransport ? cargo : undefined,
       combat_strategy: action === MovementAction.ATTACK ? strategy : undefined,
+      site_stance: action === MovementAction.EXPLORE && site ? stance : undefined,
     }, {
       onSuccess: data => {
         if (player_id) {
@@ -301,6 +305,8 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
           onCargoChange={next => update({ cargo: next })}
           strategy={strategy}
           onStrategyChange={next => update({ strategy: next })}
+          stance={action === MovementAction.EXPLORE && site ? stance : null}
+          onStanceChange={next => update({ stance: next })}
           collect={action === MovementAction.COLLECT
             ? { capacity: transportCapacity, known_total: wreckageEntry ? wreckageTotal(wreckageEntry.wreckage) : null }
             : null}
@@ -333,8 +339,14 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
               && Boolean(outposts && outposts.outposts.length >= outposts.count_limit),
             spy: action === MovementAction.SPY,
             waterToOutpost: isTransport && cargo.water > 0 && kind === 'own_outpost',
+            expedition: action === MovementAction.EXPLORE && site
+              ? {
+                transport_capacity: estimate?.transport_capacity ?? null,
+                already_visited: site.kind === 'public' && site.visited_by_me,
+              }
+              : null,
           }}
-          limitReached={limitReached}
+          limitReached={limitReached || Boolean(action === MovementAction.EXPLORE && site?.kind === 'public' && site.visited_by_me)}
           sending={createMovement.isPending}
           onSend={send}
         />

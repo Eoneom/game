@@ -17,6 +17,8 @@ const own = (overrides: Partial<MovementItem> = {}): MovementItem => ({
   battle_id: null,
   resources: { plastic: 0, mushroom: 0, plasma: 0, water: 0 },
   troops: [],
+  site: null,
+  site_event: null,
   ...overrides,
 })
 

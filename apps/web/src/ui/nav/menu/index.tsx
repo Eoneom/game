@@ -14,6 +14,7 @@ import { useListIncomingMovements, useMovementCapacity } from '#troop/hooks'
 import { useMyAlliance } from '#alliance/hooks'
 import { useObjectiveOverview } from '#objective/hooks'
 import { OBJECTIVE_COPY } from '#objective/translations'
+import { useJournal } from '#expedition/hooks'
 import { formatCoordinates } from '#helpers/transform'
 import { NavEntry, NavEntryBadge, NavEntryCount } from '#ui/nav/menu/entry'
 import {
@@ -66,6 +67,8 @@ export const NavMenu: React.FC = () => {
   const ownPlayerId = myAlliance?.viewer_player_id ?? null
   const { data: objectives } = useObjectiveOverview()
   const claimableObjectives = objectives?.claimable_count ?? 0
+  const { data: journal } = useJournal()
+  const unreadFragments = journal?.unread_count ?? 0
 
   const isCurrent = (href: string) => pathname === href || pathname.startsWith(`${href}/`)
   const isExact = (href: string) => pathname === href || pathname === `${href}/`
@@ -240,6 +243,12 @@ export const NavMenu: React.FC = () => {
             label="Rapports"
             current={isCurrent('/inbox/report')}
             right={unreadReports ? <NavEntryBadge count={unreadReports} /> : undefined}
+          />
+          <NavEntry
+            to="/journal"
+            label="Journal"
+            current={isCurrent('/journal')}
+            right={unreadFragments ? <NavEntryBadge count={unreadFragments} srLabel="fragments non lus" /> : undefined}
           />
           <NavEntry
             to="/inbox/mail"

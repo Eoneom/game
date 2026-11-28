@@ -162,3 +162,18 @@ describe('send wizard troop rules (slice 045)', () => {
     expect(restrictSelection(selection, TRANSPORT)).toEqual({ selection, removed: false })
   })
 })
+
+describe('send wizard: expeditions (slice 049)', () => {
+  it('offers « Explorer le site » first on a cell with a site, disabled once searched', () => {
+    const choices = actionChoices({ kind: 'empty', espionage_level: 1, site: { kind: 'public', visited_by_me: false } })
+    expect(choices.map(choice => [ choice.action, choice.label, choice.disabled_reason ?? null ])).toEqual([
+      [ EXPLORE, 'Explorer le site', null ],
+      [ BASE, 'Établir un avant-poste', 'Impossible sur un site d\'intérêt' ],
+      [ ATTACK, 'Attaquer', null ],
+      [ SPY, 'Espionner', null ],
+    ])
+    const visited = actionChoices({ kind: 'unexplored', espionage_level: 0, site: { kind: 'public', visited_by_me: true } })
+    expect(visited).toEqual([ expect.objectContaining({ action: EXPLORE, disabled_reason: 'Vous avez déjà fouillé ce site.' }) ])
+    expect(resolveAction({ requested: EXPLORE, kind: 'unexplored', espionage_level: 0, site: { kind: 'public', visited_by_me: true } })).toBeUndefined()
+  })
+})

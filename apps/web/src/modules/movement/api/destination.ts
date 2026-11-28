@@ -4,6 +4,7 @@ import {
   Coordinates,
   FactionCode,
   WorldGetCellsDataResponse,
+  WorldSite,
 } from '@eoneom/api-client'
 
 import { client } from '#helpers/api'
@@ -22,6 +23,8 @@ export interface DestinationInfo {
     alliance_tag: string | null
     faction_code: FactionCode
   }
+  /** The site visible to the viewer on the cell (slice 049): an `explore` there is an expedition. */
+  site?: WorldSite
 }
 
 const at = (coordinates: Coordinates) => (entry: { coordinates: Coordinates }) =>
@@ -38,12 +41,14 @@ export const resolveDestinationInfo = ({
   myAlliance: AllianceMineDataResponse | undefined
 }): DestinationInfo => {
   const cell = cells.cells.find(at(coordinates))
-  if (!cell?.explored) return { kind: 'unexplored' }
+  const sites = (cells.sites ?? []).filter(at(coordinates))
+  const site = sites.find(candidate => candidate.kind !== 'public') ?? sites[0]
+  if (!cell?.explored) return site ? { kind: 'unexplored', site } : { kind: 'unexplored' }
 
   const city = cells.settlements.cities.find(at(coordinates))
   const outpost = cells.settlements.outposts.find(at(coordinates))
   const marker = city ?? outpost
-  if (!marker) return { kind: 'empty' }
+  if (!marker) return site ? { kind: 'empty', site } : { kind: 'empty' }
 
   const settlement = {
     name: city?.name ?? null,

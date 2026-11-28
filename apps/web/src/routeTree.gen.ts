@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as RankingRouteImport } from './routes/ranking'
 import { Route as ObjectivesRouteImport } from './routes/objectives'
+import { Route as JournalRouteImport } from './routes/journal'
 import { Route as ExchangeRouteImport } from './routes/exchange'
 import { Route as AdminRouteRouteImport } from './routes/admin/route'
 import { Route as SharedRouteRouteImport } from './routes/_shared/route'
@@ -20,6 +21,7 @@ import { Route as SharedIndexRouteImport } from './routes/_shared/index'
 import { Route as PlayerPlayerIdRouteImport } from './routes/player/$playerId'
 import { Route as InboxReportRouteImport } from './routes/inbox/report'
 import { Route as InboxMailRouteImport } from './routes/inbox/mail'
+import { Route as ExpeditionSiteEventIdRouteImport } from './routes/expedition/$siteEventId'
 import { Route as AllianceAllianceIdRouteImport } from './routes/alliance/$allianceId'
 import { Route as AdminSystemPlayersRouteImport } from './routes/admin/system-players'
 import { Route as AdminObjectivesRouteImport } from './routes/admin/objectives'
@@ -64,6 +66,11 @@ const ObjectivesRoute = ObjectivesRouteImport.update({
   path: '/objectives',
   getParentRoute: () => rootRouteImport,
 } as any)
+const JournalRoute = JournalRouteImport.update({
+  id: '/journal',
+  path: '/journal',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ExchangeRoute = ExchangeRouteImport.update({
   id: '/exchange',
   path: '/exchange',
@@ -106,6 +113,11 @@ const InboxReportRoute = InboxReportRouteImport.update({
 const InboxMailRoute = InboxMailRouteImport.update({
   id: '/inbox/mail',
   path: '/inbox/mail',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExpeditionSiteEventIdRoute = ExpeditionSiteEventIdRouteImport.update({
+  id: '/expedition/$siteEventId',
+  path: '/expedition/$siteEventId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AllianceAllianceIdRoute = AllianceAllianceIdRouteImport.update({
@@ -289,6 +301,7 @@ export interface FileRoutesByFullPath {
   '/': typeof SharedIndexRoute
   '/admin': typeof AdminRouteRouteWithChildren
   '/exchange': typeof ExchangeRoute
+  '/journal': typeof JournalRoute
   '/objectives': typeof ObjectivesRoute
   '/ranking': typeof RankingRoute
   '/city/$cityId': typeof CityCityIdRouteRouteWithChildren
@@ -298,6 +311,7 @@ export interface FileRoutesByFullPath {
   '/admin/objectives': typeof AdminObjectivesRoute
   '/admin/system-players': typeof AdminSystemPlayersRoute
   '/alliance/$allianceId': typeof AllianceAllianceIdRoute
+  '/expedition/$siteEventId': typeof ExpeditionSiteEventIdRoute
   '/inbox/mail': typeof InboxMailRoute
   '/inbox/report': typeof InboxReportRoute
   '/player/$playerId': typeof PlayerPlayerIdRoute
@@ -332,6 +346,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/exchange': typeof ExchangeRoute
+  '/journal': typeof JournalRoute
   '/objectives': typeof ObjectivesRoute
   '/ranking': typeof RankingRoute
   '/report': typeof SharedReportRoute
@@ -339,6 +354,7 @@ export interface FileRoutesByTo {
   '/admin/objectives': typeof AdminObjectivesRoute
   '/admin/system-players': typeof AdminSystemPlayersRoute
   '/alliance/$allianceId': typeof AllianceAllianceIdRoute
+  '/expedition/$siteEventId': typeof ExpeditionSiteEventIdRoute
   '/inbox/mail': typeof InboxMailRoute
   '/inbox/report': typeof InboxReportRoute
   '/player/$playerId': typeof PlayerPlayerIdRoute
@@ -377,6 +393,7 @@ export interface FileRoutesById {
   '/_shared': typeof SharedRouteRouteWithChildren
   '/admin': typeof AdminRouteRouteWithChildren
   '/exchange': typeof ExchangeRoute
+  '/journal': typeof JournalRoute
   '/objectives': typeof ObjectivesRoute
   '/ranking': typeof RankingRoute
   '/city/$cityId': typeof CityCityIdRouteRouteWithChildren
@@ -386,6 +403,7 @@ export interface FileRoutesById {
   '/admin/objectives': typeof AdminObjectivesRoute
   '/admin/system-players': typeof AdminSystemPlayersRoute
   '/alliance/$allianceId': typeof AllianceAllianceIdRoute
+  '/expedition/$siteEventId': typeof ExpeditionSiteEventIdRoute
   '/inbox/mail': typeof InboxMailRoute
   '/inbox/report': typeof InboxReportRoute
   '/player/$playerId': typeof PlayerPlayerIdRoute
@@ -425,6 +443,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/exchange'
+    | '/journal'
     | '/objectives'
     | '/ranking'
     | '/city/$cityId'
@@ -434,6 +453,7 @@ export interface FileRouteTypes {
     | '/admin/objectives'
     | '/admin/system-players'
     | '/alliance/$allianceId'
+    | '/expedition/$siteEventId'
     | '/inbox/mail'
     | '/inbox/report'
     | '/player/$playerId'
@@ -468,6 +488,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/exchange'
+    | '/journal'
     | '/objectives'
     | '/ranking'
     | '/report'
@@ -475,6 +496,7 @@ export interface FileRouteTypes {
     | '/admin/objectives'
     | '/admin/system-players'
     | '/alliance/$allianceId'
+    | '/expedition/$siteEventId'
     | '/inbox/mail'
     | '/inbox/report'
     | '/player/$playerId'
@@ -512,6 +534,7 @@ export interface FileRouteTypes {
     | '/_shared'
     | '/admin'
     | '/exchange'
+    | '/journal'
     | '/objectives'
     | '/ranking'
     | '/city/$cityId'
@@ -521,6 +544,7 @@ export interface FileRouteTypes {
     | '/admin/objectives'
     | '/admin/system-players'
     | '/alliance/$allianceId'
+    | '/expedition/$siteEventId'
     | '/inbox/mail'
     | '/inbox/report'
     | '/player/$playerId'
@@ -559,11 +583,13 @@ export interface RootRouteChildren {
   SharedRouteRoute: typeof SharedRouteRouteWithChildren
   AdminRouteRoute: typeof AdminRouteRouteWithChildren
   ExchangeRoute: typeof ExchangeRoute
+  JournalRoute: typeof JournalRoute
   ObjectivesRoute: typeof ObjectivesRoute
   RankingRoute: typeof RankingRoute
   CityCityIdRouteRoute: typeof CityCityIdRouteRouteWithChildren
   OutpostOutpostIdRouteRoute: typeof OutpostOutpostIdRouteRouteWithChildren
   AllianceAllianceIdRoute: typeof AllianceAllianceIdRoute
+  ExpeditionSiteEventIdRoute: typeof ExpeditionSiteEventIdRoute
   InboxMailRoute: typeof InboxMailRoute
   InboxReportRoute: typeof InboxReportRoute
   PlayerPlayerIdRoute: typeof PlayerPlayerIdRoute
@@ -584,6 +610,13 @@ declare module '@tanstack/react-router' {
       path: '/objectives'
       fullPath: '/objectives'
       preLoaderRoute: typeof ObjectivesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/journal': {
+      id: '/journal'
+      path: '/journal'
+      fullPath: '/journal'
+      preLoaderRoute: typeof JournalRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/exchange': {
@@ -647,6 +680,13 @@ declare module '@tanstack/react-router' {
       path: '/inbox/mail'
       fullPath: '/inbox/mail'
       preLoaderRoute: typeof InboxMailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/expedition/$siteEventId': {
+      id: '/expedition/$siteEventId'
+      path: '/expedition/$siteEventId'
+      fullPath: '/expedition/$siteEventId'
+      preLoaderRoute: typeof ExpeditionSiteEventIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/alliance/$allianceId': {
@@ -1047,11 +1087,13 @@ const rootRouteChildren: RootRouteChildren = {
   SharedRouteRoute: SharedRouteRouteWithChildren,
   AdminRouteRoute: AdminRouteRouteWithChildren,
   ExchangeRoute: ExchangeRoute,
+  JournalRoute: JournalRoute,
   ObjectivesRoute: ObjectivesRoute,
   RankingRoute: RankingRoute,
   CityCityIdRouteRoute: CityCityIdRouteRouteWithChildren,
   OutpostOutpostIdRouteRoute: OutpostOutpostIdRouteRouteWithChildren,
   AllianceAllianceIdRoute: AllianceAllianceIdRoute,
+  ExpeditionSiteEventIdRoute: ExpeditionSiteEventIdRoute,
   InboxMailRoute: InboxMailRoute,
   InboxReportRoute: InboxReportRoute,
   PlayerPlayerIdRoute: PlayerPlayerIdRoute,

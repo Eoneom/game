@@ -18,6 +18,7 @@ import { registerCommunicationWsListeners } from '#communication/ws-listener'
 import { registerAllianceWsListeners } from '#alliance/ws-listener'
 import { registerExchangeWsListeners } from '#exchange/ws-listener'
 import { registerObjectiveWsListeners } from '#objective/ws-listener'
+import { registerExpeditionWsListeners } from '#expedition/ws-listener'
 import { clearSystemPlayerObservabilityEvents } from '#admin/system-player-observability/event-store'
 import { clearSystemPlayerStatsSnapshots } from '#admin/system-player-observability/stats-store'
 import { invalidateSession, isInvalidSessionError } from '#auth/session'
@@ -72,6 +73,7 @@ const startSession = async ({
   registerAllianceWsListeners()
   registerExchangeWsListeners()
   registerObjectiveWsListeners()
+  registerExpeditionWsListeners()
   wsClient.connect(token)
 }
 
@@ -165,6 +167,7 @@ export const useInitStoredToken = () => {
       registerCommunicationWsListeners()
       registerAllianceWsListeners()
       registerExchangeWsListeners()
+      registerExpeditionWsListeners()
       wsClient.connect(token)
     })()
   }, [])

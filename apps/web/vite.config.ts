@@ -31,6 +31,8 @@ export default defineConfig({
       '#map': path.resolve(webSrc, 'modules/map'),
       '#movement': path.resolve(webSrc, 'modules/movement'),
       '#objective': path.resolve(webSrc, 'modules/objective'),
+      '#expedition': path.resolve(webSrc, 'modules/expedition'),
+      '#journal': path.resolve(webSrc, 'modules/journal'),
       '#outpost': path.resolve(webSrc, 'modules/outpost'),
       '#player': path.resolve(webSrc, 'modules/player'),
       '#ranking': path.resolve(webSrc, 'modules/ranking'),

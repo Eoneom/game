@@ -5,6 +5,7 @@ import { formatCoordinates } from '#helpers/transform'
 import { MovementActionLabels } from '#movement/translations'
 import { LocationDirectory, formatLocationLabel } from '#movement/location-label'
 import { DestinationInfo, describeDestination } from '#movement/api/destination'
+import { describeSite } from '#expedition/translations'
 import { MovementOrigin } from '#movement/navigation'
 import { MovementSendCoordinate } from '#movement/send/coordinate'
 import { RecentTarget, formatSentAgo } from '#movement/send/recent-targets'
@@ -144,6 +145,7 @@ export const MovementSendStepDestination: React.FC<Props> = ({
             Case <span className="font-mono tabular-nums text-amber">{formatCoordinates(destination)}</span> :{' '}
             <span className="text-amber">
               {destinationInfo ? describeDestination(destinationInfo) : destinationLoading ? 'Chargement…' : 'Case inconnue'}
+              {destinationInfo?.site && <span className="block text-meta text-amber">{describeSite(destinationInfo.site)}</span>}
             </span>
           </p>
         ) : (

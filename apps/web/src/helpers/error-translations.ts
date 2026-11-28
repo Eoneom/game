@@ -20,6 +20,9 @@ import {
   IntelError,
   WreckageError,
   ObjectiveError,
+  SiteError,
+  ExpeditionError,
+  JournalError,
 } from '@eoneom/api-client'
 
 const FALLBACK_MESSAGE = 'Une erreur est survenue'
@@ -146,6 +149,19 @@ const ErrorTranslations: Record<string, string> = {
 
   [WreckageError.COLLECTOR_ONLY]: 'Seuls les transporteurs et les récupérateurs peuvent récupérer des épaves.',
   [WreckageError.CELL_NOT_EXPLORED]: 'Explorez d\'abord cette case.',
+
+  [SiteError.NOT_FOUND]: 'Site introuvable',
+  [SiteError.ALREADY_VISITED]: 'Vous avez déjà fouillé ce site.',
+  [SiteError.CELL_HAS_SITE]: 'Impossible de s\'installer sur un site d\'intérêt.',
+  [SiteError.INVALID_TYPE]: 'Type de site inconnu',
+  [SiteError.NO_FREE_CELL]: 'Aucune case libre pour ce site',
+  [ExpeditionError.EVENT_NOT_FOUND]: 'Événement introuvable',
+  [ExpeditionError.EVENT_NOT_OWNER]: 'Cet événement concerne un autre joueur',
+  [ExpeditionError.EVENT_ALREADY_RESOLVED]: 'Vos troupes ont déjà reçu leurs ordres.',
+  [ExpeditionError.INVALID_CHOICE]: 'Choix inconnu',
+  [ExpeditionError.CHOICE_UNAVAILABLE]: 'Vos troupes ne peuvent pas faire ce choix.',
+  [ExpeditionError.INVALID_CONTENT]: 'Contenu d\'exploration invalide',
+  [JournalError.FRAGMENT_NOT_OWNED]: 'Ce fragment ne fait pas partie de votre Journal.',
 
   [ObjectiveError.NOT_FOUND]: 'Objectif introuvable',
   [ObjectiveError.NOT_CLAIMABLE]: 'Cette récompense ne peut pas être récupérée',
