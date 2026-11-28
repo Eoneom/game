@@ -176,6 +176,11 @@ Migration (next free number after `027`):
 | [`016`](../016-system-controlled-players/spec.md) | Movement budget, command center rank. |
 | [`024`](../024-player-combat-pvp/spec.md) / [`026`](../026-plasma-economy/spec.md) | Shelter in loot formula. |
 
+## Battle wreckage ([`048`](../048-battle-wreckage/spec.md))
+
+- Wreckage in a cell's storage is never sheltered and never looted. Once deposited into a stock it is ordinary stock.
+- Movement cap: a « Récupérer » (`collect`) movement counts and is checked at creation; its return trip and the carriers' return trip after a field win count but are never checked.
+
 ## Implementation notes
 
 - **Rebase check**: a rebase replaces its inbound movement in the same command, so `rebaseTroopMovement` calls `AppService.assertMovementCapacity({ replaced_movement_count: 1 })`: it is only rejected when the player is already **over** the cap (after losing a city). A plain `count ≥ limit` check would strand troops whenever a player at the cap hits the outpost limit.

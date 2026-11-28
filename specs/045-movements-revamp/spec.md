@@ -429,6 +429,13 @@ All done on implementation (each spec links back to 045 where the row says).
 | [`044`](../044-world-map-revamp/spec.md) | Wizard deep-link contract (`…/send?x=&y=&action=`), details route for movement arrows. |
 | [`019`](../019-web-shell-routing/spec.md) | New `send` routes and list search params. |
 
+## Battle wreckage ([`048`](../048-battle-wreckage/spec.md))
+
+- « Récupérer » card (`collect`) on every explored destination where the viewer knows of wreckage, or with a prefilled `action=collect` (hint « Aucune épave connue ici : vous irez à l'aveugle. »); it unblocks `friendly` destinations. Carriers and salvagers only; capacity bar against the wreckage last seen; summary with the record's age.
+- « Fouiller la case » (`explore`) on explored `empty` destinations.
+- The origin's own cell is allowed for « Récupérer » only (local pickup, 300 s).
+- `MovementKind`: `collect` is `outgoing`, its return trip `return`; the carriers' trip home after a field win is a `return`.
+
 ## Implementation notes
 
 - **Server — classification**: `MovementEntity` gained `is_return` (default `false`) and `getKind()` (`MovementKind` in `core/troop/constant/movement-kind.ts`: `convoy` when `exchange_trade_id` is set, else `return` when `is_return`, else `outgoing`). `TroopService.createMovement` passes `is_return` through; `createReturnBaseTrip` and the automatic reinforcement return (`return-home.ts` `sendHome`) set it, and `createTroopMovement` stores `is_return: is_foreign_city` (owner recall). Player orders and system AI movements keep `false`. The repository maps the column both ways; `types.ts` gained `is_return: Generated<boolean>`.

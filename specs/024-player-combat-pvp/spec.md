@@ -502,6 +502,12 @@ Do **not** rely on `troop:movement-finished` alone for defender inbox refresh or
 
 Extend `ReportFactory` (or `ReportFactory.generateBattleReport`) parallel to `generateUnread` for movement reports (`apps/server/src/core/communication/report/factory.ts`). Persist via `repository.report.create` + `report_battle` insert; covered by [`012`](../012-communication-reports/spec.md) test paths.
 
+## Battle wreckage and the loot fix ([`048`](../048-battle-wreckage/spec.md))
+
+- Destroyed troops and defenses of both sides leave **wreckage** on the cell (30 % plastic, 15 % mushroom, 20 % plasma of the unit costs; minefields and holo decoys excluded, regrown walls subtracted). The winner hauls it with the carrier capacity left after loot (plasma → plastic → mushroom); the rest stays on the cell, hidden, until someone collects it.
+- **Loot** is skipped on a city or permanent-outpost capture (`loot_applied` false): the whole stock changes hands. After a field stack or temporary-outpost win, the loot rides home with the surviving carriers in an automatic return trip, together with the hauled wreckage. Before 048 loot was removed from the target and credited nowhere.
+- The haul of a capture, or of a host that wins holding a city or outpost, goes into that location's stock up to warehouse capacity; the overflow goes back to the cell.
+
 ## Admin fight simulator
 
 Operator UI and HTTP for non-persistent battle simulation: **[021 — Admin operator tools](../021-admin-operator-tools/spec.md#combat-fight-simulator)** (same `is_admin` gate as observability at `/admin`).

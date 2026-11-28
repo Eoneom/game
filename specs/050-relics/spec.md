@@ -523,6 +523,8 @@ The achievements built on these counters are private (052), consistent with reli
 | [`054`](../054-player-profiles/spec.md) | Confirm relics are absent from profiles. |
 | `CONTEXT.md` | Vocabulary above. |
 
+> **Since [`048`](../048-battle-wreckage/spec.md) (implemented)**: relic `reveal_area` calls `revealWreckage` (`app/command/wreckage/reveal.ts`, source `exploration`). `WorldEventPort` exists in `app/port/world-event.ts` with `onWreckageEmptied` (bound to `NoopWorldEventPort` in `adapter/world-event.ts` through `Factory.getWorldEventPort()`); 050 adds `triggerStory` and `finish`. Loot is no longer taken on a capture, so relic theft stays independent of loot.
+
 ## Evidence index (expected paths)
 
 | Area | Paths |

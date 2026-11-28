@@ -521,6 +521,12 @@ Opening the map costs **5 requests** (terrain, exploration, markers, movements, 
 | [`033`](../033-alliances/spec.md) | `ally` relation on markers. |
 | `045` | Wizard prefill from the map (`origin`, `destination`, `action`), drawer mounting. |
 
+## Battle wreckage ([`048`](../048-battle-wreckage/spec.md))
+
+- New `GET /world/wreckage` (the viewer's knowledge records plus visible event wreckage on explored cells), web key `['world', 'wreckage']`, invalidated on `troop:movement-finished` and `battle:finished`.
+- « Épaves » layer (URL token `wreckage`, on by default): a copper scrap marker in the bottom-left corner of known cells, faded after 24 h, drawn in the overlay layer under the settlement markers; hover line « Épaves connues (vues il y a …) »; legend entry.
+- Drawer « Épaves » line (amounts, « vues il y a … · par … », « Récupérer »), never shown without a record. Cell menu: « Fouiller la case » (`explore`) on explored empty cells, and « Récupérer » (`collect`) on any explored cell with a record, the current location's own cell included.
+
 ## Implementation notes
 
 - **Persistence**: `00023_movement_started_at` adds `movement.started_at timestamptz not null default now()` (rows in flight get `now()`; down drops it). `MovementEntity.started_at` (default `Date.now()`) is set by `TroopService.createMovement` from `start_at`, so player orders, rebase / return trips, reinforcement returns and exchange convoys (and their carriers' trips home) all store their real departure; the repository maps it both ways. `GET /troop/movement/:movement_id` also returns `departure_at` (not in the spec) so `MovementDetails` can show « Départ : HH:mm », as 045 anticipated.

@@ -55,3 +55,7 @@ _Avoid_: money, gold, credits, coins
 **Order**:
 A limit offer to buy or sell whole lots of plastic, mushroom or plasma for Water on the Faction's exchange, placed from a city with a trading post. Its resources and carriers stay reserved until it is filled, cancelled or expires; each fill between two Orders is a trade.
 _Avoid_: offer, bid, ask, listing
+
+**Wreckage**:
+Resources (FR *épaves*) left on a cell by the troops and defenses destroyed in battles there. They stay until someone collects them, and only Players who have seen them know they are there.
+_Avoid_: debris, ruins (a terrain type), loot, scrap

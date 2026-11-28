@@ -606,6 +606,8 @@ The page also shows, server-wide: players per guide step (funnel « bloqués à 
 | [`054`](../054-player-profiles/spec.md) | Consumes `listPublicAchievements` (same data as `GET /player/:player_id/achievement`) and `ACHIEVEMENTS`; provides `BattleRecordPort`. |
 | `CONTEXT.md` | Vocabulary below. |
 
+> **Since [`048`](../048-battle-wreckage/spec.md) (implemented)**: the `wreckage_collected` count belongs in `finishTroopCollectMovement` (`app/command/troop/movement/finish/collect.ts`), inside its `runCommand('troop:finish:collect')` transaction, with the amounts collected.
+
 ## Vocabulary (to add to `CONTEXT.md` on implementation)
 
 **Objective**:

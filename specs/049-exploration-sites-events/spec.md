@@ -689,6 +689,8 @@ The « Mouvements » card lists pending expeditions first with « Décider ».
 | [`054`](../054-player-profiles/spec.md) | Journal progress never shown on profiles. |
 | `CONTEXT.md` | Vocabulary above. |
 
+> **Since [`048`](../048-battle-wreckage/spec.md) (implemented)**: `revealWreckage({ player_ids, cell_ids, seen_at, source })` exists in `app/command/wreckage/reveal.ts`; plain `explore` arrivals already call it for the destination cell and store the wreckage seen in the exploration report's `resources`. Expeditions and `reveal_area` call the same helper (source `exploration`), and the expedition report carries `wreckage_seen`. « Fouiller la case » already exists in the cell menu and the send wizard.
+
 ## Evidence index (expected paths)
 
 | Area | Paths |

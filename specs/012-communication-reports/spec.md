@@ -55,6 +55,12 @@ A stationed reinforcement ([`033`](../033-alliances/spec.md)) writes a **`reinfo
 
 Each faction exchange fill ([`035`](../035-faction-exchange/spec.md)) writes one **`trade`** report per party (`origin` = own order city, `destination` = counterparty city, `troops` = carriers the party sent, `resources` = what it receives) with a `report_trade` row (`report_id`, `trade_id`, `counterparty_player_id`, `metadata_json`: order id, side, resource, lots, execution price, water refunded to the buyer, both cities, outgoing and incoming convoy arrival times; migration `00018_exchange`), written through `report.createTradeReports` in the fill transaction. `GET /communication/report/:report_id` adds `trade` with `counterparty_name` (`[TAG] Name`). Convoy arrival writes no report; the parties get `exchange:filled` ([`017`](../017-realtime-websocket/spec.md)).
 
+## Wreckage lines ([`048`](../048-battle-wreckage/spec.md))
+
+- New `ReportType.COLLECT` (« Récupération »), generic row only: `troops` = collectors, `resources` = collected, `remaining_resources` = left on the cell.
+- Battle reports: optional `outcome.wreckage` (`created`, `hauled`, `hauled_to`, `returned_overflow`, `left`, attacker `return_movement_id`); only the hauling side sees its haul. Older reports lack it and show no line.
+- Spy success: `metadata.wreckage` (zeros when none). Exploration: `resources` = wreckage seen on the destination.
+
 ## Background jobs
 
 | Queue | Command |

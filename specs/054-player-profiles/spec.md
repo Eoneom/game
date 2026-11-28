@@ -389,6 +389,8 @@ bigint columns follow the 034 convention (`Int8` in `types.ts`, converted with `
 | [`053`](../053-world-events/spec.md) | Horde battles counted like battles against a system player, without capture. |
 | `CONTEXT.md` | **Profile**, **Battle record**. |
 
+> **Since [`048`](../048-battle-wreckage/spec.md) (implemented)**: `recordBattleStats` goes right after `creditMilitaryValue` in `applyBattleOutcomes`, in the same `runCommand('combat:apply-outcomes')` transaction as the wreckage haul; wreckage changes no counter.
+
 ## Evidence index
 
 | Area | Paths |

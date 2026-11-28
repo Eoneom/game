@@ -554,6 +554,8 @@ The page shows the calendar (timeline of the next 30 days), the active events wi
 | [`054`](../054-player-profiles/spec.md) | Horde battles counted in the battle record, without capture. |
 | `CONTEXT.md` | Vocabulary below. |
 
+> **Since [`048`](../048-battle-wreckage/spec.md) (implemented)**: `cell_wreckage` has `visible` and `world_event_id` (no foreign key yet); `cell_wreckage.createVisible` and `deleteByWorldEvent` (one statement, also deletes the cell's knowledge records) exist, and `GET /world/wreckage` already returns visible rows live to players who explored the cell. Bind `WorldEventService.onWreckageEmptied` to `Factory.getWorldEventPort()` (today `NoopWorldEventPort`). Horde battles must skip the haul: `applyBattleOutcomes` resolves the hauler in `resolveHauler`.
+
 ## Vocabulary (to add to `CONTEXT.md` on implementation)
 
 **World event**:

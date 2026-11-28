@@ -130,6 +130,10 @@ Migration (next free number):
 | [`018`](../018-app-composition-jobs/spec.md) | `ranking.compute` job. |
 | [`033`](../033-alliances/spec.md) | Alliance ranks on the alliance page. |
 
+## Battle wreckage ([`048`](../048-battle-wreckage/spec.md))
+
+Hauled or collected wreckage is plain resources: it is not military value, and the military credit of a battle is unchanged by it.
+
 ## Implementation notes
 
 - **Values**: `RankingService` (`core/ranking/service.ts`) prices everything through `PricingService` with every reduction level set to 0 (`architecture_level`, `research_lab_level`, `cloning_factory_level`, `replication_catalyst_level`, `city_wall_level`); those reductions only shorten durations today, and passing 0 guarantees no level-based reduction can ever leak into a value. Values are integers (costs are `ceil`ed per level), points are `floor(value / 1000)` of the category sum (not a sum of per-item points).

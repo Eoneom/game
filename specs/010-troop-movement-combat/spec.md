@@ -93,6 +93,12 @@ On success: `AppEvent.TroopMovementFinished`; if base saga created an outpost, a
 
 `BattleEntity.round_summaries` is loaded from `battle_round`; the repository inserts new rounds idempotently.
 
+## Battle wreckage ([`048`](../048-battle-wreckage/spec.md))
+
+- **`collect`** (« Récupérer »): carriers and salvagers only, on any explored cell (`wreckage:cell-not-explored`, `wreckage:collector-only`), no cargo, checked against the movement cap. A pickup on the origin's own cell takes 300 s and has no return trip; otherwise the arrival (`sagaFinishCollect` → `finishTroopCollectMovement`) takes what fits, writes a `collect` report and sends the collectors home with the pickup. `POST /troop/movement/estimate` accepts an optional `action` for the local duration.
+- **Carriers' return trip after a field win**: after an attacker win against a field stack or a temporary outpost, every surviving carrier leaves in an automatic `base` return trip (`is_return`) to the attack's origin with loot + hauled wreckage; combat troops stay. It counts toward the cap without being checked.
+- **`explore`** arrivals reveal the destination's wreckage to the explorer (`revealWreckage`), and the exploration report's `resources` hold the wreckage seen.
+
 ## Web UI
 
 `apps/web/src/modules/movement/` — since [`045`](../045-movements-revamp/spec.md): tabbed list « Sortants / Entrants / Retours / Convois » (compact tables, shared 1 s ticker, sort in the URL), details at `…/world/movement/$movementId` (« En bataille depuis HH:mm » when `battle_id` is set, strategy, troops, cargo), and the 3-step send wizard `MovementSendWizard` at `…/world/movement/send` (destination → action and troops → summary) whose state lives in the URL; attack strategy picker in `send/strategy`. Slice [`030`](../030-intelligence/spec.md): « Espionner » (scouts only, Espionnage ≥ 1) with an odds preview in the summary, and incoming attacks in the « Entrants » tab fed by `GET /troop/movement/incoming`. Troop module `ws-listener` listens for `troop:movement-finished` and `battle:finished` (refreshes movement list and detail). Since [`044`](../044-world-map-revamp/spec.md) the world map draws own movements as arrows (`modules/map/layers/movements.tsx`) and the details panel shows « Départ : HH:mm ».
