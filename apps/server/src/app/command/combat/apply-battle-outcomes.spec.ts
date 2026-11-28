@@ -15,13 +15,16 @@ import { CombatStrategy } from '#core/combat/value/combat-strategy'
 import { TroopCode } from '#core/troop/constant/code'
 import { FactionCode } from '#core/faction/constant/code'
 import { PlayerEntity } from '#core/player/entity'
-import { BuildingCode } from '#core/building/constant/code'
 import { ResourceStockEntity } from '#core/resources/resource-stock/entity'
 import {
   BattleCasualtyLine, BattleStack 
 } from '#core/combat/type/battle-stack'
 import { DefenseCode } from '#core/defense/constant/code'
 import { JobQueue } from '#app/port/job-queue'
+import { AppService } from '#app/service'
+import { testWreckageRepositories } from '#app/test-support/wreckage'
+import { MovementAction } from '#core/troop/constant/movement-action'
+import { OutpostType } from '#core/outpost/constant/type'
 
 vi.mock('#app/command/communication/report/create-battle', () => ({
   createBattleReports: vi.fn().mockResolvedValue({
@@ -45,13 +48,18 @@ describe('applyBattleOutcomes loot', () => {
   let cancelDefenseBuildProgress: MockInstance
   let cityUpdateOne: MockInstance
   let troopUpdateOne: MockInstance
+  let troopCreate: MockInstance
+  let movementCreate: MockInstance
+  let scheduleTroopMovementFinish: MockInstance
   let city_id: string
 
   function setup({
     stock,
     transporters,
     shelter_level = 0,
-    target_kind = BattleTargetKind.CITY,
+    // Loot is taken from field stacks and temporary outposts only (slice 048).
+    target_kind = BattleTargetKind.FIELD,
+    outpost_type = OutpostType.TEMPORARY,
     defender_stacks = [],
     cumulative_defender_losses = [],
     // A faction without logistics bonus by default (slice 039).
@@ -62,6 +70,7 @@ describe('applyBattleOutcomes loot', () => {
     attacker_faction_code?: FactionCode
     shelter_level?: number
     target_kind?: BattleTargetKind
+    outpost_type?: OutpostType
     defender_stacks?: BattleStack[]
     cumulative_defender_losses?: BattleCasualtyLine[]
   }): void {
@@ -118,8 +127,24 @@ describe('applyBattleOutcomes loot', () => {
     cancelDefenseBuildProgress = vi.fn().mockResolvedValue(undefined)
     cityUpdateOne = vi.fn().mockResolvedValue(undefined)
     troopUpdateOne = vi.fn().mockResolvedValue(undefined)
+    troopCreate = vi.fn().mockResolvedValue(undefined)
+    movementCreate = vi.fn().mockResolvedValue(undefined)
+    scheduleTroopMovementFinish = vi.fn().mockResolvedValue('job-id')
 
-    vi.spyOn(Factory, 'getJobQueue').mockReturnValue({ cancelDefenseBuildProgress } as unknown as JobQueue)
+    vi.spyOn(Factory, 'getJobQueue').mockReturnValue({
+      cancelDefenseBuildProgress,
+      scheduleTroopMovementFinish,
+    } as unknown as JobQueue)
+    vi.spyOn(AppService, 'getTacticalPropulsionLevel').mockResolvedValue(0)
+    vi.spyOn(AppService, 'getCityWarehousesCapacity').mockResolvedValue({
+      plastic: 1_000_000,
+      mushroom: 1_000_000,
+    })
+    vi.spyOn(AppService, 'getOutpostWarehousesCapacity').mockResolvedValue({
+      plastic: 1_000_000,
+      mushroom: 1_000_000,
+      water: 0,
+    })
 
     vi.spyOn(Factory, 'getRepository').mockReturnValue({
       battle: {
@@ -138,6 +163,7 @@ describe('applyBattleOutcomes loot', () => {
           },
         }),
         delete: vi.fn().mockResolvedValue(undefined),
+        create: movementCreate,
       },
       cell: { getCell: vi.fn().mockImplementation(async ({ coordinates }: { coordinates: { x: number } }) => coordinates.x === 0 ? origin_cell : destination_cell) },
       troop: {
@@ -145,6 +171,17 @@ describe('applyBattleOutcomes loot', () => {
         listByMovement: vi.fn().mockResolvedValue([]),
         delete: vi.fn().mockResolvedValue(undefined),
         updateOne: troopUpdateOne,
+        create: troopCreate,
+      },
+      outpost: {
+        getById: vi.fn().mockResolvedValue({
+          id: 'outpost-id',
+          type: outpost_type,
+          player_id: defender_player_id,
+          cell_id: destination_cell.id,
+        }),
+        updateOne: vi.fn().mockResolvedValue(undefined),
+        delete: vi.fn().mockResolvedValue(undefined),
       },
       resource_stock: {
         getByCellId: vi.fn().mockResolvedValue(stock),
@@ -172,6 +209,7 @@ describe('applyBattleOutcomes loot', () => {
         listByIds: vi.fn().mockResolvedValue([]),
         addMilitaryValue: vi.fn().mockResolvedValue(undefined),
       },
+      ...testWreckageRepositories().repositories,
     } as unknown as Repository)
   }
 
@@ -301,44 +339,82 @@ describe('applyBattleOutcomes loot', () => {
     assert.strictEqual(await lootWith(FactionCode.THE_CONFEDERATION), 11000)
   })
 
-  describe('underground shelter', () => {
-    it('loots the same as before at shelter level 0', async () => {
-      setup({
-        stock: testResourceStock({
-          cell_id: destination_cell.id,
-          plastic: 1000,
-          mushroom: 1000,
-          plasma: 1000,
-        }),
-        transporters: 1,
-        shelter_level: 0,
-      })
-
-      await applyBattleOutcomes({
-        battle_id: 'battle-id',
-        winner: BattleWinner.ATTACKER,
-        finished_at: 5_000,
-      })
-
-      const {
-        loot,
-        sheltered,
-      } = vi.mocked(createBattleReports).mock.calls[0][0]
-      assert.deepStrictEqual(loot, {
-        plastic: 500,
-        mushroom: 500,
-        plasma: 250,
-        water: 0,
-      })
-      assert.deepStrictEqual(sheltered, {
-        plastic: 0,
-        mushroom: 0,
-        plasma: 0,
-        water: 0,
-      })
+  it('sends loot home with every surviving carrier after a field win, combat troops stay (slice 048)', async () => {
+    setup({
+      stock: testResourceStock({
+        cell_id: destination_cell.id,
+        plastic: 1000,
+        mushroom: 1000,
+      }),
+      transporters: 2,
     })
 
-    it('loses at most half of the unsheltered part at level 1 (3000 plastic → 500)', async () => {
+    await applyBattleOutcomes({
+      battle_id: 'battle-id',
+      winner: BattleWinner.ATTACKER,
+      finished_at: 5_000,
+    })
+
+    const trip = movementCreate.mock.calls[0][0]
+    assert.strictEqual(trip.action, MovementAction.BASE)
+    assert.strictEqual(trip.is_return, true)
+    assert.deepStrictEqual(trip.origin, {
+      x: 1,
+      y: 1
+    })
+    assert.deepStrictEqual(trip.destination, {
+      x: 0,
+      y: 0
+    })
+    assert.deepStrictEqual(trip.resources, {
+      plastic: 500,
+      mushroom: 500,
+      plasma: 0,
+      water: 0,
+    })
+    const carriers = troopCreate.mock.calls.map(([ troop ]) => troop)
+    assert.deepStrictEqual(carriers.map(troop => [
+      troop.code,
+      troop.count,
+      troop.movement_id
+    ]), [
+      [
+        TroopCode.LIGHT_TRANSPORTER,
+        2,
+        trip.id
+      ] 
+    ])
+    const stationed = troopUpdateOne.mock.calls.map(([ troop ]) => troop.code)
+    assert.deepStrictEqual(stationed, [ TroopCode.LEGIONNAIRE ])
+    expect(scheduleTroopMovementFinish).toHaveBeenCalledWith(expect.objectContaining({
+      player_id: attacker_player_id,
+      movement_id: trip.id,
+    }))
+  })
+
+  it('keeps the carriers with the army when there is nothing to carry', async () => {
+    setup({
+      stock: testResourceStock({
+        cell_id: destination_cell.id,
+        plastic: 0,
+        mushroom: 0,
+      }),
+      transporters: 2,
+    })
+
+    await applyBattleOutcomes({
+      battle_id: 'battle-id',
+      winner: BattleWinner.ATTACKER,
+      finished_at: 5_000,
+    })
+
+    expect(movementCreate).not.toHaveBeenCalled()
+    const stationed = troopUpdateOne.mock.calls.map(([ troop ]) => troop.code)
+    assert.ok(stationed.includes(TroopCode.LIGHT_TRANSPORTER))
+  })
+
+  describe('captures take no loot (slice 048)', () => {
+    it('leaves the whole stock of a captured city to the new owner, shelter not read', async () => {
       setup({
         stock: testResourceStock({
           cell_id: destination_cell.id,
@@ -349,6 +425,7 @@ describe('applyBattleOutcomes loot', () => {
         }),
         transporters: 1,
         shelter_level: 1,
+        target_kind: BattleTargetKind.CITY,
       })
 
       await applyBattleOutcomes({
@@ -359,34 +436,58 @@ describe('applyBattleOutcomes loot', () => {
 
       const {
         loot,
+        outcome,
         sheltered,
       } = vi.mocked(createBattleReports).mock.calls[0][0]
-      // plastic: (3000 − 2000) × 50 %, mushroom fully sheltered (1500), plasma: (1000 − 200) × 25 %,
-      // water: (1000 − 100) × 25 % (slice 035).
       assert.deepStrictEqual(loot, {
-        plastic: 500,
+        plastic: 0,
         mushroom: 0,
-        plasma: 200,
-        water: 225,
+        plasma: 0,
+        water: 0,
       })
+      assert.strictEqual(outcome.loot_applied, false)
+      assert.strictEqual(outcome.occupied, true)
       assert.deepStrictEqual(sheltered, {
-        plastic: 2000,
-        mushroom: 1000,
-        plasma: 200,
-        water: 100,
+        plastic: 0,
+        mushroom: 0,
+        plasma: 0,
+        water: 0,
       })
-      expect(buildingGetLevel).toHaveBeenCalledWith({
-        city_id,
-        code: BuildingCode.UNDERGROUND_SHELTER,
-      })
-      const updated_stock = stockUpdateOne.mock.calls[0][0]
-      assert.strictEqual(updated_stock.plastic, 2500)
-      assert.strictEqual(updated_stock.mushroom, 1000)
-      assert.strictEqual(updated_stock.plasma, 800)
-      assert.strictEqual(updated_stock.water, 775)
+      expect(buildingGetLevel).not.toHaveBeenCalled()
+      // No battle wreckage here: the stock is never written, and no carrier leaves.
+      expect(stockUpdateOne).not.toHaveBeenCalled()
+      expect(movementCreate).not.toHaveBeenCalled()
     })
 
-    it('does not shelter outposts', async () => {
+    it('leaves the whole stock of a captured permanent outpost to the new owner', async () => {
+      setup({
+        stock: testResourceStock({
+          cell_id: destination_cell.id,
+          plastic: 3000,
+          mushroom: 0,
+          plasma: 0,
+        }),
+        transporters: 1,
+        target_kind: BattleTargetKind.OUTPOST,
+        outpost_type: OutpostType.PERMANENT,
+      })
+
+      await applyBattleOutcomes({
+        battle_id: 'battle-id',
+        winner: BattleWinner.ATTACKER,
+        finished_at: 5_000,
+      })
+
+      const {
+        loot,
+        outcome,
+      } = vi.mocked(createBattleReports).mock.calls[0][0]
+      assert.strictEqual(loot.plastic, 0)
+      assert.strictEqual(outcome.loot_applied, false)
+      expect(stockUpdateOne).not.toHaveBeenCalled()
+    })
+
+    it('loots a temporary outpost without shelter and sends the loot home', async () => {
       setup({
         stock: testResourceStock({
           cell_id: destination_cell.id,
@@ -397,17 +498,8 @@ describe('applyBattleOutcomes loot', () => {
         transporters: 1,
         shelter_level: 5,
         target_kind: BattleTargetKind.OUTPOST,
+        outpost_type: OutpostType.TEMPORARY,
       })
-      vi.mocked(Factory.getRepository)().outpost = {
-        getById: vi.fn().mockResolvedValue({
-          id: 'outpost-id',
-          type: 'permanent',
-          player_id: defender_player_id,
-          cell_id: destination_cell.id,
-        }),
-        updateOne: vi.fn().mockResolvedValue(undefined),
-        delete: vi.fn().mockResolvedValue(undefined),
-      } as unknown as Repository['outpost']
 
       await applyBattleOutcomes({
         battle_id: 'battle-id',
@@ -418,8 +510,10 @@ describe('applyBattleOutcomes loot', () => {
       const {
         loot,
         sheltered,
+        outcome,
       } = vi.mocked(createBattleReports).mock.calls[0][0]
       assert.strictEqual(loot.plastic, 1500)
+      assert.strictEqual(outcome.destroyed_temp_outpost, true)
       assert.deepStrictEqual(sheltered, {
         plastic: 0,
         mushroom: 0,
@@ -427,6 +521,7 @@ describe('applyBattleOutcomes loot', () => {
         water: 0,
       })
       expect(buildingGetLevel).not.toHaveBeenCalled()
+      assert.strictEqual(movementCreate.mock.calls[0][0].resources.plastic, 1500)
     })
   })
 
@@ -439,6 +534,7 @@ describe('applyBattleOutcomes loot', () => {
         plasma: 0,
       }),
       transporters: 0,
+      target_kind: BattleTargetKind.CITY,
     })
 
     await applyBattleOutcomes({
@@ -460,6 +556,7 @@ describe('applyBattleOutcomes loot', () => {
     setup({
       stock: empty(),
       transporters: 0,
+      target_kind: BattleTargetKind.CITY,
     })
     await applyBattleOutcomes({
       battle_id: 'battle-id',
@@ -471,6 +568,7 @@ describe('applyBattleOutcomes loot', () => {
     setup({
       stock: empty(),
       transporters: 0,
+      target_kind: BattleTargetKind.CITY,
     })
     await applyBattleOutcomes({
       battle_id: 'battle-id',
@@ -492,6 +590,7 @@ describe('applyBattleOutcomes loot', () => {
       setup({
         stock: empty_stock(),
         transporters: 0,
+        target_kind: BattleTargetKind.CITY,
         defender_stacks: [
           {
             kind: 'defense',
@@ -518,6 +617,7 @@ describe('applyBattleOutcomes loot', () => {
       setup({
         stock: empty_stock(),
         transporters: 0,
+        target_kind: BattleTargetKind.CITY,
         defender_stacks: [
           {
             code: TroopCode.WAR_MACHINE,
@@ -575,6 +675,7 @@ describe('applyBattleOutcomes loot', () => {
       setup({
         stock: empty_stock(),
         transporters: 0,
+        target_kind: BattleTargetKind.CITY,
         defender_stacks: [
           {
             kind: 'defense',
@@ -609,6 +710,7 @@ describe('applyBattleOutcomes loot', () => {
       const setupWalls = () => setup({
         stock: empty_stock(),
         transporters: 0,
+        target_kind: BattleTargetKind.CITY,
         defender_stacks: [
           {
             kind: 'defense',

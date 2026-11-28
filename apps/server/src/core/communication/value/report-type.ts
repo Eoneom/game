@@ -10,4 +10,6 @@ export enum ReportType {
   REINFORCEMENT = 'reinforcement',
   /** One per party on each faction exchange fill (slice 035). */
   TRADE = 'trade',
+  /** « Récupérer » arrival: wreckage picked up and left on the cell (slice 048). */
+  COLLECT = 'collect',
 }

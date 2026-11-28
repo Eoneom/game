@@ -4,6 +4,8 @@ import { runCommand } from '#command/run'
 import { AppService } from '#app/service'
 import { ReportFactory } from '#core/communication/report/factory'
 import { ReportType } from '#core/communication/value/report-type'
+import { revealWreckage } from '#app/command/wreckage/reveal'
+import { WreckageSource } from '#core/wreckage/type'
 import { TroopError } from '#core/troop/error'
 import { MovementEntity } from '#core/troop/movement/entity'
 
@@ -44,14 +46,32 @@ export async function finishTroopExploreMovement({
 
     const updated_exploration = exploration.exploreCells(explored_cell_ids)
 
+    // The explorer sees the wreckage of the explored cells (slice 048); the report holds the destination's.
+    await revealWreckage({
+      player_ids: [ player_id ],
+      cell_ids: explored_cell_ids,
+      seen_at: arrived_at,
+      source: WreckageSource.EXPLORATION,
+    })
+    const destination_cell = await repository.cell.getCell({ coordinates: movement.destination })
+    const [ seen ] = await repository.cell_wreckage.listByCellIds({ cell_ids: [ destination_cell.id ] })
+
     const report = ReportFactory.generateUnread({
       type: ReportType.EXPLORATION,
       movement,
       troops,
       recorded_at: arrived_at,
+      resources: {
+        plastic: seen?.plastic ?? 0,
+        mushroom: seen?.mushroom ?? 0,
+        plasma: seen?.plasma ?? 0,
+        water: 0,
+      },
     })
 
-    const { base_movement, base_arrive_at } = await createReturnBaseTrip({
+    const {
+      base_movement, base_arrive_at 
+    } = await createReturnBaseTrip({
       inbound_movement: movement,
       troops,
       arrived_at,
@@ -63,6 +83,9 @@ export async function finishTroopExploreMovement({
       repository.report.create(report),
     ])
 
-    return { base_movement, base_arrive_at }
+    return {
+      base_movement,
+      base_arrive_at 
+    }
   })
 }

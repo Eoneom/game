@@ -9,7 +9,23 @@ import { CombatStrategy } from '#core/combat/value/combat-strategy'
 import { ReportPerspective } from '#core/combat/value/report-perspective'
 import { DefenseCode } from '#core/defense/constant/code'
 import { FactionCode } from '#core/faction/constant/code'
+import { Wreckage } from '#core/wreckage/type'
 import { Resource } from '#shared/resource'
+
+/** Wreckage block of a battle report (slice 048), per perspective; absent on older reports. */
+export type ReportBattleWreckage = {
+  /** This battle's wreckage (all perspectives). */
+  created: Wreckage
+  /** What the reader's side hauled; zeros for the loser and for reinforcements. */
+  hauled: Wreckage
+  hauled_to: 'location' | 'return_trip' | null
+  /** Part of the haul that did not fit in the stock and went back to the cell. */
+  returned_overflow: Wreckage
+  /** Total left on the cell after the haul (all perspectives). */
+  left: Wreckage
+  /** Attacker perspective: the carriers' return trip with loot and haul, when one left. */
+  return_movement_id?: string | null
+}
 
 export type ReportBattleOutcome = {
   occupied: boolean
@@ -18,6 +34,8 @@ export type ReportBattleOutcome = {
   attacker_retreated: boolean
   /** Defender perspective only: defense units that grew back after the battle (mycelium walls, slice 036). */
   regrown_defenses?: { code: DefenseCode; count: number }[]
+  /** Battle wreckage (slice 048); older reports lack it. */
+  wreckage?: ReportBattleWreckage
 }
 
 export type ReportBattleMetadata = {

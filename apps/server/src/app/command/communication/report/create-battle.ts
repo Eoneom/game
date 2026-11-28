@@ -1,5 +1,8 @@
 import { Factory } from '#adapter/factory'
 import { BattleOutcomeFlags } from '#app/command/combat/apply-battle-outcomes'
+import { BattleWreckageSettlement } from '#app/command/wreckage/battle'
+import { ReportBattleWreckage } from '#core/combat/type/report-battle-metadata'
+import { NO_WRECKAGE } from '#core/wreckage/service'
 import { BattleEntity } from '#core/combat/entity/battle'
 import {
   BattleCasualtyLine,
@@ -53,6 +56,32 @@ function reinforcementOwners(stacks: BattleStack[], lines: BattleCasualtyLine[])
   return [ ...owners ]
 }
 
+/** The wreckage block one perspective reads: only the hauling side sees its haul (slice 048). */
+function wreckageFor(
+  wreckage: (BattleWreckageSettlement & { return_movement_id?: string | null }) | undefined,
+  side: 'attacker' | 'defender' | 'reinforcement'
+): ReportBattleWreckage | undefined {
+  if (!wreckage) {
+    return undefined
+  }
+  const hauls = wreckage.hauler?.side === side
+  return {
+    created: wreckage.created,
+    hauled: hauls ? wreckage.hauled : { ...NO_WRECKAGE },
+    hauled_to: hauls && wreckage.hauler ? wreckage.hauler.delivery.kind : null,
+    returned_overflow: hauls ? wreckage.returned_overflow : { ...NO_WRECKAGE },
+    left: wreckage.left,
+    ...(side === 'attacker' && wreckage.return_movement_id ? { return_movement_id: wreckage.return_movement_id } : {}),
+  }
+}
+
+function withWreckage(outcome: BattleOutcomeFlags, wreckage: ReportBattleWreckage | undefined) {
+  return wreckage ? {
+    ...outcome,
+    wreckage,
+  } : outcome
+}
+
 export async function createBattleReports({
   battle,
   movement,
@@ -60,6 +89,7 @@ export async function createBattleReports({
   loot,
   sheltered = NOTHING,
   regrown_defenses = [],
+  wreckage,
   finished_at,
 }: {
   battle: BattleEntity
@@ -70,6 +100,8 @@ export async function createBattleReports({
   sheltered?: Resource
   /** Mycelium walls that grew back (slice 036): shown in the defender's report only. */
   regrown_defenses?: { code: DefenseCode; count: number }[]
+  /** Battle wreckage (slice 048), split per perspective. */
+  wreckage?: BattleWreckageSettlement & { return_movement_id?: string | null }
   finished_at: number
 }): Promise<CreatedBattleReports> {
   const repository = Factory.getRepository()
@@ -145,6 +177,7 @@ export async function createBattleReports({
     }),
     metadata: {
       ...shared,
+      outcome: withWreckage(outcome, wreckageFor(wreckage, 'reinforcement')),
       perspective: ReportPerspective.REINFORCEMENT,
       sheltered: NOTHING,
     },
@@ -155,19 +188,16 @@ export async function createBattleReports({
     defender_report,
     attacker_metadata: {
       ...shared,
+      outcome: withWreckage(outcome, wreckageFor(wreckage, 'attacker')),
       perspective: ReportPerspective.ATTACKER,
       sheltered: NOTHING,
     },
     defender_metadata: {
       ...shared,
-      ...(regrown_defenses.length > 0
-        ? {
-          outcome: {
-            ...outcome,
-            regrown_defenses,
-          },
-        }
-        : {}),
+      outcome: {
+        ...withWreckage(outcome, wreckageFor(wreckage, 'defender')),
+        ...(regrown_defenses.length > 0 ? { regrown_defenses } : {}),
+      },
       perspective: ReportPerspective.DEFENDER,
       sheltered,
     },

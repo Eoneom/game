@@ -20,6 +20,7 @@ import { DefenseCode } from '#core/defense/constant/code'
 import { FactionCode } from '#core/faction/constant/code'
 import { PlayerEntity } from '#core/player/entity'
 import { TroopCode } from '#core/troop/constant/code'
+import { testWreckageRepositories } from '#app/test-support/wreckage'
 
 vi.mock('#app/command/communication/report/create-battle', () => ({
   createBattleReports: vi.fn().mockResolvedValue({
@@ -149,6 +150,7 @@ describe('battle outcomes credit military value (slice 034)', () => {
         }))),
         addMilitaryValue,
       },
+      ...testWreckageRepositories().repositories,
     } as unknown as Repository)
   }
 

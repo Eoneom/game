@@ -3,6 +3,24 @@ import { DefenseCode } from '@server-core/defense/constant/code'
 import { FactionCode } from '@server-core/faction/constant/code'
 import { TroopCode } from '@server-core/troop/constant/code'
 
+/** Plastic, mushroom and plasma left by destroyed units (slice 048); water is never wreckage. */
+export type Wreckage = { plastic: number; mushroom: number; plasma: number }
+
+/** Wreckage block of a battle report (slice 048), per perspective; older reports lack it. */
+export type ReportBattleWreckage = {
+  /** This battle's wreckage (all perspectives). */
+  created: Wreckage
+  /** What the reader's side hauled; zeros for the loser and for reinforcements. */
+  hauled: Wreckage
+  hauled_to: 'location' | 'return_trip' | null
+  /** Part of the haul that did not fit in the stock and went back to the cell. */
+  returned_overflow: Wreckage
+  /** Total left on the cell after the haul (all perspectives). */
+  left: Wreckage
+  /** Attacker perspective: the carriers' return trip with loot and haul, when one left. */
+  return_movement_id?: string | null
+}
+
 export type ReportBattleOutcome = {
   occupied: boolean
   destroyed_temp_outpost: boolean
@@ -10,6 +28,8 @@ export type ReportBattleOutcome = {
   attacker_retreated: boolean
   /** Defender perspective: defense units that grew back after the battle (mycelium walls, slice 036). */
   regrown_defenses?: { code: DefenseCode; count: number }[]
+  /** Battle wreckage (slice 048). */
+  wreckage?: ReportBattleWreckage
 }
 
 type ReportBattleModifiers = {

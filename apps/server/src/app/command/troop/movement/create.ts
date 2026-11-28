@@ -23,6 +23,7 @@ import { TroopEntity } from '#core/troop/entity'
 import { TroopError } from '#core/troop/error'
 import { MovementEntity } from '#core/troop/movement/entity'
 import { TroopService } from '#core/troop/service'
+import { WreckageError } from '#core/wreckage/error'
 import { TroopCount } from '#core/troop/type'
 import { WorldService } from '#core/world/service'
 import { Coordinates } from '#core/world/value/coordinates'
@@ -107,6 +108,15 @@ export async function createTroopMovement({
       TroopService.assertReinforcementArmy({ move_troops })
     }
 
+    if (action === MovementAction.COLLECT) {
+      // « Récupérer » (slice 048): any explored cell, carriers and salvagers only; no knowledge needed.
+      await assertCollectDestination({
+        player_id,
+        destination,
+      })
+      TroopService.assertCollectArmy({ move_troops })
+    }
+
     // Faction logistics bonus (slice 039): carrier capacity now, non-combat speed at creation below.
     const logistics = await AppService.getLogisticsModifier({ player_id })
 
@@ -185,7 +195,9 @@ export async function createTroopMovement({
 
     const propulsion_level = await AppService.getTacticalPropulsionLevel({ player_id })
 
-    const { movement, arrive_at } = TroopService.createMovement({
+    const {
+      movement, arrive_at 
+    } = TroopService.createMovement({
       player_id,
       origin,
       destination,
@@ -199,6 +211,10 @@ export async function createTroopMovement({
       non_combat_speed_multiplier: logistics.non_combat_speed,
       // The owner recall of a reinforcement is a trip home (« Retours », slice 045).
       is_return: is_foreign_city,
+      // A pickup on the origin's own cell takes a fixed time (slice 048).
+      duration_ms: action === MovementAction.COLLECT && distance === 0
+        ? TroopService.getLocalCollectDuration()
+        : undefined,
     })
 
     const movement_troops = TroopService.assignToMovement({
@@ -242,9 +258,7 @@ export async function createTroopMovement({
 
     await repository.movement.create(save.movement_to_create)
 
-    const promises: Promise<void | string>[] = [
-      ...save.troops_to_create.map(troop => repository.troop.create(troop)),
-    ]
+    const promises: Promise<void | string>[] = [ ...save.troops_to_create.map(troop => repository.troop.create(troop)) ]
 
     if (updated_stock) {
       promises.push(repository.resource_stock.updateOne(updated_stock))
@@ -300,6 +314,27 @@ export async function createTroopMovement({
       deleted_outpost_id,
     }
   })
+}
+
+/** `collect` needs the destination cell explored by the player (slice 048). */
+async function assertCollectDestination({
+  player_id,
+  destination,
+}: {
+  player_id: string
+  destination: Coordinates
+}): Promise<void> {
+  const repository = Factory.getRepository()
+  const [
+    destination_cell,
+    exploration
+  ] = await Promise.all([
+    repository.cell.getCell({ coordinates: destination }),
+    repository.exploration.get({ player_id }),
+  ])
+  if (!exploration.cell_ids.includes(destination_cell.id)) {
+    throw new Error(WreckageError.CELL_NOT_EXPLORED)
+  }
 }
 
 /** From another player's city only a `base` recall to one of the player's own cities or outposts is allowed. */

@@ -11,6 +11,7 @@ import { TechnologyCode } from '#core/technology/constant/code'
 import { TechnologyService } from '#core/technology/service'
 import { CombatError } from '#core/combat/error'
 import { AllianceError } from '#core/alliance/error'
+import { WreckageError } from '#core/wreckage/error'
 import {
   EarningTroopCode,
   troop_earnings
@@ -23,8 +24,11 @@ import { resource_transport_weight } from '#core/troop/constant/transport-weight
 import { TroopEntity } from '#core/troop/entity'
 import { TroopError } from '#core/troop/error'
 import { MovementEntity } from '#core/troop/movement/entity'
+import { WRECKAGE_LOCAL_COLLECT_SECONDS } from '#core/wreckage/constant/share'
 import { Coordinates } from '#core/world/value/coordinates'
-import { gameTimeScale, scaleGameDurationMs } from '#shared/game-time-scale'
+import {
+  gameTimeScale, scaleGameDurationMs 
+} from '#shared/game-time-scale'
 import { id } from '#shared/identification'
 import { Resource } from '#shared/resource'
 import {
@@ -252,6 +256,7 @@ export class TroopService {
     non_combat_speed_multiplier = 1,
     exchange_trade_id = null,
     is_return = false,
+    duration_ms,
   }: {
     troops: TroopCount[]
     start_at: number
@@ -270,8 +275,10 @@ export class TroopService {
     exchange_trade_id?: string | null
     /** Return trip, automatic reinforcement return or owner recall (slice 045). */
     is_return?: boolean
+    /** Fixed duration instead of the distance formula (local wreckage pickup, slice 048). */
+    duration_ms?: number
   }): { movement: MovementEntity; arrive_at: number } {
-    const duration = this.getMovementDuration({
+    const duration = duration_ms ?? this.getMovementDuration({
       distance,
       troop_codes: troops.map(troop => troop.code),
       propulsion_level,
@@ -292,7 +299,10 @@ export class TroopService {
       started_at: start_at,
     })
 
-    return { movement, arrive_at }
+    return {
+      movement,
+      arrive_at 
+    }
   }
 
   static combatRoleFor(code: TroopCode): CombatRole {
@@ -317,16 +327,12 @@ export class TroopService {
   }
 
   static assertAttackArmy({ move_troops }: { move_troops: TroopCount[] }): void {
-    const has_combat = move_troops.some(
-      troop => troop.count > 0 && this.combatRoleFor(troop.code) === CombatRole.COMBAT
-    )
+    const has_combat = move_troops.some(troop => troop.count > 0 && this.combatRoleFor(troop.code) === CombatRole.COMBAT)
     if (!has_combat) {
       throw new Error(CombatError.COMBAT_TROOP_REQUIRED)
     }
 
-    const has_scout = move_troops.some(
-      troop => troop.count > 0 && this.combatRoleFor(troop.code) === CombatRole.SCOUT
-    )
+    const has_scout = move_troops.some(troop => troop.count > 0 && this.combatRoleFor(troop.code) === CombatRole.SCOUT)
     if (has_scout) {
       throw new Error(CombatError.SCOUT_NOT_ALLOWED_ON_ATTACK)
     }
@@ -338,6 +344,18 @@ export class TroopService {
     const only_combat = moving.every(troop => this.combatRoleFor(troop.code) === CombatRole.COMBAT)
     if (moving.length === 0 || !only_combat) {
       throw new Error(AllianceError.COMBAT_TROOPS_ONLY)
+    }
+  }
+
+  /** `collect` (slice 048): `carrier`- and `salvager`-role troops only, at least one unit. */
+  static assertCollectArmy({ move_troops }: { move_troops: TroopCount[] }): void {
+    const moving = move_troops.filter(troop => troop.count > 0)
+    const only_collectors = moving.every(troop => {
+      const role = this.roleFor(troop.code)
+      return role === TroopRole.CARRIER || role === TroopRole.SALVAGER
+    })
+    if (moving.length === 0 || !only_collectors) {
+      throw new Error(WreckageError.COLLECTOR_ONLY)
     }
   }
 
@@ -408,6 +426,11 @@ export class TroopService {
 
   static sortTroops({ troops } : { troops: TroopEntity[] }): TroopEntity[] {
     return troops.sort((a, b) => this.getOrder(a.code) - this.getOrder(b.code))
+  }
+
+  /** Local wreckage pickup (origin = destination, slice 048): a fixed duration, scaled like any game duration. */
+  static getLocalCollectDuration(): number {
+    return scaleGameDurationMs(WRECKAGE_LOCAL_COLLECT_SECONDS * 1000)
   }
 
   static getMovementDuration({

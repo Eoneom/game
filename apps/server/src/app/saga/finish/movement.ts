@@ -7,6 +7,7 @@ import { sagaFinishAttack } from '#app/saga/finish/attack'
 import { sagaFinishSpy } from '#app/saga/finish/spy'
 import { sagaFinishReinforce } from '#app/saga/finish/reinforce'
 import { sagaFinishExchange } from '#app/saga/finish/exchange'
+import { sagaFinishCollect } from '#app/saga/finish/collect'
 import { MovementAction } from '#core/troop/constant/movement-action'
 import { TroopError } from '#core/troop/error'
 import { AppEvent } from '#core/events'
@@ -77,6 +78,13 @@ export const sagaFinishOneMovement = async ({
         arrived_at,
       })
       break
+    case MovementAction.COLLECT:
+      await sagaFinishCollect({
+        player_id,
+        movement_id,
+        arrived_at,
+      })
+      break
     default:
       throw new Error(TroopError.MOVEMENT_ACTION_NOT_IMPLEMENTED)
     }
@@ -88,7 +96,10 @@ export const sagaFinishOneMovement = async ({
     }
   } catch (err: unknown) {
     if ((err as Error).message === TroopError.MOVEMENT_NOT_FOUND) {
-      logger.info('movement already finished or missing', { movement_id, player_id })
+      logger.info('movement already finished or missing', {
+        movement_id,
+        player_id 
+      })
       return
     }
 

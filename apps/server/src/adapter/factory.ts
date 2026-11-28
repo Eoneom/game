@@ -14,6 +14,8 @@ import { withTransaction } from '#adapter/database/context'
 import { getAdminPlayerNamesFromEnv } from '#adapter/admin/player-names'
 import { RateLimiter } from '#app/port/rate-limiter'
 import { RateLimiterInMemory } from '#adapter/rate-limiter'
+import { WorldEventPort } from '#app/port/world-event'
+import { NoopWorldEventPort } from '#adapter/world-event'
 
 export class Factory {
   private static repository: Repository
@@ -21,6 +23,7 @@ export class Factory {
   private static eventBus: AppEventBus
   private static jobQueue: JobQueue
   private static rateLimiter: RateLimiter
+  private static worldEvent: WorldEventPort
 
   static getRepository(): Repository {
     if (!this.repository) {
@@ -68,6 +71,15 @@ export class Factory {
     }
 
     return this.rateLimiter
+  }
+
+  /** World event hooks (slice 053); a no-op adapter until world events ship. */
+  static getWorldEventPort(): WorldEventPort {
+    if (!this.worldEvent) {
+      this.worldEvent = new NoopWorldEventPort()
+    }
+
+    return this.worldEvent
   }
 
   static runInTransaction<T>(fn: () => Promise<T>): Promise<T> {

@@ -59,6 +59,7 @@ export const troopEstimateMovementHandler = async (
       troops: req.body.troops,
       player_id,
       resources: getResourcesFromBody(req.body.resources),
+      ...(req.body.action ? { action: req.body.action } : {}),
     })
 
     const response: TroopMovementEstimateResponse = {

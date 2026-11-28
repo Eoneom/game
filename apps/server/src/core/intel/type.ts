@@ -8,6 +8,7 @@ import { TechnologyCode } from '#core/technology/constant/code'
 import { TroopCode } from '#core/troop/constant/code'
 import { Coordinates } from '#core/world/value/coordinates'
 import { Resource } from '#shared/resource'
+import { Wreckage } from '#core/wreckage/type'
 
 /** Spied location. `kind` and owner fields are `null` when the target vanished before arrival. */
 export type SpyTarget = {
@@ -42,6 +43,8 @@ export type ReportSpyMetadata = SpyIntel & {
   tier: number
   target: SpyTarget
   scouts_lost: number
+  /** Success only, any tier: the cell's wreckage at arrival, zeros when none (slice 048); older reports lack it. */
+  wreckage?: Wreckage
 }
 
 /** `spy_detected` report metadata (target owner). */

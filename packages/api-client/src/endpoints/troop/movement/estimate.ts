@@ -1,4 +1,5 @@
 import { TroopCode } from '@server-core/troop/constant/code'
+import { MovementAction } from '@server-core/troop/constant/movement-action'
 import { GenericResponse } from '../../../response'
 import { Coordinates } from '../../shared/coordinates'
 import { Resource } from '../../shared/resource'
@@ -12,6 +13,8 @@ export interface TroopMovementEstimateRequest {
     count: number
   }[]
   resources?: Resource
+  /** `collect` on the origin's own cell takes the fixed local pickup duration (slice 048). */
+  action?: MovementAction
 }
 
 export interface TroopMovementEstimateDataResponse {

@@ -14,6 +14,7 @@ import { now } from '#shared/time'
 import { TroopEntity } from '#core/troop/entity'
 import { ExplorationEntity } from '#core/world/exploration/entity'
 import { id } from '#shared/identification'
+import { testWreckageRepositories } from '#app/test-support/wreckage'
 
 describe('finishTroopExploreMovement', () => {
   const player_id = id()
@@ -34,7 +35,8 @@ describe('finishTroopExploreMovement', () => {
   let explorationUpdateOne: MockInstance
   let reportCreate: MockInstance
   let scheduleTroopMovementFinish: MockInstance
-  let repository: Pick<Repository, 'troop' | 'movement' | 'exploration' | 'report'>
+  let repository: Pick<Repository, 'troop' | 'movement' | 'exploration' | 'report' | 'cell' | 'player' | 'cell_wreckage' | 'wreckage_knowledge'>
+  let wreck: ReturnType<typeof testWreckageRepositories>
 
   beforeEach(() => {
     vi.spyOn(AppService, 'getTacticalPropulsionLevel').mockResolvedValue(0)
@@ -48,10 +50,13 @@ describe('finishTroopExploreMovement', () => {
       action: MovementAction.EXPLORE,
       origin: {
         x: 2,
-        y: 3 },
+        y: 3 
+      },
       destination: {
         x: 5,
-        y: 6 } })
+        y: 6 
+      } 
+    })
 
     troop = TroopEntity.create({
       id: troop_id,
@@ -59,12 +64,14 @@ describe('finishTroopExploreMovement', () => {
       player_id,
       cell_id: city_cell_id,
       count: 1,
-      movement_id: null })
+      movement_id: null 
+    })
 
     exploration = ExplorationEntity.create({
       id: exploration_id,
       player_id,
-      cell_ids: [ already_explored_cell_id ] })
+      cell_ids: [ already_explored_cell_id ] 
+    })
 
     movementDelete = vi.fn().mockResolvedValue(undefined)
     movementCreate = vi.fn().mockResolvedValue(undefined)
@@ -72,19 +79,49 @@ describe('finishTroopExploreMovement', () => {
     explorationUpdateOne = vi.fn().mockResolvedValue(undefined)
     reportCreate = vi.fn().mockResolvedValue(undefined)
     scheduleTroopMovementFinish = vi.fn().mockResolvedValue('job-id')
+    wreck = testWreckageRepositories([
+      {
+        cell_id,
+        plastic: 4500,
+        mushroom: 1500,
+        plasma: 600,
+        visible: false,
+        world_event_id: null,
+      },
+      {
+        cell_id: already_explored_cell_id,
+        plastic: 100,
+        mushroom: 0,
+        plasma: 0,
+        visible: false,
+        world_event_id: null,
+      },
+    ])
 
     repository = {
+      ...(wreck.repositories as unknown as Pick<Repository, 'cell_wreckage' | 'wreckage_knowledge'>),
+      cell: { getCell: vi.fn().mockResolvedValue({ id: cell_id }) } as unknown as Repository['cell'],
+      player: {
+        listByIds: vi.fn(async (ids: string[]) => ids.map(player => ({
+          id: player,
+          system_controlled: false,
+        }))),
+      } as unknown as Repository['player'],
       troop: {
         listByMovement: vi.fn().mockResolvedValue([ troop ]),
-        updateOne: troopUpdateOne } as unknown as Repository['troop'],
+        updateOne: troopUpdateOne 
+      } as unknown as Repository['troop'],
       movement: {
         getById: vi.fn().mockResolvedValue(movement),
         delete: movementDelete,
-        create: movementCreate } as unknown as Repository['movement'],
+        create: movementCreate 
+      } as unknown as Repository['movement'],
       exploration: {
         get: vi.fn().mockResolvedValue(exploration),
-        updateOne: explorationUpdateOne } as unknown as Repository['exploration'],
-      report: { create: reportCreate } as unknown as Repository['report'] }
+        updateOne: explorationUpdateOne 
+      } as unknown as Repository['exploration'],
+      report: { create: reportCreate } as unknown as Repository['report'] 
+    }
 
     vi.spyOn(Factory, 'getRepository').mockReturnValue(repository as unknown as Repository)
     vi.spyOn(Factory, 'getJobQueue').mockReturnValue({ scheduleTroopMovementFinish } as unknown as JobQueue)
@@ -98,13 +135,15 @@ describe('finishTroopExploreMovement', () => {
   it('should prevent a player for finishing a movement of another player', async () => {
     repository.movement.getById = vi.fn().mockResolvedValue(MovementEntity.create({
       ...movement,
-      player_id: other_player_id }))
+      player_id: other_player_id 
+    }))
 
     await assert.rejects(
       () => finishTroopExploreMovement({
         player_id,
         movement_id,
-        arrived_at }),
+        arrived_at 
+      }),
       new RegExp(TroopError.MOVEMENT_NOT_OWNER)
     )
   })
@@ -113,7 +152,8 @@ describe('finishTroopExploreMovement', () => {
     await finishTroopExploreMovement({
       player_id,
       movement_id,
-      arrived_at })
+      arrived_at 
+    })
 
     const updated_exploration = explorationUpdateOne.mock.calls[0][0]
     assert.strictEqual(updated_exploration.cell_ids.length, 2)
@@ -124,7 +164,8 @@ describe('finishTroopExploreMovement', () => {
     await finishTroopExploreMovement({
       player_id,
       movement_id,
-      arrived_at })
+      arrived_at 
+    })
 
     const movement_to_create = movementCreate.mock.calls[0][0]
     assert.strictEqual(movementDelete.mock.calls[0][0], movement.id)
@@ -160,12 +201,77 @@ describe('finishTroopExploreMovement', () => {
     await finishTroopExploreMovement({
       player_id,
       movement_id,
-      arrived_at })
+      arrived_at 
+    })
 
     const report = reportCreate.mock.calls[0][0]
     assert.strictEqual(report.troops.length, 1)
     assert.strictEqual(report.was_read, false)
     assert.strictEqual(report.troops[0].code, TroopCode.EXPLORER)
     assert.strictEqual(report.recorded_at, arrived_at)
+  })
+
+  describe('wreckage (slice 048)', () => {
+    it('puts the wreckage seen on the destination in the report resources', async () => {
+      await finishTroopExploreMovement({
+        player_id,
+        movement_id,
+        arrived_at 
+      })
+
+      const report = reportCreate.mock.calls[0][0]
+      assert.deepStrictEqual(report.resources, {
+        plastic: 4500,
+        mushroom: 1500,
+        plasma: 600,
+        water: 0,
+      })
+    })
+
+    it('writes the explorer record for the destination cell only', async () => {
+      await finishTroopExploreMovement({
+        player_id,
+        movement_id,
+        arrived_at 
+      })
+
+      assert.deepStrictEqual([ ...wreck.knowledge.keys() ], [ `${player_id}:${cell_id}` ])
+      assert.deepStrictEqual(wreck.knowledge.get(`${player_id}:${cell_id}`), {
+        player_id,
+        cell_id,
+        plastic: 4500,
+        mushroom: 1500,
+        plasma: 600,
+        seen_at: arrived_at,
+        source: 'exploration',
+      })
+    })
+
+    it('deletes the record when the explorer finds the cell empty', async () => {
+      wreck.storage.delete(cell_id)
+      wreck.knowledge.set(`${player_id}:${cell_id}`, {
+        player_id,
+        cell_id,
+        plastic: 10,
+        mushroom: 0,
+        plasma: 0,
+        seen_at: 1,
+        source: 'spy',
+      })
+
+      await finishTroopExploreMovement({
+        player_id,
+        movement_id,
+        arrived_at 
+      })
+
+      assert.strictEqual(wreck.knowledge.size, 0)
+      assert.deepStrictEqual(reportCreate.mock.calls[0][0].resources, {
+        plastic: 0,
+        mushroom: 0,
+        plasma: 0,
+        water: 0,
+      })
+    })
   })
 })

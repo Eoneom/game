@@ -1,6 +1,13 @@
 import { Factory } from '#adapter/factory'
 import { createBattleReports } from '#app/command/communication/report/create-battle'
 import {
+  BattleHauler,
+  createCarriersReturnTrip,
+  hostHaulCapacity,
+  settleBattleWreckage,
+  survivingCarriers,
+} from '#app/command/wreckage/battle'
+import {
   cancelCityExchangeOrders,
   emitExchangeBookUpdated
 } from '#app/command/exchange/shared'
@@ -173,6 +180,92 @@ async function creditMilitaryValue({
   }
 }
 
+/**
+ * Who hauls the wreckage (slice 048): the attacker on `attacker_wins` (into the captured location, or home with its
+ * carriers), the host when it wins while holding a city or outpost. A draw, or a host holding a field stack, hauls
+ * nothing.
+ */
+async function resolveHauler({
+  battle,
+  winner,
+  attacker_wins,
+  captures_location,
+  target_outpost_player_id,
+  attacker_free_capacity,
+  cell_id,
+}: {
+  battle: BattleEntity
+  winner: BattleWinner
+  attacker_wins: boolean
+  captures_location: boolean
+  target_outpost_player_id: string | null
+  attacker_free_capacity: number
+  cell_id: string
+}): Promise<BattleHauler | null> {
+  if (attacker_wins) {
+    if (attacker_free_capacity <= 0) {
+      return null
+    }
+    if (!captures_location) {
+      return {
+        side: 'attacker',
+        player_id: battle.attacker_player_id,
+        free_capacity: attacker_free_capacity,
+        delivery: { kind: 'return_trip' },
+      }
+    }
+    return {
+      side: 'attacker',
+      player_id: battle.attacker_player_id,
+      free_capacity: attacker_free_capacity,
+      delivery: {
+        kind: 'location',
+        cell_id,
+        warehouses_capacity: await locationWarehouses({
+          battle,
+          owner_player_id: battle.attacker_player_id,
+        }),
+      },
+    }
+  }
+
+  const holds_location = battle.target_kind === BattleTargetKind.CITY
+    || (battle.target_kind === BattleTargetKind.OUTPOST && target_outpost_player_id !== null)
+  if (winner !== BattleWinner.DEFENDER || !holds_location || !battle.target_id) {
+    return null
+  }
+  const free_capacity = await hostHaulCapacity({ battle })
+  if (free_capacity <= 0) {
+    return null
+  }
+  return {
+    side: 'defender',
+    player_id: battle.defender_player_id,
+    free_capacity,
+    delivery: {
+      kind: 'location',
+      cell_id,
+      warehouses_capacity: await locationWarehouses({
+        battle,
+        owner_player_id: battle.defender_player_id,
+      }),
+    },
+  }
+}
+
+/** Warehouse capacity of the battle's city, or of an outpost owned by `owner_player_id`. */
+async function locationWarehouses({
+  battle,
+  owner_player_id,
+}: {
+  battle: BattleEntity
+  owner_player_id: string
+}) {
+  return battle.target_kind === BattleTargetKind.CITY && battle.target_id
+    ? AppService.getCityWarehousesCapacity({ city_id: battle.target_id })
+    : AppService.getOutpostWarehousesCapacity({ player_id: owner_player_id })
+}
+
 export type ApplyBattleOutcomesResult = {
   attacker_player_id: string
   defender_player_id: string
@@ -233,6 +326,16 @@ export async function applyBattleOutcomes({
       winner === BattleWinner.DEFENDER
       || (winner === BattleWinner.DRAW && attacker_stacks.some(s => s.count > 0))
 
+    const target_outpost = battle.target_kind === BattleTargetKind.OUTPOST && battle.target_id
+      ? await repository.outpost.getById(battle.target_id)
+      : null
+    // A city or permanent outpost changes hands with its whole stock: no loot is taken (slice 048).
+    const captures_location = attacker_wins && (
+      (battle.target_kind === BattleTargetKind.CITY && Boolean(battle.target_id))
+      || (target_outpost !== null && target_outpost.type !== OutpostType.TEMPORARY)
+    )
+    let attacker_capacity = 0
+
     if (attacker_wins) {
       troop_updates.push(...toEntities({
         stacks: attacker_stacks,
@@ -241,16 +344,16 @@ export async function applyBattleOutcomes({
       }))
       outcome.occupied = true
 
-      const carriers = troopStacks(attacker_stacks).filter(
-        s => s.count > 0 && combatRoleFor(s.code) === CombatRole.CARRIER
-      )
+      const carriers = troopStacks(attacker_stacks).filter(s => s.count > 0 && combatRoleFor(s.code) === CombatRole.CARRIER)
       // Faction logistics bonus of the attacker's carriers (slice 039).
       const logistics = await AppService.getLogisticsModifier({ player_id: battle.attacker_player_id })
-      const capacity = TroopService.getTotalTransportCapacity({
+      attacker_capacity = TroopService.getTotalTransportCapacity({
         troops: carriers,
         carrier_capacity_multiplier: logistics.transport_capacity,
       })
-      if (capacity > 0) {
+      const capacity = attacker_capacity
+      // Loot travels home with the carriers after a field stack or temporary-outpost win (slice 048).
+      if (capacity > 0 && !captures_location) {
         try {
           const stock = await repository.resource_stock.getByCellId({ cell_id: destination_cell.id })
           const city_sheltered = await shelterCapacityOfTarget(battle)
@@ -287,8 +390,8 @@ export async function applyBattleOutcomes({
         await repository.troop_recruit_queue.deleteByCity({ city_id: city.id })
       }
 
-      if (battle.target_kind === BattleTargetKind.OUTPOST && battle.target_id) {
-        const outpost = await repository.outpost.getById(battle.target_id)
+      if (target_outpost) {
+        const outpost = target_outpost
         if (outpost.type === OutpostType.TEMPORARY) {
           await repository.outpost.delete(outpost.id)
           outcome.destroyed_temp_outpost = true
@@ -352,6 +455,46 @@ export async function applyBattleOutcomes({
       finished_at,
     })
 
+    // Battle wreckage (slice 048): the winner hauls with the capacity left after loot; the rest stays on the cell.
+    const hauler = await resolveHauler({
+      battle,
+      winner,
+      attacker_wins,
+      captures_location,
+      target_outpost_player_id: target_outpost?.player_id ?? null,
+      attacker_free_capacity: attacker_capacity - (loot.plastic + loot.mushroom + loot.plasma + loot.water),
+      cell_id: destination_cell.id,
+    })
+    const wreckage = await settleBattleWreckage({
+      battle,
+      attacker_wins,
+      regrown_defenses,
+      hauler,
+      cell_id: destination_cell.id,
+      finished_at,
+    })
+
+    // Field stack or temporary-outpost win with something to carry: every surviving carrier rides home with
+    // loot + haul, the combat troops stay on the cell.
+    const trip_carriers = attacker_wins && !captures_location ? survivingCarriers(attacker_stacks) : []
+    const trip_cargo: Resource = {
+      plastic: loot.plastic + wreckage.hauled.plastic,
+      mushroom: loot.mushroom + wreckage.hauled.mushroom,
+      plasma: loot.plasma + wreckage.hauled.plasma,
+      water: loot.water,
+    }
+    const has_trip = trip_carriers.length > 0
+      && trip_cargo.plastic + trip_cargo.mushroom + trip_cargo.plasma + trip_cargo.water > 0
+    if (has_trip) {
+      const carrier_codes = new Set(trip_carriers.map(carrier => carrier.code))
+      for (let index = troop_updates.length - 1; index >= 0; index--) {
+        const troop = troop_updates[index]
+        if (troop.player_id === battle.attacker_player_id && carrier_codes.has(troop.code)) {
+          troop_updates.splice(index, 1)
+        }
+      }
+    }
+
     await repository.battle.update(finished_battle)
     await repository.movement.delete(battle.movement_id)
     await creditMilitaryValue({
@@ -367,6 +510,16 @@ export async function applyBattleOutcomes({
       promises.push(repository.resource_stock.updateOne(stock_update))
     }
     await Promise.all(promises)
+
+    const return_movement_id = has_trip
+      ? await createCarriersReturnTrip({
+        attack_movement: movement,
+        player_id: battle.attacker_player_id,
+        carriers: trip_carriers,
+        resources: trip_cargo,
+        start_at: finished_at,
+      })
+      : null
 
     if (attacker_wins && battle.target_kind === BattleTargetKind.CITY && battle.target_id) {
       // After the loot write: the cancelled orders' escrow goes to the captured city's stock, now the new owner's (slice 035).
@@ -388,6 +541,10 @@ export async function applyBattleOutcomes({
       loot,
       sheltered,
       regrown_defenses,
+      wreckage: {
+        ...wreckage,
+        return_movement_id,
+      },
       finished_at,
     })
 

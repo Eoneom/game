@@ -1,5 +1,5 @@
-import { FactionCode } from '#core/faction/constant/code'
-import { TroopCode } from '#core/troop/constant/code'
+import { FactionCode } from '../../faction/constant/code'
+import { TroopCode } from './code'
 
 export const troop_faction: Record<TroopCode, FactionCode> = {
   [TroopCode.EXPLORER]: FactionCode.THE_CONFEDERATION,

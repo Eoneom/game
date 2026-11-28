@@ -24,6 +24,8 @@ import { AppEvent } from '#core/events'
 import { FactionCode } from '#core/faction/constant/code'
 import { TroopCode } from '#core/troop/constant/code'
 import { TroopEntity } from '#core/troop/entity'
+import { AppService } from '#app/service'
+import { testWreckageRepositories } from '#app/test-support/wreckage'
 
 describe('battle outcomes with reinforcements (slice 033)', () => {
   const destination_cell = testCityCell({ cell_id: 'city-cell' })
@@ -57,6 +59,7 @@ describe('battle outcomes with reinforcements (slice 033)', () => {
   let troopDelete: MockInstance
   let createBattleReports: MockInstance
   let getByCellId: MockInstance
+  let stockUpdateOne: MockInstance
 
   function setup({
     attacker_stacks,
@@ -114,6 +117,11 @@ describe('battle outcomes with reinforcements (slice 033)', () => {
       plastic: 1000,
       mushroom: 1000,
     }))
+    stockUpdateOne = vi.fn().mockResolvedValue(undefined)
+    vi.spyOn(AppService, 'getCityWarehousesCapacity').mockResolvedValue({
+      plastic: 1_000_000,
+      mushroom: 1_000_000,
+    })
 
     vi.spyOn(Factory, 'getJobQueue').mockReturnValue({
       cancelDefenseBuildProgress: vi.fn().mockResolvedValue(undefined),
@@ -146,7 +154,7 @@ describe('battle outcomes with reinforcements (slice 033)', () => {
       },
       resource_stock: {
         getByCellId,
-        updateOne: vi.fn().mockResolvedValue(undefined),
+        updateOne: stockUpdateOne,
       },
       city: {
         get: vi.fn().mockResolvedValue(city),
@@ -169,6 +177,7 @@ describe('battle outcomes with reinforcements (slice 033)', () => {
         addMilitaryValue: vi.fn().mockResolvedValue(undefined),
       },
       report: { createBattleReports },
+      ...testWreckageRepositories().repositories,
     } as unknown as Repository)
     return battle
   }
@@ -262,7 +271,7 @@ describe('battle outcomes with reinforcements (slice 033)', () => {
     ])
   })
 
-  it('destroys the reinforcements with the garrison on an attacker win and loots the host stock only', async () => {
+  it('destroys the reinforcements with the garrison on an attacker win and takes no loot from the captured stock', async () => {
     setup({
       attacker_stacks: [
         {
@@ -297,8 +306,14 @@ describe('battle outcomes with reinforcements (slice 033)', () => {
     expect(troopDelete).toHaveBeenCalledWith('ally-legion')
     const recreated = troopUpdateOne.mock.calls.map(call => call[0] as TroopEntity)
     expect(recreated.every(troop => troop.player_id === 'attacker')).toBe(true)
+    // The only stock read is the haul deposit into the captured city (slice 048): the stock is not looted.
     expect(getByCellId).toHaveBeenCalledTimes(1)
     expect(getByCellId).toHaveBeenCalledWith({ cell_id: destination_cell.id })
+    const deposited = stockUpdateOne.mock.calls[0][0]
+    // 16 legionnaires and 5 penitent hordes (1 250 / 1 250 each) destroyed: 21 × 1 250 × 30 % plastic and
+    // × 15 % mushroom of wreckage, all hauled into the captured stock.
+    expect(deposited.plastic).toBe(1000 + 7875)
+    expect(deposited.mushroom).toBe(1000 + 3937)
     const call = createBattleReports.mock.calls[0][0] as { reinforcement_reports: { report: ReportEntity }[] }
     expect(call.reinforcement_reports[0].report.troops).toEqual([
       {

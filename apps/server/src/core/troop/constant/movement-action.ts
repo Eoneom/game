@@ -8,4 +8,6 @@ export enum MovementAction {
   REINFORCE = 'reinforce',
   /** Faction exchange convoy, created by the system on each fill (slice 035); never counts toward the cap. */
   EXCHANGE = 'exchange',
+  /** « Récupérer »: carriers and salvagers pick up a cell's wreckage and bring it home (slice 048). */
+  COLLECT = 'collect',
 }

@@ -25,6 +25,7 @@ import { worldExplorationHandler } from '#web/handler/world/exploration'
 import { worldMarkersHandler } from '#web/handler/world/markers'
 import { worldTargetsHandler } from '#web/handler/world/targets'
 import { worldIntelHandler } from '#web/handler/world/intel'
+import { worldWreckageHandler } from '#web/handler/world/wreckage'
 import { technologyGetHandler } from '#web/handler/technology/get'
 import { outpostListHandler } from '#web/handler/outpost/list'
 import { outpostGetHandler } from '#web/handler/outpost/get'
@@ -61,7 +62,9 @@ import { defenseListHandler } from '#web/handler/defense/list'
 import { defenseBuildHandler } from '#web/handler/defense/build'
 import { defenseCancelHandler } from '#web/handler/defense/cancel'
 import { defenseCancelQueuedHandler } from '#web/handler/defense/cancel-queued'
-import { cityActivityHandler, outpostActivityHandler } from '#web/handler/location/activity'
+import {
+  cityActivityHandler, outpostActivityHandler 
+} from '#web/handler/location/activity'
 import { healthGetHandler } from '#web/handler/health/get'
 import { adminSystemPlayerObservabilityGetHandler } from '#web/handler/admin/system-player-observability/get'
 import { adminForceSystemPlayerTickPostHandler } from '#web/handler/admin/system-player-tick/post'
@@ -192,6 +195,7 @@ export const router = (): Router => {
   r.get('/world/markers', authMiddleware, worldMarkersHandler)
   r.get('/world/targets', authMiddleware, worldTargetsHandler)
   r.get('/world/intel', authMiddleware, worldIntelHandler)
+  r.get('/world/wreckage', authMiddleware, worldWreckageHandler)
 
   r.get('/communication/report', authMiddleware, communicationListReportHandler)
   r.put('/communication/report/mark', authMiddleware, communicationMarkReportHandler)

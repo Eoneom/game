@@ -25,6 +25,8 @@ import { AbuseReportRepository } from '#app/port/repository/abuse-report'
 import { AllianceRepository } from '#app/port/repository/alliance'
 import { RankingRepository } from '#app/port/repository/ranking'
 import { ExchangeRepository } from '#app/port/repository/exchange'
+import { CellWreckageRepository } from '#app/port/repository/cell-wreckage'
+import { WreckageKnowledgeRepository } from '#app/port/repository/wreckage-knowledge'
 
 export interface GenericRepository<Entity extends BaseEntity> {
   create(entity: Entity | Omit<Entity, 'id'>): Promise<string>
@@ -61,4 +63,6 @@ export interface Repository {
   alliance: AllianceRepository
   ranking: RankingRepository
   exchange: ExchangeRepository
+  cell_wreckage: CellWreckageRepository
+  wreckage_knowledge: WreckageKnowledgeRepository
 }

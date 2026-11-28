@@ -15,6 +15,8 @@ import { worldIntelHandler } from './intel'
 import { worldMarkersHandler } from './markers'
 import { worldTargetsHandler } from './targets'
 import { worldTerrainHandler } from './terrain'
+import { worldWreckageHandler } from './wreckage'
+import { WorldWreckageQuery } from '#query/world/wreckage'
 
 type MockRes = {
   status: MockInstance
@@ -61,6 +63,35 @@ describe('world map handlers', () => {
         size: 100,
         terrain: 'frl'
       }
+    })
+  })
+
+  it('wreckage: answers the authenticated player\'s known wreckage (slice 048)', async () => {
+    const data = {
+      cells: [
+        {
+          x: 3,
+          y: 4,
+          wreckage: {
+            plastic: 100,
+            mushroom: 0,
+            plasma: 0
+          },
+          seen_at: 1_000,
+          source: 'spy' as const,
+          visible: false,
+          world_event_id: null,
+        } 
+      ]
+    }
+    vi.spyOn(WorldWreckageQuery.prototype, 'run').mockResolvedValue(data)
+
+    await call(worldWreckageHandler)
+
+    expect(WorldWreckageQuery.prototype.run).toHaveBeenCalledWith({ player_id: 'p1' })
+    expect(res.json).toHaveBeenCalledWith({
+      status: 'ok',
+      data
     })
   })
 

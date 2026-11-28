@@ -103,6 +103,16 @@ export interface Cell {
   y: number;
 }
 
+export interface CellWreckage {
+  cell_id: string;
+  mushroom: Generated<number>;
+  plasma: Generated<number>;
+  plastic: Generated<number>;
+  updated_at: Generated<Timestamp>;
+  visible: Generated<boolean>;
+  world_event_id: string | null;
+}
+
 export interface Battle {
   attacker_player_id: string;
   attacker_strategy: string;
@@ -537,6 +547,16 @@ export interface TroopRecruitQueue {
   troop_code: string;
 }
 
+export interface WreckageKnowledge {
+  cell_id: string;
+  mushroom: number;
+  plasma: number;
+  plastic: number;
+  player_id: string;
+  seen_at: Timestamp;
+  source: string;
+}
+
 export interface DB {
   abuse_report: AbuseReport;
   alliance: Alliance;
@@ -549,6 +569,7 @@ export interface DB {
   building: Building;
   building_upgrade_queue: BuildingUpgradeQueue;
   cell: Cell;
+  cell_wreckage: CellWreckage;
   chat_message: ChatMessage;
   city: City;
   defense: Defense;
@@ -586,4 +607,5 @@ export interface DB {
   technology_research_queue: TechnologyResearchQueue;
   troop: Troop;
   troop_recruit_queue: TroopRecruitQueue;
+  wreckage_knowledge: WreckageKnowledge;
 }

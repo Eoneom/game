@@ -9,14 +9,18 @@ import { TroopCode } from '#core/troop/constant/code'
 import { WorldService } from '#core/world/service'
 import { TroopService } from '#core/troop/service'
 import { id } from '#shared/identification'
+import { MovementAction } from '#core/troop/constant/movement-action'
+import { scaleGameDurationMs } from '#shared/game-time-scale'
 
 describe('TroopMovementEstimateQuery', () => {
   const origin = {
     x: 0,
-    y: 0 }
+    y: 0 
+  }
   const destination = {
     x: 1,
-    y: 0 }
+    y: 0 
+  }
   const player_id = 'player-1'
   const destination_cell_id = id()
   let repository: Pick<Repository, 'cell' | 'resource_stock'>
@@ -59,14 +63,32 @@ describe('TroopMovementEstimateQuery', () => {
           return origin_cell
         })
       } as unknown as Repository['cell'],
-      resource_stock: {
-        getByCellId: vi.fn()
-      } as unknown as Repository['resource_stock'] }
+      resource_stock: { getByCellId: vi.fn() } as unknown as Repository['resource_stock'] 
+    }
     vi.spyOn(Factory, 'getRepository').mockReturnValue(repository as unknown as Repository)
   })
 
   afterEach(() => {
     vi.restoreAllMocks()
+  })
+
+  it('gives a local collect the fixed 300 s pickup duration, and carriers their capacity (slice 048)', async () => {
+    const estimate = await new TroopMovementEstimateQuery().run({
+      origin,
+      destination: origin,
+      troop_codes: [ TroopCode.LIGHT_TRANSPORTER ],
+      troops: [
+        {
+          code: TroopCode.LIGHT_TRANSPORTER,
+          count: 2
+        } 
+      ],
+      player_id,
+      action: MovementAction.COLLECT,
+    })
+
+    expect(estimate.duration).toBe(scaleGameDurationMs(300_000) / 1000)
+    expect(estimate.transport_capacity).toBe(20_000)
   })
 
   it('returns distance, duration in seconds, and speed', async () => {
@@ -85,7 +107,8 @@ describe('TroopMovementEstimateQuery', () => {
       origin,
       destination,
       troop_codes,
-      player_id })
+      player_id 
+    })
 
     expect(result.distance).toBe(distance)
     expect(result.speed).toBe(speed)
@@ -192,18 +215,17 @@ describe('TroopMovementEstimateQuery', () => {
           count: 2
         }
       ],
-      player_id })
+      player_id 
+    })
 
-    expect(result.transport_capacity).toBe(
-      TroopService.getTotalTransportCapacity({
-        troops: [
-          {
-            code: TroopCode.LIGHT_TRANSPORTER,
-            count: 2
-          }
-        ]
-      })
-    )
+    expect(result.transport_capacity).toBe(TroopService.getTotalTransportCapacity({
+      troops: [
+        {
+          code: TroopCode.LIGHT_TRANSPORTER,
+          count: 2
+        }
+      ]
+    }))
     expect(result.destination_capacity_exceeded).toBe(false)
   })
 
@@ -220,7 +242,8 @@ describe('TroopMovementEstimateQuery', () => {
         mushroom: 0,
         plasma: 0,
         water: 0
-      } })
+      } 
+    })
 
     expect(result.destination_capacity_exceeded).toBe(false)
     expect(resolve).not.toHaveBeenCalled()
@@ -238,7 +261,8 @@ describe('TroopMovementEstimateQuery', () => {
         plastic: 100,
         mushroom: 0,
         plasma: 0
-      } })
+      } 
+    })
 
     expect(result.destination_capacity_exceeded).toBe(false)
     expect(repository.resource_stock.getByCellId).not.toHaveBeenCalled()
@@ -251,11 +275,13 @@ describe('TroopMovementEstimateQuery', () => {
         plastic: 1000,
         mushroom: 1000,
         plasma: 0
-      } })
+      } 
+    })
     vi.mocked(repository.resource_stock.getByCellId).mockResolvedValue({
       plastic: 400,
       mushroom: 200,
-      plasma: 0 } as never)
+      plasma: 0 
+    } as never)
 
     const result = await new TroopMovementEstimateQuery().run({
       origin,
@@ -266,7 +292,8 @@ describe('TroopMovementEstimateQuery', () => {
         plastic: 100,
         mushroom: 50,
         plasma: 0
-      } })
+      } 
+    })
 
     expect(result.destination_capacity_exceeded).toBe(false)
     expect(repository.resource_stock.getByCellId).toHaveBeenCalledWith({ cell_id: destination_cell_id })
@@ -279,11 +306,13 @@ describe('TroopMovementEstimateQuery', () => {
         plastic: 1000,
         mushroom: 1000,
         plasma: 0
-      } })
+      } 
+    })
     vi.mocked(repository.resource_stock.getByCellId).mockResolvedValue({
       plastic: 950,
       mushroom: 0,
-      plasma: 0 } as never)
+      plasma: 0 
+    } as never)
 
     const result = await new TroopMovementEstimateQuery().run({
       origin,
@@ -294,7 +323,8 @@ describe('TroopMovementEstimateQuery', () => {
         plastic: 100,
         mushroom: 0,
         plasma: 0
-      } })
+      } 
+    })
 
     expect(result.destination_capacity_exceeded).toBe(true)
   })

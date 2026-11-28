@@ -31,6 +31,7 @@ import { TroopError } from '#core/troop/error'
 import { MovementEntity } from '#core/troop/movement/entity'
 import { ExplorationEntity } from '#core/world/exploration/entity'
 import { now } from '#shared/time'
+import { testWreckageRepositories } from '#app/test-support/wreckage'
 
 describe('finishTroopSpyMovement', () => {
   const spy_id = 'spy-id'
@@ -51,6 +52,7 @@ describe('finishTroopSpyMovement', () => {
   let movementCreate: MockInstance
   let explorationUpdateOne: MockInstance
   let scheduleTroopMovementFinish: MockInstance
+  let wreck: ReturnType<typeof testWreckageRepositories>
 
   const scouts = (count: number) => [
     TroopEntity.create({
@@ -110,6 +112,17 @@ describe('finishTroopSpyMovement', () => {
     movementCreate = vi.fn().mockResolvedValue(undefined)
     explorationUpdateOne = vi.fn().mockResolvedValue(undefined)
     scheduleTroopMovementFinish = vi.fn().mockResolvedValue('job-id')
+    // 7 000 plastic and 600 plasma of wreckage on the spied cell (slice 048).
+    wreck = testWreckageRepositories([
+      {
+        cell_id: destination_cell_id,
+        plastic: 7000,
+        mushroom: 0,
+        plasma: 600,
+        visible: false,
+        world_event_id: null,
+      },
+    ])
 
     vi.spyOn(AppService, 'getTacticalPropulsionLevel').mockResolvedValue(0)
     vi.spyOn(AppService, 'getTechnologyLevels').mockImplementation(async ({
@@ -144,6 +157,10 @@ describe('finishTroopSpyMovement', () => {
           name: requested === spy_id ? 'Espion' : 'Cible',
           faction_code: requested === spy_id ? FactionCode.THE_CONFEDERATION : target_faction,
         })),
+        listByIds: vi.fn(async (ids: string[]) => ids.map(requested => ({
+          id: requested,
+          system_controlled: false,
+        }))),
       },
       cell: { getCell: vi.fn().mockResolvedValue({ id: destination_cell_id }) },
       city: {
@@ -227,6 +244,7 @@ describe('finishTroopSpyMovement', () => {
         updateOne: explorationUpdateOne,
       },
       report: { createSpyReports },
+      ...wreck.repositories,
     } as unknown as Repository)
   })
 
@@ -299,6 +317,43 @@ describe('finishTroopSpyMovement', () => {
       assert.strictEqual(movementDelete.mock.calls[0][0], movement_id)
       assert.strictEqual(troopUpdateOne.mock.calls[0][0].movement_id, base_movement.id)
       assert.strictEqual(troopDelete.mock.calls.length, 0)
+    })
+
+    it('reveals the cell wreckage at tier 1 in the report and the spy owner record (slice 048)', async () => {
+      levels = {
+        [spy_id]: { [TechnologyCode.ESPIONAGE]: 1 },
+        [target_owner_id]: { [TechnologyCode.DETECTION]: 1 },
+      }
+      await run(0)
+
+      const { metadata } = spyReport()
+      assert.strictEqual(metadata.tier, 1)
+      assert.deepStrictEqual(metadata.wreckage, {
+        plastic: 7000,
+        mushroom: 0,
+        plasma: 600,
+      })
+      assert.deepStrictEqual(wreck.knowledge.get(`${spy_id}:${destination_cell_id}`), {
+        player_id: spy_id,
+        cell_id: destination_cell_id,
+        plastic: 7000,
+        mushroom: 0,
+        plasma: 600,
+        seen_at: arrived_at,
+        source: 'spy',
+      })
+    })
+
+    it('writes zero wreckage and no record on a cell without wreckage', async () => {
+      wreck.storage.clear()
+      await run(0)
+
+      assert.deepStrictEqual(spyReport().metadata.wreckage, {
+        plastic: 0,
+        mushroom: 0,
+        plasma: 0,
+      })
+      assert.strictEqual(wreck.knowledge.size, 0)
     })
 
     it('marks the target cell explored for the spy owner', async () => {
@@ -477,6 +532,9 @@ describe('finishTroopSpyMovement', () => {
       assert.strictEqual(metadata.tier, 0)
       assert.strictEqual(metadata.scouts_lost, 3)
       assert.strictEqual(metadata.troops, undefined)
+      // A failed mission reveals no wreckage (slice 048).
+      assert.strictEqual(metadata.wreckage, undefined)
+      assert.strictEqual(wreck.repositories.wreckage_knowledge.upsertMany.mock.calls.length, 0)
 
       const detected = reports().find(({ report }) => report.type === ReportType.SPY_DETECTED)
       assert.ok(detected)
@@ -535,6 +593,8 @@ describe('finishTroopSpyMovement', () => {
       assert.strictEqual(movementCreate.mock.calls[0][0].action, MovementAction.BASE)
       assert.strictEqual(troopDelete.mock.calls.length, 0)
       assert.strictEqual(explorationUpdateOne.mock.calls.length, 0)
+      // An aborted mission reveals no wreckage (slice 048).
+      assert.strictEqual(wreck.knowledge.size, 0)
     })
 
     it('returns the scouts without a roll when the target changed to a same-faction owner', async () => {

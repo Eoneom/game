@@ -55,6 +55,10 @@ import { RankingRepository } from '#app/port/repository/ranking'
 import { PostgresRankingRepository } from '#adapter/database/repository/ranking'
 import { ExchangeRepository } from '#app/port/repository/exchange'
 import { PostgresExchangeRepository } from '#adapter/database/repository/exchange'
+import { CellWreckageRepository } from '#app/port/repository/cell-wreckage'
+import { PostgresCellWreckageRepository } from '#adapter/database/repository/cell-wreckage'
+import { WreckageKnowledgeRepository } from '#app/port/repository/wreckage-knowledge'
+import { PostgresWreckageKnowledgeRepository } from '#adapter/database/repository/wreckage-knowledge'
 import {
   Kysely,
   sql
@@ -87,6 +91,8 @@ export class PostgresRepository implements Repository {
   alliance: AllianceRepository
   ranking: RankingRepository
   exchange: ExchangeRepository
+  cell_wreckage: CellWreckageRepository
+  wreckage_knowledge: WreckageKnowledgeRepository
 
   private db: Kysely<DB>
 
@@ -121,6 +127,8 @@ export class PostgresRepository implements Repository {
     this.alliance = new PostgresAllianceRepository()
     this.ranking = new PostgresRankingRepository()
     this.exchange = new PostgresExchangeRepository()
+    this.cell_wreckage = new PostgresCellWreckageRepository()
+    this.wreckage_knowledge = new PostgresWreckageKnowledgeRepository()
   }
 
   async connect(): Promise<void> {

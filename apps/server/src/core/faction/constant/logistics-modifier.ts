@@ -1,4 +1,4 @@
-import { FactionCode } from '#core/faction/constant/code'
+import { FactionCode } from './code'
 
 export type FactionLogisticsModifier = {
   /** Multiplier on the `transport_capacity` of the faction's `carrier`-role units. */

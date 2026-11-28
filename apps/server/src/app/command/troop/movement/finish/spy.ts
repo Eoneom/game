@@ -26,6 +26,8 @@ import { TroopEntity } from '#core/troop/entity'
 import { TroopError } from '#core/troop/error'
 import { MovementEntity } from '#core/troop/movement/entity'
 import { id } from '#shared/identification'
+import { revealWreckage } from '#app/command/wreckage/reveal'
+import { WreckageSource } from '#core/wreckage/type'
 
 interface FinishTroopSpyMovementParams {
   player_id: string
@@ -217,6 +219,15 @@ export async function finishTroopSpyMovement({
     const exploration = await repository.exploration.get({ player_id })
     await repository.exploration.updateOne(exploration.exploreCells([ target.destination_cell_id ]))
 
+    // A successful mission reveals the cell's wreckage at any tier (slice 048).
+    const [ seen ] = await repository.cell_wreckage.listByCellIds({ cell_ids: [ target.destination_cell_id ] })
+    await revealWreckage({
+      player_ids: [ player_id ],
+      cell_ids: [ target.destination_cell_id ],
+      seen_at: arrived_at,
+      source: WreckageSource.SPY,
+    })
+
     await repository.report.createSpyReports([
       spyOwnerReportEntry({
         movement,
@@ -225,6 +236,11 @@ export async function finishTroopSpyMovement({
         target_player_id: target.defender_player_id,
         metadata: {
           ...intel,
+          wreckage: {
+            plastic: seen?.plastic ?? 0,
+            mushroom: seen?.mushroom ?? 0,
+            plasma: seen?.plasma ?? 0,
+          },
           success: true,
           aborted: false,
           roll,

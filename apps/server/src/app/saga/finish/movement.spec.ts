@@ -8,6 +8,7 @@ import { sagaFinishBase } from '#app/saga/finish/base'
 import { sagaFinishExplore } from '#app/saga/finish/explore'
 import { sagaFinishSpy } from '#app/saga/finish/spy'
 import { sagaFinishExchange } from '#app/saga/finish/exchange'
+import { sagaFinishCollect } from '#app/saga/finish/collect'
 import { Factory } from '#adapter/factory'
 import { MovementAction } from '#core/troop/constant/movement-action'
 import { TroopError } from '#core/troop/error'
@@ -18,6 +19,7 @@ vi.mock('#app/saga/finish/base')
 vi.mock('#app/saga/finish/explore')
 vi.mock('#app/saga/finish/spy')
 vi.mock('#app/saga/finish/exchange')
+vi.mock('#app/saga/finish/collect')
 
 describe('sagaFinishOneMovement', () => {
   const player_id = 'player_id'
@@ -46,6 +48,27 @@ describe('sagaFinishOneMovement', () => {
 
   afterEach(() => {
     vi.restoreAllMocks()
+  })
+
+  it('finishes a collect movement and emits TroopMovementFinished (slice 048)', async () => {
+    getActionRun.mockResolvedValue({ action: MovementAction.COLLECT })
+    vi.mocked(sagaFinishCollect).mockResolvedValue(undefined)
+
+    await sagaFinishOneMovement({
+      player_id,
+      movement_id,
+      arrived_at,
+    })
+
+    assert.deepStrictEqual(vi.mocked(sagaFinishCollect).mock.calls[0][0], {
+      player_id,
+      movement_id,
+      arrived_at,
+    })
+    assert.deepStrictEqual(emit.mock.calls[0], [
+      AppEvent.TroopMovementFinished,
+      { player_id }
+    ])
   })
 
   it('finishes BASE movement and emits TroopMovementFinished', async () => {
@@ -118,7 +141,7 @@ describe('sagaFinishOneMovement', () => {
   })
 
   it('emits OutpostCreated when base finish creates an outpost', async () => {
-    ;(sagaFinishBase as MockInstance).mockResolvedValue({ is_outpost_created: true })
+    (sagaFinishBase as MockInstance).mockResolvedValue({ is_outpost_created: true })
 
     await sagaFinishOneMovement({
       player_id,

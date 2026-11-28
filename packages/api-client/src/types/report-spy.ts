@@ -37,6 +37,8 @@ export type ReportSpyMetadata = {
   buildings?: { code: BuildingCode; level: number }[]
   technologies?: { code: TechnologyCode; level: number }[]
   outpost_type?: OutpostType
+  /** Success only, any tier: the cell's wreckage at arrival, zeros when none (slice 048); older reports lack it. */
+  wreckage?: { plastic: number; mushroom: number; plasma: number }
 }
 
 /** `spy_detected` report (target owner). */
