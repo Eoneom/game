@@ -1,4 +1,5 @@
 import { Factory } from '#adapter/factory'
+import { movementPolyline } from '#core/world/path/encoding'
 import { AppService } from '#app/service'
 import { resolveMovementArriveAt } from '#app/query/troop/movement/resolve-arrive-at'
 import { stacksToBattleStacks } from '#app/command/troop/movement/attack-target'
@@ -110,6 +111,7 @@ export class TroopMovementIncomingQuery extends GenericQuery<TroopMovementIncomi
           target,
           arrive_at,
           origin: movement.origin,
+          path: movementPolyline(movement),
           departure_at: movement.started_at,
           attacker: {
             name: attacker.name,

@@ -1,6 +1,6 @@
 import assert from 'assert'
 import { CellEntity } from '#core/world/cell/entity'
-import { CellType } from '#core/world/value/cell-type'
+import { Terrain } from '#core/world/value/terrain'
 import { BattleTargetKind } from '#core/combat/value/battle-target-kind'
 import { TroopCode } from '#core/troop/constant/code'
 import { TroopEntity } from '#core/troop/entity'
@@ -72,7 +72,7 @@ describe('scoreAttackTarget', () => {
       x: 2,
       y: 2,
     },
-    type: CellType.LAKE,
+    terrain: Terrain.PLAIN,
     resource_coefficient: {
       plastic: 1,
       mushroom: 1,

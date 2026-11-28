@@ -1,11 +1,5 @@
-import { WORLD_SIZE } from '#core/world/constant/size'
 import { WorldService } from '#core/world/service'
-import { CellType } from '#core/world/value/cell-type'
-import { Coordinates } from '#core/world/value/coordinates'
-
-function expectedDistance(origin: Coordinates, destination: Coordinates): number {
-  return (Math.abs(origin.x - destination.x) + Math.abs(origin.y - destination.y)) * 10000
-}
+import { WORLD_SIZE } from '#core/world/constant/size'
 
 describe('WorldService', () => {
   describe('getDistance', () => {
@@ -20,34 +14,30 @@ describe('WorldService', () => {
       })).toBe(0)
     })
 
-    it('returns Manhattan distance in game units for known coordinates', () => {
-      const origin = {
-        x: 1,
-        y: 1
-      }
-      const destination = {
-        x: 2,
-        y: 1
-      }
+    it('counts 2 500 per orthogonal step', () => {
       expect(WorldService.getDistance({
-        origin,
-        destination
-      })).toBe(expectedDistance(origin, destination))
+        origin: {
+          x: 1,
+          y: 1
+        },
+        destination: {
+          x: 11,
+          y: 1
+        }
+      })).toBe(25000)
     })
 
-    it('returns expected distance across the world', () => {
-      const origin = {
-        x: 1,
-        y: 1
-      }
-      const destination = {
-        x: 11,
-        y: 1
-      }
+    it('counts 2 500 × 1.414 per diagonal step (octile distance)', () => {
       expect(WorldService.getDistance({
-        origin,
-        destination
-      })).toBe(expectedDistance(origin, destination))
+        origin: {
+          x: 1,
+          y: 1
+        },
+        destination: {
+          x: 5,
+          y: 3
+        }
+      })).toBe(Math.round((4 + 0.414 * 2) * 2500))
     })
 
     it('is symmetric', () => {
@@ -70,59 +60,17 @@ describe('WorldService', () => {
   })
 
   describe('getRandomCoordinates', () => {
-    afterEach(() => {
-      vi.restoreAllMocks()
-    })
-
-    it('maps minimum random values to minimum coordinates', () => {
-      vi.spyOn(Math, 'random').mockReturnValue(0)
-      expect(WorldService.getRandomCoordinates()).toEqual({
-        x: 1,
-        y: 1
-      })
-    })
-
-    it('maps maximum random values to maximum coordinates', () => {
-      vi.spyOn(Math, 'random').mockReturnValue(0.9999)
-      expect(WorldService.getRandomCoordinates()).toEqual({
-        x: WORLD_SIZE,
-        y: WORLD_SIZE
-      })
-    })
-  })
-
-  describe('generate', () => {
-    const cellTypes = new Set(Object.values(CellType))
-    const expectedLength = WORLD_SIZE * WORLD_SIZE
-
-    it('returns a full world grid with valid cells', () => {
-      const world = WorldService.generate()
-
-      expect(world).toHaveLength(expectedLength)
-      expect(world[0].coordinates).toEqual({
-        x: 1,
-        y: 1
-      })
-
-      for (const cell of world) {
+    it('stays within the world', () => {
+      for (let index = 0; index < 50; index += 1) {
         const {
-          x, y
-        } = cell.coordinates
+          x,
+          y,
+        } = WorldService.getRandomCoordinates()
         expect(x).toBeGreaterThanOrEqual(1)
-        expect(x).toBeLessThanOrEqual(WORLD_SIZE)
         expect(y).toBeGreaterThanOrEqual(1)
+        expect(x).toBeLessThanOrEqual(WORLD_SIZE)
         expect(y).toBeLessThanOrEqual(WORLD_SIZE)
-        expect(cellTypes.has(cell.type)).toBe(true)
-        const {
-          plastic, mushroom
-        } = cell.resource_coefficient
-        expect(plastic).toBe(Math.round(plastic * 1000) / 1000)
-        expect(mushroom).toBe(Math.round(mushroom * 1000) / 1000)
-        expect(Number.isFinite(plastic)).toBe(true)
-        expect(Number.isFinite(mushroom)).toBe(true)
-        expect(cell.solar_coefficient).toBe(Math.round(cell.solar_coefficient * 1000) / 1000)
-        expect(Number.isFinite(cell.solar_coefficient)).toBe(true)
       }
-    }, 15000)
+    })
   })
 })

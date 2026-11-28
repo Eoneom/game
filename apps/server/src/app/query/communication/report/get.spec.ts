@@ -199,6 +199,38 @@ describe('CommunicationGetReportQuery', () => {
       })
     })
 
+    it('adds the battle cell terrain and the defender multiplier (slice 055)', async () => {
+      mockBattle({
+        terrain: 'hills',
+        defender_modifiers: {
+          attack: 1,
+          life: 1,
+          terrain: 1.15,
+        },
+      })
+
+      const result = await new CommunicationGetReportQuery().run({
+        player_id,
+        report_id
+      })
+
+      expect(result.battle?.terrain).toEqual({
+        id: 'hills',
+        defense_multiplier: 1.15,
+      })
+    })
+
+    it('has no terrain line on battles started before slice 055', async () => {
+      mockBattle({})
+
+      const result = await new CommunicationGetReportQuery().run({
+        player_id,
+        report_id
+      })
+
+      expect(result.battle?.terrain).toBeUndefined()
+    })
+
     it('defaults to neutral modifiers for battles started before slice 027', async () => {
       mockBattle({})
 

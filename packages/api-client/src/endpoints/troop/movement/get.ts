@@ -21,6 +21,8 @@ export interface TroopGetMovementDataResponse {
   battle_id: string | null
   origin: Coordinates
   destination: Coordinates
+  /** Turn points [x, y] of the route the movement follows, origin and destination included (slice 055); always sent. */
+  path?: [number, number][]
   /** Departure time (ms), from `movement.started_at` (slice 044). */
   departure_at: number
   arrive_at: number

@@ -10,6 +10,8 @@ import { assertStoryQuestsValid } from '#core/objective/story'
 import { EXPLORATION_CONTENT } from '#content/exploration/index'
 import { validateExplorationContent } from '#content/exploration/validate'
 import { ensureSites } from '#app/command/site/ensure'
+import { siteWorldProblems } from '#app/command/site/validate-world'
+import { WorldCellCache } from '#app/query/world/world-cells'
 import { ensureRelicCopies } from '#app/command/relic/ensure'
 import { RELIC_CONTENT } from '#content/relics/index'
 import { validateRelicContent } from '#content/relics/validate'
@@ -82,6 +84,14 @@ import { WorldEventError } from '#core/world-event/error'
     if (err.message !== WorldError.ALREADY_EXISTS) {
       logger.error(err.message)
     }
+  }
+  // Slice 055: read the world generated above (a job may have looked at the empty table before).
+  WorldCellCache.reset()
+  // Every site type and chain anchor needs a candidate cell on this world (slice 055 §9).
+  const site_problems = await siteWorldProblems({ at: now() })
+  if (site_problems.length > 0) {
+    logger.error('site rules without candidate cell', { problems: site_problems })
+    throw new Error(ExpeditionError.INVALID_CONTENT)
   }
 
   // Slice 049: public sites, filled at once on an empty world, then refilled every 30 min.

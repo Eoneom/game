@@ -53,6 +53,8 @@ export const troopEstimateMovementHandler = async (
       destination_capacity_exceeded,
       modifiers,
       site,
+      path,
+      route,
     } = await new TroopMovementEstimateQuery().run({
       origin,
       destination,
@@ -67,6 +69,8 @@ export const troopEstimateMovementHandler = async (
       status: 'ok',
       data: {
         distance,
+        path,
+        route,
         speed,
         duration,
         transport_capacity,

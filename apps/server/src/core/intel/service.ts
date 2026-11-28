@@ -147,6 +147,10 @@ export class IntelService {
       view.attacker = attack.attacker
       view.origin = attack.origin
       view.departure_at = attack.departure_at
+      // The route is seen with the origin (slice 055 §9, 030).
+      if (attack.path) {
+        view.path = attack.path
+      }
     }
 
     if (detection_level >= DETECTION_LEVEL_UNIT_COUNT) {

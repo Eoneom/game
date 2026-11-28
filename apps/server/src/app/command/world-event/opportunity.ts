@@ -23,7 +23,11 @@ import type { WorldEventRecord } from '#core/world-event/type'
 import { ExchangeResource } from '#core/exchange/value/resource'
 import type { FactionCode } from '#core/faction/constant/code'
 import { playableFactionCodes } from '#core/faction/constant/playable'
-import { CellType } from '#core/world/value/cell-type'
+import { isPassableTerrain } from '#core/world/constant/terrain'
+import {
+  isWaterTerrain,
+  type Terrain,
+} from '#core/world/value/terrain'
 import type { Coordinates } from '#core/world/value/coordinates'
 import {
   RELIC_CODES,
@@ -32,7 +36,7 @@ import {
 
 const isRelicCode = (value: string): value is RelicCode => (RELIC_CODES as readonly string[]).includes(value)
 
-type PlacementCell = { id: string, coordinates: Coordinates, type: string, settled: boolean }
+type PlacementCell = { id: string, coordinates: Coordinates, terrain: Terrain, settled: boolean }
 
 const median = (values: number[]): number => {
   const sorted = [ ...values ].sort((a, b) => a - b)
@@ -79,7 +83,8 @@ const RESOURCES = [
 /** The caravan's resource, seeded, unless an admin chose one. */
 const caravanResource = (seed: string): ExchangeResource => RESOURCES[Math.floor(seededUnit(`resource:${seed}`) * RESOURCES.length)]
 
-const isEmptyLand = (cell: PlacementCell): boolean => !cell.settled && cell.type !== CellType.LAKE
+/** Passable land without a city or outpost (slice 055: no water, no peak, no drowned city). */
+const isEmptyLand = (cell: PlacementCell): boolean => !cell.settled && isPassableTerrain(cell.terrain) && !isWaterTerrain(cell.terrain)
 
 /** An empty land cell maximising the human cities within 20 cells (seeded tie-break). */
 async function pickCaravanCell(seed: string): Promise<Coordinates | null> {

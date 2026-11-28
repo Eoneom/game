@@ -19,6 +19,7 @@ import { FactionService } from '#core/faction/service'
 import { RelicModifiers } from '#core/relic/modifiers'
 import { TroopEntity } from '#core/troop/entity'
 import { TroopError } from '#core/troop/error'
+import { TERRAIN_DEFENSE_MULTIPLIER } from '#core/world/constant/terrain'
 import { id } from '#shared/identification'
 
 /** The city an attack left from, when it is one (relic `attacking_from_city` effects, slice 050). */
@@ -99,6 +100,9 @@ export const sagaFinishAttack = async ({
   }
 
   const attacker_strategy = movement.combat_strategy ?? CombatStrategy.BALANCED
+  // The defender fights on the ground of the battle cell (slice 055 §7).
+  const battle_cell = await repository.cell.getCell({ coordinates: movement.destination })
+  const terrain_multiplier = TERRAIN_DEFENSE_MULTIPLIER[battle_cell.terrain] ?? 1
 
   const [
     attacker_arsenal,
@@ -132,6 +136,7 @@ export const sagaFinishAttack = async ({
     fortification: defender_fortification,
     ...(garrison !== 1 ? { garrison } : {}),
     ...(defense_life !== 1 ? { defense_life } : {}),
+    ...(terrain_multiplier !== 1 ? { terrain: terrain_multiplier } : {}),
   }
 
   const state_json: BattleStateJson = {
@@ -143,6 +148,7 @@ export const sagaFinishAttack = async ({
     attacker_modifiers,
     defender_modifiers,
     ...(defender_owner_modifiers ? { defender_owner_modifiers } : {}),
+    terrain: battle_cell.terrain,
   }
 
   const battle = BattleEntity.create({

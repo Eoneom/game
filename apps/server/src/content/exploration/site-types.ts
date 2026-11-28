@@ -1,4 +1,5 @@
-import { CellType } from '#core/world/value/cell-type'
+import { Feature } from '#core/world/value/feature'
+import { Terrain } from '#core/world/value/terrain'
 import type { SiteTypeDefinition } from '#content/exploration/schema'
 
 /** The eight public site types (slice 051 §2, rules of slice 049). */
@@ -8,8 +9,12 @@ export const SITE_TYPES: SiteTypeDefinition[] = [
     name: 'Bunker effondré',
     description: 'Un abri de béton à demi enterré, du temps des grandes chaleurs. Une porte tient encore.',
     terrain: {
-      kind: 'types',
-      types: [ CellType.RUINS ],
+      kind: 'match',
+      terrains: [
+        Terrain.HILLS,
+        Terrain.MOUNTAIN,
+        Terrain.RUINS,
+      ],
     },
     visits: 4,
     tier_weights: [
@@ -24,11 +29,9 @@ export const SITE_TYPES: SiteTypeDefinition[] = [
     name: 'Convoi échoué',
     description: 'Des camions immobilisés sur une ancienne route, des conteneurs marqués Ostrel.',
     terrain: {
-      kind: 'types',
-      types: [
-        CellType.FOREST,
-        CellType.RUINS,
-      ],
+      kind: 'match',
+      terrains: [],
+      features: [ Feature.ROAD ],
     },
     visits: 3,
     tier_weights: [
@@ -43,8 +46,11 @@ export const SITE_TYPES: SiteTypeDefinition[] = [
     name: 'Tour affaissée',
     description: 'Une tour qui penche, ses antennes toujours dressées au sommet.',
     terrain: {
-      kind: 'types',
-      types: [ CellType.RUINS ],
+      kind: 'match',
+      terrains: [
+        Terrain.MEGACITY,
+        Terrain.RUINS,
+      ],
     },
     visits: 4,
     tier_weights: [
@@ -59,8 +65,11 @@ export const SITE_TYPES: SiteTypeDefinition[] = [
     name: 'Laboratoire scellé',
     description: 'Une aile blanche de laboratoire ou de centre de données, portes scellées, bandes d\'avertissement.',
     terrain: {
-      kind: 'types',
-      types: [ CellType.RUINS ],
+      kind: 'match',
+      terrains: [
+        Terrain.DATACENTER,
+        Terrain.MEGACITY,
+      ],
     },
     visits: 3,
     tier_weights: [
@@ -75,8 +84,11 @@ export const SITE_TYPES: SiteTypeDefinition[] = [
     name: 'Bosquet muté',
     description: 'Des arbres soudés aux champignons, des spores en suspension dans l\'air.',
     terrain: {
-      kind: 'types',
-      types: [ CellType.FOREST ],
+      kind: 'match',
+      terrains: [
+        Terrain.FOREST,
+        Terrain.MARSH,
+      ],
     },
     visits: 4,
     tier_weights: [
@@ -91,11 +103,9 @@ export const SITE_TYPES: SiteTypeDefinition[] = [
     name: 'Dépôt militaire',
     description: 'Une réserve de l\'armée derrière les barbelés : sacs de sable, hangars, mines.',
     terrain: {
-      kind: 'types',
-      types: [
-        CellType.FOREST,
-        CellType.RUINS,
-      ],
+      kind: 'match',
+      terrains: [ Terrain.RUINS ],
+      features: [ Feature.ROAD ],
     },
     visits: 4,
     tier_weights: [
@@ -109,7 +119,14 @@ export const SITE_TYPES: SiteTypeDefinition[] = [
     code: 'ash_altar',
     name: 'Autel des cendres',
     description: 'Des cloches, des bols de cendre, des chants au crépuscule.',
-    terrain: { kind: 'any' },
+    terrain: {
+      kind: 'match',
+      terrains: [
+        Terrain.SCORCHED_PLAIN,
+        Terrain.DESERT,
+        Terrain.DUNES,
+      ],
+    },
     visits: 3,
     tier_weights: [
       0,
@@ -122,7 +139,12 @@ export const SITE_TYPES: SiteTypeDefinition[] = [
     code: 'spring',
     name: 'Source souterraine',
     description: 'Une eau claire remonte des profondeurs ; au fond, une lueur douce là où fuit une vieille cellule à plasma.',
-    terrain: { kind: 'lake_or_shore' },
+    terrain: {
+      kind: 'match',
+      terrains: [],
+      features: [ Feature.RIVER ],
+      lake_shore: true,
+    },
     visits: 5,
     tier_weights: [
       70,

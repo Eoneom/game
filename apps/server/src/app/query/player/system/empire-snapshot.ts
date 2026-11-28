@@ -130,7 +130,7 @@ async function computeDeferExplore({
       best_base_score = best_base_score === null ? score : Math.max(best_base_score, score)
     }
 
-    const unexplored = viewport.cells.filter(cell => !explored.has(cell.id)
+    const unexplored = viewport.cells.filter(cell => !explored.has(cell.id) && cell.isPassable()
       && !sameCoordinates(cell.coordinates, origin))
     const best_unexplored = sortCellsByExpansionScore({
       cells: unexplored,

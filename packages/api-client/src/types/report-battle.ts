@@ -3,6 +3,7 @@ import { CombatStrategy } from '@server-core/combat/value/combat-strategy'
 import { DefenseCode } from '@server-core/defense/constant/code'
 import { FactionCode } from '@server-core/faction/constant/code'
 import { TroopCode } from '@server-core/troop/constant/code'
+import type { Terrain } from '@server-core/world/value/terrain'
 
 /** Plastic, mushroom and plasma left by destroyed units (slice 048); water is never wreckage. */
 export type Wreckage = { plastic: number; mushroom: number; plasma: number }
@@ -44,6 +45,8 @@ type ReportBattleModifiers = {
   fortification?: number
   /** Defender: garrison life multiplier of the city owner's own troops (slice 037, Bastion 1.15); missing = 1. */
   garrison?: number
+  /** Defender: life multiplier of its troops from the battle cell's terrain (slice 055); missing = 1. */
+  terrain?: number
 }
 
 /**
@@ -103,4 +106,6 @@ export type ReportBattleMetadata = {
   /** Arsenal technology multipliers for each side's `combat`-role stacks (1 = no bonus). */
   attacker_modifiers?: ReportBattleModifiers
   defender_modifiers?: ReportBattleModifiers
+  /** Terrain of the battle cell and the defender's troop multiplier (slice 055): « Terrain : Collines (défense ×1,15) ». */
+  terrain?: { id: Terrain, defense_multiplier: number }
 }

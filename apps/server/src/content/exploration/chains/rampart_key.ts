@@ -1,6 +1,6 @@
 import { FactionCode } from '#core/faction/constant/code'
 import { TroopCode } from '#core/troop/constant/code'
-import { CellType } from '#core/world/value/cell-type'
+import { Terrain } from '#core/world/value/terrain'
 import {
   delay,
   fragment,
@@ -92,7 +92,10 @@ export const RAMPART_KEY_CHAIN: ChainDefinition = {
       site_name: 'Poste de garde Est',
       anchor: {
         distance: range(8, 12),
-        terrain: [ CellType.RUINS ],
+        terrain: [
+          Terrain.RUINS,
+          Terrain.MEGACITY,
+        ],
       },
     },
     {
@@ -103,8 +106,10 @@ export const RAMPART_KEY_CHAIN: ChainDefinition = {
       anchor: {
         distance: range(8, 12),
         terrain: [
-          CellType.RUINS,
-          CellType.FOREST,
+          Terrain.RUINS,
+          Terrain.MEGACITY,
+          Terrain.FOREST,
+          Terrain.MARSH,
         ],
       },
       event: {
@@ -150,7 +155,10 @@ export const RAMPART_KEY_CHAIN: ChainDefinition = {
       site_name: 'Centre de transmissions',
       anchor: {
         distance: range(10, 14),
-        terrain: [ CellType.RUINS ],
+        terrain: [
+          Terrain.RUINS,
+          Terrain.MEGACITY,
+        ],
       },
       event: {
         id: 'evt.rampart_key.03',
@@ -215,7 +223,10 @@ export const RAMPART_KEY_CHAIN: ChainDefinition = {
       site_name: 'Chapelle du régiment',
       anchor: {
         distance: range(10, 14),
-        terrain: [ CellType.RUINS ],
+        terrain: [
+          Terrain.RUINS,
+          Terrain.MEGACITY,
+        ],
       },
       event: {
         id: 'evt.rampart_key.05',
@@ -249,7 +260,10 @@ export const RAMPART_KEY_CHAIN: ChainDefinition = {
       site_name: 'Bunker de commandement',
       anchor: {
         distance: range(12, 16),
-        terrain: [ CellType.RUINS ],
+        terrain: [
+          Terrain.RUINS,
+          Terrain.MEGACITY,
+        ],
       },
       event: {
         id: 'evt.rampart_key.06',

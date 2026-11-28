@@ -1,4 +1,5 @@
 import { Factory } from '#adapter/factory'
+import { planMovementRoute } from '#app/command/troop/movement/route'
 import { AppService } from '#app/service'
 import { revealWreckage } from '#app/command/wreckage/reveal'
 import { writeWreckageStorage } from '#app/command/wreckage/storage'
@@ -23,7 +24,6 @@ import {
 import { MovementAction } from '#core/troop/constant/movement-action'
 import { MovementEntity } from '#core/troop/movement/entity'
 import { TroopEntity } from '#core/troop/entity'
-import { WorldService } from '#core/world/service'
 import { id } from '#shared/identification'
 import {
   Resource,
@@ -236,16 +236,19 @@ export async function createCarriersReturnTrip({
     AppService.getLogisticsModifier({ player_id }),
   ])
 
+  // The haul goes home along its own fastest path (slice 055 §4).
+  const route = await planMovementRoute({
+    origin: attack_movement.destination,
+    destination: attack_movement.origin,
+  })
   const {
     movement,
     arrive_at,
   } = TroopService.createMovement({
     troops: carriers,
     start_at,
-    distance: WorldService.getDistance({
-      origin: attack_movement.destination,
-      destination: attack_movement.origin,
-    }),
+    distance: route.distance,
+    path: route.path,
     origin: attack_movement.destination,
     destination: attack_movement.origin,
     player_id,

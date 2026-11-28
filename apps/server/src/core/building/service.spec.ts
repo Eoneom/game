@@ -2,7 +2,7 @@ import assert from 'assert'
 import { BuildingCode } from '#core/building/constant/code'
 import { BOOTSTRAP_LEVEL_ONE_BUILDING_CODES } from '#core/building/constant/initial-level'
 import { BuildingService } from '#core/building/service'
-import { WorldService } from '#core/world/service'
+import { WorldGenerator } from '#core/world/generation/generator'
 import {
   isConsumingBuildingCode,
   isProductionBuildingCode
@@ -100,8 +100,11 @@ describe('starter city energy balance', () => {
   })
 
   it('matches world solar coefficient floor', () => {
-    const world = WorldService.generate()
-    const min_solar = Math.min(...world.map(cell => cell.solar_coefficient))
+    const world = WorldGenerator.generate({
+      seed: 3,
+      size: 64,
+    })
+    const min_solar = Math.min(...world.solar)
     assert.ok(min_solar >= MIN_SOLAR_COEFFICIENT)
   })
 })

@@ -6,9 +6,10 @@ import type {
   Range,
 } from '#content/exploration/schema'
 import { CombatService } from '#core/combat/combat-service'
-import type {
-  BattleRoundSummary,
-  CombatModifiers,
+import {
+  NEUTRAL_COMBAT_MODIFIERS,
+  type BattleRoundSummary,
+  type CombatModifiers,
 } from '#core/combat/type/battle-stack'
 import { BattleWinner } from '#core/combat/value/battle-winner'
 import { CombatStrategy } from '#core/combat/value/combat-strategy'
@@ -57,6 +58,8 @@ export interface ResolveEnvironment {
   tier: SiteTier | null
   /** The owner's Arsenal modifiers for skirmishes (slice 027). */
   combat_modifiers: CombatModifiers
+  /** The guardians' troop multiplier from the site's terrain (slice 055 §7); missing = 1. */
+  terrain_defense?: number
   random: SeededRandom
 }
 
@@ -438,6 +441,15 @@ class OutcomeResolver {
       attacker_strategy: effect.strategy ?? CombatStrategy.BALANCED,
       defender_strategy: CombatStrategy.BALANCED,
       attacker_modifiers: this.env.combat_modifiers,
+      // Guardians defend the site's ground (slice 055 §7).
+      ...(this.env.terrain_defense !== undefined && this.env.terrain_defense !== 1
+        ? {
+          defender_modifiers: {
+            ...NEUTRAL_COMBAT_MODIFIERS,
+            terrain: this.env.terrain_defense,
+          },
+        }
+        : {}),
     })
     for (const code of [ ...this.troops.keys() ]) {
       this.troops.set(code, 0)

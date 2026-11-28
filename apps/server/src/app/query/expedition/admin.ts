@@ -1,6 +1,6 @@
 import { Factory } from '#adapter/factory'
 import type { AdminSitesDataResponse } from '@eoneom/api-client/src/endpoints/admin/sites'
-import { SITE_TARGET_COUNT } from '#core/site/constant/rules'
+import { publicSiteTarget } from '#app/command/site/target'
 import { SiteService } from '#core/site/service'
 
 /** `GET /admin/sites` (slice 049): every site with its owner, pending events and the target count. */
@@ -34,6 +34,6 @@ export async function listAdminSites(): Promise<AdminSitesDataResponse> {
       pending_events: pending[index].length,
     })),
     pending_events: await repository.site_event.countPending(),
-    target_count: SITE_TARGET_COUNT,
+    target_count: (await publicSiteTarget()).target,
   }
 }

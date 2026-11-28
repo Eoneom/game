@@ -1,5 +1,7 @@
 import type { CellEntity } from '#core/world/cell/entity'
 import { Coordinates } from '#core/world/value/coordinates'
+import { isLivableTerrain } from '#core/world/constant/terrain'
+import type { Terrain } from '#core/world/value/terrain'
 import {
   SYSTEM_BASE_MIN_CHEBYSHEV_FROM_SETTLEMENT,
   SYSTEM_BASE_ORIGIN_DISTANCE_MIN_MANHATTAN,
@@ -97,7 +99,8 @@ export function isSystemBaseCellCandidate({
   settlement_coordinates,
   blocked_coordinates = [],
 }: {
-  cell: Pick<CellEntity, 'id' | 'coordinates'>
+  /** `terrain` when known: a base must stand where a city could later be founded (slice 055 §5). */
+  cell: Pick<CellEntity, 'id' | 'coordinates'> & { terrain?: Terrain }
   explored: boolean
   occupied_cell_ids: Set<string>
   origin_coordinates: Coordinates
@@ -105,6 +108,9 @@ export function isSystemBaseCellCandidate({
   blocked_coordinates?: readonly Coordinates[]
 }): boolean {
   if (!explored) {
+    return false
+  }
+  if (cell.terrain !== undefined && !isLivableTerrain(cell.terrain)) {
     return false
   }
   if (occupied_cell_ids.has(cell.id)) {

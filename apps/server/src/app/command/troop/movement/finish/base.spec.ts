@@ -91,7 +91,8 @@ describe('finishTroopBaseMovement', () => {
       cell: {
         getCell: vi.fn().mockResolvedValue({
           id: destination_cell_id,
-          coordinates: destination 
+          coordinates: destination,
+          allowsOutpost: () => true,
         }) 
       } as unknown as Repository['cell'],
       city: {

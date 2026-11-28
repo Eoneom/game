@@ -70,6 +70,11 @@ export async function citySettle({
       }),
     ])
 
+    // Sea, lake, peaks, mountains and drowned cities are not livable (slice 055 §5).
+    if (!cell.isLivable()) {
+      throw new Error(CityError.TERRAIN_NOT_LIVABLE)
+    }
+
     // A city is never founded on a public site (slice 049).
     const cell_sites = await repository.site.listOnCell({ cell_id: cell.id })
     if (cell_sites.some(site => site.kind === 'public' && SiteService.isActive(site, now()))) {

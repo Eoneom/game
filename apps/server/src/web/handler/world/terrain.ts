@@ -1,24 +1,52 @@
 import {
   NextFunction, Request, Response
 } from 'express'
-import { WorldTerrainResponse } from '@eoneom/api-client/src/endpoints/world/terrain'
+import { gzipSync } from 'zlib'
 import { WorldTerrainQuery } from '#query/world/terrain'
 
-/** One day: the terrain never changes once the world is generated (slice 044). */
-const TERRAIN_CACHE_CONTROL = 'private, max-age=86400'
+/** Under its key (`?key=seed:generator_version`) the terrain never changes: cached for a year (slice 055 §8). */
+const KEYED_CACHE_CONTROL = 'public, max-age=31536000, immutable'
+/**
+ * Without the key the browser revalidates with the ETag (a 304 most of the time): a database reset gives a new
+ * world under the same URL, which an immutable answer would hide for a year.
+ */
+const UNKEYED_CACHE_CONTROL = 'public, no-cache'
 
+let encoded: { key: string, json: Buffer, gzip: Buffer } | null = null
+
+/** `GET /world/terrain`: one JSON document, gzip-compressed once per process, with an ETag on the world key. */
 export const worldTerrainHandler = async (
-  _req: Request,
-  res: Response<WorldTerrainResponse>,
+  req: Request,
+  res: Response,
   next: NextFunction
 ) => {
   try {
     const data = await new WorldTerrainQuery().run()
-    res.setHeader('Cache-Control', TERRAIN_CACHE_CONTROL)
-    return res.json({
-      status: 'ok',
-      data
-    })
+    const key = `${data.seed}:${data.generator_version}`
+    if (!encoded || encoded.key !== key) {
+      const json = Buffer.from(JSON.stringify({
+        status: 'ok',
+        data,
+      }))
+      encoded = {
+        key,
+        json,
+        gzip: gzipSync(json),
+      }
+    }
+    const etag = `"${key}"`
+    res.setHeader('ETag', etag)
+    res.setHeader('Cache-Control', req.query.key === key ? KEYED_CACHE_CONTROL : UNKEYED_CACHE_CONTROL)
+    res.setHeader('Vary', 'Accept-Encoding')
+    if (req.headers['if-none-match'] === etag) {
+      return res.status(304).end()
+    }
+    res.setHeader('Content-Type', 'application/json; charset=utf-8')
+    if (/\bgzip\b/.test(String(req.headers['accept-encoding'] ?? ''))) {
+      res.setHeader('Content-Encoding', 'gzip')
+      return res.end(encoded.gzip)
+    }
+    return res.end(encoded.json)
   } catch (err) {
     next(err)
   }

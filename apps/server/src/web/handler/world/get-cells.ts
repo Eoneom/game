@@ -108,7 +108,8 @@ const cell_mapper = ({
   const characteristic: WorldGetCellsDataResponse['cells'][number]['characteristic'] = include_coefficients ? {
     resource_coefficient: {
       plastic: cell.resource_coefficient.plastic,
-      mushroom: cell.resource_coefficient.mushroom
+      mushroom: cell.resource_coefficient.mushroom,
+      water: cell.resource_coefficient.water
     },
     solar_coefficient: cell.solar_coefficient
   } : undefined
@@ -118,7 +119,9 @@ const cell_mapper = ({
       x: cell.coordinates.x,
       y: cell.coordinates.y
     },
-    type: cell.type,
+    terrain: cell.terrain,
+    altitude: cell.altitude,
+    features: cell.features,
     explored: is_explored,
     characteristic
   }

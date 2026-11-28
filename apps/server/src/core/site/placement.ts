@@ -12,7 +12,7 @@ import {
 import type { SiteTypeCode } from '#core/site/constant/type'
 import type { CellEntity } from '#core/world/cell/entity'
 import { WORLD_SIZE } from '#core/world/constant/size'
-import { CellType } from '#core/world/value/cell-type'
+import { Terrain } from '#core/world/value/terrain'
 import type { Coordinates } from '#core/world/value/coordinates'
 
 /** Any uniform random source: the crypto one in production, a seeded stream for private sites and tests. */
@@ -63,31 +63,22 @@ export class SiteWorld {
       }
     }
     for (const cell of cells) {
-      if (cell.type === CellType.LAKE) {
+      if (cell.terrain === Terrain.LAKE) {
         continue
       }
       const {
         x, y 
       } = cell.coordinates
-      const neighbours = [
-        {
-          x: x + 1,
-          y,
-        },
-        {
-          x: x - 1,
-          y,
-        },
-        {
-          x,
-          y: y + 1,
-        },
-        {
-          x,
-          y: y - 1,
-        },
-      ]
-      if (neighbours.some(neighbour => this.cellAt(neighbour)?.type === CellType.LAKE)) {
+      let shore = false
+      for (let dy = -1; dy <= 1 && !shore; dy += 1) {
+        for (let dx = -1; dx <= 1 && !shore; dx += 1) {
+          shore = (dx !== 0 || dy !== 0) && this.cellAt({
+            x: x + dx,
+            y: y + dy,
+          })?.terrain === Terrain.LAKE
+        }
+      }
+      if (shore) {
         this.shore.add(this.indexOf(cell.coordinates) as number)
       }
     }
@@ -152,14 +143,18 @@ export class SiteWorld {
     return index !== null && !this.occupied.has(index) && this.by_index[index] !== undefined
   }
 
+  /** Sites stand on passable cells only (slice 055 §5); `match` rules by terrain, feature or lake shore (§9). */
   matchesTerrain(cell: CellEntity, rule: SiteTerrainRule): boolean {
+    if (!cell.isPassable()) {
+      return false
+    }
     switch (rule.kind) {
     case 'any':
       return true
-    case 'types':
-      return rule.types.includes(cell.type)
-    case 'lake_or_shore':
-      return cell.type === CellType.LAKE || this.shore.has(this.indexOf(cell.coordinates) as number)
+    case 'match':
+      return rule.terrains.includes(cell.terrain)
+        || (rule.features ?? []).some(feature => cell.hasFeature(feature))
+        || (rule.lake_shore === true && this.shore.has(this.indexOf(cell.coordinates) as number))
     }
   }
 
@@ -172,10 +167,10 @@ export class SiteWorld {
       && this.matchesTerrain(cell, rule)
   }
 
-  /** Free and no city within 1 cell (private sites). */
+  /** Free, passable (slice 055) and no city within 1 cell (private sites, dig sites). */
   isPrivateCandidate(cell: CellEntity): boolean {
     const index = this.indexOf(cell.coordinates) as number
-    return !this.occupied.has(index) && !this.near_city_1.has(index)
+    return !this.occupied.has(index) && !this.near_city_1.has(index) && cell.isPassable()
   }
 
   addSite(coordinates: Coordinates, is_public: boolean): void {
@@ -235,14 +230,43 @@ export const planPublicSpawns = ({
 }): PlannedSpawn[] => {
   const planned: PlannedSpawn[] = []
   const cells = world.cells().filter(cell => inRegion(cell, region))
+  // Candidates per type, drawn by a lazy shuffle: a batch only adds constraints, so a cell found invalid is dropped
+  // for good, and the 160 000 cells are not filtered again for each spawn (slice 055).
+  const pools = types
+    .filter(type => !only_type || type.code === only_type)
+    .map(type => ({
+      type,
+      candidates: cells.filter(cell => world.isPublicCandidate(cell, type.terrain)),
+      next: 0,
+      drawn: false,
+    }))
+  /** A uniform valid candidate of the pool, kept at `next` until it is used or becomes invalid. */
+  const firstValid = (pool: typeof pools[number]): CellEntity | null => {
+    while (pool.next < pool.candidates.length) {
+      if (!pool.drawn) {
+        const swap = random.int(pool.next, pool.candidates.length - 1)
+        const kept = pool.candidates[pool.next]
+        pool.candidates[pool.next] = pool.candidates[swap]
+        pool.candidates[swap] = kept
+        pool.drawn = true
+      }
+      const cell = pool.candidates[pool.next]
+      if (world.isPublicCandidate(cell, pool.type.terrain)) {
+        return cell
+      }
+      pool.next += 1
+      pool.drawn = false
+    }
+    return null
+  }
   for (let index = 0; index < count; index += 1) {
-    const options = types
-      .filter(type => !only_type || type.code === only_type)
-      .map(type => ({
-        type,
-        candidates: cells.filter(cell => world.isPublicCandidate(cell, type.terrain)),
+    const options = pools
+      .map(pool => ({
+        pool,
+        type: pool.type,
+        cell: firstValid(pool),
       }))
-      .filter(option => option.candidates.length > 0)
+      .filter((option): option is { pool: typeof pools[number], type: SiteTypeDefinition, cell: CellEntity } => option.cell !== null)
     const total = options.reduce((sum, option) => sum + option.type.spawn_weight, 0)
     if (options.length === 0 || total <= 0) {
       break
@@ -256,7 +280,9 @@ export const planPublicSpawns = ({
         break
       }
     }
-    const cell = chosen.candidates[random.int(0, chosen.candidates.length - 1)]
+    const cell = chosen.cell
+    chosen.pool.next += 1
+    chosen.pool.drawn = false
     world.addSite(cell.coordinates, true)
     planned.push({
       type: chosen.type.code,
@@ -343,7 +369,7 @@ export const placeAnchoredSite = ({
       const distance = manhattan(origin, cell.coordinates)
       return distance >= min && distance <= max
         && world.isPrivateCandidate(cell)
-        && (!attempt.terrain || !anchor.terrain || anchor.terrain.includes(cell.type))
+        && (!attempt.terrain || !anchor.terrain || anchor.terrain.includes(cell.terrain))
         && (!attempt.direction || !anchor.direction || inCone(origin, cell.coordinates, anchor.direction))
     })
     if (candidates.length > 0) {
@@ -361,14 +387,60 @@ export const nearestFreeCell = ({
 }: {
   world: SiteWorld
   from: Coordinates
-  terrain: CellType
+  terrain: Terrain
 }): CellEntity | null => {
   for (let radius = 1; radius <= world.size; radius += 1) {
-    const ring = world.cells().filter(cell => chebyshev(from, cell.coordinates) === radius && world.isPrivateCandidate(cell))
+    const ring: CellEntity[] = []
+    for (let dy = -radius; dy <= radius; dy += 1) {
+      for (let dx = -radius; dx <= radius; dx += 1) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== radius) {
+          continue
+        }
+        const cell = world.cellAt({
+          x: from.x + dx,
+          y: from.y + dy,
+        })
+        if (cell && world.isPrivateCandidate(cell)) {
+          ring.push(cell)
+        }
+      }
+    }
     if (ring.length > 0) {
       const sorted = [ ...ring ].sort((a, b) => manhattan(from, a.coordinates) - manhattan(from, b.coordinates))
-      return sorted.find(cell => cell.type === terrain) ?? sorted[0]
+      return sorted.find(cell => cell.terrain === terrain) ?? sorted[0]
     }
   }
   return null
+}
+
+/**
+ * Site rules without any candidate cell on this world (slice 055 §9): a public site type whose terrain rule matches
+ * no passable cell, or a chain step whose anchor terrains exist nowhere. The boot refuses such a world.
+ */
+export const siteRuleProblems = ({
+  world,
+  site_types,
+  chains,
+}: {
+  world: SiteWorld
+  site_types: SiteTypeDefinition[]
+  chains: { id: string, steps: { step: number, anchor?: AnchorRule }[] }[]
+}): string[] => {
+  const cells = world.cells()
+  const problems: string[] = []
+  for (const type of site_types) {
+    if (!cells.some(cell => world.matchesTerrain(cell, type.terrain))) {
+      problems.push(`site type ${type.code}: no cell matches its terrain rule`)
+    }
+  }
+  const terrains = new Set(cells.filter(cell => cell.isPassable()).map(cell => cell.terrain))
+  for (const chain of chains) {
+    for (const step of chain.steps) {
+      const accepted = step.anchor?.terrain
+      if (accepted && !accepted.some(terrain => terrains.has(terrain))) {
+        problems.push(`chain ${chain.id} step ${step.step}: no passable cell of ${accepted.join(', ')}`)
+      }
+    }
+  }
+  return problems
 }

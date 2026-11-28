@@ -1,4 +1,5 @@
 import { Factory } from '#adapter/factory'
+import { planMovementRoute } from '#app/command/troop/movement/route'
 import { onCopyAwakeForHolder } from '#app/command/relic/world-trigger'
 import {
   cityView,
@@ -64,7 +65,12 @@ export async function transferRelic({
       repository.cell.getById(from.cell_id),
       repository.cell.getById(target.cell_id),
     ])
-    const arrive_at = at + RelicService.transferDurationMs(from_cell.coordinates, to_cell.coordinates)
+    // The copy travels the fastest path between the two cities (slice 055 §4).
+    const route = await planMovementRoute({
+      origin: from_cell.coordinates,
+      destination: to_cell.coordinates,
+    })
+    const arrive_at = at + RelicService.transferDurationMs(route.distance)
     await clearCopyActivity(copy)
     const moving: RelicCopyRecord = {
       ...copy,

@@ -874,6 +874,10 @@ export class AppService {
         continue
       }
       const cell = await repository.cell.getCell({ coordinates: random_coordinates })
+      // Spawns stand on a livable cell (slice 055 §5): no sea, lake, peak, mountain nor drowned city.
+      if (!cell.isLivable()) {
+        continue
+      }
       const city_on_cell = await repository.city.searchByCell({ cell_id: cell.id })
       if (!city_on_cell) {
         return cell

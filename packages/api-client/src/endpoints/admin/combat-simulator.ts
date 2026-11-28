@@ -1,4 +1,5 @@
 import { CombatStrategy } from '@server-core/combat/value/combat-strategy'
+import type { Terrain } from '@server-core/world/value/terrain'
 import { DefenseCode } from '@server-core/defense/constant/code'
 import { TroopCode } from '@server-core/troop/constant/code'
 import { GenericResponse } from '../../response'
@@ -56,6 +57,8 @@ export type AdminCombatSimulatorRequest = {
   defender_strategy: CombatStrategy
   attacker_technology_levels?: AdminCombatSimulatorTechnologyLevelsWire
   defender_technology_levels?: AdminCombatSimulatorTechnologyLevelsWire
+  /** Terrain of the battle cell (slice 055 §7): multiplies the defender's troop life; omitted = neutral. */
+  terrain?: Terrain
   /** City plasma available to plasma batteries for the whole battle; omitted = unlimited. */
   defender_city_plasma?: number
 }

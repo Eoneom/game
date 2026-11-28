@@ -38,6 +38,8 @@ import { RelicPort } from '#app/port/relic'
 import { EngineRelicPort } from '#adapter/relic/port'
 import { RelicWorldPort } from '#app/port/relic-world'
 import { EngineRelicWorldPort } from '#adapter/relic/world'
+import type { RoutePort } from '#app/port/route'
+import { TerrainRoutePort } from '#adapter/world/route'
 import {
   RELIC_CONTENT,
   type RelicContent
@@ -65,6 +67,7 @@ export class Factory {
   private static relic: RelicPort
   private static relicWorld: RelicWorldPort
   private static relicContent: RelicContent
+  private static route: RoutePort
 
   static getRepository(): Repository {
     if (!this.repository) {
@@ -211,6 +214,19 @@ export class Factory {
 
   static setRelicPort(port: RelicPort): void {
     this.relic = port
+  }
+
+  /** Fastest paths over the terrain (slice 055 §4). */
+  static getRoutePort(): RoutePort {
+    if (!this.route) {
+      this.route = new TerrainRoutePort()
+    }
+
+    return this.route
+  }
+
+  static setRoutePort(port: RoutePort): void {
+    this.route = port
   }
 
   /** « Résurgence » surfacing sites for world events (slice 050 → 053). */

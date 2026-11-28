@@ -1,4 +1,5 @@
 import { vi } from 'vitest'
+import { WorldCellCache } from '#app/query/world/world-cells'
 import { Factory } from '#adapter/factory'
 import type { JobQueue } from '#app/port/job-queue'
 import type { Repository } from '#app/port/repository/generic'
@@ -15,7 +16,7 @@ import { PlayerEntity } from '#core/player/entity'
 import type { MovementEntity } from '#core/troop/movement/entity'
 import type { TroopEntity } from '#core/troop/entity'
 import { CellEntity } from '#core/world/cell/entity'
-import { CellType } from '#core/world/value/cell-type'
+import { Terrain } from '#core/world/value/terrain'
 import type { Coordinates } from '#core/world/value/coordinates'
 import type { WorldEventStatus } from '#core/world-event/constant/code'
 import type {
@@ -64,7 +65,7 @@ export class WorldEventWorld {
             x,
             y,
           },
-          type: CellType.RUINS,
+          terrain: Terrain.RUINS,
           resource_coefficient: {
             plastic: 1,
             mushroom: 1,
@@ -119,6 +120,7 @@ export class WorldEventWorld {
 
   install(): this {
     vi.spyOn(Factory, 'getRepository').mockReturnValue(this.repository)
+    WorldCellCache.reset()
     const record = (queue: string) => vi.fn(async (args: Record<string, unknown>) => {
       this.jobs.push({
         queue,
@@ -245,7 +247,7 @@ export class WorldEventWorld {
           return this.cells.map(cell => ({
             id: cell.id,
             coordinates: cell.coordinates,
-            type: cell.type,
+            terrain: cell.terrain,
             settled: taken.has(cell.id),
           }))
         }),
@@ -298,7 +300,11 @@ export class WorldEventWorld {
       // Base production of the stash (none in these tests).
       city: { list: vi.fn(async () => []) },
       outpost: { list: vi.fn(async () => []) },
-      cell: { getCell: vi.fn(async ({ coordinates }: { coordinates: Coordinates }) => this.cellAt(coordinates)) },
+      cell: {
+        getCell: vi.fn(async ({ coordinates }: { coordinates: Coordinates }) => this.cellAt(coordinates)),
+        // The world kept in memory (slice 055): region centres skip water.
+        getByBounds: vi.fn(async () => this.cells),
+      },
       movement: {
         getById: vi.fn(async (movement_id: string) => {
           const movement = this.movements.get(movement_id)

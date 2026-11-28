@@ -763,13 +763,8 @@ describe('relics (slice 050)', () => {
         at: AT,
       })
       expect(moving.state).toBe('in_transit')
-      expect(moving.transit_arrive_at).toBe(AT + RelicService.transferDurationMs({
-        x: 1,
-        y: 1,
-      }, {
-        x: 4,
-        y: 5,
-      }))
+      // Open plain in tests: 3 diagonal steps and 1 straight one (slice 055).
+      expect(moving.transit_arrive_at).toBe(AT + RelicService.transferDurationMs(Math.round((4 + 0.414 * 3) * 2500)))
       // The target city fell meanwhile: the copy lands in the nearest city still owned.
       world.cities.set(to.id, {
         ...to,

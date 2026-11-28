@@ -1,4 +1,5 @@
 import { RequestError } from '@eoneom/api-client'
+import { movementPolyline } from '#core/world/path/encoding'
 import {
   NextFunction, Request, Response
 } from 'express'
@@ -61,6 +62,7 @@ const response_mapper = ({
       x: movement.destination.x,
       y: movement.destination.y
     },
+    path: movementPolyline(movement),
     departure_at: movement.started_at,
     arrive_at,
     resources: {

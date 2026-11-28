@@ -1,6 +1,6 @@
 import { FactionCode } from '#core/faction/constant/code'
 import { TroopRole } from '#core/troop/constant/role'
-import { CellType } from '#core/world/value/cell-type'
+import { Terrain } from '#core/world/value/terrain'
 import {
   delay,
   fragment,
@@ -91,7 +91,10 @@ export const STRAIN_HEART_CHAIN: ChainDefinition = {
       site_name: 'Serre de quarantaine',
       anchor: {
         distance: range(8, 12),
-        terrain: [ CellType.FOREST ],
+        terrain: [
+          Terrain.FOREST,
+          Terrain.MARSH,
+        ],
       },
     },
     {
@@ -101,7 +104,10 @@ export const STRAIN_HEART_CHAIN: ChainDefinition = {
       site_name: 'Dortoir des techniciens',
       anchor: {
         distance: range(8, 12),
-        terrain: [ CellType.RUINS ],
+        terrain: [
+          Terrain.RUINS,
+          Terrain.MEGACITY,
+        ],
       },
       event: {
         id: 'evt.strain_heart.02',
@@ -135,7 +141,10 @@ export const STRAIN_HEART_CHAIN: ChainDefinition = {
       site_name: 'Clairière des filaments',
       anchor: {
         distance: range(10, 14),
-        terrain: [ CellType.FOREST ],
+        terrain: [
+          Terrain.FOREST,
+          Terrain.MARSH,
+        ],
       },
       event: {
         id: 'evt.strain_heart.03',
@@ -200,7 +209,10 @@ export const STRAIN_HEART_CHAIN: ChainDefinition = {
       site_name: 'Racines-Mères',
       anchor: {
         distance: range(10, 14),
-        terrain: [ CellType.FOREST ],
+        terrain: [
+          Terrain.FOREST,
+          Terrain.MARSH,
+        ],
       },
       event: {
         id: 'evt.strain_heart.05',

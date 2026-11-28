@@ -793,7 +793,7 @@ async function tryExplore(
       context: tick_context,
     })
     const explored = new Set(viewport.explored_cell_ids)
-    const unexplored = viewport.cells.filter(cell => !explored.has(cell.id)
+    const unexplored = viewport.cells.filter(cell => !explored.has(cell.id) && cell.isPassable()
       && !sameCoordinates(cell.coordinates, origin.coordinates))
     const destination = sortCellsByExpansionScore({
       cells: unexplored,
@@ -875,7 +875,7 @@ async function shouldSkipExploreForBasing({
       best_base_score = best_base_score === null ? score : Math.max(best_base_score, score)
     }
 
-    const unexplored = viewport.cells.filter(cell => !explored.has(cell.id)
+    const unexplored = viewport.cells.filter(cell => !explored.has(cell.id) && cell.isPassable()
       && !sameCoordinates(cell.coordinates, origin.coordinates))
     const best_unexplored = sortCellsByExpansionScore({
       cells: unexplored,

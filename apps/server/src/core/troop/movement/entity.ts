@@ -29,6 +29,8 @@ type MovementEntityProps = BaseEntity & {
   concealed?: boolean
   /** A horde movement of a world event (slice 053): never counted toward Harrow's cap, never stationed. */
   world_event_id?: string | null
+  /** The cells the movement crosses (slice 055 §4), compressed by `encodePath`; `null` on older movements. */
+  path?: string | null
 }
 
 export class MovementEntity extends BaseEntity {
@@ -46,6 +48,7 @@ export class MovementEntity extends BaseEntity {
   readonly site_event_id: string | null
   readonly concealed: boolean
   readonly world_event_id: string | null
+  readonly path: string | null
 
   private constructor({
     id,
@@ -68,6 +71,7 @@ export class MovementEntity extends BaseEntity {
     site_event_id = null,
     concealed = false,
     world_event_id = null,
+    path = null,
   }: MovementEntityProps) {
     super({ id })
 
@@ -85,6 +89,7 @@ export class MovementEntity extends BaseEntity {
     this.site_event_id = site_event_id
     this.concealed = concealed
     this.world_event_id = world_event_id
+    this.path = path
   }
 
   static create(props: MovementEntityProps): MovementEntity {

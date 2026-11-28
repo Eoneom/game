@@ -1,33 +1,52 @@
 import { BaseEntity } from '#core/type/base/entity'
-import { CellType } from '#core/world/value/cell-type'
+import {
+  isLivableTerrain,
+  isOutpostAllowedTerrain,
+  isPassableTerrain,
+} from '#core/world/constant/terrain'
+import {
+  Feature,
+  hasFeature,
+} from '#core/world/value/feature'
+import { Terrain } from '#core/world/value/terrain'
 import { Coordinates } from '#core/world/value/coordinates'
-import { id } from '#shared/identification'
 import { Resource } from '#shared/resource'
 
 type CellEntityProps = BaseEntity & {
   coordinates: Coordinates
-  type: CellType
+  /** Landscape of the cell (slice 055 §2). */
+  terrain: Terrain
+  /** 0–255; defaults to 100 (low land). */
+  altitude?: number
+  /** `Feature` bit flags; defaults to none. */
+  features?: number
   resource_coefficient: Resource
   solar_coefficient: number
 }
 
 export class CellEntity extends BaseEntity {
   readonly coordinates: Coordinates
-  readonly type: CellType
+  readonly terrain: Terrain
+  readonly altitude: number
+  readonly features: number
   readonly resource_coefficient: Resource
   readonly solar_coefficient: number
 
   private constructor({
     id,
     coordinates,
-    type,
+    terrain,
+    altitude = 100,
+    features = 0,
     resource_coefficient,
     solar_coefficient,
   }: CellEntityProps) {
     super({ id })
 
     this.coordinates = coordinates
-    this.type = type
+    this.terrain = terrain
+    this.altitude = altitude
+    this.features = features
     this.resource_coefficient = resource_coefficient
     this.solar_coefficient = solar_coefficient
   }
@@ -36,34 +55,22 @@ export class CellEntity extends BaseEntity {
     return new CellEntity(props)
   }
 
-  static generate({
-    coordinates,
-    coefficient,
-    solar_coefficient,
-  }: {
-    coordinates: Coordinates
-    coefficient: Resource
-    solar_coefficient: number
-  }): CellEntity {
-    const type = this.getType({ coefficient })
-    return CellEntity.create({
-      id: id(),
-      coordinates: coordinates,
-      type,
-      resource_coefficient: coefficient,
-      solar_coefficient,
-    })
+  hasFeature(feature: Feature): boolean {
+    return hasFeature(this.features, feature)
   }
 
-  private static getType({ coefficient }: { coefficient: Resource }): CellType {
-    const threshold = 0.075
+  /** Troops may cross it (slice 055 §4). */
+  isPassable(): boolean {
+    return isPassableTerrain(this.terrain)
+  }
 
-    if (coefficient.plastic > coefficient.mushroom && coefficient.plastic - coefficient.mushroom > threshold) {
-      return CellType.RUINS
-    } else if (coefficient.mushroom > coefficient.plastic && coefficient.mushroom - coefficient.plastic > threshold) {
-      return CellType.FOREST
-    }
+  /** A city may be founded here (slice 055 §5). */
+  isLivable(): boolean {
+    return isLivableTerrain(this.terrain)
+  }
 
-    return CellType.LAKE
+  /** An outpost or temporary camp may stand here (slice 055 §5). */
+  allowsOutpost(): boolean {
+    return isOutpostAllowedTerrain(this.terrain)
   }
 }

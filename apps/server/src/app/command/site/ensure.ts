@@ -1,12 +1,13 @@
 import { Factory } from '#adapter/factory'
 import { spawnSite } from '#app/command/site/spawn'
-import { SITE_TARGET_COUNT } from '#core/site/constant/rules'
+import { publicSiteTarget } from '#app/command/site/target'
 
-/** Boot (slice 049): fills the world up to the target at once (an empty world gets ≈ 80 sites). */
+/** Boot (slice 049): fills the world up to the target at once (an empty continent gets ≈ 900 sites, slice 055). */
 export async function ensureSites({ at }: { at: number }): Promise<number> {
   const repository = Factory.getRepository()
   const active = await repository.site.listActivePublic({ at })
-  const missing = SITE_TARGET_COUNT - active.length
+  const { target } = await publicSiteTarget()
+  const missing = target - active.length
   if (missing <= 0) {
     return 0
   }

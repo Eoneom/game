@@ -1,7 +1,7 @@
 import { CityEntity } from '#core/city/entity'
 import { CellEntity } from '#core/world/cell/entity'
 import { ResourceStockEntity } from '#core/resources/resource-stock/entity'
-import { CellType } from '#core/world/value/cell-type'
+import { Terrain } from '#core/world/value/terrain'
 import { id } from '#shared/identification'
 
 export function testCityCell({
@@ -14,7 +14,7 @@ export function testCityCell({
     coordinates: {
       x: 1,
       y: 1 },
-    type: CellType.LAKE,
+    terrain: Terrain.PLAIN,
     resource_coefficient: {
       plastic: 1,
       mushroom: 1,

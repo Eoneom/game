@@ -4,7 +4,7 @@ import { Repository } from '#app/port/repository/generic'
 import { CityEntity } from '#core/city/entity'
 import { CityService } from '#core/city/service'
 import { CellEntity } from '#core/world/cell/entity'
-import { CellType } from '#core/world/value/cell-type'
+import { Terrain } from '#core/world/value/terrain'
 import { id } from '#shared/identification'
 
 describe('CityListQuery', () => {
@@ -27,7 +27,7 @@ describe('CityListQuery', () => {
         x: 7,
         y: 9
       },
-      type: CellType.FOREST,
+      terrain: Terrain.FOREST,
       resource_coefficient: {
         plastic: 1,
         mushroom: 1,

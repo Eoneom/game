@@ -10,7 +10,8 @@ import type {
 import type { SiteTypeCode } from '#core/site/constant/type'
 import type { TroopCode } from '#core/troop/constant/code'
 import type { TroopRole } from '#core/troop/constant/role'
-import type { CellType } from '#core/world/value/cell-type'
+import type { Feature } from '#core/world/value/feature'
+import type { Terrain } from '#core/world/value/terrain'
 
 /**
  * Data format of the exploration content (slice 049 « Content data format »), written by slice 051. Every text is
@@ -35,7 +36,8 @@ export type AnchorDirection = 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w' | 'nw'
 /** Where a private site of a chain appears, relative to the site where the revealing fragment was found. */
 export interface AnchorRule {
   distance: Range
-  terrain?: CellType[]
+  /** Terrains accepted for the site (slice 055); always a passable cell. */
+  terrain?: Terrain[]
   direction?: AnchorDirection
 }
 
@@ -153,12 +155,13 @@ export interface ChainDefinition {
   dig_event?: SiteEventDefinition
 }
 
-/** Terrain rule of a public site type. */
+/**
+ * Terrain rule of a public site type (slice 055 §9). Sites always stand on a passable cell; `match` accepts a cell
+ * whose terrain is listed, or that carries one of the features, or (`lake_shore`) that touches a lake.
+ */
 export type SiteTerrainRule =
   | { kind: 'any' }
-  | { kind: 'types', types: CellType[] }
-  /** A lake cell, or a land cell next to a lake (4-neighbourhood). */
-  | { kind: 'lake_or_shore' }
+  | { kind: 'match', terrains: Terrain[], features?: Feature[], lake_shore?: boolean }
 
 export interface SiteTypeDefinition {
   code: SiteTypeCode

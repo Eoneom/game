@@ -1,5 +1,5 @@
 import { WorldError } from '#core/world/error'
-import { CellType } from '#core/world/value/cell-type'
+import { Terrain } from '#core/world/value/terrain'
 import { FactionCode } from '#core/faction/constant/code'
 import { OutpostType } from '#core/outpost/constant/type'
 import type { MockInstance } from 'vitest'
@@ -24,7 +24,7 @@ const queryResult = {
         x: 2,
         y: 3
       },
-      type: CellType.FOREST,
+      terrain: Terrain.FOREST,
       resource_coefficient: {
         plastic: 1.2,
         mushroom: 0.8,
@@ -38,7 +38,7 @@ const queryResult = {
         x: 2,
         y: 4
       },
-      type: CellType.LAKE,
+      terrain: Terrain.PLAIN,
       resource_coefficient: {
         plastic: 0.5,
         mushroom: 1.5,
@@ -160,7 +160,7 @@ describe('worldGetCellsHandler', () => {
               x: 2,
               y: 3,
             },
-            type: CellType.FOREST,
+            terrain: Terrain.FOREST,
             explored: true,
             characteristic: undefined,
           },
@@ -169,7 +169,7 @@ describe('worldGetCellsHandler', () => {
               x: 2,
               y: 4,
             },
-            type: CellType.LAKE,
+            terrain: Terrain.PLAIN,
             explored: false,
             characteristic: undefined,
           },
@@ -197,7 +197,7 @@ describe('worldGetCellsHandler', () => {
               x: 2,
               y: 3
             },
-            type: CellType.FOREST,
+            terrain: Terrain.FOREST,
             explored: true,
             characteristic: {
               resource_coefficient: {
@@ -212,7 +212,7 @@ describe('worldGetCellsHandler', () => {
               x: 2,
               y: 4
             },
-            type: CellType.LAKE,
+            terrain: Terrain.PLAIN,
             explored: false,
             characteristic: undefined
           }

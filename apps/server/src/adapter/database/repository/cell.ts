@@ -3,13 +3,16 @@ import { CellRepository } from '#app/port/repository/cell'
 import { PostgreSQLGenericRepository } from '#adapter/database/repository/generic'
 import { WorldError } from '#core/world/error'
 import { Coordinates } from '#core/world/value/coordinates'
-import { CellType } from '#core/world/value/cell-type'
+import { Terrain } from '#core/world/value/terrain'
 import type { DB } from '#adapter/database/types'
 import {
   Insertable,
   Kysely,
   Selectable
 } from 'kysely'
+
+/** Rows per insert of a generated world: 11 columns, well under the 65 535 parameters of one statement. */
+const INSERT_BATCH = 4000
 
 export class PostgresCellRepository
   extends PostgreSQLGenericRepository<'cell', CellEntity>
@@ -47,6 +50,15 @@ export class PostgresCellRepository
     return Boolean(row)
   }
 
+  async createMany(cells: CellEntity[]): Promise<void> {
+    for (let start = 0; start < cells.length; start += INSERT_BATCH) {
+      await this.db
+        .insertInto('cell')
+        .values(cells.slice(start, start + INSERT_BATCH).map(cell => this.toRow(cell)))
+        .execute()
+    }
+  }
+
   async getByBounds({
     min_x,
     max_x,
@@ -77,12 +89,14 @@ export class PostgresCellRepository
         x: row.x,
         y: row.y
       },
-      type: row.type as CellType,
+      terrain: row.terrain as Terrain,
+      altitude: row.altitude,
+      features: row.features,
       resource_coefficient: {
         plastic: row.plastic_coefficient,
         mushroom: row.mushroom_coefficient,
         plasma: 1,
-        water: 1
+        water: row.water_coefficient
       },
       solar_coefficient: row.solar_coefficient
     })
@@ -93,9 +107,12 @@ export class PostgresCellRepository
       id: entity.id,
       x: entity.coordinates.x,
       y: entity.coordinates.y,
-      type: entity.type,
+      terrain: entity.terrain,
+      altitude: entity.altitude,
+      features: entity.features,
       plastic_coefficient: entity.resource_coefficient.plastic,
       mushroom_coefficient: entity.resource_coefficient.mushroom,
+      water_coefficient: entity.resource_coefficient.water,
       solar_coefficient: entity.solar_coefficient
     }
   }

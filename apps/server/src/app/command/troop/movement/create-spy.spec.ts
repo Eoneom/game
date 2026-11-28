@@ -16,7 +16,7 @@ import { MovementAction } from '#core/troop/constant/movement-action'
 import { TroopEntity } from '#core/troop/entity'
 import { TroopError } from '#core/troop/error'
 import { CellEntity } from '#core/world/cell/entity'
-import { CellType } from '#core/world/value/cell-type'
+import { Terrain } from '#core/world/value/terrain'
 
 describe('createTroopMovement spy and incoming attacks (slice 030)', () => {
   const player_id = 'spy-id'
@@ -77,7 +77,7 @@ describe('createTroopMovement spy and incoming attacks (slice 030)', () => {
         getCell: vi.fn().mockResolvedValue(CellEntity.create({
           id: cell_id,
           coordinates: origin,
-          type: CellType.FOREST,
+          terrain: Terrain.FOREST,
           resource_coefficient: {
             plastic: 0.1,
             mushroom: 0.1,

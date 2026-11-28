@@ -203,6 +203,10 @@ function computePools({
   if (isHomogeneousCombatArmy(stacks)) {
     life_pool = Math.floor(life_pool * EXPOSURE_LIFE_MULT)
   }
+  // The defender's ground (slice 055 §7): troops only, city defenses are built for their ground.
+  if (modifiers.terrain !== undefined && modifiers.terrain !== 1) {
+    life_pool = Math.floor(life_pool * modifiers.terrain)
+  }
 
   const defense = addDefensePools({
     stacks,

@@ -28,6 +28,8 @@ export interface TroopListMovementDataResponse {
     kind: MovementKind
     origin: Coordinates
     destination: Coordinates
+    /** Turn points [x, y] of the route the movement follows, origin and destination included (slice 055); always sent. */
+    path?: [number, number][]
     /** Departure time (ms), from `movement.started_at` (slice 044). */
     departure_at: number
     /** Arrival time (ms); the battle start while `battle_id` is set. */

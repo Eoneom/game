@@ -1,4 +1,5 @@
 import type { MockInstance } from 'vitest'
+import { gunzipSync } from 'zlib'
 import {
   NextFunction, Request, Response
 } from 'express'
@@ -22,6 +23,7 @@ type MockRes = {
   status: MockInstance
   json: MockInstance
   setHeader: MockInstance
+  end: MockInstance
   locals: Record<string, unknown>
 }
 
@@ -37,6 +39,7 @@ describe('world map handlers', () => {
       status: vi.fn().mockReturnThis(),
       json: vi.fn().mockReturnThis(),
       setHeader: vi.fn().mockReturnThis(),
+      end: vi.fn().mockReturnThis(),
       locals: { player_id: 'p1' }
     }
     next = vi.fn()
@@ -48,21 +51,62 @@ describe('world map handlers', () => {
 
   const call = (handler: (req: Request, res: Response, next: NextFunction) => unknown) => handler(req as Request, res as unknown as Response, next as unknown as NextFunction)
 
-  it('terrain: answers the terrain string with a one-day private cache header', async () => {
-    vi.spyOn(WorldTerrainQuery.prototype, 'run').mockResolvedValue({
-      size: 100,
-      terrain: 'frl'
+  describe('terrain (slice 055)', () => {
+    const terrain = {
+      size: 400,
+      seed: 42,
+      generator_version: 1,
+      terrain: 'AAEC',
+      altitude: 'SEhI',
+      features: 'AAQA',
+      terrain_ids: [],
+    }
+    const body = (end: MockInstance) => JSON.parse(String(end.mock.calls[0][0]))
+
+    beforeEach(() => {
+      vi.spyOn(WorldTerrainQuery.prototype, 'run').mockResolvedValue(terrain)
     })
 
-    await call(worldTerrainHandler)
-
-    expect(res.setHeader).toHaveBeenCalledWith('Cache-Control', 'private, max-age=86400')
-    expect(res.json).toHaveBeenCalledWith({
-      status: 'ok',
-      data: {
-        size: 100,
-        terrain: 'frl'
+    it('answers gzip with an ETag on seed:generator_version and revalidation without the key', async () => {
+      req = {
+        query: {},
+        headers: { 'accept-encoding': 'gzip, br' },
       }
+
+      await call(worldTerrainHandler)
+
+      expect(res.setHeader).toHaveBeenCalledWith('ETag', '"42:1"')
+      expect(res.setHeader).toHaveBeenCalledWith('Cache-Control', 'public, no-cache')
+      expect(res.setHeader).toHaveBeenCalledWith('Content-Encoding', 'gzip')
+      const sent = res.end.mock.calls[0][0] as Buffer
+      expect(JSON.parse(gunzipSync(sent).toString())).toEqual({
+        status: 'ok',
+        data: terrain,
+      })
+    })
+
+    it('is immutable for a year under its key, plain JSON without gzip', async () => {
+      req = {
+        query: { key: '42:1' },
+        headers: {},
+      }
+
+      await call(worldTerrainHandler)
+
+      expect(res.setHeader).toHaveBeenCalledWith('Cache-Control', 'public, max-age=31536000, immutable')
+      expect(res.setHeader).not.toHaveBeenCalledWith('Content-Encoding', 'gzip')
+      expect(body(res.end).data.seed).toBe(42)
+    })
+
+    it('answers 304 when the ETag matches', async () => {
+      req = {
+        query: {},
+        headers: { 'if-none-match': '"42:1"' },
+      }
+
+      await call(worldTerrainHandler)
+
+      expect(res.status).toHaveBeenCalledWith(304)
     })
   })
 

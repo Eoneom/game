@@ -5,7 +5,7 @@ import { Repository } from '#app/port/repository/generic'
 import { BuildingCode } from '#core/building/constant/code'
 import { CityEntity } from '#core/city/entity'
 import { CellEntity } from '#core/world/cell/entity'
-import { CellType } from '#core/world/value/cell-type'
+import { Terrain } from '#core/world/value/terrain'
 import { TroopCode } from '#core/troop/constant/code'
 import { TroopEntity } from '#core/troop/entity'
 import { TroopError } from '#core/troop/error'
@@ -78,7 +78,7 @@ describe('TroopGetQuery', () => {
       coordinates: {
         x: 0,
         y: 0 },
-      type: CellType.FOREST,
+      terrain: Terrain.FOREST,
       resource_coefficient: {
         plastic: 1,
         mushroom: 1 ,

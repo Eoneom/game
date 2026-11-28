@@ -11,7 +11,7 @@ import { TechnologyListQuery } from '#query/technology/list'
 import { TroopListQuery } from '#query/troop/list'
 import { CellEntity } from '#core/world/cell/entity'
 import { Coordinates } from '#core/world/value/coordinates'
-import { CellType } from '#core/world/value/cell-type'
+import { Terrain } from '#core/world/value/terrain'
 import * as combatPolicy from '#command/player/system/combat-policy'
 import * as troops from '#command/player/system/troops'
 import * as memory from '#command/player/system/memory'
@@ -27,7 +27,7 @@ function mockCell(x: number, y: number): CellEntity {
   return CellEntity.create({
     id: `cell-${x}-${y}`,
     coordinates: { x, y },
-    type: CellType.FOREST,
+    terrain: Terrain.FOREST,
     resource_coefficient: {
       plastic: 1,
       mushroom: 1,

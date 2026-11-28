@@ -4,7 +4,7 @@ import { Factory } from '#adapter/factory'
 import { AppService } from '#app/service'
 import { Repository } from '#app/port/repository/generic'
 import { CellEntity } from '#core/world/cell/entity'
-import { CellType } from '#core/world/value/cell-type'
+import { Terrain } from '#core/world/value/terrain'
 import { TroopCode } from '#core/troop/constant/code'
 import { WorldService } from '#core/world/service'
 import { TroopService } from '#core/troop/service'
@@ -36,7 +36,7 @@ describe('TroopMovementEstimateQuery', () => {
     const origin_cell = CellEntity.create({
       id: id(),
       coordinates: origin,
-      type: CellType.FOREST,
+      terrain: Terrain.FOREST,
       resource_coefficient: {
         plastic: 1,
         mushroom: 1,
@@ -47,7 +47,7 @@ describe('TroopMovementEstimateQuery', () => {
     destination_cell = CellEntity.create({
       id: destination_cell_id,
       coordinates: destination,
-      type: CellType.FOREST,
+      terrain: Terrain.FOREST,
       resource_coefficient: {
         plastic: 1,
         mushroom: 1,
@@ -91,6 +91,73 @@ describe('TroopMovementEstimateQuery', () => {
 
     expect(estimate.duration).toBe(scaleGameDurationMs(300_000) / 1000)
     expect(estimate.transport_capacity).toBe(20_000)
+  })
+
+  it('returns the planned path, its route summary and a duration from its cost (slice 055)', async () => {
+    Factory.setRoutePort({
+      plan: vi.fn().mockResolvedValue({
+        distance: 30_000,
+        cells: [
+          origin,
+          {
+            x: origin.x + 1,
+            y: origin.y,
+          },
+          {
+            x: origin.x + 2,
+            y: origin.y + 1,
+          },
+        ],
+        road_steps: 1,
+      }),
+      isPassable: vi.fn().mockResolvedValue(true),
+    })
+    const troop_codes = [ TroopCode.EXPLORER ]
+
+    const result = await new TroopMovementEstimateQuery().run({
+      origin,
+      destination,
+      troop_codes,
+      player_id
+    })
+
+    expect(result.distance).toBe(30_000)
+    expect(result.duration).toBe(TroopService.getMovementDuration({
+      distance: 30_000,
+      troop_codes
+    }) / 1000)
+    expect(result.route).toEqual({
+      steps: 2,
+      road_steps: 1,
+    })
+    expect(result.path).toEqual([
+      [
+        origin.x,
+        origin.y,
+      ],
+      [
+        origin.x + 1,
+        origin.y,
+      ],
+      [
+        origin.x + 2,
+        origin.y + 1,
+      ],
+    ])
+  })
+
+  it('refuses an unreachable destination (slice 055)', async () => {
+    Factory.setRoutePort({
+      plan: vi.fn().mockResolvedValue(null),
+      isPassable: vi.fn().mockResolvedValue(false),
+    })
+
+    await expect(new TroopMovementEstimateQuery().run({
+      origin,
+      destination,
+      troop_codes: [ TroopCode.EXPLORER ],
+      player_id
+    })).rejects.toThrow('movement:unreachable')
   })
 
   it('returns distance, duration in seconds, and speed', async () => {

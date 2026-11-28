@@ -4,6 +4,7 @@ import { runCommand } from '#command/run'
 import { AppEvent } from '#core/events'
 import { OutpostType } from '#core/outpost/constant/type'
 import { OutpostEntity } from '#core/outpost/entity'
+import { OutpostError } from '#core/outpost/error'
 import { CombatError } from '#core/combat/error'
 import { CombatStrategy } from '#core/combat/value/combat-strategy'
 import { MovementAction } from '#core/troop/constant/movement-action'
@@ -31,7 +32,7 @@ import { SiteError } from '#core/site/error'
 import { SiteService } from '#core/site/service'
 import type { Site } from '#core/site/type'
 import { TroopCount } from '#core/troop/type'
-import { WorldService } from '#core/world/service'
+import { planMovementRoute } from '#app/command/troop/movement/route'
 import { Coordinates } from '#core/world/value/coordinates'
 import { Resource } from '#shared/resource'
 import { exchange_lot_size } from '#core/exchange/constant/lot'
@@ -150,6 +151,11 @@ export async function createTroopMovement({
         player_id,
         destination,
       })
+      // Sea, lake and peaks hold no camp (slice 055 §5).
+      const destination_cell = await repository.cell.getCell({ coordinates: destination })
+      if (!destination_cell.allowsOutpost()) {
+        throw new Error(OutpostError.TERRAIN_NOT_ALLOWED)
+      }
     }
 
     // Faction logistics bonus (slice 039): carrier capacity now, non-combat speed at creation below.
@@ -215,10 +221,12 @@ export async function createTroopMovement({
       updated_stock = stock.purchase({ resource: resources })
     }
 
-    const distance = WorldService.getDistance({
+    // The fastest path over the terrain (slice 055 §4): its cost is the distance, its cells are stored.
+    const route = await planMovementRoute({
       origin,
       destination,
     })
+    const distance = route.distance
 
     const {
       updated_origin_troops,
@@ -261,6 +269,7 @@ export async function createTroopMovement({
       duration_ms: action === MovementAction.COLLECT && distance === 0
         ? TroopService.getLocalCollectDuration()
         : undefined,
+      path: route.path,
     })
     const movement = expedition_site || concealed
       ? MovementEntity.create({

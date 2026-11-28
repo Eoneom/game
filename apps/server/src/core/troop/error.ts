@@ -14,6 +14,8 @@ export enum TroopError {
   MOVEMENT_LIMIT_REACHED = 'troop:movement:limit-reached',
   /** Only a `base` recall to an own city or outpost can start from another player's city (slice 033). */
   MOVEMENT_FOREIGN_ORIGIN = 'troop:movement:foreign-origin',
+  /** No path to the destination: impassable or cut off (slice 055 §4). */
+  MOVEMENT_UNREACHABLE = 'movement:unreachable',
   QUEUE_FULL = 'troop:queue-full',
   QUEUE_ITEM_NOT_FOUND = 'troop:queue-item-not-found'
 }

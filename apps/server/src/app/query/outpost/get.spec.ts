@@ -7,7 +7,7 @@ import { OutpostEntity } from '#core/outpost/entity'
 import { OutpostType } from '#core/outpost/constant/type'
 import { OutpostError } from '#core/outpost/error'
 import { CellEntity } from '#core/world/cell/entity'
-import { CellType } from '#core/world/value/cell-type'
+import { Terrain } from '#core/world/value/terrain'
 import { testResourceStock } from '../../test-support/resource-stock'
 import { id } from '#shared/identification'
 
@@ -62,7 +62,7 @@ describe('OutpostGetQuery', () => {
       coordinates: {
         x: 0,
         y: 0 },
-      type: CellType.FOREST,
+      terrain: Terrain.FOREST,
       resource_coefficient: {
         plastic: 0.85,
         mushroom: 1.1,

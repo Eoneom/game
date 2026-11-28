@@ -1,4 +1,5 @@
 import { Factory } from '#adapter/factory'
+import { planMovementRoute } from '#app/command/troop/movement/route'
 import {
   emitExchangeBookUpdated,
   countExchangeFill,
@@ -28,7 +29,6 @@ import { MovementAction } from '#core/troop/constant/movement-action'
 import { TroopEntity } from '#core/troop/entity'
 import { TroopService } from '#core/troop/service'
 import { TroopCount } from '#core/troop/type'
-import { WorldService } from '#core/world/service'
 import { Coordinates } from '#core/world/value/coordinates'
 import {
   id,
@@ -550,16 +550,19 @@ async function sendConvoy({
   const repository = Factory.getRepository()
   const job_queue = Factory.getJobQueue()
   const convoy_troops = ExchangeService.convoyTroops(carriers)
+  // Exchange convoys follow the fastest path too (slice 055 §4).
+  const route = await planMovementRoute({
+    origin: from.coordinates,
+    destination: to.coordinates,
+  })
 
   const {
     movement, arrive_at 
   } = TroopService.createMovement({
     troops: convoy_troops,
     start_at: executed_at,
-    distance: WorldService.getDistance({
-      origin: from.coordinates,
-      destination: to.coordinates
-    }),
+    distance: route.distance,
+    path: route.path,
     origin: from.coordinates,
     destination: to.coordinates,
     player_id: from.order.player_id,

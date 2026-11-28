@@ -164,6 +164,49 @@ describe('adminCombatSimulatorPostHandler', () => {
     })
   })
 
+  it('applies the terrain select to the defender troops (slice 055), refuses an unknown terrain', async () => {
+    const simulate_spy = vi.spyOn(simulate, 'simulateCombat').mockReturnValue({
+      winner: BattleWinner.DRAW,
+      round_summaries: [],
+      final_attacker_stacks: [],
+      final_defender_stacks: [],
+    })
+    const body = (terrain: string) => ({
+      body: {
+        attacker_stacks: [
+          {
+            troop_code: TroopCode.INTERCEPTOR,
+            count: 5
+          }
+        ],
+        defender_stacks: [
+          {
+            troop_code: TroopCode.DISRUPTOR,
+            count: 5
+          }
+        ],
+        attacker_strategy: CombatStrategy.BALANCED,
+        defender_strategy: CombatStrategy.BALANCED,
+        terrain,
+      },
+    }) as never
+
+    await adminCombatSimulatorPostHandler(body('mountain'), { json: vi.fn() } as unknown as Response, vi.fn())
+    expect(simulate_spy.mock.calls[0][0].defender_modifiers).toEqual({
+      attack: 1,
+      life: 1,
+      terrain: 1.25,
+    })
+    expect(simulate_spy.mock.calls[0][0].attacker_modifiers?.terrain).toBeUndefined()
+
+    const status = vi.fn().mockReturnThis()
+    await adminCombatSimulatorPostHandler(body('volcano'), {
+      status,
+      json: vi.fn(),
+    } as unknown as Response, vi.fn())
+    expect(status).toHaveBeenCalledWith(400)
+  })
+
   it('returns 400 for an invalid technology level', async () => {
     const status = vi.fn().mockReturnThis()
     const json = vi.fn()

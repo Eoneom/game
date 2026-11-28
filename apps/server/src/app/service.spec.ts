@@ -19,7 +19,7 @@ import { TroopCode } from '#core/troop/constant/code'
 import { TroopService } from '#core/troop/service'
 import { TroopError } from '#core/troop/error'
 import { CellEntity } from '#core/world/cell/entity'
-import { CellType } from '#core/world/value/cell-type'
+import { Terrain } from '#core/world/value/terrain'
 import { Coordinates } from '#core/world/value/coordinates'
 import { WorldService } from '#core/world/service'
 import { id } from '#shared/identification'
@@ -66,7 +66,7 @@ describe('AppService', () => {
     const city_cell = CellEntity.create({
       id: id(),
       coordinates,
-      type: CellType.LAKE,
+      terrain: Terrain.PLAIN,
       resource_coefficient,
       solar_coefficient: 1
     })
@@ -527,7 +527,7 @@ describe('AppService', () => {
     const cell = CellEntity.create({
       id: cell_id,
       coordinates,
-      type: CellType.LAKE,
+      terrain: Terrain.PLAIN,
       resource_coefficient,
       solar_coefficient: 1
     })
@@ -679,7 +679,7 @@ describe('AppService', () => {
         x: 3,
         y: 3
       },
-      type: CellType.LAKE,
+      terrain: Terrain.PLAIN,
       resource_coefficient: {
         plastic: 1.2,
         mushroom: 0.9,
@@ -807,7 +807,7 @@ describe('AppService', () => {
     const cell = CellEntity.create({
       id: id(),
       coordinates,
-      type: CellType.FOREST,
+      terrain: Terrain.FOREST,
       resource_coefficient: {
         plastic: 1,
         mushroom: 1 ,
@@ -1130,7 +1130,7 @@ describe('AppService', () => {
     const occupied_cell = CellEntity.create({
       id: id(),
       coordinates: coords_taken,
-      type: CellType.RUINS,
+      terrain: Terrain.RUINS,
       resource_coefficient: {
         plastic: 1,
         mushroom: 0.5 ,
@@ -1141,7 +1141,7 @@ describe('AppService', () => {
     const free_cell = CellEntity.create({
       id: id(),
       coordinates: coords_free,
-      type: CellType.LAKE,
+      terrain: Terrain.PLAIN,
       resource_coefficient: {
         plastic: 1,
         mushroom: 1 ,
@@ -1176,6 +1176,43 @@ describe('AppService', () => {
       const cell = await AppService.selectCityFirstCell()
       expect(cell).toBe(free_cell)
     })
+
+    it('spawns only on a livable cell: skips sea, lake, peaks, mountains and drowned cities (slice 055)', async () => {
+      const forbidden = [
+        Terrain.SEA,
+        Terrain.LAKE,
+        Terrain.PEAK,
+        Terrain.MOUNTAIN,
+        Terrain.DROWNED_CITY,
+      ].map(terrain => CellEntity.create({
+        id: id(),
+        coordinates: coords_taken,
+        terrain,
+        resource_coefficient: {
+          plastic: 1,
+          mushroom: 1,
+          plasma: 0
+        },
+        solar_coefficient: 1
+      }))
+      vi.restoreAllMocks()
+      const random = vi.spyOn(WorldService, 'getRandomCoordinates')
+      forbidden.forEach(() => random.mockReturnValueOnce(coords_taken))
+      random.mockReturnValueOnce(coords_free)
+      const getCell = vi.fn()
+      forbidden.forEach(cell => getCell.mockResolvedValueOnce(cell))
+      getCell.mockResolvedValueOnce(free_cell)
+      const searchByCell = vi.fn().mockResolvedValue(null)
+      setRepositoryMock({
+        cell: { getCell },
+        city: { searchByCell }
+      } as unknown as Repository)
+
+      const cell = await AppService.selectCityFirstCell()
+
+      expect(cell).toBe(free_cell)
+      expect(searchByCell).toHaveBeenCalledTimes(1)
+    })
   })
   
   describe('getCellsAround', () => {
@@ -1201,7 +1238,7 @@ describe('AppService', () => {
       const getCell = vi.fn().mockImplementation(({ coordinates }: { coordinates: Coordinates }) => Promise.resolve(CellEntity.create({
         id: id(),
         coordinates,
-        type: CellType.LAKE,
+        terrain: Terrain.PLAIN,
         resource_coefficient: {
           plastic: 1,
           mushroom: 1 ,

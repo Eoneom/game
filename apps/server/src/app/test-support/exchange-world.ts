@@ -28,7 +28,7 @@ import { TroopEntity } from '#core/troop/entity'
 import { TroopError } from '#core/troop/error'
 import { MovementEntity } from '#core/troop/movement/entity'
 import { CellEntity } from '#core/world/cell/entity'
-import { CellType } from '#core/world/value/cell-type'
+import { Terrain } from '#core/world/value/terrain'
 import { Coordinates } from '#core/world/value/coordinates'
 import { id } from '#shared/identification'
 import { Resource } from '#shared/resource'
@@ -101,7 +101,7 @@ export class ExchangeWorld {
         x,
         y
       },
-      type: CellType.FOREST,
+      terrain: Terrain.FOREST,
       resource_coefficient: {
         plastic: 1,
         mushroom: 1,

@@ -78,6 +78,11 @@ export type CombatModifiers = {
   garrison?: number
   /** Relic life multiplier of the defending city's defenses (slice 050), on top of Fortification; missing = 1. */
   defense_life?: number
+  /**
+   * Terrain of the battle cell (slice 055 §7): multiplies the life of the side's troops, reinforcements included,
+   * never its city defenses. Set on the defender only; missing = 1.
+   */
+  terrain?: number
 }
 
 export const NEUTRAL_COMBAT_MODIFIERS: CombatModifiers = {
@@ -100,6 +105,8 @@ export type BattleStateJson = {
    * Fortification always comes from `defender_modifiers` (the host's).
    */
   defender_owner_modifiers?: Record<string, CombatModifiers>
+  /** Terrain of the battle cell (slice 055); absent on battles started before it. */
+  terrain?: string
 }
 
 /** Arsenal modifiers of one troop stack: its owner's when keyed, the side's otherwise. */

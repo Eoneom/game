@@ -16,7 +16,7 @@ import { TroopEntity } from '#core/troop/entity'
 import { MovementEntity } from '#core/troop/movement/entity'
 import { CellWreckage } from '#core/wreckage/type'
 import { CellEntity } from '#core/world/cell/entity'
-import { CellType } from '#core/world/value/cell-type'
+import { Terrain } from '#core/world/value/terrain'
 import { spyObjectiveRecorder } from '#app/test-support/objective-recorder'
 
 /** « Récupérer » arrival (slice 048). */
@@ -32,7 +32,7 @@ describe('finishTroopCollectMovement', () => {
   const cellAt = (coordinates: { x: number, y: number }) => CellEntity.create({
     id: `cell-${coordinates.x}-${coordinates.y}`,
     coordinates,
-    type: CellType.FOREST,
+    terrain: Terrain.FOREST,
     resource_coefficient: {
       plastic: 1,
       mushroom: 1,

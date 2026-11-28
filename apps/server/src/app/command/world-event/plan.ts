@@ -1,4 +1,10 @@
 import { Factory } from '#adapter/factory'
+import { WorldCellCache } from '#app/query/world/world-cells'
+import { WORLD_SIZE } from '#core/world/constant/size'
+import {
+  isWaterTerrain,
+  terrainAt,
+} from '#core/world/value/terrain'
 import type { NewWorldEvent } from '#app/port/repository/world-event'
 import {
   findHordePlayerId,
@@ -113,9 +119,11 @@ async function chooseRegion({
   const [
     settlements,
     recent,
+    world,
   ] = await Promise.all([
     repository.world_event.listHumanSettlements(),
     repository.world_event.listRecentRegions({ since: at - 30 * 24 * 60 * 60 * 1000 }),
+    WorldCellCache.get(repository),
   ])
   const taken = pending
     .filter(event => event.region && windowsOverlap(window, event))
@@ -126,6 +134,11 @@ async function chooseRegion({
     taken,
     recent,
     seed,
+    // Regions skip water (slice 055 §9).
+    isLand: ({
+      x,
+      y,
+    }) => !isWaterTerrain(terrainAt(world.terrain[(y - 1) * WORLD_SIZE + (x - 1)])),
   })
   return center ? {
     center,

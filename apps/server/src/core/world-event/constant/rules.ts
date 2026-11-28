@@ -139,11 +139,11 @@ export const HORDE_FIRST_REWARD = {
   water: 1000,
 }
 
-/** Environmental regions (slice 053 §2). */
-export const REGION_MIN_RADIUS = 5
-export const REGION_MAX_RADIUS = 8
-export const REGION_ADMIN_MIN_RADIUS = 2
-export const REGION_ADMIN_MAX_RADIUS = 15
+/** Environmental regions (slice 053 §2), radii × 2.5 on the 400 × 400 continent (slice 055 §9). */
+export const REGION_MIN_RADIUS = 13
+export const REGION_MAX_RADIUS = 20
+export const REGION_ADMIN_MIN_RADIUS = 5
+export const REGION_ADMIN_MAX_RADIUS = 38
 export const REGION_MIN_HUMAN_SETTLEMENTS = 3
 export const STORM_PRODUCTION_MULTIPLIER = 0.7
 export const STORM_MOVEMENT_MULTIPLIER = 1.25

@@ -22,7 +22,15 @@ export interface TroopMovementEstimateRequest {
 }
 
 export interface TroopMovementEstimateDataResponse {
+  /** Cost of the fastest path (slice 055 §4). */
   distance: number
+  /** Turn points of the fastest path as [x, y], origin and destination included: the polyline the map draws. */
+  path: [number, number][]
+  /** « Itinéraire : 34 cases, dont 12 de route ». */
+  route: {
+    steps: number
+    road_steps: number
+  }
   /** Seconds (not ms). */
   duration: number
   speed: number

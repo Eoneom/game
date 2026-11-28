@@ -55,12 +55,13 @@ export async function surfaceSite({
   return runCommand('relic:surface-site', async () => {
     const { world } = await loadSiteWorld({ at })
     const exact = world.cellAt(cell)
-    const target = exact && world.isFree(cell)
+    // A surfacing site stands on a passable cell (slice 055 §9).
+    const target = exact && world.isFree(cell) && exact.isPassable()
       ? exact
       : nearestFreeCell({
         world,
         from: cell,
-        terrain: exact?.type ?? world.cells()[0].type,
+        terrain: exact?.terrain ?? world.cells()[0].terrain,
       })
     if (!target) {
       return null

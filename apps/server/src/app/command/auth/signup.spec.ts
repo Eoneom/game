@@ -16,7 +16,7 @@ import {
   STARTING_PLASTIC
 } from '#core/city/constant'
 import { CellEntity } from '#core/world/cell/entity'
-import { CellType } from '#core/world/value/cell-type'
+import { Terrain } from '#core/world/value/terrain'
 import { id } from '#shared/identification'
 import assert from 'assert'
 import { testResourceStock } from '../../test-support/resource-stock'
@@ -31,7 +31,7 @@ describe('signupAuth', () => {
   const cell_id_3 = id()
   const cell_id_4 = id()
   const default_cell_params = {
-    type: CellType.FOREST,
+    terrain: Terrain.FOREST,
     resource_coefficient: {
       plastic: 1,
       mushroom: 1,

@@ -1,4 +1,6 @@
 import { GenericQuery } from '#query/generic'
+import { TERRAIN_DEFENSE_MULTIPLIER } from '#core/world/constant/terrain'
+import { isTerrain } from '#core/world/value/terrain'
 import { getPlayerDisplayNames } from '#query/alliance/display-names'
 import { NEUTRAL_COMBAT_MODIFIERS } from '#core/combat/type/battle-stack'
 import { ReportBattleMetadata } from '#core/combat/type/report-battle-metadata'
@@ -192,8 +194,17 @@ export class CommunicationGetReportQuery extends GenericQuery<CommunicationGetRe
     const owner_modifiers = battle.perspective === ReportPerspective.REINFORCEMENT
       ? state_json.defender_owner_modifiers?.[viewer_id]
       : undefined
+    const terrain = state_json.terrain && isTerrain(state_json.terrain) ? state_json.terrain : null
     return {
       ...battle,
+      ...(terrain
+        ? {
+          terrain: {
+            id: terrain,
+            defense_multiplier: TERRAIN_DEFENSE_MULTIPLIER[terrain],
+          },
+        }
+        : {}),
       attacker_modifiers: state_json.attacker_modifiers ?? NEUTRAL_COMBAT_MODIFIERS,
       defender_modifiers: owner_modifiers
         ? {

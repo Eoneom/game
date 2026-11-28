@@ -1,4 +1,6 @@
 import { RequestError } from '@eoneom/api-client'
+import { TERRAIN_DEFENSE_MULTIPLIER } from '#core/world/constant/terrain'
+import { isTerrain } from '#core/world/value/terrain'
 import {
   NextFunction,
   Request,
@@ -215,6 +217,16 @@ export const adminCombatSimulatorPostHandler = async (
     })
   }
 
+  // Battle cell terrain (slice 055 §7): the defender's troop multiplier; omitted = neutral.
+  const terrain = req.body.terrain
+  if (terrain !== undefined && terrain !== null && !(typeof terrain === 'string' && isTerrain(terrain))) {
+    return res.status(400).json({
+      status: 'nok',
+      error_code: 'admin:combat-simulator:invalid-terrain',
+    })
+  }
+  const terrain_multiplier = typeof terrain === 'string' && isTerrain(terrain) ? TERRAIN_DEFENSE_MULTIPLIER[terrain] : 1
+
   try {
     const result = simulateCombat({
       attacker_stacks: attacker_parsed.stacks,
@@ -225,7 +237,12 @@ export const adminCombatSimulatorPostHandler = async (
       attacker_strategy: attacker_strategy_parsed.strategy,
       defender_strategy: defender_strategy_parsed.strategy,
       attacker_modifiers: attacker_modifiers_parsed.modifiers,
-      defender_modifiers: defender_modifiers_parsed.modifiers,
+      defender_modifiers: terrain_multiplier !== 1
+        ? {
+          ...defender_modifiers_parsed.modifiers,
+          terrain: terrain_multiplier,
+        }
+        : defender_modifiers_parsed.modifiers,
       ...(city_plasma_parsed.plasma !== undefined ? { defender_plasma: city_plasma_parsed.plasma } : {}),
     })
 

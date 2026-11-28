@@ -1,5 +1,5 @@
 import { TroopCode } from '#core/troop/constant/code'
-import { CellType } from '#core/world/value/cell-type'
+import { Terrain } from '#core/world/value/terrain'
 import {
   delay,
   fragment,
@@ -85,7 +85,10 @@ export const OSTREL_PRISM_CHAIN: ChainDefinition = {
       site_name: 'Annexe d\'optique',
       anchor: {
         distance: range(8, 12),
-        terrain: [ CellType.RUINS ],
+        terrain: [
+          Terrain.RUINS,
+          Terrain.MEGACITY,
+        ],
       },
     },
     {
@@ -95,7 +98,10 @@ export const OSTREL_PRISM_CHAIN: ChainDefinition = {
       site_name: 'Salle blanche',
       anchor: {
         distance: range(10, 14),
-        terrain: [ CellType.RUINS ],
+        terrain: [
+          Terrain.RUINS,
+          Terrain.MEGACITY,
+        ],
       },
       event: {
         id: 'evt.ostrel_prism.02',
@@ -168,7 +174,10 @@ export const OSTREL_PRISM_CHAIN: ChainDefinition = {
       site_name: 'Logement de fonction',
       anchor: {
         distance: range(8, 12),
-        terrain: [ CellType.RUINS ],
+        terrain: [
+          Terrain.RUINS,
+          Terrain.MEGACITY,
+        ],
       },
       event: {
         id: 'evt.ostrel_prism.04',
@@ -202,7 +211,10 @@ export const OSTREL_PRISM_CHAIN: ChainDefinition = {
       site_name: 'Coffre du directeur',
       anchor: {
         distance: range(10, 14),
-        terrain: [ CellType.RUINS ],
+        terrain: [
+          Terrain.RUINS,
+          Terrain.MEGACITY,
+        ],
       },
       event: {
         id: 'evt.ostrel_prism.05',

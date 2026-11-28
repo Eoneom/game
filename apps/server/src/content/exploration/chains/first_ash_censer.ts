@@ -1,7 +1,7 @@
 import { FactionCode } from '#core/faction/constant/code'
 import { CombatStrategy } from '#core/combat/value/combat-strategy'
 import { TroopCode } from '#core/troop/constant/code'
-import { CellType } from '#core/world/value/cell-type'
+import { Terrain } from '#core/world/value/terrain'
 import {
   delay,
   fragment,
@@ -141,7 +141,10 @@ export const FIRST_ASH_CENSER_CHAIN: ChainDefinition = {
       site_name: 'Ossuaire du col',
       anchor: {
         distance: range(10, 14),
-        terrain: [ CellType.RUINS ],
+        terrain: [
+          Terrain.RUINS,
+          Terrain.MEGACITY,
+        ],
       },
       event: {
         id: 'evt.first_ash_censer.03',
@@ -183,7 +186,10 @@ export const FIRST_ASH_CENSER_CHAIN: ChainDefinition = {
       site_name: 'Incinérateur d\'Ostrel',
       anchor: {
         distance: range(8, 12),
-        terrain: [ CellType.RUINS ],
+        terrain: [
+          Terrain.RUINS,
+          Terrain.MEGACITY,
+        ],
       },
       event: {
         id: 'evt.first_ash_censer.04',

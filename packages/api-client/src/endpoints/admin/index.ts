@@ -36,6 +36,7 @@ import {
   AdminWorldEventSchedulerResponse,
   AdminWorldEventsResponse,
 } from './world-events'
+import { AdminWorldResponse } from './world'
 
 export class AdminEndpoint {
   private fetcher: Fetcher
@@ -151,5 +152,10 @@ export class AdminEndpoint {
 
   getHordePreview(token: string, { difficulty }: { difficulty?: number } = {}): Promise<AdminHordePreviewResponse> {
     return this.fetcher.get(`/admin/world-event/horde-preview${difficulty !== undefined ? `?difficulty=${difficulty}` : ''}`, { token })
+  }
+
+  /** Seed, generator version and proportions of the world (slice 055). */
+  getWorld(token: string): Promise<AdminWorldResponse> {
+    return this.fetcher.get('/admin/world', { token })
   }
 }

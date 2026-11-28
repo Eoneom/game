@@ -27,7 +27,7 @@ import type { Site } from '#core/site/type'
 import { TroopCode } from '#core/troop/constant/code'
 import { TroopEntity } from '#core/troop/entity'
 import { CellEntity } from '#core/world/cell/entity'
-import { CellType } from '#core/world/value/cell-type'
+import { Terrain } from '#core/world/value/terrain'
 import type { Coordinates } from '#core/world/value/coordinates'
 import { ExplorationEntity } from '#core/world/exploration/entity'
 import { id } from '#shared/identification'
@@ -76,7 +76,7 @@ export class RelicWorld {
             x,
             y,
           },
-          type: CellType.RUINS,
+          terrain: Terrain.RUINS,
           resource_coefficient: {
             plastic: 1,
             mushroom: 1,

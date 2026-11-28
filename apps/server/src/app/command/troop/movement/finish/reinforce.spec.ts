@@ -13,7 +13,7 @@ import { MovementAction } from '#core/troop/constant/movement-action'
 import { TroopEntity } from '#core/troop/entity'
 import { MovementEntity } from '#core/troop/movement/entity'
 import { CellEntity } from '#core/world/cell/entity'
-import { CellType } from '#core/world/value/cell-type'
+import { Terrain } from '#core/world/value/terrain'
 import { spyObjectiveRecorder } from '#app/test-support/objective-recorder'
 
 describe('finishTroopReinforceMovement (slice 033)', () => {
@@ -37,7 +37,7 @@ describe('finishTroopReinforceMovement (slice 033)', () => {
   const host_cell = CellEntity.create({
     id: 'host-cell',
     coordinates: destination,
-    type: CellType.FOREST,
+    terrain: Terrain.FOREST,
     resource_coefficient: {
       plastic: 1,
       mushroom: 1,

@@ -4,6 +4,7 @@ import type { DB } from '#adapter/database/types'
 import { Factory } from '#adapter/factory'
 import type { ObjectiveRecorder } from '#app/port/objective-recorder'
 import { NeutralRelicPort } from '#adapter/relic/neutral'
+import { OpenGroundRoutePort } from '#adapter/world/open-route'
 import type { Kysely } from 'kysely'
 
 function createFakeDatabase(): Kysely<DB> {
@@ -31,4 +32,6 @@ beforeEach(() => {
   Factory.setObjectiveRecorder(noopObjectiveRecorder())
   // Slice 050: no relic anywhere unless a spec binds the engine (or its own port).
   Factory.setRelicPort(new NeutralRelicPort())
+  // Slice 055: open plain everywhere unless a spec binds the terrain route port.
+  Factory.setRoutePort(new OpenGroundRoutePort())
 })

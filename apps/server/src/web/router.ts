@@ -118,6 +118,7 @@ import { adminForceSystemPlayerTickPostHandler } from '#web/handler/admin/system
 import { adminCombatSimulatorPostHandler } from '#web/handler/admin/combat-simulator/post'
 import { adminSystemPlayerStatsGetHandler } from '#web/handler/admin/system-player-stats/get'
 import { adminMiddleware } from '#web/middleware/admin'
+import { adminWorldHandler } from '#web/handler/admin/world'
 import {
   objectiveClaimAllHandler,
   objectiveClaimHandler,
@@ -356,6 +357,7 @@ export const router = (): Router => {
   r.post('/admin/objective/grant-achievement', authMiddleware, adminMiddleware, adminObjectiveGrantAchievementHandler)
   r.post('/admin/objective/reset-tasks', authMiddleware, adminMiddleware, adminObjectiveResetTasksHandler)
   r.get('/admin/sites', authMiddleware, adminMiddleware, adminSitesListHandler)
+  r.get('/admin/world', authMiddleware, adminMiddleware, adminWorldHandler)
   r.post('/admin/sites/spawn', authMiddleware, adminMiddleware, adminSiteSpawnHandler)
   r.delete('/admin/sites/:site_id', authMiddleware, adminMiddleware, adminSiteDeleteHandler)
   r.post('/admin/expedition/event/:site_event_id/resolve', authMiddleware, adminMiddleware, adminExpeditionResolveHandler)

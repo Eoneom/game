@@ -11,7 +11,7 @@ import { OutpostType } from '#core/outpost/constant/type'
 import { OutpostError } from '#core/outpost/error'
 import { BuildingCode } from '#core/building/constant/code'
 import { CellEntity } from '#core/world/cell/entity'
-import { CellType } from '#core/world/value/cell-type'
+import { Terrain } from '#core/world/value/terrain'
 import { TroopCode } from '#core/troop/constant/code'
 import { TroopEntity } from '#core/troop/entity'
 import { id } from '#shared/identification'
@@ -32,7 +32,7 @@ describe('TroopListQuery', () => {
       coordinates: {
         x: 0,
         y: 0 },
-      type: CellType.FOREST,
+      terrain: Terrain.FOREST,
       resource_coefficient: {
         plastic: 1,
         mushroom: 1 ,

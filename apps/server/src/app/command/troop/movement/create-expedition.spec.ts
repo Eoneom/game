@@ -11,7 +11,7 @@ import { MovementAction } from '#core/troop/constant/movement-action'
 import { TroopEntity } from '#core/troop/entity'
 import type { MovementEntity } from '#core/troop/movement/entity'
 import { CellEntity } from '#core/world/cell/entity'
-import { CellType } from '#core/world/value/cell-type'
+import { Terrain } from '#core/world/value/terrain'
 import { id } from '#shared/identification'
 
 describe('createTroopMovement expeditions (slice 049)', () => {
@@ -27,7 +27,7 @@ describe('createTroopMovement expeditions (slice 049)', () => {
   const cell = CellEntity.create({
     id: id(),
     coordinates: origin,
-    type: CellType.RUINS,
+    terrain: Terrain.RUINS,
     resource_coefficient: {
       plastic: 1,
       mushroom: 1,

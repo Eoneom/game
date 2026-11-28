@@ -261,6 +261,7 @@ export class TroopService {
     duration_ms,
     duration_multiplier = 1,
     arrive_at: fixed_arrive_at,
+    path = null,
   }: {
     troops: TroopCount[]
     start_at: number
@@ -287,6 +288,8 @@ export class TroopService {
     duration_multiplier?: number
     /** Fixed arrival (horde movements, slice 053): overrides every duration rule. */
     arrive_at?: number
+    /** Compressed cells of the route whose cost is `distance` (slice 055 §4). */
+    path?: string | null
   }): { movement: MovementEntity; arrive_at: number } {
     const duration = duration_ms ?? this.getMovementDuration({
       distance,
@@ -309,6 +312,7 @@ export class TroopService {
       exchange_trade_id,
       is_return,
       started_at: start_at,
+      path,
     })
 
     return {

@@ -2,7 +2,7 @@ import { GenericResponse } from '../../response'
 
 import { FactionCode } from '@server-core/faction/constant/code'
 import { OutpostType } from '@server-core/outpost/constant/type'
-import { CellType } from '@server-core/world/value/cell-type'
+import { Terrain } from '@server-core/world/value/terrain'
 
 import { Coordinates } from '../shared/coordinates'
 import type { WorldSite } from './sites'
@@ -43,12 +43,19 @@ export interface WorldGetCellsDataResponse {
   }
   cells: {
     coordinates: Coordinates
-    type: CellType
+    /** Landscape (slice 055). */
+    terrain: Terrain
+    /** 0–255. */
+    altitude: number
+    /** `Feature` bit flags. */
+    features: number
     explored: boolean
     characteristic?: {
       resource_coefficient: {
         plastic: number
         mushroom: number
+        /** Water purifier coefficient (slice 055). */
+        water: number
       }
       solar_coefficient: number
     }

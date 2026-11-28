@@ -7,7 +7,11 @@ import { TroopCount } from '#core/troop/type'
 import { TroopService } from '#core/troop/service'
 import { CellEntity } from '#core/world/cell/entity'
 import { Coordinates } from '#core/world/value/coordinates'
-import { WorldService } from '#core/world/service'
+import { planMovementRoute } from '#app/command/troop/movement/route'
+import {
+  decodePath,
+  pathWaypoints,
+} from '#core/world/path/encoding'
 import { Resource } from '#shared/resource'
 import { Factory } from '#adapter/factory'
 import type { SiteKind } from '#core/site/constant/type'
@@ -36,6 +40,10 @@ interface TroopMovementEstimateModifiers {
 
 export interface TroopMovementEstimateQueryResponse {
   distance: number
+  /** Turn points of the fastest path, origin and destination included (slice 055 §4). */
+  path: [number, number][]
+  /** « Itinéraire : 34 cases, dont 12 de route ». */
+  route: { steps: number, road_steps: number }
   /** Seconds. */
   duration: number
   speed: number
@@ -63,10 +71,12 @@ export class TroopMovementEstimateQuery extends GenericQuery<TroopMovementEstima
     await this.repository.cell.getCell({ coordinates: origin })
     const destination_cell = await this.repository.cell.getCell({ coordinates: destination })
 
-    const distance = WorldService.getDistance({
-      origin: destination,
-      destination: origin
+    // The fastest path the movement would follow (slice 055 §4); throws `movement:unreachable`.
+    const route = await planMovementRoute({
+      origin,
+      destination,
     })
+    const distance = route.distance
 
     const [
       propulsion_level,
@@ -125,6 +135,14 @@ export class TroopMovementEstimateQuery extends GenericQuery<TroopMovementEstima
     return {
       site,
       distance,
+      path: pathWaypoints(decodePath(route.path)).map(cell => [
+        cell.x,
+        cell.y,
+      ]),
+      route: {
+        steps: route.steps,
+        road_steps: route.road_steps,
+      },
       speed,
       duration: duration / 1000,
       transport_capacity,

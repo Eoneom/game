@@ -33,7 +33,7 @@ import { FactionCode } from '#core/faction/constant/code'
 import { SYSTEM_TARGET_WAR_MACHINE } from './troops'
 import { WorldGetCellsQuery } from '#query/world/get-cells'
 import { CellEntity } from '#core/world/cell/entity'
-import { CellType } from '#core/world/value/cell-type'
+import { Terrain } from '#core/world/value/terrain'
 import { BuildingEntity } from '#core/building/entity'
 import { id } from '#shared/identification'
 import {
@@ -934,7 +934,7 @@ describe('systemTickActions', () => {
         x: city_cell.coordinates.x + 1,
         y: city_cell.coordinates.y,
       },
-      type: CellType.LAKE,
+      terrain: Terrain.PLAIN,
       resource_coefficient: {
         plastic: 1,
         mushroom: 1,
@@ -948,7 +948,7 @@ describe('systemTickActions', () => {
         x: city_cell.coordinates.x,
         y: city_cell.coordinates.y + 1,
       },
-      type: CellType.LAKE,
+      terrain: Terrain.PLAIN,
       resource_coefficient: {
         plastic: 1.8,
         mushroom: 1.8,
@@ -1000,7 +1000,7 @@ describe('systemTickActions', () => {
     const base_site = CellEntity.create({
       id: id(),
       coordinates: validSystemBaseCoordinates(4, 0),
-      type: CellType.LAKE,
+      terrain: Terrain.PLAIN,
       resource_coefficient: {
         plastic: 1,
         mushroom: 1,
@@ -1014,7 +1014,7 @@ describe('systemTickActions', () => {
         x: city_cell.coordinates.x + 5,
         y: city_cell.coordinates.y + 5,
       },
-      type: CellType.LAKE,
+      terrain: Terrain.PLAIN,
       resource_coefficient: {
         plastic: 1,
         mushroom: 1,
@@ -1068,7 +1068,7 @@ describe('systemTickActions', () => {
     const base_site = CellEntity.create({
       id: id(),
       coordinates: validSystemBaseCoordinates(4, 0),
-      type: CellType.LAKE,
+      terrain: Terrain.PLAIN,
       resource_coefficient: {
         plastic: 1,
         mushroom: 1,
@@ -1082,7 +1082,7 @@ describe('systemTickActions', () => {
         x: city_cell.coordinates.x + 5,
         y: city_cell.coordinates.y + 5,
       },
-      type: CellType.LAKE,
+      terrain: Terrain.PLAIN,
       resource_coefficient: {
         plastic: 1,
         mushroom: 1,
@@ -1141,7 +1141,7 @@ describe('systemTickActions', () => {
     const resource_site = CellEntity.create({
       id: id(),
       coordinates: validSystemBaseCoordinates(4, 0),
-      type: CellType.LAKE,
+      terrain: Terrain.PLAIN,
       resource_coefficient: {
         plastic: 2.5,
         mushroom: 2.5,
@@ -1155,7 +1155,7 @@ describe('systemTickActions', () => {
         x: city_cell.coordinates.x + 5,
         y: city_cell.coordinates.y + 5,
       },
-      type: CellType.LAKE,
+      terrain: Terrain.PLAIN,
       resource_coefficient: {
         plastic: 1,
         mushroom: 1,
@@ -1224,7 +1224,7 @@ describe('systemTickActions', () => {
         x: city_cell.coordinates.x + 12,
         y: city_cell.coordinates.y,
       },
-      type: CellType.LAKE,
+      terrain: Terrain.PLAIN,
       resource_coefficient: {
         plastic: 1,
         mushroom: 1,
@@ -1238,7 +1238,7 @@ describe('systemTickActions', () => {
         x: outpost_cell.coordinates.x + 2,
         y: outpost_cell.coordinates.y,
       },
-      type: CellType.LAKE,
+      terrain: Terrain.PLAIN,
       resource_coefficient: {
         plastic: 1,
         mushroom: 1,
@@ -1321,7 +1321,7 @@ describe('systemTickActions', () => {
     const base_site = CellEntity.create({
       id: id(),
       coordinates: validSystemBaseCoordinates(4, 0),
-      type: CellType.LAKE,
+      terrain: Terrain.PLAIN,
       resource_coefficient: {
         plastic: 1,
         mushroom: 1,
@@ -1397,7 +1397,7 @@ describe('systemTickActions', () => {
     const base_site = CellEntity.create({
       id: id(),
       coordinates: validSystemBaseCoordinates(4, 0),
-      type: CellType.LAKE,
+      terrain: Terrain.PLAIN,
       resource_coefficient: {
         plastic: 1,
         mushroom: 1,
@@ -1452,7 +1452,7 @@ describe('systemTickActions', () => {
     const weak_site = CellEntity.create({
       id: id(),
       coordinates: validSystemBaseCoordinates(3, 0),
-      type: CellType.LAKE,
+      terrain: Terrain.PLAIN,
       resource_coefficient: {
         plastic: 1,
         mushroom: 1,
@@ -1463,7 +1463,7 @@ describe('systemTickActions', () => {
     const strong_site = CellEntity.create({
       id: id(),
       coordinates: validSystemBaseCoordinates(6, 4),
-      type: CellType.LAKE,
+      terrain: Terrain.PLAIN,
       resource_coefficient: {
         plastic: 1,
         mushroom: 1,
@@ -1515,7 +1515,7 @@ describe('systemTickActions', () => {
     const weak_site = CellEntity.create({
       id: id(),
       coordinates: validSystemBaseCoordinates(3, 0),
-      type: CellType.LAKE,
+      terrain: Terrain.PLAIN,
       resource_coefficient: {
         plastic: 1,
         mushroom: 1,
@@ -1526,7 +1526,7 @@ describe('systemTickActions', () => {
     const strong_site = CellEntity.create({
       id: id(),
       coordinates: validSystemBaseCoordinates(6, 4),
-      type: CellType.LAKE,
+      terrain: Terrain.PLAIN,
       resource_coefficient: {
         plastic: 1,
         mushroom: 1,

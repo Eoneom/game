@@ -84,6 +84,8 @@ export type IncomingAttack = {
   arrive_at: number
   /** Attacker's departure cell and time (slice 044). */
   origin: Coordinates
+  /** Turn points of the route (slice 055), revealed with the origin. */
+  path?: [number, number][]
   departure_at: number
   attacker: {
     name: string
@@ -101,6 +103,8 @@ export type IncomingAttackView = {
   target: IncomingAttack['target']
   arrive_at: number
   origin?: Coordinates
+  /** Turn points of the route (slice 055), revealed with the origin. */
+  path?: [number, number][]
   departure_at?: number
   attacker?: IncomingAttack['attacker']
   unit_count?: number

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { Terrain } from '#core/world/value/terrain'
 import { beforeEach, describe, it, vi } from 'vitest'
 import { Factory } from '#adapter/factory'
 import { sagaFinishAttack } from '#app/saga/finish/attack'
@@ -181,5 +182,24 @@ describe('sagaFinishAttack', () => {
     assert.ok(Math.abs(battle.state_json.attacker_modifiers.life - 1.06) < 1e-9)
     assert.deepStrictEqual(battle.state_json.defender_modifiers.attack, 1)
     assert.ok(Math.abs(battle.state_json.defender_modifiers.life - 1.03) < 1e-9)
+  })
+
+  it('snapshots the battle cell terrain and the defender multiplier (slice 055)', async () => {
+    const repository = Factory.getRepository()
+    repository.cell.getCell = vi.fn().mockResolvedValue({
+      id: 'dest-cell',
+      terrain: Terrain.HILLS,
+    })
+
+    await sagaFinishAttack({
+      player_id: 'attacker-id',
+      movement_id: 'movement-id',
+      arrived_at: 1_000,
+    })
+
+    const battle = battleCreate.mock.calls[0][0]
+    assert.strictEqual(battle.state_json.terrain, Terrain.HILLS)
+    assert.strictEqual(battle.state_json.defender_modifiers.terrain, 1.15)
+    assert.strictEqual(battle.state_json.attacker_modifiers.terrain, undefined)
   })
 })

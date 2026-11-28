@@ -1,0 +1,251 @@
+import {
+  BASE_STEP,
+  DIAGONAL_FACTOR,
+  MIN_STEP_COST,
+} from '#core/world/constant/terrain'
+import { stepCostFactor } from '#core/world/path/cost'
+import { CellHeap } from '#core/world/path/heap'
+import {
+  hasFeature, Feature 
+} from '#core/world/value/feature'
+import { TERRAIN_IDS } from '#core/world/value/terrain'
+import type { Coordinates } from '#core/world/value/coordinates'
+
+const DX = [
+  1,
+  1,
+  0,
+  -1,
+  -1,
+  -1,
+  0,
+  1,
+]
+const DY = [
+  0,
+  1,
+  1,
+  1,
+  0,
+  -1,
+  -1,
+  -1,
+]
+
+/** The fastest route of a movement (slice 055 §4). */
+interface FoundPath {
+  /** Every cell crossed, origin and destination included. */
+  cells: Coordinates[]
+  /** Summed step costs in distance units: the movement distance. */
+  distance: number
+  /** Steps whose destination cell has a road (« dont 12 de route »). */
+  road_steps: number
+}
+
+/**
+ * A* over the 8-neighbour grid of a world (slice 055 §4). The step cost depends on the destination cell only, so each
+ * cell's cost is computed once; diagonal steps cost × 1.414 and are refused when both orthogonal neighbours are
+ * impassable (no corner cutting). The heuristic (octile distance × `BASE_STEP` × 0.5, the road cost) never
+ * overestimates, so the path is the fastest. Search buffers are reused between calls; the grid never changes.
+ */
+export class PathFinder {
+  readonly size: number
+  private readonly cost: Float32Array
+  private readonly road: Uint8Array
+  private readonly component: Int32Array
+  private readonly score: Float64Array
+  private readonly came_from: Int32Array
+  private readonly stamp: Uint32Array
+  private readonly closed: Uint32Array
+  private readonly heap: CellHeap
+  private generation = 0
+
+  constructor({
+    size,
+    terrain,
+    features,
+  }: {
+    size: number
+    /** Index into `TERRAIN_IDS` per cell, row-major from (1, 1). */
+    terrain: Uint8Array
+    features: Uint8Array
+  }) {
+    const total = size * size
+    this.size = size
+    this.cost = new Float32Array(total)
+    this.road = new Uint8Array(total)
+    for (let index = 0; index < total; index += 1) {
+      const factor = stepCostFactor(TERRAIN_IDS[terrain[index]], features[index])
+      this.cost[index] = factor === null ? 0 : factor * BASE_STEP
+      this.road[index] = hasFeature(features[index], Feature.ROAD) ? 1 : 0
+    }
+    this.component = this.label()
+    this.score = new Float64Array(total)
+    this.came_from = new Int32Array(total)
+    this.stamp = new Uint32Array(total)
+    this.closed = new Uint32Array(total)
+    this.heap = new CellHeap(8192)
+  }
+
+  private indexOf({
+    x,
+    y,
+  }: Coordinates): number {
+    if (x < 1 || y < 1 || x > this.size || y > this.size) {
+      return -1
+    }
+    return (y - 1) * this.size + (x - 1)
+  }
+
+  isPassable(coordinates: Coordinates): boolean {
+    const index = this.indexOf(coordinates)
+    return index >= 0 && this.cost[index] > 0
+  }
+
+  /** May step from `index` in `direction` to `next` (diagonals need one passable orthogonal neighbour). */
+  private canStep(index: number, direction: number, next: number): boolean {
+    if (this.cost[next] === 0) {
+      return false
+    }
+    if (direction % 2 === 0) {
+      return true
+    }
+    const x = index % this.size
+    const y = Math.floor(index / this.size)
+    const horizontal = y * this.size + x + DX[direction]
+    const vertical = (y + DY[direction]) * this.size + x
+    return this.cost[horizontal] > 0 || this.cost[vertical] > 0
+  }
+
+  /** Components of passable cells under the same step rule: different labels → no path, without searching. */
+  private label(): Int32Array {
+    const total = this.size * this.size
+    const labels = new Int32Array(total).fill(-1)
+    const queue = new Int32Array(total)
+    let label = 0
+    for (let start = 0; start < total; start += 1) {
+      if (labels[start] !== -1 || this.cost[start] === 0) {
+        continue
+      }
+      labels[start] = label
+      let head = 0
+      let tail = 1
+      queue[0] = start
+      while (head < tail) {
+        const index = queue[head]
+        head += 1
+        const x = index % this.size
+        const y = Math.floor(index / this.size)
+        for (let direction = 0; direction < 8; direction += 1) {
+          const nx = x + DX[direction]
+          const ny = y + DY[direction]
+          if (nx < 0 || ny < 0 || nx >= this.size || ny >= this.size) {
+            continue
+          }
+          const next = ny * this.size + nx
+          if (labels[next] === -1 && this.canStep(index, direction, next)) {
+            labels[next] = label
+            queue[tail] = next
+            tail += 1
+          }
+        }
+      }
+      label += 1
+    }
+    return labels
+  }
+
+  /** The fastest path, or `null` when the destination is impassable or cut off from the origin. */
+  find({
+    origin,
+    destination,
+  }: {
+    origin: Coordinates
+    destination: Coordinates
+  }): FoundPath | null {
+    const start = this.indexOf(origin)
+    const goal = this.indexOf(destination)
+    if (start < 0 || goal < 0) {
+      return null
+    }
+    if (start === goal) {
+      return {
+        cells: [ origin ],
+        distance: 0,
+        road_steps: 0,
+      }
+    }
+    if (this.cost[goal] === 0 || (this.cost[start] > 0 && this.component[goal] !== this.component[start])) {
+      return null
+    }
+    const size = this.size
+    const gx = goal % size
+    const gy = Math.floor(goal / size)
+    const heuristic = (index: number) => {
+      const dx = Math.abs((index % size) - gx)
+      const dy = Math.abs(Math.floor(index / size) - gy)
+      return (Math.max(dx, dy) + (DIAGONAL_FACTOR - 1) * Math.min(dx, dy)) * BASE_STEP * MIN_STEP_COST
+    }
+    this.generation += 1
+    const generation = this.generation
+    const heap = this.heap
+    heap.clear()
+    this.stamp[start] = generation
+    this.score[start] = 0
+    this.came_from[start] = -1
+    heap.push(start, heuristic(start))
+    let found = false
+    while (heap.size > 0) {
+      const index = heap.pop()
+      if (this.closed[index] === generation) {
+        continue
+      }
+      if (index === goal) {
+        found = true
+        break
+      }
+      this.closed[index] = generation
+      const x = index % size
+      const y = Math.floor(index / size)
+      const score = this.score[index]
+      for (let direction = 0; direction < 8; direction += 1) {
+        const nx = x + DX[direction]
+        const ny = y + DY[direction]
+        if (nx < 0 || ny < 0 || nx >= size || ny >= size) {
+          continue
+        }
+        const next = ny * size + nx
+        if (this.closed[next] === generation || !this.canStep(index, direction, next)) {
+          continue
+        }
+        const tentative = score + this.cost[next] * (direction % 2 === 1 ? DIAGONAL_FACTOR : 1)
+        if (this.stamp[next] !== generation || tentative < this.score[next]) {
+          this.stamp[next] = generation
+          this.score[next] = tentative
+          this.came_from[next] = index
+          heap.push(next, tentative + heuristic(next))
+        }
+      }
+    }
+    if (!found) {
+      return null
+    }
+    const indices: number[] = []
+    for (let index = goal; index !== -1; index = this.came_from[index]) {
+      indices.push(index)
+    }
+    indices.reverse()
+    let road_steps = 0
+    for (let step = 1; step < indices.length; step += 1) {
+      road_steps += this.road[indices[step]]
+    }
+    return {
+      cells: indices.map(index => ({
+        x: (index % size) + 1,
+        y: Math.floor(index / size) + 1,
+      })),
+      distance: Math.round(this.score[goal]),
+      road_steps,
+    }
+  }
+}

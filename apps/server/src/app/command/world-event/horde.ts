@@ -16,8 +16,9 @@ import { MovementAction } from '#core/troop/constant/movement-action'
 import { TroopEntity } from '#core/troop/entity'
 import { MovementEntity } from '#core/troop/movement/entity'
 import { TroopService } from '#core/troop/service'
-import { CellType } from '#core/world/value/cell-type'
-import { WorldService } from '#core/world/service'
+import { isPassableTerrain } from '#core/world/constant/terrain'
+import { isWaterTerrain } from '#core/world/value/terrain'
+import { encodePath } from '#core/world/path/encoding'
 import {
   finishedMessage,
   hordeWaveTag,
@@ -150,7 +151,8 @@ export async function spawnHordeWave({
     city_counts.set(city.player_id, (city_counts.get(city.player_id) ?? 0) + 1)
   }
   const cells = await repository.world_event.listCellsForPlacement()
-  const allowed = new Set(cells.filter(cell => !cell.settled && cell.type !== CellType.LAKE).map(cell => `${cell.coordinates.x}:${cell.coordinates.y}`))
+  // Hordes gather on passable land only (slice 055).
+  const allowed = new Set(cells.filter(cell => !cell.settled && isPassableTerrain(cell.terrain) && !isWaterTerrain(cell.terrain)).map(cell => `${cell.coordinates.x}:${cell.coordinates.y}`))
   const difficulty = event.params.difficulty ?? 1
   const wave_count = waveCount(event.ends_at - event.starts_at, scale)
   const base_arrival = Math.max(waveAt(event.starts_at, wave, scale), at + Math.ceil(HORDE_WARNING_LEAD_MS / scale))
@@ -173,6 +175,14 @@ export async function spawnHordeWave({
         if (!origin) {
           continue
         }
+        // Horde waves march along the fastest path too (slice 055 §4); a cut-off origin sends nothing.
+        const route = await Factory.getRoutePort().plan({
+          origin,
+          destination: city.coordinates,
+        })
+        if (!route) {
+          continue
+        }
         const sizing = await sizeHordeFor({
           city,
           wave,
@@ -189,10 +199,8 @@ export async function spawnHordeWave({
         const { movement: created } = TroopService.createMovement({
           troops: sizing.troops,
           start_at: at,
-          distance: WorldService.getDistance({
-            origin,
-            destination: city.coordinates,
-          }),
+          distance: route.distance,
+          path: encodePath(route.cells),
           origin,
           destination: city.coordinates,
           player_id: horde_player_id,

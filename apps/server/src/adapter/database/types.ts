@@ -94,11 +94,14 @@ export interface BuildingUpgradeQueue {
 }
 
 export interface Cell {
+  altitude: number;
+  features: Generated<number>;
   id: Generated<string>;
   mushroom_coefficient: number;
   plastic_coefficient: number;
   solar_coefficient: number;
-  type: string;
+  terrain: string;
+  water_coefficient: number;
   x: number;
   y: number;
 }
@@ -285,6 +288,7 @@ export interface Movement {
   site_event_id: string | null;
   site_id: string | null;
   site_stance: string | null;
+  path: string | null;
   started_at: Generated<Timestamp>;
   water: Generated<number>;
   world_event_id: string | null;
@@ -786,6 +790,14 @@ export interface WreckageKnowledge {
   source: string;
 }
 
+export interface World {
+  generated_at: Generated<Timestamp>;
+  generator_version: number;
+  id: number;
+  seed: number;
+  size: number;
+}
+
 export interface WorldEvent {
   announce_at: Timestamp;
   code: string;
@@ -894,6 +906,7 @@ export interface DB {
   technology_research_queue: TechnologyResearchQueue;
   troop: Troop;
   troop_recruit_queue: TroopRecruitQueue;
+  world: World;
   world_event: WorldEvent;
   world_event_participant: WorldEventParticipant;
   world_event_settings: WorldEventSettings;

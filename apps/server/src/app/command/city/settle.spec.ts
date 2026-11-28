@@ -13,7 +13,7 @@ import { TroopCode } from '#core/troop/constant/code'
 import { TroopEntity } from '#core/troop/entity'
 import { CellEntity } from '#core/world/cell/entity'
 import { ExplorationEntity } from '#core/world/exploration/entity'
-import { CellType } from '#core/world/value/cell-type'
+import { Terrain } from '#core/world/value/terrain'
 import { id } from '#shared/identification'
 import assert from 'assert'
 import { spyObjectiveRecorder } from '#app/test-support/objective-recorder'
@@ -32,7 +32,7 @@ describe('citySettle', () => {
   const cell_id_4 = id()
 
   const default_cell_params = {
-    type: CellType.FOREST,
+    terrain: Terrain.FOREST,
     resource_coefficient: {
       plastic: 1,
       mushroom: 1,
@@ -78,7 +78,7 @@ describe('citySettle', () => {
         x: 2,
         y: 3
       },
-      type: CellType.FOREST,
+      terrain: Terrain.FOREST,
       resource_coefficient: {
         plastic: 1,
         mushroom: 1,
@@ -229,6 +229,49 @@ describe('citySettle', () => {
       }),
       new RegExp(CityError.NO_SETTLER_AVAILABLE)
     )
+  })
+
+  it('refuses a city on sea, lake, peaks, mountains and drowned cities (slice 055)', async () => {
+    for (const terrain of [
+      Terrain.SEA,
+      Terrain.LAKE,
+      Terrain.PEAK,
+      Terrain.MOUNTAIN,
+      Terrain.DROWNED_CITY,
+    ]) {
+      repository.cell.getById = vi.fn().mockResolvedValue(CellEntity.create({
+        ...cell,
+        terrain,
+      }))
+      await assert.rejects(
+        () => citySettle({
+          outpost_id,
+          player_id,
+          city_name
+        }),
+        new RegExp(CityError.TERRAIN_NOT_LIVABLE)
+      )
+    }
+  })
+
+  it('founds a city on every livable terrain (slice 055)', async () => {
+    for (const terrain of [
+      Terrain.PLAIN,
+      Terrain.MARSH,
+      Terrain.DUNES,
+      Terrain.HILLS,
+      Terrain.MEGACITY,
+    ]) {
+      repository.cell.getById = vi.fn().mockResolvedValue(CellEntity.create({
+        ...cell,
+        terrain,
+      }))
+      await expect(citySettle({
+        outpost_id,
+        player_id,
+        city_name
+      })).resolves.toBeDefined()
+    }
   })
 
   it('should prevent player from settling a city with an existing name', async () => {

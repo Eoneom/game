@@ -27,7 +27,7 @@ export async function relocateSitesOnCell({
     const target = nearestFreeCell({
       world,
       from: site.coordinates,
-      terrain: from?.type ?? (await repository.cell.getById(cell_id)).type,
+      terrain: from?.terrain ?? (await repository.cell.getById(cell_id)).terrain,
     })
     if (!target) {
       await repository.site.delete(site.id)

@@ -14,7 +14,7 @@ import {
 } from '../../test-support/resource-stock'
 import { id } from '#shared/identification'
 import { CellEntity } from '#core/world/cell/entity'
-import { CellType } from '#core/world/value/cell-type'
+import { Terrain } from '#core/world/value/terrain'
 
 describe('outpostGather', () => {
   const player_id = id()
@@ -39,7 +39,7 @@ describe('outpostGather', () => {
       coordinates: {
         x: 1,
         y: 1 },
-      type: CellType.LAKE,
+      terrain: Terrain.PLAIN,
       resource_coefficient: {
         plastic: 1,
         mushroom: 1,

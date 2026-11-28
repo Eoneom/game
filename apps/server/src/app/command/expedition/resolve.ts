@@ -1,4 +1,5 @@
 import { Factory } from '#adapter/factory'
+import { TERRAIN_DEFENSE_MULTIPLIER } from '#core/world/constant/terrain'
 import { finishExpedition } from '#app/command/expedition/finish'
 import { loadStoryContext } from '#app/command/expedition/story'
 import { AppService } from '#app/service'
@@ -135,6 +136,7 @@ export async function resolveSiteEvent({
           faction_code: owner.faction_code,
           tier: record.site.kind === 'public' ? record.site.tier : null,
           combat_modifiers: await AppService.getCombatModifiers({ player_id: record.player_id }),
+          terrain_defense: TERRAIN_DEFENSE_MULTIPLIER[(await repository.cell.getCell({ coordinates: movement.destination })).terrain] ?? 1,
           random,
         },
       })

@@ -19,6 +19,8 @@ export interface TroopIncomingMovement {
   arrive_at: number
   /** Attacker's departure cell (detection ≥ 2). */
   origin?: Coordinates
+  /** Turn points [x, y] of the attack's route (detection ≥ 2, slice 055). */
+  path?: [number, number][]
   /** Departure time in ms (detection ≥ 2). */
   departure_at?: number
   attacker?: {

@@ -15,7 +15,7 @@ import { PlayerEntity } from '#core/player/entity'
 import { TechnologyCode } from '#core/technology/constant/code'
 import { TroopService } from '#core/troop/service'
 import { CellEntity } from '#core/world/cell/entity'
-import { CellType } from '#core/world/value/cell-type'
+import { Terrain } from '#core/world/value/terrain'
 import { id } from '#shared/identification'
 import { testResourceStock } from '../../test-support/resource-stock'
 import assert from 'assert'
@@ -55,7 +55,7 @@ vi.mock('#query/city/get', () => ({
 
 describe('ensureSystemPlayers', () => {
   const default_cell_params = {
-    type: CellType.FOREST,
+    terrain: Terrain.FOREST,
     resource_coefficient: {
       plastic: 1,
       mushroom: 1,

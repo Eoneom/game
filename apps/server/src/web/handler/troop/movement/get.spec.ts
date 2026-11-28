@@ -30,6 +30,8 @@ const queryResult = {
       x: 3,
       y: 4
     },
+    // Three diagonal steps north-east, then one north (slice 055).
+    path: '0,0:b3c',
     started_at: 1_743_999_000_000 }),
   arrive_at: 1_744_000_000_000,
   battle_id: null,
@@ -144,6 +146,20 @@ describe('troopGetMovementHandler', () => {
           x: 3,
           y: 4
         },
+        path: [
+          [
+            0,
+            0,
+          ],
+          [
+            3,
+            3,
+          ],
+          [
+            3,
+            4,
+          ],
+        ],
         departure_at: 1_743_999_000_000,
         arrive_at: 1_744_000_000_000,
         resources: {

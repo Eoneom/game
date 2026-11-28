@@ -5,8 +5,8 @@ interface WorldExplorationQueryRequest {
   player_id: string
 }
 
-/** `[x, y, plastic, mushroom, solar]`, coefficients rounded to 2 decimals. */
-type ExploredCell = [number, number, number, number, number]
+/** `[x, y, plastic, mushroom, solar, water]`, coefficients rounded to 2 decimals (water since slice 055). */
+type ExploredCell = [number, number, number, number, number, number]
 
 interface WorldExplorationQueryResponse {
   cells: ExploredCell[]
@@ -39,6 +39,7 @@ export class WorldExplorationQuery extends GenericQuery<WorldExplorationQueryReq
           round2(cell.resource_coefficient.plastic),
           round2(cell.resource_coefficient.mushroom),
           round2(cell.solar_coefficient),
+          round2(cell.resource_coefficient.water),
         ])
     }
   }

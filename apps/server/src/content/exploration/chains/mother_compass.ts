@@ -1,6 +1,6 @@
 import { FactionCode } from '#core/faction/constant/code'
 import { TroopCode } from '#core/troop/constant/code'
-import { CellType } from '#core/world/value/cell-type'
+import { Terrain } from '#core/world/value/terrain'
 import {
   delay,
   fragment,
@@ -85,8 +85,10 @@ export const MOTHER_COMPASS_CHAIN: ChainDefinition = {
       anchor: {
         distance: range(8, 12),
         terrain: [
-          CellType.RUINS,
-          CellType.FOREST,
+          Terrain.RUINS,
+          Terrain.MEGACITY,
+          Terrain.FOREST,
+          Terrain.MARSH,
         ],
       },
     },
@@ -97,7 +99,10 @@ export const MOTHER_COMPASS_CHAIN: ChainDefinition = {
       site_name: 'Relais radio de la Crête',
       anchor: {
         distance: range(10, 14),
-        terrain: [ CellType.RUINS ],
+        terrain: [
+          Terrain.RUINS,
+          Terrain.MEGACITY,
+        ],
       },
       event: {
         id: 'evt.mother_compass.02',
@@ -131,7 +136,10 @@ export const MOTHER_COMPASS_CHAIN: ChainDefinition = {
       site_name: 'Atelier des polymères',
       anchor: {
         distance: range(8, 12),
-        terrain: [ CellType.RUINS ],
+        terrain: [
+          Terrain.RUINS,
+          Terrain.MEGACITY,
+        ],
       },
       event: {
         id: 'evt.mother_compass.03',
@@ -165,7 +173,10 @@ export const MOTHER_COMPASS_CHAIN: ChainDefinition = {
       site_name: 'Puits technique d\'Ostrel-6',
       anchor: {
         distance: range(12, 16),
-        terrain: [ CellType.RUINS ],
+        terrain: [
+          Terrain.RUINS,
+          Terrain.MEGACITY,
+        ],
       },
       event: {
         id: 'evt.mother_compass.04',
@@ -207,7 +218,10 @@ export const MOTHER_COMPASS_CHAIN: ChainDefinition = {
       site_name: 'Archives de la Coopérative d\'Orée',
       anchor: {
         distance: range(8, 12),
-        terrain: [ CellType.RUINS ],
+        terrain: [
+          Terrain.RUINS,
+          Terrain.MEGACITY,
+        ],
       },
       event: {
         id: 'evt.mother_compass.05',

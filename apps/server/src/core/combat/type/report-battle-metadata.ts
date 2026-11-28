@@ -1,4 +1,5 @@
 import type { ReportBattleRelic } from '#core/relic/type'
+import type { Terrain } from '#core/world/value/terrain'
 import {
   BattleCasualtyLine,
   BattleRoundSummary,
@@ -66,4 +67,6 @@ export type ReportBattleMetadata = {
   /** Technology modifiers snapshotted at battle start (slice 027); read from `battle.state_json`. */
   attacker_modifiers?: CombatModifiers
   defender_modifiers?: CombatModifiers
+  /** Terrain of the battle cell (slice 055), read from `battle.state_json`; absent on older battles. */
+  terrain?: { id: Terrain, defense_multiplier: number }
 }

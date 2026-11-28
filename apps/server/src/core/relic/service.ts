@@ -1,3 +1,4 @@
+import { BASE_STEP } from '#core/world/constant/terrain'
 import type {
   RelicDefinition,
   RelicPowerDefinition,
@@ -7,13 +8,12 @@ import {
   RELIC_STUDY_BASE_SECONDS,
   RELIC_STUDY_SPEEDUP_PER_LEVEL,
   RELIC_THEFT_PER_RELIQUARY_LEVEL,
-  RELIC_TRANSFER_MS_PER_CELL,
+  RELIC_TRANSFER_MS_PER_STEP,
   RELIC_TRANSFER_SPEED,
   RELIQUARY_STUDY_LEVEL,
 } from '#core/relic/constant/rules'
 import type { RelicCode } from '#core/journal/constant/arc'
 import type { RelicCopyRecord } from '#core/relic/type'
-import type { Coordinates } from '#core/world/value/coordinates'
 import {
   scaleGameDurationMs,
   scaleGameDurationSeconds,
@@ -65,10 +65,9 @@ export class RelicService {
     return scaleGameDurationSeconds(seconds) * 1000
   }
 
-  /** Manhattan distance × 10 000 ms / speed, scaled like movements. */
-  static transferDurationMs(from: Coordinates, to: Coordinates): number {
-    const distance = Math.abs(from.x - to.x) + Math.abs(from.y - to.y)
-    return scaleGameDurationMs(Math.max(1, distance) * RELIC_TRANSFER_MS_PER_CELL / RELIC_TRANSFER_SPEED)
+  /** Path distance (2 500 per plain step, slice 055) × 2 500 ms per step / speed, scaled like movements. */
+  static transferDurationMs(distance: number): number {
+    return scaleGameDurationMs(Math.max(BASE_STEP, distance) / BASE_STEP * RELIC_TRANSFER_MS_PER_STEP / RELIC_TRANSFER_SPEED)
   }
 
   /** Theft protection of a Reliquaire level, shown in the panel (« −24 % »). */

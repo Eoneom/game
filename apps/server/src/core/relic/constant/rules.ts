@@ -33,8 +33,11 @@ export const RELIC_AWAKEN_COST = {
 } as const
 export const RELIC_AWAKEN_SECONDS = 48 * 3600
 
-/** Transfer between own cities: Manhattan distance × 10 000 ms / speed, scaled; 24 h between two transfers of a copy. */
-export const RELIC_TRANSFER_MS_PER_CELL = 10_000
+/**
+ * Transfer between own cities along the fastest path (slice 055): 2 500 ms per plain step (1 ms per distance unit, as
+ * the 10 000 ms per cell of the 100 × 100 world) / speed, scaled; 24 h between two transfers of a copy.
+ */
+export const RELIC_TRANSFER_MS_PER_STEP = 2_500
 export const RELIC_TRANSFER_SPEED = 1.0
 export const RELIC_TRANSFER_COOLDOWN_S = 24 * 3600
 

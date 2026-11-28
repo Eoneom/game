@@ -1,4 +1,5 @@
 import { getDatabase } from '#adapter/database/context'
+import { Terrain } from '#core/world/value/terrain'
 import type { DB } from '#adapter/database/types'
 import {
   fromTimestamp,
@@ -495,7 +496,7 @@ export class PostgresWorldEventRepository implements WorldEventRepository {
     return rows.map(row => row.price)
   }
 
-  async listCellsForPlacement(): Promise<{ id: string, coordinates: Coordinates, type: string, settled: boolean }[]> {
+  async listCellsForPlacement(): Promise<{ id: string, coordinates: Coordinates, terrain: Terrain, settled: boolean }[]> {
     const rows = await this.db
       .selectFrom('cell')
       .leftJoin('city', 'city.cell_id', 'cell.id')
@@ -504,7 +505,7 @@ export class PostgresWorldEventRepository implements WorldEventRepository {
         'cell.id',
         'cell.x',
         'cell.y',
-        'cell.type',
+        'cell.terrain',
         eb => eb.or([
           eb('city.id', 'is not', null),
           eb('outpost.id', 'is not', null),
@@ -517,7 +518,7 @@ export class PostgresWorldEventRepository implements WorldEventRepository {
         x: row.x,
         y: row.y,
       },
-      type: row.type,
+      terrain: row.terrain as Terrain,
       settled: Boolean(row.settled),
     }))
   }

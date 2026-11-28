@@ -142,6 +142,17 @@ describe('troopListMovementHandler', () => {
               x: 3,
               y: 4
             },
+            // No stored path: the straight segment (slice 055).
+            path: [
+              [
+                0,
+                0,
+              ],
+              [
+                3,
+                4,
+              ],
+            ],
             // Departure time from `movement.started_at` (slice 044).
             departure_at: 1_743_999_900_000,
             arrive_at: 1_744_000_000_000,

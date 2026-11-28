@@ -1,4 +1,5 @@
 import type { ExchangeResource } from '#core/exchange/value/resource'
+import type { Terrain } from '#core/world/value/terrain'
 import type { FactionCode } from '#core/faction/constant/code'
 import type { StoredCounterCode } from '#core/objective/counter'
 import type { Coordinates } from '#core/world/value/coordinates'
@@ -75,7 +76,8 @@ export interface WorldEventRepository {
   /** Trade prices of a faction book since `since` (caravan median). */
   listTradePrices(args: { faction_code: FactionCode, resource: ExchangeResource, since: number }): Promise<number[]>
   /** Cells with no settlement and not a lake, plus settlements, to place points (caravan, convoy, relic). */
-  listCellsForPlacement(): Promise<{ id: string, coordinates: Coordinates, type: string, settled: boolean }[]>
+  /** Every cell with its terrain (slice 055) and whether a city or outpost stands on it. */
+  listCellsForPlacement(): Promise<{ id: string, coordinates: Coordinates, terrain: Terrain, settled: boolean }[]>
   /** Horde movements of an event not yet in battle (cancel, early end). */
   listMovementIds(world_event_id: string): Promise<string[]>
   /** Horde movements still pending per event (admin). */

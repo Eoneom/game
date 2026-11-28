@@ -14,7 +14,7 @@ import { TroopError } from '#core/troop/error'
 import { MovementEntity } from '#core/troop/movement/entity'
 import { WreckageError } from '#core/wreckage/error'
 import { CellEntity } from '#core/world/cell/entity'
-import { CellType } from '#core/world/value/cell-type'
+import { Terrain } from '#core/world/value/terrain'
 import { ExplorationEntity } from '#core/world/exploration/entity'
 import { scaleGameDurationMs } from '#shared/game-time-scale'
 
@@ -32,7 +32,7 @@ describe('createTroopMovement collect', () => {
   const cellAt = (coordinates: { x: number, y: number }) => CellEntity.create({
     id: `cell-${coordinates.x}-${coordinates.y}`,
     coordinates,
-    type: CellType.FOREST,
+    terrain: Terrain.FOREST,
     resource_coefficient: {
       plastic: 1,
       mushroom: 1,

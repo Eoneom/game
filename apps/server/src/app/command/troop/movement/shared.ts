@@ -6,7 +6,7 @@ import { MovementEntity } from '#core/troop/movement/entity'
 import { TroopService } from '#core/troop/service'
 import { CellEntity } from '#core/world/cell/entity'
 import { Coordinates } from '#core/world/value/coordinates'
-import { WorldService } from '#core/world/service'
+import { planMovementRoute } from '#app/command/troop/movement/route'
 import { Resource, WarehouseCapacity } from '#shared/resource'
 import { now } from '#shared/time'
 
@@ -30,10 +30,12 @@ export async function createReturnBaseTrip({
   const job_queue = Factory.getJobQueue()
 
   const destination = home ?? inbound_movement.origin
-  const distance = WorldService.getDistance({
+  // The way home follows its own fastest path (slice 055 §4).
+  const route = await planMovementRoute({
     origin: inbound_movement.destination,
     destination,
   })
+  const distance = route.distance
 
   const [
     propulsion_level,
@@ -69,6 +71,7 @@ export async function createReturnBaseTrip({
     exchange_trade_id: inbound_movement.exchange_trade_id,
     // Listed under « Retours » (or « Convois » for exchange carriers) on the movements page (slice 045).
     is_return: true,
+    path: route.path,
   })
 
   const base_troops = TroopService.assignToMovement({

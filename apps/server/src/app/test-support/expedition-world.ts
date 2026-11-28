@@ -20,7 +20,7 @@ import { MovementAction } from '#core/troop/constant/movement-action'
 import { TroopEntity } from '#core/troop/entity'
 import { MovementEntity } from '#core/troop/movement/entity'
 import { CellEntity } from '#core/world/cell/entity'
-import { CellType } from '#core/world/value/cell-type'
+import { Terrain } from '#core/world/value/terrain'
 import type { Coordinates } from '#core/world/value/coordinates'
 import { ExplorationEntity } from '#core/world/exploration/entity'
 import { id } from '#shared/identification'
@@ -73,7 +73,7 @@ export class ExpeditionWorld {
             x,
             y,
           },
-          type: x <= 3 ? CellType.FOREST : CellType.RUINS,
+          terrain: x <= 3 ? Terrain.FOREST : Terrain.RUINS,
           resource_coefficient: {
             plastic: 1,
             mushroom: 1,

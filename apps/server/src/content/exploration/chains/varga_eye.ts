@@ -1,6 +1,6 @@
 import { CombatStrategy } from '#core/combat/value/combat-strategy'
 import { TroopCode } from '#core/troop/constant/code'
-import { CellType } from '#core/world/value/cell-type'
+import { Terrain } from '#core/world/value/terrain'
 import {
   delay,
   fragment,
@@ -101,7 +101,10 @@ export const VARGA_EYE_CHAIN: ChainDefinition = {
       site_name: 'Salle de contrôle du Voile',
       anchor: {
         distance: range(10, 14),
-        terrain: [ CellType.RUINS ],
+        terrain: [
+          Terrain.RUINS,
+          Terrain.MEGACITY,
+        ],
       },
     },
     {
@@ -142,7 +145,10 @@ export const VARGA_EYE_CHAIN: ChainDefinition = {
       site_name: 'Salle des serveurs',
       anchor: {
         distance: range(10, 14),
-        terrain: [ CellType.RUINS ],
+        terrain: [
+          Terrain.RUINS,
+          Terrain.MEGACITY,
+        ],
       },
       event: {
         id: 'evt.varga_eye.03',

@@ -7,6 +7,8 @@ import { Repository } from '#app/port/repository/generic'
 import { TroopRepository } from '#app/port/repository/troop'
 import { OutpostType } from '#core/outpost/constant/type'
 import { OutpostEntity } from '#core/outpost/entity'
+import { OutpostError } from '#core/outpost/error'
+import { encodePath } from '#core/world/path/encoding'
 import { AppEvent } from '#core/events'
 import { TroopCode } from '#core/troop/constant/code'
 import { MovementAction } from '#core/troop/constant/movement-action'
@@ -18,7 +20,7 @@ import { FactionCode } from '#core/faction/constant/code'
 import { TroopError } from '#core/troop/error'
 import { TroopService } from '#core/troop/service'
 import { CellEntity } from '#core/world/cell/entity'
-import { CellType } from '#core/world/value/cell-type'
+import { Terrain } from '#core/world/value/terrain'
 import { id } from '#shared/identification'
 import assert from 'assert'
 import { emptyExplorationRepositories } from '#app/test-support/exploration'
@@ -70,7 +72,7 @@ describe('createTroopMovement', () => {
     cell = CellEntity.create({
       id: cell_id,
       coordinates: origin,
-      type: CellType.FOREST,
+      terrain: Terrain.FOREST,
       resource_coefficient: {
         plastic: 0.1,
         mushroom: 0.1,
@@ -121,6 +123,94 @@ describe('createTroopMovement', () => {
       action: MovementAction.EXPLORE,
       move_troops })
   }
+
+  describe('terrain routes (slice 055)', () => {
+    const route_cells = [
+      origin,
+      {
+        x: 2,
+        y: 3,
+      },
+      {
+        x: 3,
+        y: 4,
+      },
+      destination,
+    ]
+
+    it('stores the planned path and uses its cost as the distance', async () => {
+      Factory.setRoutePort({
+        plan: vi.fn().mockResolvedValue({
+          distance: 42_000,
+          cells: route_cells,
+          road_steps: 1,
+        }),
+        isPassable: vi.fn().mockResolvedValue(true),
+      })
+      const created = vi.spyOn(TroopService, 'createMovement')
+
+      await callCreate([
+        {
+          code: TroopCode.EXPLORER,
+          count: 1,
+        },
+      ])
+
+      expect(created).toHaveBeenCalledWith(expect.objectContaining({
+        distance: 42_000,
+        path: encodePath(route_cells),
+      }))
+      expect(movementCreate.mock.calls[0][0].path).toBe('1,2:b3')
+    })
+
+    it('refuses a destination without any path: movement:unreachable', async () => {
+      Factory.setRoutePort({
+        plan: vi.fn().mockResolvedValue(null),
+        isPassable: vi.fn().mockResolvedValue(false),
+      })
+
+      await assert.rejects(() => callCreate([
+        {
+          code: TroopCode.EXPLORER,
+          count: 1,
+        },
+      ]), new RegExp(TroopError.MOVEMENT_UNREACHABLE))
+      expect(movementCreate).not.toHaveBeenCalled()
+    })
+
+    it('refuses a camp on sea, lake or peaks: outpost:terrain-not-allowed', async () => {
+      for (const terrain of [
+        Terrain.SEA,
+        Terrain.LAKE,
+        Terrain.PEAK,
+      ]) {
+        repository.cell.getCell = vi.fn().mockResolvedValue(CellEntity.create({
+          id: id(),
+          coordinates: destination,
+          terrain,
+          resource_coefficient: {
+            plastic: 1,
+            mushroom: 1,
+            plasma: 1,
+            water: 1,
+          },
+          solar_coefficient: 1,
+        }))
+        await assert.rejects(() => createTroopMovement({
+          player_id,
+          origin,
+          destination,
+          action: MovementAction.BASE,
+          move_troops: [
+            {
+              code: TroopCode.EXPLORER,
+              count: 1,
+            },
+          ],
+        }), new RegExp(OutpostError.TERRAIN_NOT_ALLOWED))
+      }
+    })
+  })
 
   describe('movement cap', () => {
     it('should reject explore and base when the player is at the movement limit', async () => {

@@ -180,6 +180,10 @@ async function buildSettlePlan({
     outpost_exists,
   })
 
+  if (should_build_temporary_outpost && !destination_cell.allowsOutpost()) {
+    throw new Error(OutpostError.TERRAIN_NOT_ALLOWED)
+  }
+
   if (!should_build_temporary_outpost) {
     const [
       movement_troops,

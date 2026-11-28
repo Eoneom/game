@@ -2,7 +2,7 @@ import { WorldGetCellsQuery } from '#app/query/world/get-cells'
 import { Factory } from '#adapter/factory'
 import { Repository } from '#app/port/repository/generic'
 import { CellEntity } from '#core/world/cell/entity'
-import { CellType } from '#core/world/value/cell-type'
+import { Terrain } from '#core/world/value/terrain'
 import { WorldError } from '#core/world/error'
 import { FactionCode } from '#core/faction/constant/code'
 import { OutpostType } from '#core/outpost/constant/type'
@@ -33,7 +33,7 @@ describe('WorldGetCellsQuery', () => {
           x: 1,
           y: 1
         },
-        type: CellType.FOREST,
+        terrain: Terrain.FOREST,
         resource_coefficient: {
           plastic: 1,
           mushroom: 1,

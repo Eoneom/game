@@ -4,6 +4,8 @@ import { Coordinates } from '#core/world/value/coordinates'
 
 export type CellRepository = GenericRepository<CellEntity> & {
   isInitialized(): Promise<boolean>
+  /** Bulk insert of a generated world (slice 055 §10), in batches. */
+  createMany(cells: CellEntity[]): Promise<void>
 
   getByBounds(query: {
     min_x: number

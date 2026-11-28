@@ -14,7 +14,7 @@ import { TroopListQuery } from '#query/troop/list'
 import { OutpostEntity } from '#core/outpost/entity'
 import { OutpostType } from '#core/outpost/constant/type'
 import { CellEntity } from '#core/world/cell/entity'
-import { CellType } from '#core/world/value/cell-type'
+import { Terrain } from '#core/world/value/terrain'
 import { TroopCode } from '#core/troop/constant/code'
 import { TroopEntity } from '#core/troop/entity'
 import { id } from '#shared/identification'
@@ -338,7 +338,7 @@ describe('loadOutpostRecruitHints', () => {
             x: 2,
             y: 2,
           },
-          type: CellType.LAKE,
+          terrain: Terrain.PLAIN,
           resource_coefficient: {
             plastic: 0,
             mushroom: 1,
@@ -391,7 +391,7 @@ describe('loadOutpostRecruitHints', () => {
             x: 2,
             y: 2,
           },
-          type: CellType.LAKE,
+          terrain: Terrain.PLAIN,
           resource_coefficient: {
             plastic: 0,
             mushroom: 1,

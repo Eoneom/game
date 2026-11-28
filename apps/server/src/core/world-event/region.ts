@@ -18,14 +18,14 @@ export const regionContains = (region: WorldEventRegion, cell: Coordinates): boo
 /** Two regions overlap unless the Chebyshev distance between centres is greater than `r1 + r2`. */
 export const regionsOverlap = (a: WorldEventRegion, b: WorldEventRegion): boolean => chebyshev(a.center, b.center) <= a.radius + b.radius
 
-/** Radius 5–8, seeded. */
+/** Radius 13–20, seeded (5–8 before the larger map of slice 055). */
 export const seededRadius = (seed: string): number => REGION_MIN_RADIUS + Math.floor(seededUnit(`radius:${seed}`) * (REGION_MAX_RADIUS - REGION_MIN_RADIUS + 1))
 
 /**
  * Centre of a new region: a cell with at least 3 human settlements within the radius, not overlapping `taken`,
  * preferring the cells farther from `recent` centres (so events spread over time). On a world where no cell gathers
  * 3 settlements (a handful of players), the best cell covering at least one settlement is used instead. Seeded
- * tie-break; `null` when no cell covers a settlement.
+ * tie-break; `null` when no cell covers a settlement. Regions skip water: the centre is never a water cell (slice 055).
  */
 export const pickRegionCenter = ({
   radius,
@@ -33,6 +33,7 @@ export const pickRegionCenter = ({
   taken,
   recent,
   seed,
+  isLand = () => true,
 }: {
   radius: number
   /** Human cities and outposts. */
@@ -42,6 +43,8 @@ export const pickRegionCenter = ({
   /** Centres of recent environmental events. */
   recent: Coordinates[]
   seed: string
+  /** False on water cells (sea, lakes, drowned cities). */
+  isLand?: (cell: Coordinates) => boolean
 }): Coordinates | null => {
   const candidates = new Map<string, Coordinates>()
   for (const settlement of settlements) {
@@ -49,7 +52,10 @@ export const pickRegionCenter = ({
       for (let dx = -radius; dx <= radius; dx += 1) {
         const x = settlement.x + dx
         const y = settlement.y + dy
-        if (x < 1 || y < 1 || x > WORLD_SIZE || y > WORLD_SIZE) {
+        if (x < 1 || y < 1 || x > WORLD_SIZE || y > WORLD_SIZE || !isLand({
+          x,
+          y,
+        })) {
           continue
         }
         candidates.set(`${x}:${y}`, {

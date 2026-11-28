@@ -1,4 +1,5 @@
 import { Factory } from '#adapter/factory'
+import { planMovementRoute } from '#app/command/troop/movement/route'
 import { AppService } from '#app/service'
 import { CityEntity } from '#core/city/entity'
 import { AppEvent } from '#core/events'
@@ -72,16 +73,19 @@ async function sendHome({
   }
 
   const propulsion_level = await AppService.getTacticalPropulsionLevel({ player_id: owner_player_id })
+  // The closest home is picked in a straight line; the trip follows the fastest path (slice 055 §4).
+  const route = await planMovementRoute({
+    origin: host_cell.coordinates,
+    destination,
+  })
   const {
     movement,
     arrive_at
   } = TroopService.createMovement({
     troops,
     start_at: at,
-    distance: WorldService.getDistance({
-      origin: host_cell.coordinates,
-      destination,
-    }),
+    distance: route.distance,
+    path: route.path,
     origin: host_cell.coordinates,
     destination,
     player_id: owner_player_id,

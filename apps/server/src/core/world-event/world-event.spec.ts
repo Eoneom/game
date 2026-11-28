@@ -228,15 +228,15 @@ describe('world events (slice 053) — domain', () => {
       })).toBe(false)
     })
 
-    it('draws a seeded radius of 5 to 8', () => {
+    it('draws a seeded radius of 13 to 20 (× 2.5 on the slice 055 continent)', () => {
       for (const seed of [
         'a',
         'b',
         'c',
         'd',
       ]) {
-        expect(seededRadius(seed)).toBeGreaterThanOrEqual(5)
-        expect(seededRadius(seed)).toBeLessThanOrEqual(8)
+        expect(seededRadius(seed)).toBeGreaterThanOrEqual(13)
+        expect(seededRadius(seed)).toBeLessThanOrEqual(20)
       }
     })
 

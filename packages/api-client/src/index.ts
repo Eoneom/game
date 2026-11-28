@@ -26,7 +26,16 @@ export { TROOP_RECRUIT_QUEUE_LIMIT } from '@server-core/troop/constant/recruit-q
 export { DEFENSE_BUILD_QUEUE_LIMIT } from '@server-core/defense/constant/build-queue'
 export { DefenseCode } from '@server-core/defense/constant/code'
 export { defense_faction } from '@server-core/defense/constant/faction'
-export { CellType } from '@server-core/world/value/cell-type'
+export { Terrain, TERRAIN_IDS, TERRAIN_GROUP } from '@server-core/world/value/terrain'
+export type { TerrainGroup } from '@server-core/world/value/terrain'
+export { Feature, FEATURE_BITS, FEATURE_ORDER, featuresOf, hasFeature } from '@server-core/world/value/feature'
+export {
+  SEA_LEVEL,
+  TERRAIN_DEFENSE_MULTIPLIER,
+  isLivableTerrain,
+  isOutpostAllowedTerrain,
+  isPassableTerrain,
+} from '@server-core/world/constant/terrain'
 export { FactionCode } from '@server-core/faction/constant/code'
 export { playableFactionCodes } from '@server-core/faction/constant/playable'
 export { TroopCode } from '@server-core/troop/constant/code'

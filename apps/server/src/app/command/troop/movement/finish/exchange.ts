@@ -1,5 +1,6 @@
 import assert from 'assert'
 import { Factory } from '#adapter/factory'
+import { planMovementRoute } from '#app/command/troop/movement/route'
 import { createReturnBaseTrip } from '#app/command/troop/movement/shared'
 import { AppService } from '#app/service'
 import { runCommand } from '#command/run'
@@ -111,15 +112,17 @@ export async function finishExchangeMovement({
 
     // Redirected convoy leg: carriers only, so the faction logistics speed bonus applies (slice 039).
     const logistics = await AppService.getLogisticsModifier({ player_id })
+    const route = await planMovementRoute({
+      origin: movement.destination,
+      destination: next_city.coordinates,
+    })
     const {
       movement: next_movement, arrive_at 
     } = TroopService.createMovement({
       troops,
       start_at: arrived_at,
-      distance: WorldService.getDistance({
-        origin: movement.destination,
-        destination: next_city.coordinates
-      }),
+      distance: route.distance,
+      path: route.path,
       origin: movement.destination,
       destination: next_city.coordinates,
       player_id,

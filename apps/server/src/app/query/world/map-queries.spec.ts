@@ -18,20 +18,23 @@ import { TroopCode } from '#core/troop/constant/code'
 import { CellEntity } from '#core/world/cell/entity'
 import { WORLD_SIZE } from '#core/world/constant/size'
 import { WorldError } from '#core/world/error'
-import { CellType } from '#core/world/value/cell-type'
+import {
+  TERRAIN_IDS,
+  Terrain,
+} from '#core/world/value/terrain'
 import { Coordinates } from '#core/world/value/coordinates'
 
 const TYPES = [
-  CellType.FOREST,
-  CellType.RUINS,
-  CellType.LAKE
+  Terrain.FOREST,
+  Terrain.RUINS,
+  Terrain.LAKE
 ]
 
 const cellId = ({
   x, y
 }: Coordinates): string => `cell-${x}-${y}`
 
-/** The whole 100 × 100 grid; the type cycles with x + y so the index mapping is checkable. */
+/** The whole 400 × 400 grid; the terrain cycles with x + y and the altitude with x so the index mapping is checkable. */
 const buildWorld = (): CellEntity[] => {
   const cells: CellEntity[] = []
   for (let y = 1; y <= WORLD_SIZE; y++) {
@@ -45,11 +48,14 @@ const buildWorld = (): CellEntity[] => {
           x,
           y
         },
-        type: TYPES[(x + y) % 3],
+        terrain: TYPES[(x + y) % 3],
+        altitude: x % 256,
+        features: y === 2 ? 4 : 0,
         resource_coefficient: {
           plastic: 1 + x / 100,
           mushroom: 1.23456,
-          plasma: 0
+          plasma: 0,
+          water: 1.456
         },
         solar_coefficient: 0.876543
       }))
@@ -57,6 +63,9 @@ const buildWorld = (): CellEntity[] => {
   }
   return cells
 }
+
+/** Built once: cells never change and the grid is 160 000 cells. */
+const WORLD = buildWorld()
 
 const VIEWER = 'viewer'
 
@@ -90,7 +99,7 @@ describe('world map queries (slice 044)', () => {
 
   beforeEach(() => {
     (WorldCellCache as unknown as { pending: unknown }).pending = null
-    world = buildWorld()
+    world = WORLD
     players = [
       player(VIEWER, FactionCode.THE_CONFEDERATION),
       player('ally', FactionCode.THE_CONFEDERATION),
@@ -248,29 +257,33 @@ describe('world map queries (slice 044)', () => {
   })
 
   describe('WorldTerrainQuery', () => {
-    it('returns one char per cell, row-major from (1, 1), and reads the grid once', async () => {
-      const {
-        size, terrain
-      } = await new WorldTerrainQuery().run()
+    it('returns base64 terrain, altitude and features arrays, row-major from (1, 1), and reads the grid once', async () => {
+      const response = await new WorldTerrainQuery().run()
+      const decode = (value: string) => Uint8Array.from(Buffer.from(value, 'base64'))
+      const terrain = decode(response.terrain)
+      const altitude = decode(response.altitude)
+      const features = decode(response.features)
+      const at = (array: Uint8Array, x: number, y: number) => array[(y - 1) * response.size + (x - 1)]
 
-      expect(size).toBe(100)
-      expect(terrain).toHaveLength(10_000)
-      expect(terrain).toMatch(/^[frl]+$/)
-      const charAt = (x: number, y: number) => terrain[(y - 1) * size + (x - 1)]
+      expect(response.size).toBe(400)
+      expect(response.terrain_ids).toEqual(TERRAIN_IDS)
+      expect(terrain).toHaveLength(160_000)
       // (x + y) % 3: 0 forest, 1 ruins, 2 lake.
-      expect(charAt(1, 1)).toBe('l')
-      expect(charAt(2, 1)).toBe('f')
-      expect(charAt(1, 3)).toBe('r')
-      expect(charAt(100, 100)).toBe('l')
-      expect(charAt(99, 100)).toBe('r')
+      expect(response.terrain_ids[at(terrain, 1, 1)]).toBe(Terrain.LAKE)
+      expect(response.terrain_ids[at(terrain, 2, 1)]).toBe(Terrain.FOREST)
+      expect(response.terrain_ids[at(terrain, 1, 3)]).toBe(Terrain.RUINS)
+      expect(response.terrain_ids[at(terrain, 400, 400)]).toBe(Terrain.LAKE)
+      expect(at(altitude, 7, 3)).toBe(7)
+      expect(at(features, 9, 2)).toBe(4)
+      expect(at(features, 9, 3)).toBe(0)
 
       await new WorldTerrainQuery().run()
       expect(repository.cell.getByBounds).toHaveBeenCalledTimes(1)
       expect(repository.cell.getByBounds).toHaveBeenCalledWith({
         min_x: 1,
-        max_x: 100,
+        max_x: 400,
         min_y: 1,
-        max_y: 100
+        max_y: 400
       })
     })
   })
@@ -301,14 +314,16 @@ describe('world map queries (slice 044)', () => {
           1,
           1.03,
           1.23,
-          0.88
+          0.88,
+          1.46
         ],
         [
           5,
           2,
           1.05,
           1.23,
-          0.88
+          0.88,
+          1.46
         ]
       ])
       expect(repository.exploration.get).toHaveBeenCalledWith({ player_id: VIEWER })
@@ -419,7 +434,7 @@ describe('world map queries (slice 044)', () => {
       expect(repository.alliance.listTagsByPlayerIds).toHaveBeenCalledTimes(1)
     })
 
-    it('accepts bounds up to 100 cells per side and rejects 101 or out-of-world values', async () => {
+    it('accepts bounds up to 400 cells per side (the whole continent) and rejects 401 or out-of-world values', async () => {
       await expect(new WorldMarkersQuery().run({
         player_id: VIEWER,
         ...bounds
@@ -432,7 +447,7 @@ describe('world map queries (slice 044)', () => {
       await expect(new WorldMarkersQuery().run({
         player_id: VIEWER,
         ...bounds,
-        max_y: 101
+        max_y: 401
       })).rejects.toThrow(WorldError.INVALID_BOUNDS)
       await expect(new WorldMarkersQuery().run({
         player_id: VIEWER,
