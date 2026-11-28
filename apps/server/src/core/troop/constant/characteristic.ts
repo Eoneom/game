@@ -369,4 +369,69 @@ export const troop_characteristics: Record<TroopCode, TroopCharacteristic> = {
     combat_role: CombatRole.COMBAT,
     combat_troop_class: CombatTroopClass.DISRUPTOR,
   },
+  // Guild exclusives (slice 056): same numbers for every playable faction.
+  [TroopCode.BUILDERS_ENGINEER]: {
+    speed: 0.9,
+    transport_capacity: 0,
+    attack_capacity: 0,
+    defense_capacity: 3,
+    combat_role: CombatRole.CIVILIAN,
+  },
+  // 3 × the largest regular carrier (10 000), slow and well protected.
+  [TroopCode.MERCHANTS_CARAVAN]: {
+    speed: 0.75,
+    transport_capacity: 30000,
+    attack_capacity: 0,
+    defense_capacity: 30,
+    combat_role: CombatRole.CARRIER,
+  },
+  // 5 × the largest regular carrier.
+  [TroopCode.HAULERS_MEGAHAULER]: {
+    speed: 0.6,
+    transport_capacity: 50000,
+    attack_capacity: 1,
+    defense_capacity: 12,
+    combat_role: CombatRole.CARRIER,
+  },
+  // +30 % attack and defense over the reference line infantry (legionnaire 11 / 13 / 15).
+  [TroopCode.ARMY_ELITE]: {
+    speed: 1.0,
+    transport_capacity: 0,
+    attack_capacity: 14,
+    defense_capacity: 17,
+    life_capacity: 20,
+    combat_role: CombatRole.COMBAT,
+    combat_troop_class: CombatTroopClass.LEGIONNAIRE,
+  },
+  // Siege unit: `BREACHER_DEFENSE_DAMAGE` × against defenses, weak against troops.
+  [TroopCode.ARMY_BREACHER]: {
+    speed: 0.8,
+    transport_capacity: 0,
+    attack_capacity: 10,
+    defense_capacity: 5,
+    life_capacity: 8,
+    combat_role: CombatRole.COMBAT,
+    combat_troop_class: CombatTroopClass.WAR_MACHINE,
+  },
+  [TroopCode.DIGGERS_DIGGER]: {
+    speed: 1,
+    transport_capacity: 2000,
+    attack_capacity: 0,
+    defense_capacity: 3,
+    combat_role: CombatRole.CARRIER,
+  },
+  [TroopCode.SHADOWS_SHADE]: {
+    speed: 1.6,
+    transport_capacity: 0,
+    attack_capacity: 2,
+    defense_capacity: 3,
+    combat_role: CombatRole.SCOUT,
+  },
+  [TroopCode.SHADOWS_SCAVENGER]: {
+    speed: 1.1,
+    transport_capacity: 8000,
+    attack_capacity: 1,
+    defense_capacity: 5,
+    combat_role: CombatRole.CARRIER,
+  },
 }

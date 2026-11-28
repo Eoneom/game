@@ -98,5 +98,78 @@ export const BuildingRequirement: Record<BuildingCode, RequirementValue> = {
       }
     ],
     technologies: []
-  }
+  },
+  // Guild exclusives (slice 056): guild membership is checked on top (`GUILD_BUILDINGS`).
+  [BuildingCode.BUILDERS_WORKSHOP]: {
+    buildings: [],
+    technologies: [
+      {
+        code: TechnologyCode.ARCHITECTURE,
+        level: 3
+      }
+    ]
+  },
+  [BuildingCode.SCHOLARS_LIBRARY]: {
+    buildings: [
+      {
+        code: BuildingCode.RESEARCH_LAB,
+        level: 3
+      }
+    ],
+    technologies: []
+  },
+  [BuildingCode.MERCHANTS_HOUSE]: {
+    buildings: [
+      {
+        code: BuildingCode.TRADING_POST,
+        level: 1
+      }
+    ],
+    technologies: []
+  },
+  [BuildingCode.HAULERS_RELAY]: {
+    buildings: [
+      {
+        code: BuildingCode.COMMAND_CENTER,
+        level: 1
+      }
+    ],
+    technologies: []
+  },
+  [BuildingCode.ARMY_BARRACKS]: {
+    buildings: [
+      {
+        code: BuildingCode.CLONING_FACTORY,
+        level: 3
+      }
+    ],
+    technologies: []
+  },
+  [BuildingCode.WARDENS_REPAIR]: {
+    buildings: [
+      {
+        code: BuildingCode.CITY_WALL,
+        level: 1
+      }
+    ],
+    technologies: []
+  },
+  [BuildingCode.DIGGERS_MAPPER]: {
+    buildings: [
+      {
+        code: BuildingCode.RESEARCH_LAB,
+        level: 2
+      }
+    ],
+    technologies: []
+  },
+  [BuildingCode.SHADOWS_DEN]: {
+    buildings: [],
+    technologies: [
+      {
+        code: TechnologyCode.ESPIONAGE,
+        level: 1
+      }
+    ]
+  },
 }

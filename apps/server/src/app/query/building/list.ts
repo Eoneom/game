@@ -72,13 +72,27 @@ export class BuildingListQuery extends GenericQuery<ListBuildingRequest, ListBui
       this.repository.building_upgrade_queue.listByCity({ city_id }),
     ])
 
+    // Slice 056: the costs shown are the ones charged (Préfabrication, Bâtisseurs boost, engineers in the city).
+    const guild = Factory.getGuildPort()
+    const [
+      guild_bonuses,
+      engineer_speed,
+    ] = await Promise.all([
+      guild.bonuses({ player_id }),
+      guild.engineerSpeed({ city_id }),
+    ])
     const sorted = BuildingService.sortBuildings({ buildings })
     const response_buildings: BuildingListEntry[] = sorted.map(building => {
-      const upgrade_cost = PricingService.getBuildingLevelCost({
+      const base_cost = PricingService.getBuildingLevelCost({
         level: building.level + 1,
         code: building.code,
         architecture_level: architecture.level
       })
+      const upgrade_cost = {
+        ...base_cost,
+        resource: PricingService.scaleResource(base_cost.resource, guild_bonuses.building_cost),
+        duration: Math.max(1, Math.ceil(base_cost.duration * guild_bonuses.building_duration / engineer_speed)),
+      }
       const base: BuildingListEntryBase = {
         id: building.id,
         code: building.code,

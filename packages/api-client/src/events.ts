@@ -187,3 +187,24 @@ export type WorldEventScoreUpdatedEventPayload = {
   destroyed_ratio: number
   tier: number
 }
+
+/** A member's boost changed: purchase, daily fade, leave (slice 056). */
+export type GuildBoostChangedEventPayload = {
+  boost_steps: number
+}
+
+/** A guild job changed state; sent to its requester and its taker (slice 056). */
+export type GuildJobUpdatedEventPayload = {
+  job_id: string
+  status: string
+}
+
+/** A guild board changed; at most every 5 s per board, to the board's faction (slice 056). */
+export type GuildBoardUpdatedEventPayload = {
+  guild_code: string
+}
+
+/** A road was laid by « Tracer une route »: refetch `/world/terrain` (slice 056). */
+export type WorldRoadsUpdatedEventPayload = {
+  road_revision: number
+}

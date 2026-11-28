@@ -148,8 +148,11 @@ export class PostgresCellWreckageRepository implements CellWreckageRepository {
       .execute()
   }
 
-  async listVisibleOnExplored({ player_id }: { player_id: string }): Promise<(CellWreckage & { coordinates: Coordinates })[]> {
-    const rows = await this.db
+  async listVisibleOnExplored({
+    player_id,
+    include_hidden = false,
+  }: { player_id: string, include_hidden?: boolean }): Promise<(CellWreckage & { coordinates: Coordinates })[]> {
+    let query = this.db
       .selectFrom('cell_wreckage')
       .innerJoin('cell', 'cell.id', 'cell_wreckage.cell_id')
       .innerJoin('exploration_cell', 'exploration_cell.cell_id', 'cell_wreckage.cell_id')
@@ -160,8 +163,10 @@ export class PostgresCellWreckageRepository implements CellWreckageRepository {
         'cell.y',
       ])
       .where('exploration.player_id', '=', player_id)
-      .where('cell_wreckage.visible', '=', true)
-      .execute()
+    if (!include_hidden) {
+      query = query.where('cell_wreckage.visible', '=', true)
+    }
+    const rows = await query.execute()
     return rows.map(row => ({
       ...toEntity(row),
       coordinates: {

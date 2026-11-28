@@ -97,7 +97,7 @@ describe('objective handlers (slice 052)', () => {
     const { data } = res.json.mock.calls[0][0]
     expect(data.guide).toMatchObject({
       done: 0,
-      total: 23,
+      total: 24,
       finished: false,
     })
     expect(data.guide.current).toMatchObject({
@@ -105,7 +105,7 @@ describe('objective handlers (slice 052)', () => {
       status: 'active',
       position: {
         index: 1,
-        total: 23,
+        total: 24,
       },
       progress: {
         current: 1,

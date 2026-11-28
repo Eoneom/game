@@ -1,6 +1,7 @@
 import { TroopCode } from '@server-core/troop/constant/code'
 import { GenericResponse } from '../../../response'
 import { Requirement } from '../../shared/requirement'
+import type { GuildExclusiveInfo } from '../../shared/guild-exclusive'
 
 export interface TroopRecruitQueueEntry {
   id: string
@@ -29,6 +30,8 @@ export interface TroopListDataResponse {
       duration: number
     }
     requirement: Requirement
+    /** Slice 056: guild exclusives only. */
+    guild?: GuildExclusiveInfo
   }[]
   /** Waiting recruitment batches of the city, oldest first (empty for outposts). */
   recruit_queue: TroopRecruitQueueEntry[]

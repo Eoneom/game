@@ -211,6 +211,19 @@ export class PricingService {
     }
   }
 
+  /** Resources × `factor`, rounded up (slice 056 guild discounts); `factor` 1 leaves them as they are. */
+  static scaleResource(resource: Resource, factor: number): Resource {
+    if (factor === 1) {
+      return resource
+    }
+    return {
+      plastic: Math.ceil(resource.plastic * factor),
+      mushroom: Math.ceil(resource.mushroom * factor),
+      plasma: Math.ceil(resource.plasma * factor),
+      water: Math.ceil(resource.water * factor),
+    }
+  }
+
   private static getLevelReduction({
     reduction_percent_per_level,
     level,

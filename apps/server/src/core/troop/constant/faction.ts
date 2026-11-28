@@ -1,7 +1,8 @@
 import { FactionCode } from '../../faction/constant/code'
 import { TroopCode } from './code'
 
-export const troop_faction: Record<TroopCode, FactionCode> = {
+/** Regular unit types; guild exclusives (slice 056, `GUILD_TROOPS`) belong to every playable faction instead. */
+export const troop_faction: Partial<Record<TroopCode, FactionCode>> = {
   [TroopCode.EXPLORER]: FactionCode.THE_CONFEDERATION,
   [TroopCode.SETTLER]: FactionCode.THE_CONFEDERATION,
   [TroopCode.LIGHT_TRANSPORTER]: FactionCode.THE_CONFEDERATION,

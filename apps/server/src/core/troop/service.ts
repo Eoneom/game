@@ -4,6 +4,8 @@ import { troop_characteristics } from '#core/troop/constant/characteristic'
 import { FactionCode } from '#core/faction/constant/code'
 import { TroopCode } from '#core/troop/constant/code'
 import { troop_faction } from '#core/troop/constant/faction'
+import { non_playable_faction_codes } from '#core/faction/constant/playable'
+import { GUILD_TROOP_CODES } from '#core/guild/constant/exclusive'
 import { MovementAction } from '#core/troop/constant/movement-action'
 import { MOVEMENT_BASE_LIMIT } from '#core/troop/constant/movement-limit'
 import { troop_order } from '#core/troop/constant/order'
@@ -108,6 +110,16 @@ export class TroopService {
     return troops.find(troop => this.roleFor(troop.code) === role)
   }
 
+  /** The faction's own unit types plus the guild exclusives for a playable faction (slice 056). */
+  static rosterFor(faction_code: FactionCode): TroopCode[] {
+    return non_playable_faction_codes.has(faction_code)
+      ? this.codesForFaction(faction_code)
+      : [
+        ...this.codesForFaction(faction_code),
+        ...GUILD_TROOP_CODES,
+      ]
+  }
+
   static assertInRoster({
     faction_code,
     troop_code
@@ -115,7 +127,7 @@ export class TroopService {
     faction_code: FactionCode
     troop_code: TroopCode
   }): void {
-    if (troop_faction[troop_code] !== faction_code) {
+    if (!this.rosterFor(faction_code).includes(troop_code)) {
       throw new Error(TroopError.NOT_IN_FACTION_ROSTER)
     }
   }
@@ -129,7 +141,7 @@ export class TroopService {
     cell_id: string
     faction_code: FactionCode
   }): TroopEntity[] {
-    return this.codesForFaction(faction_code).map(code => TroopEntity.init({
+    return this.rosterFor(faction_code).map(code => TroopEntity.init({
       cell_id,
       player_id,
       code

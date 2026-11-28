@@ -35,6 +35,8 @@ import {
   type RelicProductionLine
 } from '#core/relic/modifiers'
 import type { ActiveRelicEffect } from '#core/relic/type'
+import type { GuildBonuses } from '#core/guild/type'
+import { RELAY_SPEED_PER_LEVEL } from '#core/guild/constant/rules'
 
 const multiply = (left: Resource, right: Resource): Resource => ({
   plastic: left.plastic * right.plastic,
@@ -470,8 +472,21 @@ export class AppService {
 
   /** The player's faction production modifier (slice 036), applied on top of the Économie multipliers. */
   static async getProductionFactionMultipliers({ player_id }: { player_id: string }): Promise<Resource> {
-    const player = await Factory.getRepository().player.get(player_id)
-    return FactionService.getProductionMultipliers(player.faction_code)
+    const [
+      player,
+      guild_bonuses
+    ] = await Promise.all([
+      Factory.getRepository().player.get(player_id),
+      this.getGuildBonuses({ player_id })
+    ])
+    const faction = FactionService.getProductionMultipliers(player.faction_code)
+    // The Marchands boost multiplies water production; shown with the owner's production modifier (slice 056).
+    return guild_bonuses.water_production === 1
+      ? faction
+      : {
+        ...faction,
+        water: faction.water * guild_bonuses.water_production
+      }
   }
 
   /**
@@ -518,6 +533,47 @@ export class AppService {
     }
   }
 
+  /** The multipliers of the player's guild (slice 056); neutral without guild. */
+  static async getGuildBonuses({ player_id }: { player_id: string }): Promise<GuildBonuses> {
+    return Factory.getGuildPort().bonuses({ player_id })
+  }
+
+  /**
+   * Guild speed of a movement (slice 056), snapshotted at creation like the relic speed: the Convoyeurs boost on
+   * movements without combat units, their passive on returning carriers, and the Relais routier at either end.
+   */
+  static async getGuildSpeedMultiplier({
+    player_id,
+    origin,
+    destination,
+    troop_codes,
+    is_return = false,
+  }: {
+    player_id: string
+    origin: Coordinates
+    destination: Coordinates
+    troop_codes: TroopCode[]
+    is_return?: boolean
+  }): Promise<number> {
+    const bonuses = await this.getGuildBonuses({ player_id })
+    if (bonuses.guild_code === null) {
+      return 1
+    }
+    let multiplier = 1
+    if (!TroopService.hasCombatUnit(troop_codes)) {
+      multiplier *= bonuses.non_combat_speed
+    }
+    if (is_return && troop_codes.some(code => TroopService.roleFor(code) === TroopRole.CARRIER)) {
+      multiplier *= bonuses.return_carrier_speed
+    }
+    const relay = await Factory.getGuildPort().relayLevel({
+      player_id,
+      origin,
+      destination,
+    })
+    return multiplier * (1 + RELAY_SPEED_PER_LEVEL * relay)
+  }
+
   /** Relic effects applying to the player now (slice 050): passives of awake held copies and live active effects. */
   static async getRelicEffects({ player_id }: { player_id: string }): Promise<ActiveRelicEffect[]> {
     return Factory.getRelicPort().activeEffects({
@@ -533,13 +589,16 @@ export class AppService {
   static async getLogisticsModifier({ player_id }: { player_id: string }): Promise<FactionLogisticsModifier> {
     const [
       player,
-      relic_effects
+      relic_effects,
+      guild_bonuses
     ] = await Promise.all([
       Factory.getRepository().player.get(player_id),
-      this.getRelicEffects({ player_id })
+      this.getRelicEffects({ player_id }),
+      this.getGuildBonuses({ player_id })
     ])
     const faction = FactionService.getLogisticsModifier(player.faction_code)
-    const relic_capacity = RelicModifiers.carrierCapacity(relic_effects)
+    // The Convoyeurs' +20 % stacks with relics (slice 056).
+    const relic_capacity = RelicModifiers.carrierCapacity(relic_effects) * guild_bonuses.carrier_capacity
     return relic_capacity === 1
       ? faction
       : {
@@ -550,27 +609,47 @@ export class AppService {
 
   /** Arsenal attack / life multipliers for `combat`-role stacks (slice 027). */
   static async getCombatModifiers({ player_id }: { player_id: string }): Promise<CombatModifiers> {
-    const levels = await this.getTechnologyLevels({
-      player_id,
-      codes: [
-        TechnologyCode.BALLISTIC_ALLOYS,
-        TechnologyCode.ORGANIC_PLATING
-      ]
-    })
+    const [
+      levels,
+      guild_bonuses
+    ] = await Promise.all([
+      this.getTechnologyLevels({
+        player_id,
+        codes: [
+          TechnologyCode.BALLISTIC_ALLOYS,
+          TechnologyCode.ORGANIC_PLATING
+        ]
+      }),
+      this.getGuildBonuses({ player_id })
+    ])
 
-    return TechnologyService.getCombatModifiers({
+    const arsenal = TechnologyService.getCombatModifiers({
       ballistic_alloys_level: levels[TechnologyCode.BALLISTIC_ALLOYS],
       organic_plating_level: levels[TechnologyCode.ORGANIC_PLATING]
     })
+    // The Armée boost multiplies troop attack (slice 056).
+    return guild_bonuses.troop_attack === 1
+      ? arsenal
+      : {
+        ...arsenal,
+        attack: arsenal.attack * guild_bonuses.troop_attack
+      }
   }
 
   /** `fortification` multiplier for the player's defenses (slice 029), snapshotted at battle start. */
   static async getFortificationMultiplier({ player_id }: { player_id: string }): Promise<number> {
-    const levels = await this.getTechnologyLevels({
-      player_id,
-      codes: [ TechnologyCode.FORTIFICATION ]
-    })
-    return TechnologyService.getFortificationMultiplier({ fortification_level: levels[TechnologyCode.FORTIFICATION] })
+    const [
+      levels,
+      guild_bonuses
+    ] = await Promise.all([
+      this.getTechnologyLevels({
+        player_id,
+        codes: [ TechnologyCode.FORTIFICATION ]
+      }),
+      this.getGuildBonuses({ player_id })
+    ])
+    // The Gardiens boost multiplies defense structure and damage, like Fortification (slice 056).
+    return TechnologyService.getFortificationMultiplier({ fortification_level: levels[TechnologyCode.FORTIFICATION] }) * guild_bonuses.defense_power
   }
 
   /** `tactical_propulsion` level read when a movement is created (slice 027). */
@@ -596,9 +675,11 @@ export class AppService {
       })
     ])
 
+    // The Armée get one more movement (slice 056).
+    const { movement_cap_extra } = await this.getGuildBonuses({ player_id })
     return {
       used,
-      limit: TroopService.getMovementLimit({ command_center_levels })
+      limit: TroopService.getMovementLimit({ command_center_levels }) + movement_cap_extra
     }
   }
 

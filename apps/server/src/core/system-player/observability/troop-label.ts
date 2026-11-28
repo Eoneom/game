@@ -47,6 +47,14 @@ const TROOP_NAME: Record<TroopCode, string> = {
   [TroopCode.DRAGOON]: 'Dragon mécanisé',
   [TroopCode.SIEGE_TANK]: 'Char de siège',
   [TroopCode.MOBILE_MORTAR]: 'Mortier mobile',
+  [TroopCode.BUILDERS_ENGINEER]: 'Ingénieur de chantier',
+  [TroopCode.MERCHANTS_CARAVAN]: 'Caravane blindée',
+  [TroopCode.HAULERS_MEGAHAULER]: 'Mégaporteur',
+  [TroopCode.ARMY_ELITE]: 'Garde d\'élite',
+  [TroopCode.ARMY_BREACHER]: 'Brise-murs',
+  [TroopCode.DIGGERS_DIGGER]: 'Fouilleur',
+  [TroopCode.SHADOWS_SHADE]: 'Ombre',
+  [TroopCode.SHADOWS_SCAVENGER]: 'Charognard',
 }
 
 export function translateTroopCodeForObservability(code: string): string {

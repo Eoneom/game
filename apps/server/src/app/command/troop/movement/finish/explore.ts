@@ -80,6 +80,12 @@ export async function finishTroopExploreMovement({
     }
 
     await repository.exploration.updateOne(updated_exploration)
+    // « Repérage » (slice 056): the requester learns the cells around the explored one.
+    await Factory.getGuildPort().onExploreArrived({
+      player_id,
+      destination: movement.destination,
+      at: arrived_at,
+    })
     await Factory.getObjectiveRecorder().count({
       player_id,
       counter: 'explorations_finished',

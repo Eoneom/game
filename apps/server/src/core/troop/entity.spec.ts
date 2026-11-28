@@ -93,7 +93,7 @@ describe('TroopService recruitment', () => {
       })
       assert.strictEqual(
         troops.length,
-        TroopService.codesForFaction(FactionCode.THE_CONFEDERATION).length
+        TroopService.rosterFor(FactionCode.THE_CONFEDERATION).length
       )
     })
 

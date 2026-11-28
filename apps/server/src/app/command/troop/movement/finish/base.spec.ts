@@ -294,7 +294,7 @@ describe('finishTroopBaseMovement', () => {
 
     assert.strictEqual(
       troopUpdateOne.mock.calls.length,
-      TroopService.codesForFaction(FactionCode.THE_CONFEDERATION).length
+      TroopService.rosterFor(FactionCode.THE_CONFEDERATION).length
     )
 
     const updated_troops = troopUpdateOne.mock.calls.map(([ t ]) => t)

@@ -78,6 +78,12 @@ export async function recruitTroop({
       faction_code: player.faction_code,
       troop_code,
     })
+    // Slice 056: dormant guild units cannot be recruited.
+    await Factory.getGuildPort().assertUsable({
+      player_id,
+      kind: 'troop',
+      code: troop_code,
+    })
 
     let pending_recruit = await job_queue.getPendingTroopRecruitProgress({ city_id })
 

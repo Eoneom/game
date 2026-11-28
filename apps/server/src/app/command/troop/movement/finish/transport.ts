@@ -18,9 +18,13 @@ export interface FinishTroopTransportMovementParams {
   arrived_at: number
 }
 
-export interface FinishTroopTransportMovementResult {
+export type FinishTroopTransportMovementResult = {
   base_movement: MovementEntity
   base_arrive_at: number
+} | {
+  /** A guild pickup (slice 056): the carriers left again toward the requester; no return trip yet. */
+  base_movement: null
+  base_arrive_at: null
 }
 
 export async function finishTroopTransportMovement({
@@ -50,12 +54,29 @@ export async function finishTroopTransportMovement({
       water: 0,
     }
 
-    const deposit_target = await resolveOwnedDepositTarget({
+    // Guild board deliveries and pickups (slice 056).
+    const guild_outcome = await Factory.getGuildPort().onTransportArrived({
+      player_id,
+      movement,
+      troops,
+      arrived_at,
+    })
+    if (guild_outcome?.kind === 'picked_up') {
+      return {
+        base_movement: null,
+        base_arrive_at: null,
+      }
+    }
+
+    const deposit_target = guild_outcome ? null : await resolveOwnedDepositTarget({
       destination_cell,
       player_id,
     })
 
-    if (deposit_target) {
+    if (guild_outcome) {
+      deposited = guild_outcome.deposited
+      remaining = guild_outcome.remaining
+    } else if (deposit_target) {
       const stock = await repository.resource_stock.getByCellId({ cell_id: deposit_target.cell_id })
       const {
         stock: updated_stock,

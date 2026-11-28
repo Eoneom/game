@@ -1,3 +1,4 @@
+import { GUILD_TECHNOLOGIES } from '#core/guild/constant/exclusive'
 import { TechnologyCode } from '#core/technology/constant/code'
 import type {
   TechnologyListEntry,
@@ -83,6 +84,8 @@ export function sortTechnologiesForSystemResearch({
   priority?: TechnologyCode[]
 }): SystemResearchTechnology[] {
   return [ ...technologies ]
+    // Guild technologies (slice 056) belong to human guild members only.
+    .filter(technology => !GUILD_TECHNOLOGIES[technology.code])
     .filter(technology => !hasPendingTechnologyResearchByCode({
       technology_code: technology.code,
       technologies: all_technologies,

@@ -40,6 +40,8 @@ import { RelicWorldPort } from '#app/port/relic-world'
 import { EngineRelicWorldPort } from '#adapter/relic/world'
 import type { RoutePort } from '#app/port/route'
 import { TerrainRoutePort } from '#adapter/world/route'
+import type { GuildPort } from '#app/port/guild'
+import { EngineGuildPort } from '#adapter/guild/engine'
 import {
   RELIC_CONTENT,
   type RelicContent
@@ -68,6 +70,7 @@ export class Factory {
   private static relicWorld: RelicWorldPort
   private static relicContent: RelicContent
   private static route: RoutePort
+  private static guild: GuildPort
 
   static getRepository(): Repository {
     if (!this.repository) {
@@ -227,6 +230,19 @@ export class Factory {
 
   static setRoutePort(port: RoutePort): void {
     this.route = port
+  }
+
+  /** Guild bonuses, dormancy and board triggers (slice 056); tests bind a neutral one. */
+  static getGuildPort(): GuildPort {
+    if (!this.guild) {
+      this.guild = new EngineGuildPort()
+    }
+
+    return this.guild
+  }
+
+  static setGuildPort(port: GuildPort): void {
+    this.guild = port
   }
 
   /** « Résurgence » surfacing sites for world events (slice 050 → 053). */

@@ -28,6 +28,13 @@ import { MovementEntity } from '#core/troop/movement/entity'
 import { id } from '#shared/identification'
 import { revealWreckage } from '#app/command/wreckage/reveal'
 import { WreckageSource } from '#core/wreckage/type'
+import { BuildingCode } from '#core/building/constant/code'
+import {
+  DEN_SPY_MALUS_PER_LEVEL,
+  SHADE_DETECTION_LEVEL,
+  SHADE_SPY_WORTH,
+} from '#core/guild/constant/rules'
+import { TroopCode } from '#core/troop/constant/code'
 
 interface FinishTroopSpyMovementParams {
   player_id: string
@@ -141,14 +148,29 @@ export async function finishTroopSpyMovement({
       repository.player.get(target.defender_player_id),
     ])
 
+    // Slice 056: Ombres +1 espionage and boost, « Ombre » units worth 3 scouts and unseen below Détection 5, the
+    // target city's Repaire.
+    const guild = Factory.getGuildPort()
+    const spy_bonuses = await guild.bonuses({ player_id })
+    const only_shades = troops.every(troop => troop.count <= 0 || troop.code === TroopCode.SHADOWS_SHADE)
+    const detection_level = only_shades && target_levels[TechnologyCode.DETECTION] < SHADE_DETECTION_LEVEL
+      ? 0
+      : target_levels[TechnologyCode.DETECTION]
     const gap = IntelService.getGap({
-      espionage_level: spy_levels[TechnologyCode.ESPIONAGE],
-      detection_level: target_levels[TechnologyCode.DETECTION],
+      espionage_level: spy_levels[TechnologyCode.ESPIONAGE] + spy_bonuses.espionage_extra,
+      detection_level,
     })
-    const p_success = IntelService.getSpySuccessProbability({
+    const weighted_scouts = troops.reduce((sum, troop) => sum + troop.count * (troop.code === TroopCode.SHADOWS_SHADE ? SHADE_SPY_WORTH : 1), 0)
+    const den_level = target.target_kind === BattleTargetKind.CITY && target.target_id
+      ? await guild.buildingLevel({
+        city_id: target.target_id,
+        code: BuildingCode.SHADOWS_DEN,
+      })
+      : 0
+    const p_success = Math.max(0, IntelService.getSpySuccessProbability({
       gap,
-      scout_count 
-    })
+      scout_count: Math.floor(weighted_scouts * spy_bonuses.spy_strength),
+    }) * (1 - DEN_SPY_MALUS_PER_LEVEL * den_level))
     const roll = random()
     const success = IntelService.isSpySuccess({
       roll,
@@ -238,30 +260,36 @@ export async function finishTroopSpyMovement({
       source: WreckageSource.SPY,
     })
 
-    await repository.report.createSpyReports([
-      spyOwnerReportEntry({
-        movement,
-        troops,
-        arrived_at,
-        target_player_id: target.defender_player_id,
-        metadata: {
-          ...intel,
-          wreckage: {
-            plastic: seen?.plastic ?? 0,
-            mushroom: seen?.mushroom ?? 0,
-            plasma: seen?.plasma ?? 0,
-          },
-          success: true,
-          aborted: false,
-          roll,
-          p_success,
-          tier,
-          target: spy_target,
-          scouts_lost: 0,
-          ...(relics ? { relics } : {}),
+    const owner_entry = spyOwnerReportEntry({
+      movement,
+      troops,
+      arrived_at,
+      target_player_id: target.defender_player_id,
+      metadata: {
+        ...intel,
+        wreckage: {
+          plastic: seen?.plastic ?? 0,
+          mushroom: seen?.mushroom ?? 0,
+          plasma: seen?.plasma ?? 0,
         },
-      }),
-    ])
+        success: true,
+        aborted: false,
+        roll,
+        p_success,
+        tier,
+        target: spy_target,
+        scouts_lost: 0,
+        ...(relics ? { relics } : {}),
+      },
+    })
+    await repository.report.createSpyReports([ owner_entry ])
+    // « Espionnage commandé » (slice 056): the report is copied to the requester.
+    await guild.onSpySucceeded({
+      player_id,
+      target_cell_id: target.destination_cell_id,
+      entry: owner_entry,
+      at: arrived_at,
+    })
 
     // A mission counts when it produces an intel report (not on a failure nor when the target is gone).
     await Factory.getObjectiveRecorder().count({

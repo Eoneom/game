@@ -69,6 +69,15 @@ import { recomputeAllObjectives } from '#app/command/objective/admin'
 import { maintainSites } from '#app/command/site/maintain'
 import { expireSiteEvent } from '#app/command/expedition/resolve'
 import { tickWorldEvents } from '#app/command/world-event/tick'
+import {
+  GUILD_BOOST_FADE_QUEUE,
+  GUILD_TICK_QUEUE,
+  type GuildJobData,
+} from '#adapter/job-queue/guild/jobs'
+import {
+  runGuildBoostFade,
+  runGuildTick,
+} from '#app/command/guild/schedule'
 import { transitionWorldEvent } from '#app/command/world-event/lifecycle'
 import { spawnHordeWave } from '#app/command/world-event/horde'
 import { Factory } from '#adapter/factory'
@@ -500,6 +509,27 @@ export const registerJobWorkers = async (jobQueue: JobQueue = Factory.getJobQueu
           wave: job.data.wave,
           at: Math.max(Date.now(), job.startAfter.getTime()),
         })
+      }
+    }
+  )
+
+  // Slice 056: guild board sweep and daily boost fade; each reschedules itself.
+  await queue.work<GuildJobData, void, { includeMetadata: true }>(
+    GUILD_TICK_QUEUE,
+    { includeMetadata: true },
+    async (jobs) => {
+      for (const job of jobs) {
+        await runGuildTick({ at: Math.max(Date.now(), job.startAfter.getTime()) })
+      }
+    }
+  )
+  await queue.work<GuildJobData, void, { includeMetadata: true }>(
+    GUILD_BOOST_FADE_QUEUE,
+    { includeMetadata: true },
+    async (jobs) => {
+      for (const job of jobs) {
+        logger.info('processing guild boost fade', { job_id: job.id })
+        await runGuildBoostFade({ at: Math.max(Date.now(), job.startAfter.getTime()) })
       }
     }
   )

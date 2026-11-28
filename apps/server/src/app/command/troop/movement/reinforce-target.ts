@@ -34,7 +34,26 @@ export async function resolveReinforceTarget({
     repository.alliance.findMembership(city.player_id),
   ])
   if (!membership || !host_membership || membership.alliance_id !== host_membership.alliance_id) {
-    throw new Error(AllianceError.INVALID_REINFORCE_TARGET)
+    // « Renfort à gages » (slice 056): a taken job opens that same-faction city for the job's duration.
+    const hired = await Factory.getGuildPort().allowsReinforce({
+      player_id,
+      city_id: city.id,
+    })
+    const [
+      player,
+      host,
+    ] = hired
+      ? await Promise.all([
+        repository.player.get(player_id),
+        repository.player.get(city.player_id),
+      ])
+      : [
+        null,
+        null,
+      ]
+    if (!hired || !player || !host || host.system_controlled || host.faction_code !== player.faction_code) {
+      throw new Error(AllianceError.INVALID_REINFORCE_TARGET)
+    }
   }
 
   return {

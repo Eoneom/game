@@ -20,4 +20,6 @@ export enum ReportType {
   WORLD_EVENT = 'world_event',
   /** A sale to a merchant caravan (slice 053). */
   CARAVAN = 'caravan',
+  /** A guild job taken, delivered, failed, cancelled or expired, or a boost faded to zero (slice 056). */
+  GUILD = 'guild',
 }

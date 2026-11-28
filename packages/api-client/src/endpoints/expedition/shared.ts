@@ -22,6 +22,8 @@ export interface ExpeditionEventView {
     hint: string | null
     available: boolean
     requirement_text: string | null
+    /** Slice 056: the likely outcome, shown to members of the Fouilleurs only; `null` otherwise. */
+    likely_outcome?: string | null
   }[]
   default_choice_id: string
   troops: { code: TroopCode, count: number }[]

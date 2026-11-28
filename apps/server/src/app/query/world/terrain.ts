@@ -10,6 +10,8 @@ interface WorldTerrainQueryResponse {
   size: number
   seed: number
   generator_version: number
+  /** Roads laid by « Tracer une route » (slice 056): part of the cache key. */
+  road_revision: number
   /** base64 of one byte per cell, row-major (y then x): terrain index, altitude, feature flags. */
   terrain: string
   altitude: string
@@ -31,6 +33,7 @@ export class WorldTerrainQuery extends GenericQuery<void, WorldTerrainQueryRespo
       size: WORLD_SIZE,
       seed: world.info?.seed ?? 0,
       generator_version: world.info?.generator_version ?? 0,
+      road_revision: world.info?.road_revision ?? 0,
       terrain: base64(world.terrain),
       altitude: base64(world.altitude),
       features: base64(world.features),

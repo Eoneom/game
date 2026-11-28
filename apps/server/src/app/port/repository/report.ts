@@ -9,6 +9,7 @@ import { ReportTradeMetadata } from '#core/exchange/type'
 import { Coordinates } from '#core/world/value/coordinates'
 import type { ReportExpeditionMetadata } from '#core/expedition/report'
 import type { ReportRelicMetadata } from '#core/relic/report'
+import type { ReportGuildMetadata } from '#core/guild/report'
 import type {
   ReportCaravanMetadata,
   ReportWorldEventMetadata,
@@ -83,6 +84,11 @@ export type ReportRepository = GenericRepository<ReportEntity> & {
   createRelicReport(entry: { report: ReportEntity, copy_id: string, metadata: ReportRelicMetadata }): Promise<void>
 
   getRelicByReportId(report_id: string): Promise<{ copy_id: string, metadata: ReportRelicMetadata } | null>
+
+  /** A `guild` report with its `report_guild` row (slice 056). */
+  createGuildReport(entry: { report: ReportEntity, job_id: string | null, metadata: ReportGuildMetadata }): Promise<void>
+
+  getGuildByReportId(report_id: string): Promise<{ job_id: string | null, metadata: ReportGuildMetadata } | null>
 
   /** A `world_event` report with its `report_world_event` row (slice 053). */
   createWorldEventReport(entry: { report: ReportEntity, world_event_id: string, metadata: ReportWorldEventMetadata }): Promise<void>

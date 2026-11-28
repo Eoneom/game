@@ -97,6 +97,9 @@ export class ObjectiveStateQuery {
       values.metrics.outposts_owned = await repository.outpost.countForPlayer({ player_id })
     }
 
+    if (families.has('in_guild')) {
+      values.metrics.in_guild = (await Factory.getGuildPort().membershipOf({ player_id }))?.guild_code ? 1 : 0
+    }
     if (families.has('in_alliance')) {
       values.metrics.in_alliance = await repository.alliance.findMembership(player_id) ? 1 : 0
     }

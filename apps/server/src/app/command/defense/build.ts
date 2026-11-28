@@ -49,6 +49,12 @@ export async function buildDefense({
       faction_code: player.faction_code,
       defense_code,
     })
+    // Slice 056: dormant guild defenses cannot be built further.
+    await Factory.getGuildPort().assertUsable({
+      player_id,
+      kind: 'defense',
+      code: defense_code,
+    })
 
     const [
       city_wall_level,

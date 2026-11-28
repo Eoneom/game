@@ -1,6 +1,7 @@
 import { TechnologyCode } from '@server-core/technology/constant/code'
 import { GenericResponse } from '../../response'
 import { Requirement } from '../shared/requirement'
+import type { GuildExclusiveInfo } from '../shared/guild-exclusive'
 
 export interface TechnologyListRequest {
   /** Prices `research_cost` with this city's research lab (slice 043). */
@@ -20,6 +21,8 @@ type TechnologyListEntryBase = {
     plasma: number
     duration: number
   }
+  /** Slice 056: guild exclusives only. */
+  guild?: GuildExclusiveInfo
 }
 
 export type TechnologyListEntry =

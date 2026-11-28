@@ -9,6 +9,7 @@ import { sagaFinishReinforce } from '#app/saga/finish/reinforce'
 import { sagaFinishExchange } from '#app/saga/finish/exchange'
 import { sagaFinishCollect } from '#app/saga/finish/collect'
 import { sagaFinishCaravan } from '#app/saga/finish/caravan'
+import { sagaFinishSupport } from '#app/saga/finish/support'
 import { MovementAction } from '#core/troop/constant/movement-action'
 import { TroopError } from '#core/troop/error'
 import { AppEvent } from '#core/events'
@@ -88,6 +89,13 @@ export const sagaFinishOneMovement = async ({
       break
     case MovementAction.CARAVAN:
       await sagaFinishCaravan({
+        player_id,
+        movement_id,
+        arrived_at,
+      })
+      break
+    case MovementAction.SUPPORT:
+      await sagaFinishSupport({
         player_id,
         movement_id,
         arrived_at,

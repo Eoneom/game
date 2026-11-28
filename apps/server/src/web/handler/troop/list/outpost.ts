@@ -5,6 +5,7 @@ import {
   Response
 } from 'express'
 import { TroopListResponse } from '@eoneom/api-client/src/endpoints/troop/list/shared'
+import { withGuildInfo } from '#web/handler/guild/exclusive-info'
 import { getPlayerIdFromContext } from '#web/helpers'
 import { TroopListQuery } from '#query/troop/list'
 import { troopListResponseMapper } from '#web/handler/troop/list/mapper'
@@ -35,7 +36,15 @@ export const troopListOutpostHandler = async (
 
     return res.json({
       status: 'ok',
-      data: response
+      data: {
+        ...response,
+        // Slice 056: guild badge and dormancy of the exclusives.
+        troops: await withGuildInfo({
+          player_id,
+          kind: 'troop',
+          entries: response.troops,
+        }),
+      }
     })
   } catch (err) {
     next(err)

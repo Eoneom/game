@@ -7,6 +7,8 @@ export enum TroopRole {
   CULTIVATOR = 'cultivator',
   SALVAGER = 'salvager',
   COMBAT = 'combat',
+  /** « Ingénieur de chantier » (slice 056): speeds the building queue of the city it stands in. */
+  ENGINEER = 'engineer',
 }
 
 export const troop_role: Record<TroopCode, TroopRole> = {
@@ -55,4 +57,12 @@ export const troop_role: Record<TroopCode, TroopRole> = {
   [TroopCode.DRAGOON]: TroopRole.COMBAT,
   [TroopCode.SIEGE_TANK]: TroopRole.COMBAT,
   [TroopCode.MOBILE_MORTAR]: TroopRole.COMBAT,
+  [TroopCode.BUILDERS_ENGINEER]: TroopRole.ENGINEER,
+  [TroopCode.MERCHANTS_CARAVAN]: TroopRole.CARRIER,
+  [TroopCode.HAULERS_MEGAHAULER]: TroopRole.CARRIER,
+  [TroopCode.ARMY_ELITE]: TroopRole.COMBAT,
+  [TroopCode.ARMY_BREACHER]: TroopRole.COMBAT,
+  [TroopCode.DIGGERS_DIGGER]: TroopRole.CARRIER,
+  [TroopCode.SHADOWS_SHADE]: TroopRole.SCOUT,
+  [TroopCode.SHADOWS_SCAVENGER]: TroopRole.CARRIER,
 }

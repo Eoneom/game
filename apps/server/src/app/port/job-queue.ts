@@ -259,6 +259,13 @@ export interface JobQueue {
   /** `relic.rebuild-finish`, `relic.study-finish`, `relic.effect-end`, `relic.world-trigger`, `relic.transfer-arrive`. */
   scheduleRelicJob(args: RelicJobData & { execute_at: number }): Promise<string | null>
 
+  /** Guild board sweep (slice 056, queue `guild.tick`), self-rescheduling; ensured at boot. */
+  scheduleGuildTick(args: { execute_at: number }): Promise<string | null>
+  ensureGuildTickScheduled(args: { execute_at: number }): Promise<string | null>
+  /** Daily boost fade at 04:00 Europe/Paris (queue `guild.boost-fade`), self-rescheduling; ensured at boot. */
+  scheduleGuildBoostFade(args: { execute_at: number }): Promise<string | null>
+  ensureGuildBoostFadeScheduled(args: { execute_at: number }): Promise<string | null>
+
   /** World event scheduler (slice 053, queue `world-event.tick`), self-rescheduling; ensured at boot. */
   scheduleWorldEventTick(args: { execute_at: number }): Promise<string | null>
 

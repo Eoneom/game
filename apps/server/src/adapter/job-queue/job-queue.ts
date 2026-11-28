@@ -134,6 +134,14 @@ import {
   scheduleWorldEventTransition,
 } from '#adapter/job-queue/world-event/jobs'
 import type { WorldEventStatus } from '#core/world-event/constant/code'
+import {
+  GUILD_BOOST_FADE_QUEUE,
+  GUILD_TICK_QUEUE,
+  ensureGuildBoostFadeScheduled,
+  ensureGuildTickScheduled,
+  scheduleGuildBoostFade,
+  scheduleGuildTick,
+} from '#adapter/job-queue/guild/jobs'
 
 export class JobQueue implements JobQueuePort {
   private readonly ctx: JobQueueContext
@@ -183,6 +191,8 @@ export class JobQueue implements JobQueuePort {
     await this.ctx.boss.createQueue(WORLD_EVENT_TICK_QUEUE, { policy: 'stately' })
     await this.ctx.boss.createQueue(WORLD_EVENT_TRANSITION_QUEUE)
     await this.ctx.boss.createQueue(WORLD_EVENT_HORDE_WAVE_QUEUE, { policy: 'stately' })
+    await this.ctx.boss.createQueue(GUILD_TICK_QUEUE, { policy: 'stately' })
+    await this.ctx.boss.createQueue(GUILD_BOOST_FADE_QUEUE, { policy: 'stately' })
     for (const queue of Object.values(RELIC_JOB_QUEUES)) {
       await this.ctx.boss.createQueue(queue)
     }
@@ -428,6 +438,22 @@ export class JobQueue implements JobQueuePort {
 
   async scheduleRelicJob(args: RelicJobData & { execute_at: number }): Promise<string | null> {
     return scheduleRelicJob(this.ctx, args)
+  }
+
+  async scheduleGuildTick(args: { execute_at: number }): Promise<string | null> {
+    return scheduleGuildTick(this.ctx, args)
+  }
+
+  async ensureGuildTickScheduled(args: { execute_at: number }): Promise<string | null> {
+    return ensureGuildTickScheduled(this.ctx, args)
+  }
+
+  async scheduleGuildBoostFade(args: { execute_at: number }): Promise<string | null> {
+    return scheduleGuildBoostFade(this.ctx, args)
+  }
+
+  async ensureGuildBoostFadeScheduled(args: { execute_at: number }): Promise<string | null> {
+    return ensureGuildBoostFadeScheduled(this.ctx, args)
   }
 
   async scheduleWorldEventTick(args: { execute_at: number }): Promise<string | null> {

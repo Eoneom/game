@@ -1,3 +1,4 @@
+import { Factory } from '#adapter/factory'
 import { GenericQuery } from '#query/generic'
 import { WorldWreckageDataResponse } from '@eoneom/api-client/src/endpoints/world/wreckage'
 
@@ -15,12 +16,19 @@ export class WorldWreckageQuery extends GenericQuery<WorldWreckageQueryRequest, 
   }
 
   protected async get({ player_id }: WorldWreckageQueryRequest): Promise<WorldWreckageDataResponse> {
+    // The Ombres see every wreckage on the cells they explored, with live amounts (slice 056).
+    const { hidden_wreckage_visible } = await Factory.getGuildPort().bonuses({ player_id })
     const [
       records,
       visible,
     ] = await Promise.all([
       this.repository.wreckage_knowledge.listByPlayer({ player_id }),
-      this.repository.cell_wreckage.listVisibleOnExplored({ player_id }),
+      this.repository.cell_wreckage.listVisibleOnExplored(hidden_wreckage_visible
+        ? {
+          player_id,
+          include_hidden: true,
+        }
+        : { player_id }),
     ])
     const visible_cells = new Set(visible.map(row => row.cell_id))
 

@@ -73,7 +73,7 @@ describe('DefenseService', () => {
     assert.ok(defenses.every(defense => defense.count === 0 && defense.city_id === 'c' && defense.player_id === 'p'))
   })
 
-  it('arms only turrets, plasma batteries, spore clouds, field artillery and railguns', () => {
+  it('arms only turrets, plasma batteries, spore clouds, field artillery, railguns and heavy turrets (slice 056)', () => {
     assert.deepStrictEqual(
       Object.values(DefenseCode).filter(code => DefenseService.isArmed(code)).sort(),
       [
@@ -81,8 +81,9 @@ describe('DefenseService', () => {
         DefenseCode.PLASMA_BATTERY,
         DefenseCode.RAILGUN,
         DefenseCode.SPORE_CLOUD,
-        DefenseCode.TURRET 
-      ]
+        DefenseCode.TURRET,
+        DefenseCode.WARDENS_HEAVY_TURRET,
+      ].sort()
     )
   })
 
@@ -94,6 +95,11 @@ describe('DefenseService', () => {
         DefenseCode.MINEFIELD,
         DefenseCode.PLASMA_BATTERY,
         DefenseCode.SHIELD_GENERATOR,
+      ]
+      // Guild defenses (slice 056) belong to the playable factions.
+      const guild = [
+        DefenseCode.WARDENS_BULWARK,
+        DefenseCode.WARDENS_HEAVY_TURRET,
       ]
       const with_own = [
         FactionCode.THE_SYMBIOSIS,
@@ -107,16 +113,19 @@ describe('DefenseService', () => {
         ...common,
         DefenseCode.MYCELIUM_WALL,
         DefenseCode.SPORE_CLOUD,
+        ...guild,
       ].sort())
       assert.deepStrictEqual(DefenseService.codesForFaction(FactionCode.THE_BASTION_ORDER).sort(), [
         ...common,
         DefenseCode.FIELD_ARTILLERY,
         DefenseCode.BARBED_WIRE,
+        ...guild,
       ].sort())
       assert.deepStrictEqual(DefenseService.codesForFaction(FactionCode.THE_CONFEDERATION).sort(), [
         ...common,
         DefenseCode.RAILGUN,
         DefenseCode.HOLO_DECOY,
+        ...guild,
       ].sort())
     })
 

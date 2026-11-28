@@ -1,4 +1,5 @@
 import { FactionCode } from '@server-core/faction/constant/code'
+import type { GuildCode } from '@server-core/guild/constant/code'
 import type {
   AchievementCode,
   PlayerAchievementView
@@ -68,6 +69,8 @@ export interface PlayerProfileDataResponse {
   achievements: PlayerAchievementView[]
   /** Chosen title (slice 052), null when none. */
   title_code: AchievementCode | null
+  /** Slice 056: the player's guild (their faction's name) and the guild jobs they delivered; null without guild. */
+  guild?: { guild_code: GuildCode, name: string, delivered: number } | null
   /** All zeros and `biggest_battle` null when nothing is recorded. */
   battle_record: PlayerProfileBattleRecord
   /** Viewer-relative flags for the action buttons. */

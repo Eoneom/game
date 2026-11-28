@@ -138,6 +138,8 @@ export async function resolveSiteEvent({
           combat_modifiers: await AppService.getCombatModifiers({ player_id: record.player_id }),
           terrain_defense: TERRAIN_DEFENSE_MULTIPLIER[(await repository.cell.getCell({ coordinates: movement.destination })).terrain] ?? 1,
           random,
+          // Stratigraphie (slice 056).
+          extra_fragment_chance: (await AppService.getGuildBonuses({ player_id: record.player_id })).fragment_chance_bonus,
         },
       })
       result = await finishExpedition({

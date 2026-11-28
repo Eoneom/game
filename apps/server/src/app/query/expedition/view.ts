@@ -25,6 +25,15 @@ export async function buildExpeditionEventView(record: SiteEventRecord): Promise
     story,
     profile: record.profile,
   }
+  // Slice 056: a Fouilleur sees the likely outcome of each choice (its heaviest outcome).
+  const { site_hint } = await Factory.getGuildPort().bonuses({ player_id: record.player_id })
+  const likelyOutcome = (outcomes: { weight: number, text: string }[]): string | null => {
+    const likely = [ ...outcomes ].sort((left, right) => right.weight - left.weight)[0]
+    if (!likely) {
+      return null
+    }
+    return likely.text.length > 140 ? `${likely.text.slice(0, 139)}…` : likely.text
+  }
   return {
     id: record.id,
     status: record.status,
@@ -51,6 +60,7 @@ export async function buildExpeditionEventView(record: SiteEventRecord): Promise
       hint: choice.hint ?? null,
       available: isChoiceAvailable(choice, context),
       requirement_text: choice.requirement_text ?? null,
+      ...(site_hint ? { likely_outcome: likelyOutcome(choice.outcomes) } : {}),
     })),
     default_choice_id: record.default_choice_id,
     troops: record.profile.troops,

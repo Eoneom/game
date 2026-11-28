@@ -28,6 +28,7 @@ import { STORY_EVENTS } from '#content/world-events/story'
 import { STORY_EVENT_TEXTS } from '#content/world-events/story-texts'
 import { storyEventProblems } from '#core/world-event/story'
 import { WorldEventError } from '#core/world-event/error'
+import { nextGuildFadeAt } from '#app/command/guild/schedule'
 
 (async () => {
   const repository = Factory.getRepository()
@@ -119,6 +120,10 @@ import { WorldEventError } from '#core/world-event/error'
   }
   await Factory.getWorldEventService().reloadModifiers()
   await jobQueue.ensureWorldEventTickScheduled({ execute_at: now() })
+
+  // Slice 056: guild board sweep now, boost fade at the next 04:00 Europe/Paris.
+  await jobQueue.ensureGuildTickScheduled({ execute_at: now() })
+  await jobQueue.ensureGuildBoostFadeScheduled({ execute_at: nextGuildFadeAt(now()) })
 
   await jobQueue.ensureSystemPlayerTickScheduled({
     execute_at: now(),

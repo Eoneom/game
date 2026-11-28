@@ -39,6 +39,11 @@ import {
   SPORE_REDUCTION_PER_UNIT,
 } from '#core/defense/constant/characteristic'
 import { DefenseCode } from '#core/defense/constant/code'
+import {
+  BREACHER_DEFENSE_DAMAGE,
+  BULWARK_ABSORB,
+} from '#core/guild/constant/rules'
+import { TroopCode } from '#core/troop/constant/code'
 import { DefenseService } from '#core/defense/service'
 import { CombatRole } from '#core/troop/constant/combat-role'
 
@@ -73,6 +78,10 @@ type SidePools = {
   combat_attack_pool: number
   /** Plasma spent by this side's plasma batteries this round. */
   plasma_spent: number
+  /** Attack of the side's « Brise-murs » (slice 056), part of `attack_pool`. */
+  breacher_attack: number
+  /** Life of the side's city defenses inside `life_pool` (slice 056). */
+  defense_life: number
 }
 
 /**
@@ -124,7 +133,9 @@ function addDefensePools({
     } else {
       attack += unit_attack * stack.count * fortification
     }
-    life += characteristic.life * stack.count * fortification
+    // A standing « Bastion mobile » takes 10 % of the damage aimed at the other defenses (slice 056).
+    const shielded = stack.code !== DefenseCode.WARDENS_BULWARK && countDefense(stacks, DefenseCode.WARDENS_BULWARK) > 0
+    life += characteristic.life * stack.count * fortification / (shielded ? 1 - BULWARK_ABSORB : 1)
   }
 
   return { attack, life, plasma_spent }
@@ -155,6 +166,7 @@ function computePools({
   let attack_pool = 0
   let life_pool = 0
   let combat_attack_pool = 0
+  let breacher_attack = 0
   const class_attack = new Map<CombatTroopClass, number>()
 
   for (const stack of stacks) {
@@ -185,6 +197,9 @@ function computePools({
       })
       attack_pool += att
       combat_attack_pool += att
+      if (stack.code === TroopCode.ARMY_BREACHER) {
+        breacher_attack += att
+      }
       if (cls) {
         class_attack.set(cls, (class_attack.get(cls) ?? 0) + att)
       }
@@ -216,13 +231,16 @@ function computePools({
     railgun_attack_multiplier,
   })
 
+  const defense_life = defense.life * defense_life_multiplier * (modifiers.defense_life ?? 1)
   return {
     attack_pool: attack_pool + defense.attack,
     // Relic `defense_life_multiplier` of the holding city (slice 050) stacks with Fortification and the siege malus.
-    life_pool: life_pool + defense.life * defense_life_multiplier * (modifiers.defense_life ?? 1),
+    life_pool: life_pool + defense_life,
     class_attack,
     combat_attack_pool,
     plasma_spent: defense.plasma_spent,
+    breacher_attack,
+    defense_life,
   }
 }
 
@@ -341,6 +359,9 @@ const DEFENSE_TIER_GROUP: Record<Exclude<DefenseCode, UntargetableDefenseCode>, 
   [DefenseCode.RAILGUN]: 'turret',
   [DefenseCode.PLASMA_BATTERY]: 'plasma_battery',
   [DefenseCode.SHIELD_GENERATOR]: 'shield_generator',
+  // Gardiens (slice 056).
+  [DefenseCode.WARDENS_BULWARK]: 'rampart',
+  [DefenseCode.WARDENS_HEAVY_TURRET]: 'turret',
 }
 
 const NON_COMBAT_TIER: Record<Exclude<CombatRole, CombatRole.COMBAT>, number> = {
@@ -610,7 +631,10 @@ export class CombatService {
       spore: spore_reduction,
       barbed_wire: barbed_wire_reduction,
     } = attackReductions(defender_stacks, round)
-    const attacker_attack_pool = att_pools.attack_pool * (1 - shield_reduction - spore_reduction - barbed_wire_reduction)
+    // « Brise-murs » (slice 056): the share of their attack that lands on defenses hits twice as hard.
+    const defense_share = def_pools.life_pool > 0 ? def_pools.defense_life / def_pools.life_pool : 0
+    const breacher_bonus = att_pools.breacher_attack * (BREACHER_DEFENSE_DAMAGE - 1) * defense_share
+    const attacker_attack_pool = (att_pools.attack_pool + breacher_bonus) * (1 - shield_reduction - spore_reduction - barbed_wire_reduction)
 
     const att_dominant = dominantClass(att_pools.class_attack)
     const def_dominant = dominantClass(def_pools.class_attack)

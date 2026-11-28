@@ -46,4 +46,12 @@ export const troop_order: Record<TroopCode, number> = {
   [TroopCode.DRAGOON]: 7,
   [TroopCode.SIEGE_TANK]: 8,
   [TroopCode.MOBILE_MORTAR]: 9,
+  [TroopCode.BUILDERS_ENGINEER]: 20,
+  [TroopCode.MERCHANTS_CARAVAN]: 21,
+  [TroopCode.HAULERS_MEGAHAULER]: 22,
+  [TroopCode.DIGGERS_DIGGER]: 23,
+  [TroopCode.SHADOWS_SHADE]: 24,
+  [TroopCode.SHADOWS_SCAVENGER]: 25,
+  [TroopCode.ARMY_ELITE]: 26,
+  [TroopCode.ARMY_BREACHER]: 27,
 }

@@ -38,6 +38,7 @@ import { JournalRepository } from '#app/port/repository/journal'
 import { RelicRepository } from '#app/port/repository/relic'
 import { WorldEventRepository } from '#app/port/repository/world-event'
 import { WorldRepository } from '#app/port/repository/world'
+import { GuildRepository } from '#app/port/repository/guild'
 
 export interface GenericRepository<Entity extends BaseEntity> {
   create(entity: Entity | Omit<Entity, 'id'>): Promise<string>
@@ -87,4 +88,5 @@ export interface Repository {
   relic: RelicRepository
   world_event: WorldEventRepository
   world: WorldRepository
+  guild: GuildRepository
 }

@@ -30,6 +30,9 @@ export const STORED_COUNTER_CODES = [
   'caravan_sales',
   'daily_tasks_claimed',
   'weekly_tasks_claimed',
+  // Slice 056: guild board jobs delivered as a member and posted as a requester.
+  'guild_jobs_delivered',
+  'guild_jobs_posted',
 ] as const
 
 export type StoredCounterCode = typeof STORED_COUNTER_CODES[number]

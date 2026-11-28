@@ -204,5 +204,138 @@ export const building_costs: Record<BuildingCode, LevelCosts> = {
       base: 900,
       multiplier: 1.8
     }
-  }
+  },
+  // Guild exclusives (slice 056), capped by `GUILD_MAX_LEVEL`.
+  [BuildingCode.BUILDERS_WORKSHOP]: {
+    plastic: {
+      base: 4000,
+      multiplier: 1.9
+    },
+    mushroom: {
+      base: 4000,
+      multiplier: 1.9
+    },
+    plasma: {
+      base: 500,
+      multiplier: 1.9
+    },
+    duration: {
+      base: 900,
+      multiplier: 1.8
+    }
+  },
+  [BuildingCode.SCHOLARS_LIBRARY]: {
+    plastic: {
+      base: 2500,
+      multiplier: 1.7
+    },
+    mushroom: {
+      base: 3000,
+      multiplier: 1.7
+    },
+    plasma: {
+      base: 200,
+      multiplier: 1.7
+    },
+    duration: {
+      base: 600,
+      multiplier: 1.6
+    }
+  },
+  [BuildingCode.MERCHANTS_HOUSE]: {
+    plastic: {
+      base: 3000,
+      multiplier: 1.7
+    },
+    mushroom: {
+      base: 3000,
+      multiplier: 1.7
+    },
+    duration: {
+      base: 600,
+      multiplier: 1.6
+    }
+  },
+  [BuildingCode.HAULERS_RELAY]: {
+    plastic: {
+      base: 2000,
+      multiplier: 1.8
+    },
+    mushroom: {
+      base: 1500,
+      multiplier: 1.8
+    },
+    duration: {
+      base: 500,
+      multiplier: 1.7
+    }
+  },
+  [BuildingCode.ARMY_BARRACKS]: {
+    plastic: {
+      base: 3000,
+      multiplier: 1.7
+    },
+    mushroom: {
+      base: 2500,
+      multiplier: 1.7
+    },
+    plasma: {
+      base: 300,
+      multiplier: 1.7
+    },
+    duration: {
+      base: 600,
+      multiplier: 1.6
+    }
+  },
+  [BuildingCode.WARDENS_REPAIR]: {
+    plastic: {
+      base: 2500,
+      multiplier: 1.7
+    },
+    mushroom: {
+      base: 2500,
+      multiplier: 1.7
+    },
+    plasma: {
+      base: 300,
+      multiplier: 1.7
+    },
+    duration: {
+      base: 600,
+      multiplier: 1.6
+    }
+  },
+  [BuildingCode.DIGGERS_MAPPER]: {
+    plastic: {
+      base: 2000,
+      multiplier: 1.8
+    },
+    mushroom: {
+      base: 2500,
+      multiplier: 1.8
+    },
+    duration: {
+      base: 600,
+      multiplier: 1.7
+    }
+  },
+  [BuildingCode.SHADOWS_DEN]: {
+    plastic: {
+      base: 2500,
+      multiplier: 1.8
+    },
+    mushroom: {
+      base: 2000,
+      multiplier: 1.8
+    },
+    plasma: {
+      base: 300,
+      multiplier: 1.8
+    },
+    duration: {
+      base: 600,
+      multiplier: 1.7
+    }
+  },
 }

@@ -35,6 +35,8 @@ export const ACHIEVEMENT_CODES = [
   'salvager',
   'assiduous',
   'guide_complete',
+  // Slice 056: « Homme de métier », guild jobs delivered.
+  'craftsman',
 ] as const
 
 export type AchievementCode = typeof ACHIEVEMENT_CODES[number]
@@ -62,7 +64,7 @@ const counter = (code: CounterCode): AchievementMeasure => ({
   counter: code,
 })
 
-/** The 24 achievements (slice 052); French names (= gold titles) live in the web translations. */
+/** The 25 achievements (slices 052 / 056); French names (= gold titles) live in the web translations. */
 export const ACHIEVEMENTS: Record<AchievementCode, AchievementDefinition> = {
   builder: {
     measure: counter('buildings_finished'),
@@ -182,6 +184,11 @@ export const ACHIEVEMENTS: Record<AchievementCode, AchievementDefinition> = {
   guide_complete: {
     measure: { kind: 'guide' },
     thresholds: { gold: 1 },
+    visibility: 'public',
+  },
+  craftsman: {
+    measure: counter('guild_jobs_delivered'),
+    thresholds: tiers(1, 10, 50),
     visibility: 'public',
   },
 }

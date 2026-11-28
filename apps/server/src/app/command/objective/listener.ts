@@ -34,4 +34,6 @@ export function registerObjectiveListeners(event_bus: AppEventBus): void {
   }) => evaluate(player_id, deltas))
   event_bus.on(AppEvent.AllianceJoined, ({ player_id }) => evaluate(player_id, []))
   event_bus.on(AppEvent.AllianceLeft, ({ player_id }) => evaluate(player_id, []))
+  // Slice 056: joining or leaving a guild (`in_guild` has no counter) emits a boost change.
+  event_bus.on(AppEvent.GuildBoostChanged, ({ player_id }) => evaluate(player_id, []))
 }

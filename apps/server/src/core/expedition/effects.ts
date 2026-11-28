@@ -61,6 +61,8 @@ export interface ResolveEnvironment {
   /** The guardians' troop multiplier from the site's terrain (slice 055 §7); missing = 1. */
   terrain_defense?: number
   random: SeededRandom
+  /** Stratigraphie (slice 056): chance of one more loose lore fragment when the outcome gave none; missing = 0. */
+  extra_fragment_chance?: number
 }
 
 export interface GrantedFragment {
@@ -155,6 +157,10 @@ class OutcomeResolver {
 
   run(effects: Effect[]): ResolutionPlan {
     this.apply(effects)
+    const extra_chance = this.env.extra_fragment_chance ?? 0
+    if (extra_chance > 0 && this.plan.fragments.length === 0 && this.env.random.next() < extra_chance) {
+      this.grantLore('before')
+    }
     this.plan.survivors = [ ...this.troops.entries() ]
       .filter(([
         , count 

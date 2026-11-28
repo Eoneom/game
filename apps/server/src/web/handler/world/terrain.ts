@@ -4,7 +4,10 @@ import {
 import { gzipSync } from 'zlib'
 import { WorldTerrainQuery } from '#query/world/terrain'
 
-/** Under its key (`?key=seed:generator_version`) the terrain never changes: cached for a year (slice 055 §8). */
+/**
+ * Under its key (`?key=seed:generator_version:road_revision`) the terrain never changes: cached for a year (slice 055
+ * §8). A road laid by « Tracer une route » bumps `road_revision` (slice 056), hence the ETag.
+ */
 const KEYED_CACHE_CONTROL = 'public, max-age=31536000, immutable'
 /**
  * Without the key the browser revalidates with the ETag (a 304 most of the time): a database reset gives a new
@@ -22,7 +25,7 @@ export const worldTerrainHandler = async (
 ) => {
   try {
     const data = await new WorldTerrainQuery().run()
-    const key = `${data.seed}:${data.generator_version}`
+    const key = `${data.seed}:${data.generator_version}:${data.road_revision}`
     if (!encoded || encoded.key !== key) {
       const json = Buffer.from(JSON.stringify({
         status: 'ok',

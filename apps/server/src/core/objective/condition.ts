@@ -15,6 +15,8 @@ export type StateMetric =
   | 'cities_owned'
   | 'outposts_owned'
   | 'in_alliance'
+  /** Slice 056: 1 while the player belongs to a guild. */
+  | 'in_guild'
   | `story:has_fragment:${string}`
   | `story:site_visited:${string}`
   | `story:fragment_count:${string}`
@@ -125,6 +127,7 @@ const METRIC_PATTERNS: RegExp[] = [
   /^cities_owned$/,
   /^outposts_owned$/,
   /^in_alliance$/,
+  /^in_guild$/,
   /^story:(has_fragment|site_visited|fragment_count|holds_relic):[A-Za-z0-9_.-]+$/,
 ]
 

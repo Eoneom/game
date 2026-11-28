@@ -562,6 +562,19 @@ export async function applyBattleOutcomes({
           count: line.count - regrown,
         })
       }))
+      // Slice 056: losses remembered for « Réparation », a Gardien's Atelier de réparation restores its share.
+      if (!horde) {
+        const lost: Partial<Record<DefenseCode, number>> = {}
+        for (const line of defense_losses) {
+          lost[line.code] = (lost[line.code] ?? 0) + line.count
+        }
+        await Factory.getGuildPort().onDefensesLost({
+          player_id: battle.defender_player_id,
+          city_id,
+          lost,
+          at: finished_at,
+        })
+      }
     }
 
     const finished_battle = battle.finish({
@@ -628,6 +641,15 @@ export async function applyBattleOutcomes({
     })
     // Slice 052: battle counts live in the record; the recorder only asks for an evaluation after the commit.
     await notifyBattleObjectives(battle_record_deltas)
+    // « Raid commandé » (slice 056): a victorious attack on the job's target city.
+    if (!horde) {
+      await Factory.getGuildPort().onAttackFinished({
+        player_id: battle.attacker_player_id,
+        target_city_id: battle.target_kind === BattleTargetKind.CITY ? battle.target_id : null,
+        winner: attacker_wins ? BattleWinner.ATTACKER : winner,
+        at: finished_at,
+      })
+    }
     if (horde && horde_event_id) {
       await recordHordeBattle({
         world_event_id: horde_event_id,

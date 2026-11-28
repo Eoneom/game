@@ -10,9 +10,11 @@ import { PricingService } from '#core/pricing/service'
 import { RequirementError } from '#core/requirement/error'
 import { RequirementService } from '#core/requirement/service'
 import { now } from '#shared/time'
+import { GuildError } from '#core/guild/error'
 
 /** Checks a queued batch can fail at start; the batch is dropped and the next one tried. */
 const SKIPPABLE_START_ERRORS = new Set<string>([
+  GuildError.DORMANT,
   CityError.NOT_ENOUGH_RESOURCES,
   RequirementError.BUILDING_NOT_FULFILLED,
   RequirementError.TECHNOLOGY_NOT_FULFILLED
@@ -71,14 +73,23 @@ export async function startDefenseBuild({
     defense_code,
     levels,
   })
+  const guild = Factory.getGuildPort()
+  await guild.assertUsable({
+    player_id,
+    kind: 'defense',
+    code: defense_code,
+  })
 
   const {
-    resource, duration
+    resource, duration: base_duration
   } = PricingService.getDefenseCost({
     code: defense_code,
     count,
     city_wall_level,
   })
+  // Slice 056: the Gardiens build defenses 25 % faster.
+  const { defense_duration } = await guild.bonuses({ player_id })
+  const duration = Math.max(1, Math.ceil(base_duration * defense_duration))
 
   const stock = await repository.resource_stock.getByCellId({ cell_id: city_cell.id })
   AppService.assertCityResourceStockContext({

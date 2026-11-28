@@ -10,4 +10,7 @@ export enum DefenseCode {
   BARBED_WIRE = 'barbed_wire',
   RAILGUN = 'railgun',
   HOLO_DECOY = 'holo_decoy',
+  /** Guild exclusives (slice 056). */
+  WARDENS_BULWARK = 'wardens.bulwark',
+  WARDENS_HEAVY_TURRET = 'wardens.heavy_turret',
 }

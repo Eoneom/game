@@ -8,6 +8,7 @@ import {
   DefenseListDataResponse,
   DefenseListResponse
 } from '@eoneom/api-client/src/endpoints/defense/list'
+import { withGuildInfo } from '#web/handler/guild/exclusive-info'
 import { getPlayerIdFromContext } from '#web/helpers'
 import {
   DefenseListQuery,
@@ -82,9 +83,18 @@ export const defenseListHandler = async (
       city_id
     })
 
+    const data = defenseListResponseMapper(result)
     return res.json({
       status: 'ok',
-      data: defenseListResponseMapper(result)
+      data: {
+        ...data,
+        // Slice 056: guild badge and dormancy of the exclusives.
+        defenses: await withGuildInfo({
+          player_id,
+          kind: 'defense',
+          entries: data.defenses,
+        }),
+      }
     })
   } catch (err) {
     next(err)

@@ -167,5 +167,47 @@ export const TechnologyRequirement: Record<TechnologyCode, RequirementValue> = {
       }
     ],
     technologies: []
-  }
+  },
+  // Guild exclusives (slice 056): guild membership is checked on top (`GUILD_TECHNOLOGIES`).
+  [TechnologyCode.BUILDERS_PREFAB]: {
+    buildings: [
+      {
+        code: BuildingCode.RESEARCH_LAB,
+        level: 2
+      }
+    ],
+    technologies: [
+      {
+        code: TechnologyCode.ARCHITECTURE,
+        level: 2
+      }
+    ]
+  },
+  [TechnologyCode.SCHOLARS_REVERSE]: {
+    buildings: [
+      {
+        code: BuildingCode.RESEARCH_LAB,
+        level: 4
+      }
+    ],
+    technologies: []
+  },
+  [TechnologyCode.SCHOLARS_METHOD]: {
+    buildings: [
+      {
+        code: BuildingCode.RESEARCH_LAB,
+        level: 3
+      }
+    ],
+    technologies: []
+  },
+  [TechnologyCode.DIGGERS_STRATIGRAPHY]: {
+    buildings: [
+      {
+        code: BuildingCode.RESEARCH_LAB,
+        level: 2
+      }
+    ],
+    technologies: []
+  },
 }

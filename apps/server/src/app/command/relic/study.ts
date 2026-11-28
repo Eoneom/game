@@ -84,7 +84,11 @@ export async function startRelicStudy({
     })
     await repository.resource_stock.updateOne(stock.purchase({ resource: cost }))
 
-    const duration_ms = kind === 'awaken' ? RelicService.scaledMs(RELIC_AWAKEN_SECONDS) : RelicService.studyDurationMs(level)
+    // Rétro-ingénierie (slice 056): a study goes 15 % faster per level for a Savant.
+    const { relic_study_speed } = await Factory.getGuildPort().bonuses({ player_id })
+    const duration_ms = kind === 'awaken'
+      ? RelicService.scaledMs(RELIC_AWAKEN_SECONDS)
+      : Math.ceil(RelicService.studyDurationMs(level) / relic_study_speed)
     const study: RelicStudyRecord = {
       id: id(),
       copy_id,

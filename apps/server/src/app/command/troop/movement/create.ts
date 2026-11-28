@@ -17,6 +17,12 @@ import {
 import { resolveSpyTarget } from '#app/command/troop/movement/spy-target'
 import { resolveReinforceTarget } from '#app/command/troop/movement/reinforce-target'
 import {
+  assertSupportArmy,
+  resolveSupportTarget,
+} from '#app/command/troop/movement/support-target'
+import { GuildError } from '#core/guild/error'
+import { TroopCode } from '#core/troop/constant/code'
+import {
   DETECTION_LEVEL_ALERT,
   IntelService,
 } from '#core/intel/service'
@@ -120,6 +126,21 @@ export async function createTroopMovement({
       TroopService.assertReinforcementArmy({ move_troops })
     }
 
+    if (action === MovementAction.SUPPORT) {
+      // « Soutenir » (slice 056): an own or same-faction city, no combat unit.
+      await resolveSupportTarget({
+        player_id,
+        destination,
+      })
+      assertSupportArmy({ move_troops })
+    }
+
+    // Slice 056: the « Caravane blindée » only hauls (transports, board deliveries, moves home) and never attacks.
+    if (move_troops.some(troop => troop.count > 0 && troop.code === TroopCode.MERCHANTS_CARAVAN)
+      && action !== MovementAction.TRANSPORT && action !== MovementAction.BASE) {
+      throw new Error(GuildError.TROOP_RESTRICTED)
+    }
+
     if (action === MovementAction.COLLECT) {
       // « Récupérer » (slice 048): any explored cell, carriers and salvagers only; no knowledge needed.
       await assertCollectDestination({
@@ -144,6 +165,7 @@ export async function createTroopMovement({
       ? await resolveExpeditionSite({
         player_id,
         destination,
+        with_diggers: move_troops.some(troop => troop.count > 0 && troop.code === TroopCode.DIGGERS_DIGGER),
       })
       : null
     if (action === MovementAction.BASE) {
@@ -161,12 +183,20 @@ export async function createTroopMovement({
     // Faction logistics bonus (slice 039): carrier capacity now, non-combat speed at creation below.
     const logistics = await AppService.getLogisticsModifier({ player_id })
 
-    TroopService.assertTransportResources({
-      action,
-      resources,
-      move_troops,
-      carrier_capacity_multiplier: logistics.transport_capacity,
-    })
+    // A guild pickup (« Transport », « Rapatriement ») sends empty carriers to load the requester's goods (slice 056).
+    const empty_pickup = action === MovementAction.TRANSPORT && TroopService.getTransportLoad({ resources }) === 0
+      && await Factory.getGuildPort().allowsEmptyTransport({
+        player_id,
+        destination,
+      })
+    if (!empty_pickup) {
+      TroopService.assertTransportResources({
+        action,
+        resources,
+        move_troops,
+        carrier_capacity_multiplier: logistics.transport_capacity,
+      })
+    }
 
     await AppService.assertMovementCapacity({ player_id })
 
@@ -243,6 +273,14 @@ export async function createTroopMovement({
       origin,
       troop_codes: split_troops.map(troop => troop.code),
     })
+    // Guild speed (slice 056): Convoyeurs boost, Relais routier at either end.
+    const guild_speed_multiplier = await AppService.getGuildSpeedMultiplier({
+      player_id,
+      origin,
+      destination,
+      troop_codes: split_troops.map(troop => troop.code),
+      is_return: is_foreign_city,
+    })
     const concealed = action === MovementAction.ATTACK && Boolean(origin_city?.isOwnedBy(player_id))
       && RelicModifiers.concealsAttacksFrom(await AppService.getRelicEffects({ player_id }), origin_city?.id ?? null)
 
@@ -260,7 +298,7 @@ export async function createTroopMovement({
       combat_strategy: action === MovementAction.ATTACK ? combat_strategy ?? null : null,
       propulsion_level,
       non_combat_speed_multiplier: logistics.non_combat_speed,
-      relic_speed_multiplier,
+      relic_speed_multiplier: relic_speed_multiplier * guild_speed_multiplier,
       // The owner recall of a reinforcement is a trip home (« Retours », slice 045).
       is_return: is_foreign_city,
       // Storm and mist regions slow movements leaving or entering them (slice 053), fixed at creation.
@@ -393,9 +431,12 @@ export async function createTroopMovement({
 async function resolveExpeditionSite({
   player_id,
   destination,
+  with_diggers,
 }: {
   player_id: string
   destination: Coordinates
+  /** « Fouilleur » units (slice 056): one more visit of a public site before it is spent for the sender. */
+  with_diggers: boolean
 }): Promise<Site | null> {
   const repository = Factory.getRepository()
   const player = await repository.player.get(player_id)
@@ -409,7 +450,13 @@ async function resolveExpeditionSite({
     site_id: site.id,
     player_id,
   })) {
-    throw new Error(SiteError.ALREADY_VISITED)
+    const second_visit = with_diggers && await repository.guild.countExpeditions({
+      site_id: site.id,
+      player_id,
+    }) < 2
+    if (!second_visit) {
+      throw new Error(SiteError.ALREADY_VISITED)
+    }
   }
   return site
 }

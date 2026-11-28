@@ -1,3 +1,4 @@
+import { GUILD_BUILDINGS } from '#core/guild/constant/exclusive'
 import { building_order } from '#core/building/constant/order'
 import { BuildingCode } from '#core/building/constant/code'
 import {
@@ -109,6 +110,8 @@ const SYSTEM_EXCLUDED_BUILDING_CODES: ReadonlySet<BuildingCode> = new Set([
   BuildingCode.WATER_PURIFIER,
   BuildingCode.TRADING_POST,
   BuildingCode.RELIQUARY,
+  // Guild buildings (slice 056) belong to human guild members only.
+  ...(Object.keys(GUILD_BUILDINGS) as BuildingCode[]),
 ])
 
 const CORE_PRODUCTION_BUILDING_CODES = [

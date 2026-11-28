@@ -44,4 +44,13 @@ export enum TroopCode {
   DRAGOON = 'dragoon',
   SIEGE_TANK = 'siege_tank',
   MOBILE_MORTAR = 'mobile_mortar',
+  /** Guild exclusives (slice 056): shared by the playable factions, named per faction in `content/guilds`. */
+  BUILDERS_ENGINEER = 'builders.engineer',
+  MERCHANTS_CARAVAN = 'merchants.caravan',
+  HAULERS_MEGAHAULER = 'haulers.megahauler',
+  ARMY_ELITE = 'army.elite',
+  ARMY_BREACHER = 'army.breacher',
+  DIGGERS_DIGGER = 'diggers.digger',
+  SHADOWS_SHADE = 'shadows.shade',
+  SHADOWS_SCAVENGER = 'shadows.scavenger',
 }

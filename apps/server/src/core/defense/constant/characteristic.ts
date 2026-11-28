@@ -104,6 +104,19 @@ export const defense_characteristics: Record<DefenseCode, DefenseCharacteristic>
     life: 0,
     armed: false,
   },
+  // Gardiens (slice 056): the bulwark shields the other defenses (`BULWARK_ABSORB`), the heavy turret hits hardest.
+  [DefenseCode.WARDENS_BULWARK]: {
+    points: 6,
+    attack: 0,
+    life: 200,
+    armed: false,
+  },
+  [DefenseCode.WARDENS_HEAVY_TURRET]: {
+    points: 8,
+    attack: 140,
+    life: 40,
+    armed: true,
+  },
 }
 
 /** Plasma each firing `plasma_battery` unit spends per round from the city stock. */

@@ -15,5 +15,9 @@ export const technology_order: Record<TechnologyCode, number> = {
   [TechnologyCode.PLASMA_CONTAINMENT]: 12,
   [TechnologyCode.FORTIFICATION]: 13,
   [TechnologyCode.ESPIONAGE]: 14,
-  [TechnologyCode.DETECTION]: 15
+  [TechnologyCode.DETECTION]: 15,
+  [TechnologyCode.BUILDERS_PREFAB]: 16,
+  [TechnologyCode.SCHOLARS_REVERSE]: 17,
+  [TechnologyCode.SCHOLARS_METHOD]: 18,
+  [TechnologyCode.DIGGERS_STRATIGRAPHY]: 19,
 }

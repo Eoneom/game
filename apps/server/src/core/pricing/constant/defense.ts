@@ -64,4 +64,17 @@ export const defense_costs: Record<DefenseCode, CountCosts> = {
     mushroom: 150,
     duration: 15
   },
+  // Guild exclusives (slice 056).
+  [DefenseCode.WARDENS_BULWARK]: {
+    plastic: 4000,
+    mushroom: 3000,
+    plasma: 200,
+    duration: 300
+  },
+  [DefenseCode.WARDENS_HEAVY_TURRET]: {
+    plastic: 6000,
+    mushroom: 4000,
+    plasma: 800,
+    duration: 500
+  },
 }

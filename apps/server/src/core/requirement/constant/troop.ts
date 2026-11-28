@@ -509,4 +509,114 @@ export const TroopRequirement: Record<TroopCode, RequirementValue> = {
       }
     ]
   },
+  // Guild exclusives (slice 056): guild membership is checked on top (`GUILD_TROOPS`).
+  [TroopCode.BUILDERS_ENGINEER]: {
+    buildings: [
+      {
+        code: BuildingCode.CLONING_FACTORY,
+        level: 2
+      },
+      {
+        code: BuildingCode.BUILDERS_WORKSHOP,
+        level: 1
+      }
+    ],
+    technologies: []
+  },
+  [TroopCode.MERCHANTS_CARAVAN]: {
+    buildings: [
+      {
+        code: BuildingCode.CLONING_FACTORY,
+        level: 3
+      },
+      {
+        code: BuildingCode.MERCHANTS_HOUSE,
+        level: 1
+      }
+    ],
+    technologies: []
+  },
+  [TroopCode.HAULERS_MEGAHAULER]: {
+    buildings: [
+      {
+        code: BuildingCode.CLONING_FACTORY,
+        level: 4
+      },
+      {
+        code: BuildingCode.HAULERS_RELAY,
+        level: 1
+      }
+    ],
+    technologies: []
+  },
+  [TroopCode.ARMY_ELITE]: {
+    buildings: [
+      {
+        code: BuildingCode.CLONING_FACTORY,
+        level: 5
+      },
+      {
+        code: BuildingCode.ARMY_BARRACKS,
+        level: 1
+      }
+    ],
+    technologies: []
+  },
+  [TroopCode.ARMY_BREACHER]: {
+    buildings: [
+      {
+        code: BuildingCode.CLONING_FACTORY,
+        level: 4
+      },
+      {
+        code: BuildingCode.ARMY_BARRACKS,
+        level: 3
+      }
+    ],
+    technologies: []
+  },
+  [TroopCode.DIGGERS_DIGGER]: {
+    buildings: [
+      {
+        code: BuildingCode.CLONING_FACTORY,
+        level: 2
+      },
+      {
+        code: BuildingCode.DIGGERS_MAPPER,
+        level: 1
+      }
+    ],
+    technologies: []
+  },
+  [TroopCode.SHADOWS_SHADE]: {
+    buildings: [
+      {
+        code: BuildingCode.CLONING_FACTORY,
+        level: 2
+      },
+      {
+        code: BuildingCode.SHADOWS_DEN,
+        level: 1
+      }
+    ],
+    technologies: [
+      {
+        code: TechnologyCode.ESPIONAGE,
+        level: 2
+      }
+    ]
+  },
+  [TroopCode.SHADOWS_SCAVENGER]: {
+    buildings: [
+      {
+        code: BuildingCode.CLONING_FACTORY,
+        level: 3
+      },
+      {
+        code: BuildingCode.SHADOWS_DEN,
+        level: 1
+      }
+    ],
+    technologies: []
+  },
 }

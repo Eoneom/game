@@ -14,5 +14,14 @@ export const building_order: Record<BuildingCode, number> = {
   [BuildingCode.CITY_WALL]: 11,
   [BuildingCode.WATER_PURIFIER]: 12,
   [BuildingCode.TRADING_POST]: 13,
-  [BuildingCode.RELIQUARY]: 14
+  [BuildingCode.RELIQUARY]: 14,
+  // Guild exclusives (slice 056).
+  [BuildingCode.BUILDERS_WORKSHOP]: 15,
+  [BuildingCode.SCHOLARS_LIBRARY]: 16,
+  [BuildingCode.MERCHANTS_HOUSE]: 17,
+  [BuildingCode.HAULERS_RELAY]: 18,
+  [BuildingCode.ARMY_BARRACKS]: 19,
+  [BuildingCode.WARDENS_REPAIR]: 20,
+  [BuildingCode.DIGGERS_MAPPER]: 21,
+  [BuildingCode.SHADOWS_DEN]: 22,
 }

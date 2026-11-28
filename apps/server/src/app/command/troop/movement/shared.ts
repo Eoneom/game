@@ -40,7 +40,8 @@ export async function createReturnBaseTrip({
   const [
     propulsion_level,
     logistics,
-    relic_speed_multiplier
+    relic_speed_multiplier,
+    guild_speed_multiplier
   ] = await Promise.all([
     AppService.getTacticalPropulsionLevel({ player_id: inbound_movement.player_id }),
     // Returns without combat units get the faction logistics speed bonus (slice 039).
@@ -50,6 +51,14 @@ export async function createReturnBaseTrip({
       player_id: inbound_movement.player_id,
       origin: inbound_movement.destination,
       troop_codes: troops.map(troop => troop.code),
+    }),
+    // Returning carriers of a Convoyeur, Relais routier at home (slice 056).
+    AppService.getGuildSpeedMultiplier({
+      player_id: inbound_movement.player_id,
+      origin: inbound_movement.destination,
+      destination,
+      troop_codes: troops.map(troop => troop.code),
+      is_return: true,
     }),
   ])
 
@@ -64,7 +73,7 @@ export async function createReturnBaseTrip({
     resources,
     propulsion_level,
     non_combat_speed_multiplier: logistics.non_combat_speed,
-    relic_speed_multiplier,
+    relic_speed_multiplier: relic_speed_multiplier * guild_speed_multiplier,
     // A return leaving or entering a storm or mist region is slowed too (slice 053).
     duration_multiplier: Factory.getWorldEventService().getMovementDurationMultiplier(inbound_movement.destination, destination, arrived_at),
     // The carriers' return trip of an exchange convoy stays out of the movement cap (slice 035).

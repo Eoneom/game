@@ -20,6 +20,8 @@ import type { ReportExpeditionMetadata } from '#core/expedition/report'
 import type { StoryContext } from '#core/expedition/type'
 import { SiteService } from '#core/site/service'
 import { RelicModifiers } from '#core/relic/modifiers'
+import { DIGGER_HAUL_BONUS } from '#core/guild/constant/rules'
+import { TroopCode } from '#core/troop/constant/code'
 import type {
   Site,
   SiteSnapshot,
@@ -272,8 +274,13 @@ export async function finishExpedition({
     troops: kept,
     carrier_capacity_multiplier: logistics.transport_capacity,
   })
-  // Relic `expedition_reward_multiplier` (slice 050), before the transport cap.
-  const reward = plan ? RelicModifiers.expeditionReward(await AppService.getRelicEffects({ player_id })) : 1
+  // Relic `expedition_reward_multiplier` (slice 050), before the transport cap; the Fouilleurs boost and their
+  // « Fouilleur » units (+25 % haul) stack on it (slice 056).
+  const guild_bonuses = await AppService.getGuildBonuses({ player_id })
+  const digger_haul = kept.some(troop => troop.code === TroopCode.DIGGERS_DIGGER && troop.count > 0) ? 1 + DIGGER_HAUL_BONUS : 1
+  const reward = plan
+    ? RelicModifiers.expeditionReward(await AppService.getRelicEffects({ player_id })) * guild_bonuses.site_reward * digger_haul
+    : 1
   const planned = plan?.resources_found ?? EMPTY()
   const found = {
     plastic: Math.floor(planned.plastic * reward) + consolation.plastic,
@@ -386,6 +393,16 @@ export async function finishExpedition({
     site_event_id,
     metadata,
   })
+
+  // « Expédition commandée » (slice 056): fragments found are copied to the requester.
+  if (site) {
+    await Factory.getGuildPort().onExpeditionResolved({
+      player_id,
+      site_id: site.id,
+      fragment_ids: applied.fragments.map(fragment => fragment.id),
+      at,
+    })
+  }
 
   return {
     report_id: report.id,

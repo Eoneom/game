@@ -24,6 +24,9 @@ import {
 } from '#core/wreckage/type'
 import { CellEntity } from '#core/world/cell/entity'
 import { Resource } from '#shared/resource'
+import { SCAVENGER_COLLECT_CAPACITY } from '#core/guild/constant/rules'
+import { TroopCode } from '#core/troop/constant/code'
+import { decodePath } from '#core/world/path/encoding'
 
 interface FinishTroopCollectMovementParams {
   player_id: string
@@ -69,10 +72,18 @@ export async function finishTroopCollectMovement({
       AppService.getLogisticsModifier({ player_id }),
     ])
 
-    const capacity = TroopService.getTotalTransportCapacity({
-      troops,
+    // Slice 056: the « Charognard » hauls twice its capacity on a pickup, the Ombres boost multiplies salvage hauling.
+    const guild = Factory.getGuildPort()
+    const { salvage_capacity } = await guild.bonuses({ player_id })
+    const capacity = Math.floor(TroopService.getTotalTransportCapacity({
+      troops: troops.map(troop => troop.code === TroopCode.SHADOWS_SCAVENGER
+        ? {
+          code: troop.code,
+          count: troop.count * SCAVENGER_COLLECT_CAPACITY,
+        }
+        : troop),
       carrier_capacity_multiplier: logistics.transport_capacity,
-    })
+    }) * salvage_capacity)
 
     const previous = await repository.cell_wreckage.getForUpdate({ cell_id: destination_cell.id })
     const picked = WreckageService.haul({
@@ -111,6 +122,20 @@ export async function finishTroopCollectMovement({
       seen_at: arrived_at,
       source: WreckageSource.COLLECT,
     })
+    // « Charognard » (slice 056): the wreckage of every cell crossed on the way is seen too.
+    if (troops.some(troop => troop.code === TroopCode.SHADOWS_SCAVENGER && troop.count > 0) && movement.path) {
+      const crossed = await Promise.all(decodePath(movement.path)
+        .map(coordinates => repository.cell.getCell({ coordinates }).catch(() => null)))
+      const crossed_ids = crossed.flatMap(cell => cell && cell.id !== destination_cell.id ? [ cell.id ] : [])
+      if (crossed_ids.length > 0) {
+        await revealWreckage({
+          player_ids: [ player_id ],
+          cell_ids: crossed_ids,
+          seen_at: arrived_at,
+          source: WreckageSource.COLLECT,
+        })
+      }
+    }
 
     // Slice 052: what the collectors actually took (a local pickup minus what went back to the cell).
     await Factory.getObjectiveRecorder().count({
@@ -127,6 +152,20 @@ export async function finishTroopCollectMovement({
       resources: asResource(collected),
       remaining_resources: asResource(left),
     }))
+
+    // « Récupération » and wreckage « Rapatriement » (slice 056): the load leaves for the requester's city.
+    if (!is_local && await guild.onCollected({
+      player_id,
+      movement,
+      troops,
+      collected: asResource(collected),
+      arrived_at,
+    })) {
+      return {
+        base_movement: null,
+        base_arrive_at: null,
+      }
+    }
 
     if (!is_local) {
       return createReturnBaseTrip({

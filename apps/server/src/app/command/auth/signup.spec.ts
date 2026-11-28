@@ -213,8 +213,9 @@ describe('signupAuth', () => {
 
     const created_player = playerCreate.mock.calls[0][0]
     assert.strictEqual(created_player.faction_code, FactionCode.THE_SYMBIOSIS)
-    const symbiosis_codes = TroopService.codesForFaction(FactionCode.THE_SYMBIOSIS)
-    assert.strictEqual(symbiosis_codes.length, 9)
+    const symbiosis_codes = TroopService.rosterFor(FactionCode.THE_SYMBIOSIS)
+    // 9 own units + 8 guild exclusives (slice 056).
+    assert.strictEqual(symbiosis_codes.length, 17)
     assert.deepStrictEqual(
       troopCreate.mock.calls.map(([ troop ]) => troop.code).sort(),
       [ ...symbiosis_codes ].sort()
@@ -231,8 +232,8 @@ describe('signupAuth', () => {
 
     const created_player = playerCreate.mock.calls[0][0]
     assert.strictEqual(created_player.faction_code, FactionCode.THE_BASTION_ORDER)
-    const bastion_codes = TroopService.codesForFaction(FactionCode.THE_BASTION_ORDER)
-    assert.strictEqual(bastion_codes.length, 9)
+    const bastion_codes = TroopService.rosterFor(FactionCode.THE_BASTION_ORDER)
+    assert.strictEqual(bastion_codes.length, 17)
     assert.deepStrictEqual(
       troopCreate.mock.calls.map(([ troop ]) => troop.code).sort(),
       [ ...bastion_codes ].sort()
@@ -376,7 +377,7 @@ describe('signupAuth', () => {
       faction_code
     })
 
-    assert.strictEqual(troopCreate.mock.calls.length, TroopService.codesForFaction(faction_code).length)
+    assert.strictEqual(troopCreate.mock.calls.length, TroopService.rosterFor(faction_code).length)
     const created_player = playerCreate.mock.calls[0][0]
     troopCreate.mock.calls.forEach(([ troop ]) => {
       assert.strictEqual(troop.count, 0)

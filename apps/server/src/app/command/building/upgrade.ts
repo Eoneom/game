@@ -19,9 +19,11 @@ export interface BuildingUpgradeRequest {
 }
 
 async function enqueueBuildingUpgrade({
+  player_id,
   city_id,
   building_code
 }: {
+  player_id: string
   city_id: string
   building_code: BuildingCode
 }): Promise<void> {
@@ -37,8 +39,16 @@ async function enqueueBuildingUpgrade({
     throw new Error(BuildingError.MAX_LEVEL_REACHED)
   }
 
+  // Slice 056: dormant guild buildings cannot be upgraded; the Bâtisseurs get one more waiting slot.
+  const guild = Factory.getGuildPort()
+  await guild.assertUsable({
+    player_id,
+    kind: 'building',
+    code: building_code,
+  })
+  const { building_queue_extra } = await guild.bonuses({ player_id })
   const queue_count = await repository.building_upgrade_queue.countByCity({ city_id })
-  if (queue_count >= BUILDING_UPGRADE_QUEUE_LIMIT) {
+  if (queue_count >= BUILDING_UPGRADE_QUEUE_LIMIT + building_queue_extra) {
     throw new Error(BuildingError.QUEUE_FULL)
   }
 
@@ -75,6 +85,10 @@ export async function upgradeBuilding({
       return
     }
 
-    await enqueueBuildingUpgrade({ city_id, building_code })
+    await enqueueBuildingUpgrade({
+      player_id,
+      city_id,
+      building_code
+    })
   })
 }

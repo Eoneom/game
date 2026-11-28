@@ -1,6 +1,7 @@
 import { BuildingCode } from '@server-core/building/constant/code'
 import { GenericResponse } from '../../response'
 import { Requirement } from '../shared/requirement'
+import type { GuildExclusiveInfo } from '../shared/guild-exclusive'
 
 export interface BuildingListRequest {
   city_id: string
@@ -18,6 +19,8 @@ type BuildingListEntryBase = {
     duration: number
   }
   requirement: Requirement
+  /** Slice 056: guild exclusives only. */
+  guild?: GuildExclusiveInfo
 }
 
 export type BuildingListEntry =

@@ -14,4 +14,13 @@ export enum BuildingCode {
   TRADING_POST = 'trading_post',
   /** Relic rebuild, study and theft protection (slice 050). */
   RELIQUARY = 'reliquary',
+  /** Guild exclusives (slice 056): neutral codes, named per faction in `content/guilds`. */
+  BUILDERS_WORKSHOP = 'builders.workshop',
+  SCHOLARS_LIBRARY = 'scholars.library',
+  MERCHANTS_HOUSE = 'merchants.house',
+  HAULERS_RELAY = 'haulers.relay',
+  ARMY_BARRACKS = 'army.barracks',
+  WARDENS_REPAIR = 'wardens.repair',
+  DIGGERS_MAPPER = 'diggers.mapper',
+  SHADOWS_DEN = 'shadows.den',
 }

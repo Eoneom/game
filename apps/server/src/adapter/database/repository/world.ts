@@ -23,6 +23,7 @@ export class PostgresWorldRepository implements WorldRepository {
       size: row.size,
       generator_version: row.generator_version,
       generated_at: fromTimestampRequired(row.generated_at),
+      road_revision: row.road_revision,
     }
   }
 

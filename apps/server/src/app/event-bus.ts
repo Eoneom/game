@@ -331,7 +331,32 @@ export type SystemPlayerActionCommittedPayload = {
 
 export type SystemPlayerStatsUpdatedPayload = import('@eoneom/api-client/src/endpoints/admin/system-player-stats').AdminSystemPlayerStatsSnapshot
 
+/** Slice 056. */
+type GuildBoostChangedPayload = {
+  player_id: string
+  boost_steps: number
+}
+
+type GuildJobUpdatedPayload = {
+  player_ids: string[]
+  job_id: string
+  status: string
+}
+
+type GuildBoardUpdatedPayload = {
+  faction_code: FactionCode
+  guild_code: string
+}
+
+type WorldRoadsUpdatedPayload = {
+  road_revision: number
+}
+
 export type AppEventMap = {
+  [AppEvent.GuildBoostChanged]: GuildBoostChangedPayload
+  [AppEvent.GuildJobUpdated]: GuildJobUpdatedPayload
+  [AppEvent.GuildBoardUpdated]: GuildBoardUpdatedPayload
+  [AppEvent.WorldRoadsUpdated]: WorldRoadsUpdatedPayload
   [AppEvent.CityResourcesGathered]: CityResourcesGatheredPayload
   [AppEvent.BuildingUpgradeFinished]: BuildingUpgradeFinishedPayload
   [AppEvent.BuildingQueueItemDropped]: BuildingQueueItemDroppedPayload

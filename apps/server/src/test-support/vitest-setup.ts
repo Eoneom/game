@@ -5,6 +5,7 @@ import { Factory } from '#adapter/factory'
 import type { ObjectiveRecorder } from '#app/port/objective-recorder'
 import { NeutralRelicPort } from '#adapter/relic/neutral'
 import { OpenGroundRoutePort } from '#adapter/world/open-route'
+import { NeutralGuildPort } from '#adapter/guild/neutral'
 import type { Kysely } from 'kysely'
 
 function createFakeDatabase(): Kysely<DB> {
@@ -34,4 +35,6 @@ beforeEach(() => {
   Factory.setRelicPort(new NeutralRelicPort())
   // Slice 055: open plain everywhere unless a spec binds the terrain route port.
   Factory.setRoutePort(new OpenGroundRoutePort())
+  // Slice 056: no guild anywhere unless a spec binds the engine.
+  Factory.setGuildPort(new NeutralGuildPort())
 })

@@ -1,6 +1,7 @@
 import { DefenseCode } from '@server-core/defense/constant/code'
 import { GenericResponse } from '../../response'
 import { Requirement } from '../shared/requirement'
+import type { GuildExclusiveInfo } from '../shared/guild-exclusive'
 
 export interface DefenseListRequest {
   city_id: string
@@ -25,6 +26,8 @@ export interface DefenseListEntry {
     duration: number
   }
   requirement: Requirement
+  /** Slice 056: guild exclusives only. */
+  guild?: GuildExclusiveInfo
 }
 
 export interface DefenseBuildQueueEntry {

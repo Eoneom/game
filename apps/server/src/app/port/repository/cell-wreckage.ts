@@ -20,5 +20,6 @@ export type CellWreckageRepository = {
   /** Removes a world event's row and the knowledge records of its cell (slice 053). */
   deleteByWorldEvent(query: { world_event_id: string }): Promise<void>
   /** Visible rows on cells the player explored, with their coordinates. */
-  listVisibleOnExplored(query: { player_id: string }): Promise<(CellWreckage & { coordinates: Coordinates })[]>
+  /** `include_hidden`: every wreckage on the explored cells, not only the visible ones (Ombres, slice 056). */
+  listVisibleOnExplored(query: { player_id: string, include_hidden?: boolean }): Promise<(CellWreckage & { coordinates: Coordinates })[]>
 }

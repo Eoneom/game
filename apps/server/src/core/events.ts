@@ -56,4 +56,12 @@ export enum AppEvent {
   WorldEventHordeWave = 'world-event:horde-wave',
   /** The horde server ratio moved; throttled to once per 30 s per event in `ws.ts`. */
   WorldEventScoreUpdated = 'world-event:score-updated',
+  /** Slice 056: a member's boost changed (purchase, fade, leave). */
+  GuildBoostChanged = 'guild:boost-changed',
+  /** A guild job changed state: to its requester and its taker. */
+  GuildJobUpdated = 'guild:job-updated',
+  /** A board changed; throttled per board in `ws.ts`, to that guild's connected members of the faction. */
+  GuildBoardUpdated = 'guild:board-updated',
+  /** « Tracer une route » laid a road: every connected player refetches the terrain. */
+  WorldRoadsUpdated = 'world:roads-updated',
 }

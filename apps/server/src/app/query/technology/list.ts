@@ -2,6 +2,7 @@ import { Factory } from '#adapter/factory'
 import { GenericQuery } from '#query/generic'
 import { TechnologyService } from '#core/technology/service'
 import { PricingService } from '#core/pricing/service'
+import { LIBRARY_SPEED_PER_LEVEL } from '#core/guild/constant/rules'
 import { BuildingCode } from '#core/building/constant/code'
 import { TechnologyCode } from '#core/technology/constant/code'
 import { CityError } from '#core/city/error'
@@ -64,6 +65,19 @@ export class TechnologyListQuery extends GenericQuery<TechnologyListRequest, Tec
       }
     }
 
+    const guild = Factory.getGuildPort()
+    const [
+      guild_bonuses,
+      library_level,
+    ] = await Promise.all([
+      guild.bonuses({ player_id }),
+      city_id
+        ? guild.buildingLevel({
+          city_id,
+          code: BuildingCode.SCHOLARS_LIBRARY,
+        })
+        : Promise.resolve(0),
+    ])
     const [
       technologies,
       pending_research,
@@ -114,11 +128,17 @@ export class TechnologyListQuery extends GenericQuery<TechnologyListRequest, Tec
         }),
       }
       if (priced_research_lab_level !== null) {
-        base.research_cost = PricingService.getTechnologyLevelCost({
+        const base_cost = PricingService.getTechnologyLevelCost({
           code: technology.code,
           level: technology.level + 1,
           research_lab_level: priced_research_lab_level,
         })
+        // Slice 056: Savants cost and boost, an « Accord de recherche », the city's Bibliothèque.
+        base.research_cost = {
+          ...base_cost,
+          resource: PricingService.scaleResource(base_cost.resource, guild_bonuses.research_cost),
+          duration: Math.max(1, Math.ceil(base_cost.duration * guild_bonuses.research_duration / (1 + LIBRARY_SPEED_PER_LEVEL * library_level))),
+        }
       }
       if (!pending_research || pending_research.technology_id !== technology.id) {
         return base

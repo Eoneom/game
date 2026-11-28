@@ -8,9 +8,14 @@ import { RequirementError } from '#core/requirement/error'
 import { RequirementService } from '#core/requirement/service'
 import { TechnologyCode } from '#core/technology/constant/code'
 import { now } from '#shared/time'
+import { GUILD_MAX_LEVEL } from '#core/guild/constant/exclusive'
+import { LIBRARY_SPEED_PER_LEVEL } from '#core/guild/constant/rules'
+import { GuildError } from '#core/guild/error'
 
 const SKIPPABLE_START_ERRORS = new Set<string>([
   CityError.NOT_ENOUGH_RESOURCES,
+  GuildError.DORMANT,
+  GuildError.MAX_LEVEL,
   CityError.NOT_OWNER,
   RequirementError.BUILDING_NOT_FULFILLED,
   RequirementError.TECHNOLOGY_NOT_FULFILLED
@@ -49,6 +54,17 @@ export async function startTechnologyResearch({
   const city_cell = await repository.cell.getById(city.cell_id)
 
   technology.assertCanResearch({ is_technology_in_progress: pending_research !== null })
+  // Slice 056: guild technologies sleep outside their guild and stop at their maximum.
+  const guild = Factory.getGuildPort()
+  await guild.assertUsable({
+    player_id,
+    kind: 'technology',
+    code: technology_code,
+  })
+  const max_level = GUILD_MAX_LEVEL[technology_code]
+  if (max_level !== undefined && technology.level >= max_level) {
+    throw new Error(GuildError.MAX_LEVEL)
+  }
 
   const levels = await AppService.getTechnologyRequirementLevels({
     city_id,
@@ -68,14 +84,24 @@ export async function startTechnologyResearch({
     code: BuildingCode.RESEARCH_LAB
   })
 
-  const {
-    resource,
-    duration
-  } = PricingService.getTechnologyLevelCost({
+  const base_cost = PricingService.getTechnologyLevelCost({
     code: technology.code,
     level: technology.level + 1,
     research_lab_level: research_lab.level
   })
+  // Slice 056: Savants cost and boost, a received « Accord de recherche », the city's Bibliothèque.
+  const [
+    guild_bonuses,
+    library_level,
+  ] = await Promise.all([
+    guild.bonuses({ player_id }),
+    guild.buildingLevel({
+      city_id,
+      code: BuildingCode.SCHOLARS_LIBRARY,
+    }),
+  ])
+  const resource = PricingService.scaleResource(base_cost.resource, guild_bonuses.research_cost)
+  const duration = Math.max(1, Math.ceil(base_cost.duration * guild_bonuses.research_duration / (1 + LIBRARY_SPEED_PER_LEVEL * library_level)))
   const stock = await repository.resource_stock.getByCellId({ cell_id: city_cell.id })
   AppService.assertCityResourceStockContext({
     city,

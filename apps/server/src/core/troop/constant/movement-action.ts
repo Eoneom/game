@@ -12,4 +12,9 @@ export enum MovementAction {
   COLLECT = 'collect',
   /** « Vendre à la caravane »: carriers sell lots to a merchant caravan world event for water (slice 053). */
   CARAVAN = 'caravan',
+  /**
+   * « Soutenir » (slice 056): non-combat troops (engineers, support teams) stationed in an own or same-faction city
+   * until recalled, like a reinforcement without the alliance.
+   */
+  SUPPORT = 'support',
 }

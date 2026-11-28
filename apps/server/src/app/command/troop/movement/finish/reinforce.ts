@@ -117,6 +117,12 @@ export async function finishTroopReinforceMovement({
       report: host_report,
       owner_player_id: player_id,
     })
+    // « Renfort à gages » stays start here (slice 056).
+    await Factory.getGuildPort().onStationed({
+      player_id,
+      city_id: target.city_id,
+      arrived_at,
+    })
     // Counted for the owner of the troops (slice 052).
     await Factory.getObjectiveRecorder().count({
       player_id,

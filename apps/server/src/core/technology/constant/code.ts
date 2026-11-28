@@ -13,5 +13,10 @@ export enum TechnologyCode {
   PLASMA_CONTAINMENT = 'plasma_containment',
   FORTIFICATION = 'fortification',
   ESPIONAGE = 'espionage',
-  DETECTION = 'detection'
+  DETECTION = 'detection',
+  /** Guild exclusives (slice 056). */
+  BUILDERS_PREFAB = 'builders.prefab',
+  SCHOLARS_REVERSE = 'scholars.reverse',
+  SCHOLARS_METHOD = 'scholars.method',
+  DIGGERS_STRATIGRAPHY = 'diggers.stratigraphy',
 }

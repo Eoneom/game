@@ -33,6 +33,7 @@ const ROLE_NAME: Record<TroopRole, string> = {
   [TroopRole.CULTIVATOR]: 'cultivateurs',
   [TroopRole.SALVAGER]: 'récupérateurs',
   [TroopRole.COMBAT]: 'troupes de combat',
+  [TroopRole.ENGINEER]: 'ingénieurs',
 }
 
 export interface RelicTextNames {

@@ -1,3 +1,4 @@
+import { Factory } from '#adapter/factory'
 import { GenericQuery } from '#query/generic'
 import { BuildingCode } from '#core/building/constant/code'
 import { CityError } from '#core/city/error'
@@ -88,10 +89,17 @@ export class ExchangeEstimateQuery extends GenericQuery<ExchangeEstimateQueryReq
         player_id
       }),
       this.repository.exchange.countOpenByCity(city.id),
-      this.repository.building.getLevel({
-        city_id: city.id,
-        code: BuildingCode.TRADING_POST
-      }),
+      // The Marchands' two extra open orders (slice 056).
+      Promise.all([
+        this.repository.building.getLevel({
+          city_id: city.id,
+          code: BuildingCode.TRADING_POST
+        }),
+        Factory.getGuildPort().bonuses({ player_id }),
+      ]).then(([
+        level,
+        bonuses,
+      ]) => level > 0 ? level + bonuses.exchange_orders_extra : 0),
     ])
     // Read-only selection of the crossing orders (no `FOR UPDATE`, no market lock): a preview, not a placement.
     const matchable = await this.repository.exchange.listMatchable({

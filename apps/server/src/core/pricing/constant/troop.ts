@@ -230,4 +230,49 @@ export const troop_costs: Record<TroopCode, CountCosts> = {
     mushroom: 1125,
     duration: 166
   },
+  // Guild exclusives (slice 056); the elite costs 1.5 × the reference line infantry (legionnaire).
+  [TroopCode.BUILDERS_ENGINEER]: {
+    plastic: 800,
+    mushroom: 1200,
+    duration: 90
+  },
+  [TroopCode.MERCHANTS_CARAVAN]: {
+    plastic: 6000,
+    mushroom: 4000,
+    plasma: 200,
+    duration: 400
+  },
+  [TroopCode.HAULERS_MEGAHAULER]: {
+    plastic: 8000,
+    mushroom: 6000,
+    plasma: 300,
+    duration: 500
+  },
+  [TroopCode.ARMY_ELITE]: {
+    plastic: 1875,
+    mushroom: 1875,
+    duration: 150
+  },
+  [TroopCode.ARMY_BREACHER]: {
+    plastic: 2200,
+    mushroom: 1600,
+    plasma: 100,
+    duration: 180
+  },
+  [TroopCode.DIGGERS_DIGGER]: {
+    plastic: 900,
+    mushroom: 900,
+    duration: 80
+  },
+  [TroopCode.SHADOWS_SHADE]: {
+    plastic: 60,
+    mushroom: 90,
+    plasma: 10,
+    duration: 90
+  },
+  [TroopCode.SHADOWS_SCAVENGER]: {
+    plastic: 2500,
+    mushroom: 1500,
+    duration: 150
+  },
 }

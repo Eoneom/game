@@ -44,6 +44,28 @@ import {
   adminRelicsListHandler,
 } from '#web/handler/admin/relics'
 import {
+  guildAbandonJobHandler,
+  guildBoardHandler,
+  guildBoostHandler,
+  guildCancelJobHandler,
+  guildConvertHandler,
+  guildDeliverJobHandler,
+  guildJoinHandler,
+  guildLeaveHandler,
+  guildMapperHandler,
+  guildOverviewHandler,
+  guildPostJobHandler,
+  guildRaiseHandler,
+  guildRoadHandler,
+  guildTakeJobHandler,
+} from '#web/handler/guild'
+import {
+  adminGuildClearStrikesHandler,
+  adminGuildJobHandler,
+  adminGuildResetCooldownHandler,
+  adminGuildsListHandler,
+} from '#web/handler/admin/guilds'
+import {
   worldEventGetHandler,
   worldEventHordeHandler,
   worldEventListHandler,
@@ -291,6 +313,22 @@ export const router = (): Router => {
   r.delete('/relic/:copy_id/study', authMiddleware, relicCancelStudyHandler)
   r.post('/relic/:copy_id/transfer', authMiddleware, relicTransferHandler)
 
+  // Slice 056: guilds.
+  r.get('/guild', authMiddleware, guildOverviewHandler)
+  r.post('/guild/join', authMiddleware, guildJoinHandler)
+  r.post('/guild/leave', authMiddleware, guildLeaveHandler)
+  r.post('/guild/boost', authMiddleware, guildBoostHandler)
+  r.get('/guild/board/:guild_code', authMiddleware, guildBoardHandler)
+  r.post('/guild/board/:guild_code/job', authMiddleware, guildPostJobHandler)
+  r.post('/guild/job/:job_id/take', authMiddleware, guildTakeJobHandler)
+  r.post('/guild/job/:job_id/abandon', authMiddleware, guildAbandonJobHandler)
+  r.post('/guild/job/:job_id/cancel', authMiddleware, guildCancelJobHandler)
+  r.post('/guild/job/:job_id/deliver', authMiddleware, guildDeliverJobHandler)
+  r.post('/guild/house/convert', authMiddleware, guildConvertHandler)
+  r.post('/guild/raise', authMiddleware, guildRaiseHandler)
+  r.post('/guild/road', authMiddleware, guildRoadHandler)
+  r.post('/guild/mapper', authMiddleware, guildMapperHandler)
+
   r.get('/communication/report', authMiddleware, communicationListReportHandler)
   r.put('/communication/report/mark', authMiddleware, communicationMarkReportHandler)
   r.put('/communication/report/mark-all', authMiddleware, communicationMarkAllReportsHandler)
@@ -373,6 +411,11 @@ export const router = (): Router => {
   r.post('/admin/relics/:copy_id/assign', authMiddleware, adminMiddleware, adminRelicAssignHandler)
   r.post('/admin/relics/:copy_id/reset', authMiddleware, adminMiddleware, adminRelicResetHandler)
   r.post('/admin/relics/:copy_id/awaken', authMiddleware, adminMiddleware, adminRelicAwakenHandler)
+  r.get('/admin/guilds', authMiddleware, adminMiddleware, adminGuildsListHandler)
+  r.post('/admin/guilds/player/:player_id/reset-cooldown', authMiddleware, adminMiddleware, adminGuildResetCooldownHandler)
+  r.post('/admin/guilds/player/:player_id/clear-strikes', authMiddleware, adminMiddleware, adminGuildClearStrikesHandler)
+  r.post('/admin/guilds/job/:job_id/fail', authMiddleware, adminMiddleware, adminGuildJobHandler('fail'))
+  r.post('/admin/guilds/job/:job_id/refund', authMiddleware, adminMiddleware, adminGuildJobHandler('refund'))
 
   return r
 }

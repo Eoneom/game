@@ -164,6 +164,7 @@ describe('evaluatePlayerObjectives (slice 052)', () => {
         'guide_outpost',
         'guide_transport',
         'guide_command_center',
+        'guide_guild',
         'guide_wall',
         'guide_water',
         'guide_trading_post',

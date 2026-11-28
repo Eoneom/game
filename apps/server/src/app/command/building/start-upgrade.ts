@@ -3,6 +3,7 @@ import { AppService } from '#app/service'
 import { BuildingCode } from '#core/building/constant/code'
 import { isBelowMaxLevel } from '#core/building/constant/max-level'
 import { BuildingError } from '#core/building/error'
+import { GuildError } from '#core/guild/error'
 import { CityError } from '#core/city/error'
 import { AppEvent } from '#core/events'
 import { PricingService } from '#core/pricing/service'
@@ -13,6 +14,7 @@ import { now } from '#shared/time'
 
 const SKIPPABLE_START_ERRORS = new Set<string>([
   BuildingError.MAX_LEVEL_REACHED,
+  GuildError.DORMANT,
   CityError.NOT_ENOUGH_SPACE,
   CityError.NOT_ENOUGH_RESOURCES,
   RequirementError.BUILDING_NOT_FULFILLED,
@@ -36,16 +38,29 @@ export async function startBuildingUpgrade({
   const repository = Factory.getRepository()
   const job_queue = Factory.getJobQueue()
 
+  const guild = Factory.getGuildPort()
+  await guild.assertUsable({
+    player_id,
+    kind: 'building',
+    code: building_code,
+  })
   const [
     maximum_building_levels,
     total_building_levels,
+    raised_codes,
+    guild_bonuses,
+    engineer_speed,
   ] = await Promise.all([
     AppService.getCityMaximumBuildingLevels({ city_id }),
     repository.building.getTotalLevels({ city_id }),
+    // Slice 056: « Surélévation » levels sit outside the city's level cap.
+    guild.raisedCodes({ city_id }),
+    guild.bonuses({ player_id }),
+    guild.engineerSpeed({ city_id }),
   ])
 
   // The Enceinte is outside the city's building level cap (slice 029).
-  if (building_code !== BuildingCode.CITY_WALL && total_building_levels >= maximum_building_levels) {
+  if (building_code !== BuildingCode.CITY_WALL && total_building_levels - raised_codes.length >= maximum_building_levels) {
     throw new Error(CityError.NOT_ENOUGH_SPACE)
   }
 
@@ -88,14 +103,14 @@ export async function startBuildingUpgrade({
     code: TechnologyCode.ARCHITECTURE
   })
 
-  const {
-    resource,
-    duration
-  } = PricingService.getBuildingLevelCost({
+  const base_cost = PricingService.getBuildingLevelCost({
     level: building.level + 1,
     code: building.code,
     architecture_level: architecture_technology.level
   })
+  // Slice 056: Préfabrication cost, Bâtisseurs boost and the engineers standing in the city.
+  const resource = PricingService.scaleResource(base_cost.resource, guild_bonuses.building_cost)
+  const duration = Math.max(1, Math.ceil(base_cost.duration * guild_bonuses.building_duration / engineer_speed))
   const stock = await repository.resource_stock.getByCellId({ cell_id: city_cell.id })
   AppService.assertCityResourceStockContext({
     city,

@@ -84,6 +84,7 @@ export interface Building {
   code: string;
   id: Generated<string>;
   level: number;
+  raised: Generated<boolean>;
 }
 
 export interface BuildingUpgradeQueue {
@@ -439,10 +440,36 @@ export interface SystemPlayerMemory {
   player_id: string;
 }
 
+export interface GuildJob {
+  deadline_at: Timestamp | null;
+  escrow_json: Json;
+  faction_code: string;
+  guild_code: string;
+  id: Generated<string>;
+  params_json: Json;
+  payer_city_id: string;
+  posted_at: Timestamp;
+  requester_id: string;
+  resolved_at: Timestamp | null;
+  reward_water: number;
+  service_code: string;
+  status: string;
+  taken_at: Timestamp | null;
+  taker_id: string | null;
+  waiting_for_json: Generated<Json>;
+}
+
 export interface Player {
   alliance_left_at: Timestamp | null;
   created_at: Generated<Timestamp>;
   faction_code: string;
+  guild_boost_steps: Generated<number>;
+  guild_change_count: Generated<number>;
+  guild_code: string | null;
+  guild_joined_at: Timestamp | null;
+  guild_left_at: Timestamp | null;
+  guild_state_json: Generated<Json>;
+  guild_strikes_json: Generated<Json>;
   id: Generated<string>;
   military_value: Generated<Int8>;
   name: string;
@@ -643,6 +670,12 @@ export interface ReportRelic {
   report_id: string;
 }
 
+export interface ReportGuild {
+  job_id: string | null;
+  metadata_json: Json;
+  report_id: string;
+}
+
 export interface ReportWorldEvent {
   metadata_json: Json;
   report_id: string;
@@ -794,6 +827,7 @@ export interface World {
   generated_at: Generated<Timestamp>;
   generator_version: number;
   id: number;
+  road_revision: Generated<number>;
   seed: number;
   size: number;
 }
@@ -859,6 +893,7 @@ export interface DB {
   exchange_order: ExchangeOrder;
   exchange_trade: ExchangeTrade;
   exploration: Exploration;
+  guild_job: GuildJob;
   exploration_cell: ExplorationCell;
   journal_fragment: JournalFragment;
   mail: Mail;
@@ -892,6 +927,7 @@ export interface DB {
   relic_world_trigger: RelicWorldTrigger;
   report_expedition: ReportExpedition;
   report_caravan: ReportCaravan;
+  report_guild: ReportGuild;
   report_relic: ReportRelic;
   report_reinforcement: ReportReinforcement;
   report_spy: ReportSpy;

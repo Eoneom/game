@@ -11,10 +11,13 @@ import { TechnologyCode } from '#core/technology/constant/code'
 import { TroopCode } from '#core/troop/constant/code'
 import { TroopError } from '#core/troop/error'
 import { now } from '#shared/time'
+import { BARRACKS_RECRUIT_PER_LEVEL } from '#core/guild/constant/rules'
+import { GuildError } from '#core/guild/error'
 
 /** Checks a queued batch can fail at start; the batch is dropped and the next one tried. */
 const SKIPPABLE_START_ERRORS = new Set<string>([
   CityError.NOT_ENOUGH_RESOURCES,
+  GuildError.DORMANT,
   RequirementError.BUILDING_NOT_FULFILLED,
   RequirementError.TECHNOLOGY_NOT_FULFILLED
 ])
@@ -83,15 +86,27 @@ export async function startTroopRecruitment({
     troop_code: troop.code,
     levels,
   })
+  const guild = Factory.getGuildPort()
+  await guild.assertUsable({
+    player_id,
+    kind: 'troop',
+    code: troop_code,
+  })
 
   const {
-    resource, duration
+    resource, duration: base_duration
   } = PricingService.getTroopCost({
     code: troop.code,
     count,
     cloning_factory_level,
     replication_catalyst_level,
   })
+  // Slice 056: the Caserne d'élite of the city shortens every recruitment.
+  const barracks_level = await guild.buildingLevel({
+    city_id,
+    code: BuildingCode.ARMY_BARRACKS,
+  })
+  const duration = Math.max(1, Math.ceil(base_duration * Math.max(0, 1 - BARRACKS_RECRUIT_PER_LEVEL * barracks_level)))
 
   const stock = await repository.resource_stock.getByCellId({ cell_id: city_cell.id })
   AppService.assertCityResourceStockContext({

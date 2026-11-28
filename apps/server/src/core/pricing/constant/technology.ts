@@ -229,5 +229,78 @@ export const technology_costs: Record<TechnologyCode, LevelCosts> = {
       base: 120,
       multiplier: 2
     }
-  }
+  },
+  // Guild exclusives (slice 056), capped by `GUILD_MAX_LEVEL`.
+  [TechnologyCode.BUILDERS_PREFAB]: {
+    plastic: {
+      base: 1500,
+      multiplier: 1.8
+    },
+    mushroom: {
+      base: 1500,
+      multiplier: 1.8
+    },
+    plasma: {
+      base: 200,
+      multiplier: 1.8
+    },
+    duration: {
+      base: 400,
+      multiplier: 1.7
+    }
+  },
+  [TechnologyCode.SCHOLARS_REVERSE]: {
+    plastic: {
+      base: 2000,
+      multiplier: 1.9
+    },
+    mushroom: {
+      base: 2000,
+      multiplier: 1.9
+    },
+    plasma: {
+      base: 400,
+      multiplier: 1.9
+    },
+    duration: {
+      base: 600,
+      multiplier: 1.8
+    }
+  },
+  [TechnologyCode.SCHOLARS_METHOD]: {
+    plastic: {
+      base: 2500,
+      multiplier: 1.8
+    },
+    mushroom: {
+      base: 2500,
+      multiplier: 1.8
+    },
+    plasma: {
+      base: 300,
+      multiplier: 1.8
+    },
+    duration: {
+      base: 600,
+      multiplier: 1.75
+    }
+  },
+  [TechnologyCode.DIGGERS_STRATIGRAPHY]: {
+    plastic: {
+      base: 1200,
+      multiplier: 1.8
+    },
+    mushroom: {
+      base: 1500,
+      multiplier: 1.8
+    },
+    plasma: {
+      base: 100,
+      multiplier: 1.8
+    },
+    duration: {
+      base: 400,
+      multiplier: 1.7
+    }
+  },
 }

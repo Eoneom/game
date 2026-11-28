@@ -11,6 +11,8 @@ export interface WorldTerrainDataResponse {
   size: number
   seed: number
   generator_version: number
+  /** Roads laid by guild members (slice 056); part of the ETag `seed:generator_version:road_revision`. */
+  road_revision: number
   /** base64 of a Uint8Array(size²), row-major from (1, 1): index = (y − 1) × size + (x − 1). Index into `terrain_ids`. */
   terrain: string
   /** base64 of a Uint8Array(size²): altitude 0–255 (sea level 72). */

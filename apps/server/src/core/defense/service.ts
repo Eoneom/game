@@ -6,6 +6,8 @@ import {
 } from '#core/defense/constant/characteristic'
 import { DefenseCode } from '#core/defense/constant/code'
 import { defense_faction } from '#core/defense/constant/faction'
+import { non_playable_faction_codes } from '#core/faction/constant/playable'
+import { GUILD_DEFENSES } from '#core/guild/constant/exclusive'
 import { defense_order } from '#core/defense/constant/order'
 import { DefenseEntity } from '#core/defense/entity'
 import { DefenseError } from '#core/defense/error'
@@ -78,7 +80,10 @@ export class DefenseService {
     return city_wall_level >= 1 ? DEFENSE_BUILD_QUEUE_LIMIT : 0
   }
 
-  /** Common defenses (no `defense_faction` entry) plus the faction's own (slice 036). */
+  /**
+   * Common defenses (no `defense_faction` entry) plus the faction's own (slice 036); guild defenses (slice 056) belong to
+   * the playable factions only (their guild membership is checked when building).
+   */
   static isAvailableTo({
     faction_code,
     defense_code
@@ -86,6 +91,9 @@ export class DefenseService {
     faction_code: FactionCode
     defense_code: DefenseCode
   }): boolean {
+    if (GUILD_DEFENSES[defense_code]) {
+      return !non_playable_faction_codes.has(faction_code)
+    }
     const owner = defense_faction[defense_code]
     return owner === undefined || owner === faction_code
   }

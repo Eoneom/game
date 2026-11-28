@@ -38,6 +38,9 @@ export const EXCHANGE_BOOK_UPDATE_THROTTLE_MS = 2000
 /** `world-event:score-updated` goes out at most once per 30 s per event (slice 053). */
 const WORLD_EVENT_SCORE_THROTTLE_MS = 30_000
 
+/** `guild:board-updated` goes out at most once per 5 s per board (slice 056). */
+const GUILD_BOARD_UPDATE_THROTTLE_MS = 5_000
+
 /** `world:sites-updated` goes out at most once per 10 s (slice 049). */
 const WORLD_SITES_UPDATE_THROTTLE_MS = 10_000
 
@@ -546,6 +549,41 @@ export function setupWebSocketServer(
       }, () => true)
     })
   })
+
+  // Slice 056: guilds. The board update goes to the board's faction (anyone may post there), throttled per board.
+  eventBus.on(AppEvent.GuildBoostChanged, ({
+    player_id, boost_steps
+  }) => sendToPlayer(player_id, {
+    type: AppEvent.GuildBoostChanged,
+    boost_steps,
+  }))
+  eventBus.on(AppEvent.GuildJobUpdated, ({
+    player_ids, job_id, status
+  }) => {
+    for (const player_id of player_ids) {
+      sendToPlayer(player_id, {
+        type: AppEvent.GuildJobUpdated,
+        job_id,
+        status,
+      })
+    }
+  })
+  const throttleBoardUpdate = createKeyedThrottle(GUILD_BOARD_UPDATE_THROTTLE_MS)
+  eventBus.on(AppEvent.GuildBoardUpdated, ({
+    faction_code, guild_code
+  }) => {
+    throttleBoardUpdate(`${faction_code}:${guild_code}`, () => sendToGamePlayers(
+      {
+        type: AppEvent.GuildBoardUpdated,
+        guild_code,
+      },
+      (player_id) => game_connection_factions.get(player_id) === faction_code
+    ))
+  })
+  eventBus.on(AppEvent.WorldRoadsUpdated, ({ road_revision }) => sendToGamePlayers({
+    type: AppEvent.WorldRoadsUpdated,
+    road_revision,
+  }, () => true))
 
   const throttleSitesUpdate = createKeyedThrottle(WORLD_SITES_UPDATE_THROTTLE_MS)
   eventBus.on(AppEvent.WorldSitesUpdated, () => {

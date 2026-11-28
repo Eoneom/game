@@ -115,6 +115,15 @@ describe('DefenseListQuery', () => {
         DefenseCode.HOLO_DECOY,
         0
       ],
+      // Guild defenses (slice 056), for every playable faction.
+      [
+        DefenseCode.WARDENS_BULWARK,
+        0
+      ],
+      [
+        DefenseCode.WARDENS_HEAVY_TURRET,
+        0
+      ],
     ])
     assert.deepStrictEqual(result.capacity, {
       total: 40,
@@ -141,6 +150,8 @@ describe('DefenseListQuery', () => {
       DefenseCode.PLASMA_BATTERY,
       DefenseCode.MYCELIUM_WALL,
       DefenseCode.SPORE_CLOUD,
+      DefenseCode.WARDENS_BULWARK,
+      DefenseCode.WARDENS_HEAVY_TURRET,
     ])
     assert.strictEqual(result.costs[DefenseCode.MYCELIUM_WALL].resource.mushroom, 700)
   })
@@ -160,6 +171,8 @@ describe('DefenseListQuery', () => {
       DefenseCode.PLASMA_BATTERY,
       DefenseCode.FIELD_ARTILLERY,
       DefenseCode.BARBED_WIRE,
+      DefenseCode.WARDENS_BULWARK,
+      DefenseCode.WARDENS_HEAVY_TURRET,
     ])
     assert.strictEqual(result.costs[DefenseCode.FIELD_ARTILLERY].resource.plastic, 1600)
   })

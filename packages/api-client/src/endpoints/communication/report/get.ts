@@ -10,6 +10,7 @@ import {
   ReportCaravanMetadata,
   ReportWorldEventMetadata,
 } from '../../../types/report-world-event'
+import type { ReportGuildMetadata } from '../../../types/report-guild'
 import { ReportType } from '@server-core/communication/value/report-type'
 import { TroopCode } from '@server-core/troop/constant/code'
 import { GenericResponse } from '../../../response'
@@ -58,6 +59,8 @@ export interface CommunicationGetReportDataResponse {
   world_event?: ReportWorldEventMetadata
   /** `caravan` reports (slice 053). */
   caravan?: ReportCaravanMetadata
+  /** `guild` reports (slice 056). */
+  guild?: ReportGuildMetadata
 }
 
 export type CommunicationGetReportResponse = GenericResponse<CommunicationGetReportDataResponse>

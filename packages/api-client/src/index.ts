@@ -17,6 +17,7 @@ import { JournalEndpoint } from './endpoints/journal'
 import { RelicEndpoint } from './endpoints/relic'
 import { AdminEndpoint } from './endpoints/admin'
 import { WorldEventEndpoint } from './endpoints/world-event'
+import { GuildEndpoint } from './endpoints/guild'
 import { Fetcher } from './fetcher'
 export { TechnologyCode } from '@server-core/technology/constant/code'
 export { BuildingCode } from '@server-core/building/constant/code'
@@ -87,6 +88,7 @@ export type { ReportTradeMetadata, ReportTradeCity } from './types/report-trade'
 export type { ReportExpeditionMetadata, ReportExpeditionRound } from './types/report-expedition'
 export type { ReportRelicMetadata, ReportRelicEvent, ReportBattleRelic } from './types/report-relic'
 export type { ReportWorldEventMetadata, ReportCaravanMetadata } from './types/report-world-event'
+export type { ReportGuildMetadata, ReportGuildEvent } from './types/report-guild'
 export { resource_transport_weight } from '@server-core/troop/constant/transport-weight'
 export { AuthError } from '@server-core/auth/error'
 export { BuildingError } from '@server-core/building/error'
@@ -121,6 +123,34 @@ export { ExpeditionError } from '@server-core/expedition/error'
 export { JournalError } from '@server-core/journal/error'
 export { RelicError } from '@server-core/relic/error'
 export { WorldEventError } from '@server-core/world-event/error'
+export { GuildError } from '@server-core/guild/error'
+export {
+  GuildCode,
+  GuildServiceCode,
+  GUILD_CODES,
+  GUILD_SERVICE_CODES,
+  MILITARY_GUILD_CODES,
+  DIRECT_GUILD_SERVICES,
+  serviceGuild,
+  type GuildJobStatus,
+} from '@server-core/guild/constant/code'
+export {
+  GUILD_BUILDINGS,
+  GUILD_DEFENSES,
+  GUILD_TECHNOLOGIES,
+  GUILD_TROOPS,
+  GUILD_MAX_LEVEL,
+  exclusiveGuild,
+  isExclusiveDormant,
+  type GuildExclusiveKind,
+} from '@server-core/guild/constant/exclusive'
+export {
+  GUILD_BOOST_MAX_STEPS,
+  GUILD_MAX_OPEN_JOBS,
+  GUILD_MAX_TAKEN_JOBS,
+  GUILD_TAX_RATE,
+  HOUSE_RESOURCE_VALUE,
+} from '@server-core/guild/constant/rules'
 export {
   SCHEDULED_WORLD_EVENT_CODES,
   WORLD_EVENT_KINDS,
@@ -170,6 +200,7 @@ export class Client {
   public relic: RelicEndpoint
   public admin: AdminEndpoint
   public worldEvent: WorldEventEndpoint
+  public guild: GuildEndpoint
 
   constructor({ base_url }: { base_url: string }) {
     this.fetcher = new Fetcher({ base_url })
@@ -193,5 +224,6 @@ export class Client {
     this.relic = new RelicEndpoint({ fetcher: this.fetcher })
     this.admin = new AdminEndpoint({ fetcher: this.fetcher })
     this.worldEvent = new WorldEventEndpoint({ fetcher: this.fetcher })
+    this.guild = new GuildEndpoint({ fetcher: this.fetcher })
   }
 }

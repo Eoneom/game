@@ -8,6 +8,7 @@ import { BuildingListResponse } from '@eoneom/api-client/src/endpoints/building/
 import { getPlayerIdFromContext } from '#web/helpers'
 import { BuildingListQuery } from '#query/building/list'
 import { buildingListResponseMapper } from '#web/handler/building/list.mapper'
+import { withGuildInfo } from '#web/handler/guild/exclusive-info'
 
 export const buildingListHandler = async (
   req: Request,
@@ -29,9 +30,18 @@ export const buildingListHandler = async (
       player_id
     })
 
+    const data = buildingListResponseMapper(result)
     return res.json({
       status: 'ok',
-      data: buildingListResponseMapper(result)
+      data: {
+        ...data,
+        // Slice 056: guild badge and dormancy of the exclusives.
+        buildings: await withGuildInfo({
+          player_id,
+          kind: 'building',
+          entries: data.buildings,
+        }),
+      }
     })
   } catch (err) {
     next(err)

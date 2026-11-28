@@ -10,6 +10,8 @@ import { TechnologyCode } from '#core/technology/constant/code'
 import { TechnologyError } from '#core/technology/error'
 import { TechnologyResearchQueueEntity } from '#core/technology/research-queue-entity'
 import { id } from '#shared/identification'
+import { GUILD_MAX_LEVEL } from '#core/guild/constant/exclusive'
+import { GuildError } from '#core/guild/error'
 import { now } from '#shared/time'
 
 export interface ResearchTechnologyParams {
@@ -34,13 +36,27 @@ async function enqueueTechnologyResearch({
     throw new Error(CityError.NOT_OWNER)
   }
 
-  await repository.technology.get({
+  const technology = await repository.technology.get({
     player_id,
     code: technology_code
   })
+  // Slice 056: guild technologies stop at their maximum and sleep outside their guild; Méthode adds waiting slots.
+  const queued_same = (await repository.technology_research_queue.listByPlayer({ player_id }))
+    .filter(item => item.technology_code === technology_code).length
+  const max_level = GUILD_MAX_LEVEL[technology_code]
+  if (max_level !== undefined && technology.level + 1 + queued_same > max_level) {
+    throw new Error(GuildError.MAX_LEVEL)
+  }
+  const guild = Factory.getGuildPort()
+  await guild.assertUsable({
+    player_id,
+    kind: 'technology',
+    code: technology_code,
+  })
+  const { research_queue_extra } = await guild.bonuses({ player_id })
 
   const queue_count = await repository.technology_research_queue.countByPlayer({ player_id })
-  if (queue_count >= RESEARCH_QUEUE_LIMIT) {
+  if (queue_count >= RESEARCH_QUEUE_LIMIT + research_queue_extra) {
     throw new Error(TechnologyError.QUEUE_FULL)
   }
 

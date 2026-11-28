@@ -81,7 +81,8 @@ export class TroopMovementEstimateQuery extends GenericQuery<TroopMovementEstima
     const [
       propulsion_level,
       logistics,
-      relic_speed_multiplier
+      relic_only_multiplier,
+      guild_speed_multiplier
     ] = await Promise.all([
       AppService.getTacticalPropulsionLevel({ player_id }),
       // The estimate shows the faction logistics bonus (slice 039), as the movement will get it.
@@ -91,7 +92,15 @@ export class TroopMovementEstimateQuery extends GenericQuery<TroopMovementEstima
         origin,
         troop_codes,
       }),
+      // Guild speed (slice 056), folded into the relic multiplier like at creation.
+      AppService.getGuildSpeedMultiplier({
+        player_id,
+        origin,
+        destination,
+        troop_codes,
+      }),
     ])
+    const relic_speed_multiplier = relic_only_multiplier * guild_speed_multiplier
 
     const duration = action === MovementAction.COLLECT && distance === 0
       ? TroopService.getLocalCollectDuration()

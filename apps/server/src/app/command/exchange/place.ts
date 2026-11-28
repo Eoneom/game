@@ -89,7 +89,9 @@ export async function placeExchangeOrder(params: PlaceExchangeOrderParams): Prom
     }
 
     const open_count = await repository.exchange.countOpenByCity(city.id)
-    if (open_count >= trading_post_level) {
+    // The Marchands hold two more open orders per city (slice 056).
+    const { exchange_orders_extra } = await Factory.getGuildPort().bonuses({ player_id: player.id })
+    if (open_count >= trading_post_level + exchange_orders_extra) {
       throw new Error(ExchangeError.ORDER_LIMIT_REACHED)
     }
 
@@ -570,6 +572,8 @@ async function sendConvoy({
     resources: cargo,
     exchange_trade_id: trade_id,
     non_combat_speed_multiplier: from.logistics.non_combat_speed,
+    // Marchands' convoys are 25 % faster (slice 056).
+    relic_speed_multiplier: (await Factory.getGuildPort().bonuses({ player_id: from.order.player_id })).exchange_convoy_speed,
   })
   await repository.movement.create(movement)
 

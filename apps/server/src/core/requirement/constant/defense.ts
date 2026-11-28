@@ -141,4 +141,28 @@ export const DefenseRequirement: Record<DefenseCode, RequirementValue> = {
     ],
     technologies: []
   },
+  // Guild exclusives (slice 056): guild membership is checked on top (`GUILD_DEFENSES`).
+  [DefenseCode.WARDENS_BULWARK]: {
+    buildings: [
+      {
+        code: BuildingCode.CITY_WALL,
+        level: 3
+      }
+    ],
+    technologies: []
+  },
+  [DefenseCode.WARDENS_HEAVY_TURRET]: {
+    buildings: [
+      {
+        code: BuildingCode.CITY_WALL,
+        level: 5
+      }
+    ],
+    technologies: [
+      {
+        code: TechnologyCode.FORTIFICATION,
+        level: 3
+      }
+    ]
+  },
 }

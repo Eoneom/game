@@ -17,7 +17,7 @@ export const sagaFinishTransport = async ({
     arrived_at,
   })
 
-  if (base_arrive_at <= now()) {
+  if (base_movement && base_arrive_at <= now()) {
     await finishTroopBaseMovement({
       player_id,
       movement_id: base_movement.id,

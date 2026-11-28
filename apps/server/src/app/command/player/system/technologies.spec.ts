@@ -1,3 +1,4 @@
+import { GUILD_TECHNOLOGIES } from '#core/guild/constant/exclusive'
 import {
   SYSTEM_TECHNOLOGY_RESEARCH_PRIORITY,
   sortTechnologiesForSystemResearch,
@@ -103,7 +104,8 @@ describe('sortTechnologiesForSystemResearch', () => {
     ])
     assert.deepStrictEqual(
       [ ...SYSTEM_TECHNOLOGY_RESEARCH_PRIORITY ].sort(),
-      Object.values(TechnologyCode).sort()
+      // Guild technologies (slice 056) are for human guild members only.
+      Object.values(TechnologyCode).filter(code => !GUILD_TECHNOLOGIES[code]).sort()
     )
   })
 

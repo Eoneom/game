@@ -15,6 +15,7 @@ import {
 import { ReportTradeMetadata } from '#core/exchange/type'
 import type { ReportExpeditionMetadata } from '#core/expedition/report'
 import type { ReportRelicMetadata } from '#core/relic/report'
+import type { ReportGuildMetadata } from '#core/guild/report'
 import type {
   ReportCaravanMetadata,
   ReportWorldEventMetadata,
@@ -40,6 +41,8 @@ export interface CommunicationGetReportQueryResponse {
   expedition?: ReportExpeditionMetadata
   /** `relic` report (slice 050). */
   relic?: ReportRelicMetadata
+  /** `guild` report (slice 056). */
+  guild?: ReportGuildMetadata & { job_id: string | null }
   /** `world_event` report (slice 053). */
   world_event?: ReportWorldEventMetadata & { world_event_id: string }
   /** `caravan` report (slice 053). */
@@ -115,6 +118,19 @@ export class CommunicationGetReportQuery extends GenericQuery<CommunicationGetRe
           world_event: {
             ...world_event.metadata,
             world_event_id: world_event.world_event_id,
+          },
+        }
+        : { report }
+    }
+
+    if (report.type === ReportType.GUILD) {
+      const guild = await this.repository.report.getGuildByReportId(report_id)
+      return guild
+        ? {
+          report,
+          guild: {
+            ...guild.metadata,
+            job_id: guild.job_id,
           },
         }
         : { report }

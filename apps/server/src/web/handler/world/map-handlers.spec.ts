@@ -56,6 +56,7 @@ describe('world map handlers', () => {
       size: 400,
       seed: 42,
       generator_version: 1,
+      road_revision: 0,
       terrain: 'AAEC',
       altitude: 'SEhI',
       features: 'AAQA',
@@ -67,7 +68,7 @@ describe('world map handlers', () => {
       vi.spyOn(WorldTerrainQuery.prototype, 'run').mockResolvedValue(terrain)
     })
 
-    it('answers gzip with an ETag on seed:generator_version and revalidation without the key', async () => {
+    it('answers gzip with an ETag on seed:generator_version:road_revision and revalidation without the key', async () => {
       req = {
         query: {},
         headers: { 'accept-encoding': 'gzip, br' },
@@ -75,7 +76,7 @@ describe('world map handlers', () => {
 
       await call(worldTerrainHandler)
 
-      expect(res.setHeader).toHaveBeenCalledWith('ETag', '"42:1"')
+      expect(res.setHeader).toHaveBeenCalledWith('ETag', '"42:1:0"')
       expect(res.setHeader).toHaveBeenCalledWith('Cache-Control', 'public, no-cache')
       expect(res.setHeader).toHaveBeenCalledWith('Content-Encoding', 'gzip')
       const sent = res.end.mock.calls[0][0] as Buffer
@@ -87,7 +88,7 @@ describe('world map handlers', () => {
 
     it('is immutable for a year under its key, plain JSON without gzip', async () => {
       req = {
-        query: { key: '42:1' },
+        query: { key: '42:1:0' },
         headers: {},
       }
 
@@ -98,10 +99,26 @@ describe('world map handlers', () => {
       expect(body(res.end).data.seed).toBe(42)
     })
 
+    it('changes its ETag when a guild road is laid (slice 056)', async () => {
+      vi.spyOn(WorldTerrainQuery.prototype, 'run').mockResolvedValue({
+        ...terrain,
+        road_revision: 3,
+      })
+      req = {
+        query: {},
+        headers: { 'if-none-match': '"42:1:0"' },
+      }
+
+      await call(worldTerrainHandler)
+
+      expect(res.setHeader).toHaveBeenCalledWith('ETag', '"42:1:3"')
+      expect(res.status).not.toHaveBeenCalledWith(304)
+    })
+
     it('answers 304 when the ETag matches', async () => {
       req = {
         query: {},
-        headers: { 'if-none-match': '"42:1"' },
+        headers: { 'if-none-match': '"42:1:0"' },
       }
 
       await call(worldTerrainHandler)

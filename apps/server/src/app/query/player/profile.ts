@@ -1,5 +1,6 @@
 import { Factory } from '#adapter/factory'
 import { GenericQuery } from '#query/generic'
+import type { GuildCode } from '#core/guild/constant/code'
 import {
   loadRankChanges,
   rankingPageOf
@@ -69,6 +70,8 @@ interface PlayerProfile {
   ranks: { computed_at: number, positions: PlayerProfileRank[] } | null
   achievements: PlayerAchievementView[]
   title_code: AchievementCode | null
+  /** Slice 056: the guild (in the player's faction name) and the board jobs delivered; public. */
+  guild: { guild_code: GuildCode, name: string, delivered: number } | null
   battle_record: PlayerProfileBattleRecord
   viewer: { is_self: boolean, has_blocked: boolean }
 }
@@ -102,6 +105,7 @@ export class PlayerProfileQuery extends GenericQuery<PlayerProfileQueryRequest, 
       record,
       achievements,
       has_blocked,
+      guild,
     ] = await Promise.all([
       this.loadAlliance(player.id),
       this.repository.city.count({ player_id: player.id }),
@@ -119,6 +123,7 @@ export class PlayerProfileQuery extends GenericQuery<PlayerProfileQueryRequest, 
           blocker_id: viewer_id,
           blocked_id: player.id
         }),
+      system ? Promise.resolve(null) : Factory.getGuildPort().profile({ player_id: player.id }),
     ])
 
     return {
@@ -132,6 +137,7 @@ export class PlayerProfileQuery extends GenericQuery<PlayerProfileQueryRequest, 
       ranks,
       achievements: achievements.achievements,
       title_code: achievements.title_code,
+      guild,
       battle_record: {
         attacks_won: record.attacks_won,
         attacks_lost: record.attacks_lost,

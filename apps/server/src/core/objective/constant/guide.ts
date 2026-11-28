@@ -22,6 +22,7 @@ export const GUIDE_STEP_CODES = [
   'guide_outpost',
   'guide_transport',
   'guide_command_center',
+  'guide_guild',
   'guide_wall',
   'guide_water',
   'guide_trading_post',
@@ -74,7 +75,7 @@ const reward = (plastic: number, mushroom: number, plasma = 0, water = 0): Objec
   ...(water ? { water } : {}),
 })
 
-/** The 23 ordered steps of the Guide (slice 052); French titles and hints live in the web translations. */
+/** The 24 ordered steps of the Guide (slices 052 / 056); French titles and hints live in the web translations. */
 export const GUIDE_STEPS: GuideStep[] = [
   {
     code: 'guide_recycling',
@@ -199,6 +200,17 @@ export const GUIDE_STEPS: GuideStep[] = [
     condition: building(BuildingCode.COMMAND_CENTER, 1),
     reward: reward(2000, 2000),
     skippable: false,
+  },
+  // Slice 056: « Choisir une guilde » (a choice, so it may be skipped).
+  {
+    code: 'guide_guild',
+    condition: {
+      kind: 'state',
+      metric: 'in_guild',
+      target: 1,
+    },
+    reward: reward(2000, 2000, 0, 200),
+    skippable: true,
   },
   {
     code: 'guide_wall',

@@ -30,6 +30,10 @@ import {
   AdminRelicsResponse,
 } from './relics'
 import {
+  AdminGuildActionResponse,
+  AdminGuildsResponse,
+} from './guilds'
+import {
   AdminHordePreviewResponse,
   AdminWorldEventCreateRequest,
   AdminWorldEventResponse,
@@ -108,6 +112,19 @@ export class AdminEndpoint {
       token,
       body,
     })
+  }
+
+  /** Guild members, cooldowns and board jobs (slice 056). */
+  getGuilds(token: string): Promise<AdminGuildsResponse> {
+    return this.fetcher.get('/admin/guilds', { token })
+  }
+
+  guildPlayerAction(token: string, player_id: string, action: 'reset-cooldown' | 'clear-strikes'): Promise<AdminGuildActionResponse> {
+    return this.fetcher.post(`/admin/guilds/player/${encodeURIComponent(player_id)}/${action}`, { token })
+  }
+
+  guildJobAction(token: string, job_id: string, action: 'fail' | 'refund'): Promise<AdminGuildActionResponse> {
+    return this.fetcher.post(`/admin/guilds/job/${encodeURIComponent(job_id)}/${action}`, { token })
   }
 
   /** Relic copies (slice 050). */

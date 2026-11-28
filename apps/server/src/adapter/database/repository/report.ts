@@ -10,6 +10,7 @@ import {
 import { ReportTradeMetadata } from '#core/exchange/type'
 import type { ReportExpeditionMetadata } from '#core/expedition/report'
 import type { ReportRelicMetadata } from '#core/relic/report'
+import type { ReportGuildMetadata } from '#core/guild/report'
 import type {
   ReportCaravanMetadata,
   ReportWorldEventMetadata,
@@ -596,6 +597,41 @@ export class PostgresReportRepository
       copy_id: row.copy_id,
       metadata: row.metadata_json as unknown as ReportRelicMetadata,
     }
+  }
+
+  async createGuildReport({
+    report,
+    job_id,
+    metadata,
+  }: { report: ReportEntity, job_id: string | null, metadata: ReportGuildMetadata }): Promise<void> {
+    await withTransaction(async () => {
+      await this.create(report)
+      await this.db
+        .insertInto('report_guild')
+        .values({
+          report_id: report.id,
+          job_id,
+          metadata_json: JSON.stringify(metadata),
+        })
+        .execute()
+    })
+  }
+
+  async getGuildByReportId(report_id: string): Promise<{ job_id: string | null, metadata: ReportGuildMetadata } | null> {
+    const row = await this.db
+      .selectFrom('report_guild')
+      .select([
+        'job_id',
+        'metadata_json',
+      ])
+      .where('report_id', '=', report_id)
+      .executeTakeFirst()
+    return row
+      ? {
+        job_id: row.job_id,
+        metadata: row.metadata_json as unknown as ReportGuildMetadata,
+      }
+      : null
   }
 
   async createWorldEventReport({
