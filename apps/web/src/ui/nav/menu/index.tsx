@@ -12,6 +12,8 @@ import { useGetCity } from '#city/hooks'
 import { useGetOutpost } from '#outpost/hooks'
 import { useListIncomingMovements, useMovementCapacity } from '#troop/hooks'
 import { useMyAlliance } from '#alliance/hooks'
+import { useObjectiveOverview } from '#objective/hooks'
+import { OBJECTIVE_COPY } from '#objective/translations'
 import { formatCoordinates } from '#helpers/transform'
 import { NavEntry, NavEntryBadge, NavEntryCount } from '#ui/nav/menu/entry'
 import {
@@ -62,6 +64,8 @@ export const NavMenu: React.FC = () => {
   // The session player's id comes with the own-alliance query (shared with the chat panel).
   const { data: myAlliance } = useMyAlliance()
   const ownPlayerId = myAlliance?.viewer_player_id ?? null
+  const { data: objectives } = useObjectiveOverview()
+  const claimableObjectives = objectives?.claimable_count ?? 0
 
   const isCurrent = (href: string) => pathname === href || pathname.startsWith(`${href}/`)
   const isExact = (href: string) => pathname === href || pathname === `${href}/`
@@ -225,6 +229,12 @@ export const NavMenu: React.FC = () => {
       <section aria-labelledby="nav-empire-label" className="space-y-2">
         <h2 id="nav-empire-label" className={sectionLabelClass}>Empire</h2>
         <ul className={listClass}>
+          <NavEntry
+            to="/objectives"
+            label={OBJECTIVE_COPY.navEntry}
+            current={isCurrent('/objectives')}
+            right={claimableObjectives ? <NavEntryBadge count={claimableObjectives} srLabel={OBJECTIVE_COPY.navBadge} /> : undefined}
+          />
           <NavEntry
             to="/inbox/report"
             label="Rapports"

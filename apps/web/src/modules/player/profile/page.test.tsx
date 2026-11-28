@@ -217,21 +217,21 @@ describe('PlayerProfilePage (slice 054)', () => {
       title_code: 'builder',
       achievements: [
         { code: 'builder', tier: 'silver', earned_at: NOON(2026, 9, 14), backfilled: false },
-        { code: 'raider', tier: 'bronze', earned_at: NOON(2026, 10, 1), backfilled: false },
+        { code: 'conqueror', tier: 'bronze', earned_at: NOON(2026, 10, 1), backfilled: false },
         { code: 'builder', tier: 'bronze', earned_at: NOON(2026, 8, 2), backfilled: true },
       ],
     })
     render(<PlayerProfilePage playerId="p1" />)
     const block = within(screen.getByRole('region', { name: 'Succès (2)' }))
 
-    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('« builder »')
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('« Bâtisseur »')
     const cards = block.getAllByRole('button')
     expect(cards.map(card => card.textContent)).toEqual([
-      'raiderBronzeBronze · 1 nov. 2026',
-      'builderArgentArgent · 14 oct. 2026',
+      'ConquérantBronzeBronze · 1 nov. 2026',
+      'BâtisseurArgentArgent · 14 oct. 2026',
     ])
     fireEvent.click(cards[1])
-    expect(within(block.getByRole('dialog', { name: 'builder' })).getAllByRole('listitem').map(item => item.textContent)).toEqual([
+    expect(within(block.getByRole('dialog', { name: 'Bâtisseur' })).getAllByRole('listitem').map(item => item.textContent)).toEqual([
       'Bronze · avant le 2 sept. 2026',
       'Argent · 14 oct.',
     ])
@@ -239,11 +239,11 @@ describe('PlayerProfilePage (slice 054)', () => {
 
   it('groups tiers and labels backfilled ones', () => {
     const cards = achievementCards([
-      { code: 'a', tier: 'gold', earned_at: 30, backfilled: false },
-      { code: 'a', tier: 'bronze', earned_at: 10, backfilled: false },
+      { code: 'builder', tier: 'gold', earned_at: 30, backfilled: false },
+      { code: 'builder', tier: 'bronze', earned_at: 10, backfilled: false },
     ])
     expect(cards[0].top.tier).toBe('gold')
     expect(cards[0].history.map(view => view.tier)).toEqual([ 'bronze', 'gold' ])
-    expect(tierDateLabel({ code: 'a', tier: 'silver', earned_at: NOON(2026, 11, 1), backfilled: true })).toBe('Argent · avant le 1 déc. 2026')
+    expect(tierDateLabel({ code: 'builder', tier: 'silver', earned_at: NOON(2026, 11, 1), backfilled: true })).toBe('Argent · avant le 1 déc. 2026')
   })
 })

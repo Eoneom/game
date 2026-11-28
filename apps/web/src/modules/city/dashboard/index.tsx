@@ -4,6 +4,7 @@ import { formatCoordinates } from '#helpers/transform'
 import { useGetCity } from '#city/hooks'
 import { DASHBOARD_GRID_CLASS } from '#location/dashboard/card'
 import { IncomingAlert } from '#location/dashboard/incoming-alert'
+import { ObjectivesStrip } from '#location/dashboard/objectives-strip'
 import { LocationMovementsCard } from '#location/dashboard/movements-card'
 import { CityProductionCard } from '#location/dashboard/production-card'
 import { BuildingQueueCard } from '#city/dashboard/building-card'
@@ -48,6 +49,7 @@ export const CityDashboard: React.FC<{ cityId: string }> = ({ cityId }) => {
 
       <div className={DASHBOARD_GRID_CLASS}>
         <IncomingAlert location={location} />
+        <ObjectivesStrip location={location} />
         <CityProductionCard cityId={cityId} />
         <EnergyCard cityId={cityId} />
         <BuildingQueueCard cityId={cityId} />

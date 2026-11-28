@@ -128,6 +128,7 @@ describe('OutpostDashboard', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Avant-poste' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1 }).parentElement).toHaveTextContent('Avant-poste5.6')
     expect(screen.getAllByRole('heading', { level: 2 }).map(heading => heading.textContent?.replace(' →', ''))).toEqual([
+      'Objectifs',
       'Stocks et production',
       'Statut',
       'Garnison',

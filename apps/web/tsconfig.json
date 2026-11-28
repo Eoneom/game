@@ -55,6 +55,9 @@
       "#movement/*": [
         "./src/modules/movement/*"
       ],
+      "#objective/*": [
+        "./src/modules/objective/*"
+      ],
       "#outpost/*": [
         "./src/modules/outpost/*"
       ],

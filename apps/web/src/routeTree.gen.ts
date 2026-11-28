@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as RankingRouteImport } from './routes/ranking'
+import { Route as ObjectivesRouteImport } from './routes/objectives'
 import { Route as ExchangeRouteImport } from './routes/exchange'
 import { Route as AdminRouteRouteImport } from './routes/admin/route'
 import { Route as SharedRouteRouteImport } from './routes/_shared/route'
@@ -21,6 +22,7 @@ import { Route as InboxReportRouteImport } from './routes/inbox/report'
 import { Route as InboxMailRouteImport } from './routes/inbox/mail'
 import { Route as AllianceAllianceIdRouteImport } from './routes/alliance/$allianceId'
 import { Route as AdminSystemPlayersRouteImport } from './routes/admin/system-players'
+import { Route as AdminObjectivesRouteImport } from './routes/admin/objectives'
 import { Route as AdminCombatSimulatorRouteImport } from './routes/admin/combat-simulator'
 import { Route as SharedReportRouteImport } from './routes/_shared/report'
 import { Route as OutpostOutpostIdRouteRouteImport } from './routes/outpost/$outpostId/route'
@@ -55,6 +57,11 @@ import { Route as CityCityIdWorldMovementMovementIdRouteImport } from './routes/
 const RankingRoute = RankingRouteImport.update({
   id: '/ranking',
   path: '/ranking',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ObjectivesRoute = ObjectivesRouteImport.update({
+  id: '/objectives',
+  path: '/objectives',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ExchangeRoute = ExchangeRouteImport.update({
@@ -109,6 +116,11 @@ const AllianceAllianceIdRoute = AllianceAllianceIdRouteImport.update({
 const AdminSystemPlayersRoute = AdminSystemPlayersRouteImport.update({
   id: '/system-players',
   path: '/system-players',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminObjectivesRoute = AdminObjectivesRouteImport.update({
+  id: '/objectives',
+  path: '/objectives',
   getParentRoute: () => AdminRouteRoute,
 } as any)
 const AdminCombatSimulatorRoute = AdminCombatSimulatorRouteImport.update({
@@ -277,11 +289,13 @@ export interface FileRoutesByFullPath {
   '/': typeof SharedIndexRoute
   '/admin': typeof AdminRouteRouteWithChildren
   '/exchange': typeof ExchangeRoute
+  '/objectives': typeof ObjectivesRoute
   '/ranking': typeof RankingRoute
   '/city/$cityId': typeof CityCityIdRouteRouteWithChildren
   '/outpost/$outpostId': typeof OutpostOutpostIdRouteRouteWithChildren
   '/report': typeof SharedReportRoute
   '/admin/combat-simulator': typeof AdminCombatSimulatorRoute
+  '/admin/objectives': typeof AdminObjectivesRoute
   '/admin/system-players': typeof AdminSystemPlayersRoute
   '/alliance/$allianceId': typeof AllianceAllianceIdRoute
   '/inbox/mail': typeof InboxMailRoute
@@ -318,9 +332,11 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/exchange': typeof ExchangeRoute
+  '/objectives': typeof ObjectivesRoute
   '/ranking': typeof RankingRoute
   '/report': typeof SharedReportRoute
   '/admin/combat-simulator': typeof AdminCombatSimulatorRoute
+  '/admin/objectives': typeof AdminObjectivesRoute
   '/admin/system-players': typeof AdminSystemPlayersRoute
   '/alliance/$allianceId': typeof AllianceAllianceIdRoute
   '/inbox/mail': typeof InboxMailRoute
@@ -361,11 +377,13 @@ export interface FileRoutesById {
   '/_shared': typeof SharedRouteRouteWithChildren
   '/admin': typeof AdminRouteRouteWithChildren
   '/exchange': typeof ExchangeRoute
+  '/objectives': typeof ObjectivesRoute
   '/ranking': typeof RankingRoute
   '/city/$cityId': typeof CityCityIdRouteRouteWithChildren
   '/outpost/$outpostId': typeof OutpostOutpostIdRouteRouteWithChildren
   '/_shared/report': typeof SharedReportRoute
   '/admin/combat-simulator': typeof AdminCombatSimulatorRoute
+  '/admin/objectives': typeof AdminObjectivesRoute
   '/admin/system-players': typeof AdminSystemPlayersRoute
   '/alliance/$allianceId': typeof AllianceAllianceIdRoute
   '/inbox/mail': typeof InboxMailRoute
@@ -407,11 +425,13 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/exchange'
+    | '/objectives'
     | '/ranking'
     | '/city/$cityId'
     | '/outpost/$outpostId'
     | '/report'
     | '/admin/combat-simulator'
+    | '/admin/objectives'
     | '/admin/system-players'
     | '/alliance/$allianceId'
     | '/inbox/mail'
@@ -448,9 +468,11 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/exchange'
+    | '/objectives'
     | '/ranking'
     | '/report'
     | '/admin/combat-simulator'
+    | '/admin/objectives'
     | '/admin/system-players'
     | '/alliance/$allianceId'
     | '/inbox/mail'
@@ -490,11 +512,13 @@ export interface FileRouteTypes {
     | '/_shared'
     | '/admin'
     | '/exchange'
+    | '/objectives'
     | '/ranking'
     | '/city/$cityId'
     | '/outpost/$outpostId'
     | '/_shared/report'
     | '/admin/combat-simulator'
+    | '/admin/objectives'
     | '/admin/system-players'
     | '/alliance/$allianceId'
     | '/inbox/mail'
@@ -535,6 +559,7 @@ export interface RootRouteChildren {
   SharedRouteRoute: typeof SharedRouteRouteWithChildren
   AdminRouteRoute: typeof AdminRouteRouteWithChildren
   ExchangeRoute: typeof ExchangeRoute
+  ObjectivesRoute: typeof ObjectivesRoute
   RankingRoute: typeof RankingRoute
   CityCityIdRouteRoute: typeof CityCityIdRouteRouteWithChildren
   OutpostOutpostIdRouteRoute: typeof OutpostOutpostIdRouteRouteWithChildren
@@ -552,6 +577,13 @@ declare module '@tanstack/react-router' {
       path: '/ranking'
       fullPath: '/ranking'
       preLoaderRoute: typeof RankingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/objectives': {
+      id: '/objectives'
+      path: '/objectives'
+      fullPath: '/objectives'
+      preLoaderRoute: typeof ObjectivesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/exchange': {
@@ -629,6 +661,13 @@ declare module '@tanstack/react-router' {
       path: '/system-players'
       fullPath: '/admin/system-players'
       preLoaderRoute: typeof AdminSystemPlayersRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/objectives': {
+      id: '/admin/objectives'
+      path: '/objectives'
+      fullPath: '/admin/objectives'
+      preLoaderRoute: typeof AdminObjectivesRouteImport
       parentRoute: typeof AdminRouteRoute
     }
     '/admin/combat-simulator': {
@@ -860,12 +899,14 @@ const SharedRouteRouteWithChildren = SharedRouteRoute._addFileChildren(
 
 interface AdminRouteRouteChildren {
   AdminCombatSimulatorRoute: typeof AdminCombatSimulatorRoute
+  AdminObjectivesRoute: typeof AdminObjectivesRoute
   AdminSystemPlayersRoute: typeof AdminSystemPlayersRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
 
 const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminCombatSimulatorRoute: AdminCombatSimulatorRoute,
+  AdminObjectivesRoute: AdminObjectivesRoute,
   AdminSystemPlayersRoute: AdminSystemPlayersRoute,
   AdminIndexRoute: AdminIndexRoute,
 }
@@ -1006,6 +1047,7 @@ const rootRouteChildren: RootRouteChildren = {
   SharedRouteRoute: SharedRouteRouteWithChildren,
   AdminRouteRoute: AdminRouteRouteWithChildren,
   ExchangeRoute: ExchangeRoute,
+  ObjectivesRoute: ObjectivesRoute,
   RankingRoute: RankingRoute,
   CityCityIdRouteRoute: CityCityIdRouteRouteWithChildren,
   OutpostOutpostIdRouteRoute: OutpostOutpostIdRouteRouteWithChildren,

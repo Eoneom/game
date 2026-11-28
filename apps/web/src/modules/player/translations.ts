@@ -5,6 +5,8 @@ import type {
   PlayerProfileBiggestBattle,
 } from '@eoneom/api-client'
 
+import { achievementName as objectiveAchievementName } from '#objective/translations'
+
 export const PROFILE_COPY = {
   ownNote: 'Voici ce que les autres joueurs voient.',
   systemBadge: 'Contrôlé par le système',
@@ -46,8 +48,8 @@ const TIER_ORDER: AchievementTier[] = [ 'bronze', 'silver', 'gold' ]
 
 export const tierRank = (tier: AchievementTier): number => TIER_ORDER.indexOf(tier)
 
-/** Name of an achievement or title; slice 052's catalogue provides the French names, the code stands in until then. */
-export const achievementName = (code: AchievementCode): string => code
+/** Name of an achievement or title, from slice 052's catalogue. */
+export const achievementName = (code: AchievementCode): string => objectiveAchievementName(code)
 
 const plural = (count: number, singular: string, pluralForm = `${singular}s`): string =>
   `${formatCount(count)} ${count > 1 ? pluralForm : singular}`

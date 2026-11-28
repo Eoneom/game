@@ -86,10 +86,10 @@ export const NavEntryCount: React.FC<{ children: React.ReactNode, danger?: boole
   </span>
 )
 
-/** Unread badge, hidden at 0 by the caller. */
-export const NavEntryBadge: React.FC<{ count: number }> = ({ count }) => (
+/** Count badge (unread, or objectives to claim), hidden at 0 by the caller. */
+export const NavEntryBadge: React.FC<{ count: number, srLabel?: string }> = ({ count, srLabel = 'non lus' }) => (
   <span className="rounded-sm bg-copper/30 px-1.5 py-0.5 font-mono text-caption text-amber">
     {count}{' '}
-    <span className="sr-only">non lus</span>
+    <span className="sr-only">{srLabel}</span>
   </span>
 )

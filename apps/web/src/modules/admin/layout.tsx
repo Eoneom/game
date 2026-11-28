@@ -37,6 +37,12 @@ export const AdminShell: React.FC<{ children: React.ReactNode }> = ({ children }
             Simulateur de combat
           </RouterLink>
           <RouterLink
+            to="/admin/objectives"
+            className="rounded-sm border border-rust/50 px-2 py-1 text-meta text-amber-dim transition hover:border-amber/40 hover:text-amber"
+          >
+            Objectifs
+          </RouterLink>
+          <RouterLink
             to="/inbox/report"
             className="rounded-sm border border-rust/50 px-2 py-1 text-meta text-amber-dim transition hover:border-amber/40 hover:text-amber"
           >

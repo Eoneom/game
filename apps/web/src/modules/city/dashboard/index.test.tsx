@@ -447,6 +447,8 @@ describe('CityDashboard', () => {
     expect(screen.getByText('12.7')).toBeInTheDocument()
     expect(screen.getByText(/Niveaux de bâtiments/)).toHaveTextContent('Niveaux de bâtiments 34 / 40')
     expect(screen.getAllByRole('heading', { level: 2 }).map(heading => heading.textContent?.replace(' →', ''))).toEqual([
+      // Slice 052 strip, above the grid cards.
+      'Objectifs',
       'Production et entrepôts',
       'Énergie',
       'Construction',

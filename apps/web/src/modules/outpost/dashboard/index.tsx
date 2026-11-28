@@ -5,6 +5,7 @@ import { formatCoordinates } from '#helpers/transform'
 import { useSettleCity } from '#city/hooks'
 import { DASHBOARD_GRID_CLASS, DashboardCard, queryCardState } from '#location/dashboard/card'
 import { IncomingAlert } from '#location/dashboard/incoming-alert'
+import { ObjectivesStrip } from '#location/dashboard/objectives-strip'
 import { LocationMovementsCard } from '#location/dashboard/movements-card'
 import { OutpostProductionCard } from '#location/dashboard/production-card'
 import { useGetOutpost, useSetOutpostCombatStrategy, useSetOutpostPermanent } from '#outpost/hooks'
@@ -100,6 +101,7 @@ export const OutpostDashboard: React.FC<{ outpostId: string }> = ({ outpostId })
 
       <div className={DASHBOARD_GRID_CLASS}>
         <IncomingAlert location={location} />
+        <ObjectivesStrip location={location} />
         <OutpostProductionCard outpostId={outpostId} />
         <OutpostStatusCard outpostId={outpostId} />
         <OutpostGarrisonCard outpostId={outpostId} />

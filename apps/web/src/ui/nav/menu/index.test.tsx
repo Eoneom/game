@@ -25,6 +25,7 @@ let capacity: { used: number, limit: number } | undefined
 let isAdmin = false
 let unreadReports = 0
 let unreadMail = 0
+let claimableObjectives = 0
 const outpostType = { value: OutpostType.PERMANENT }
 
 vi.mock('@tanstack/react-router', () => ({
@@ -71,6 +72,7 @@ vi.mock('#troop/hooks', () => ({
   useListIncomingMovements: () => ({ data: incoming }),
   useMovementCapacity: () => ({ data: capacity }),
 }))
+vi.mock('#objective/hooks', () => ({ useObjectiveOverview: () => ({ data: { claimable_count: claimableObjectives } }) }))
 vi.mock('#alliance/hooks', () => ({ useMyAlliance: () => ({ data: { alliance: null, cooldown_until: null, viewer_player_id: 'me' } }) }))
 
 import { NavMenu } from './index'
@@ -123,6 +125,7 @@ describe('NavMenu', () => {
     isAdmin = false
     unreadReports = 0
     unreadMail = 0
+    claimableObjectives = 0
     outpostType.value = OutpostType.PERMANENT
   })
 
@@ -182,6 +185,20 @@ describe('NavMenu', () => {
     renderMenu()
     expect(entry('Rapports 3 non lus')).toBeInTheDocument()
     expect(entry('Courrier 1 non lus')).toBeInTheDocument()
+  })
+
+  it('puts « Objectifs » first among the empire entries with its claimable badge (slice 052)', () => {
+    const { unmount } = renderMenu()
+    expect(entry('Objectifs')).toHaveAttribute('href', '/objectives')
+    const links = screen.getAllByRole('link').map(link => link.textContent)
+    expect(links.indexOf('Objectifs')).toBe(links.indexOf('Rapports') - 1)
+    expect(screen.queryByText(/à récupérer/)).not.toBeInTheDocument()
+    unmount()
+
+    claimableObjectives = 2
+    pathname = '/objectives'
+    renderMenu()
+    expect(entry('Objectifs 2 à récupérer')).toHaveAttribute('aria-current', 'page')
   })
 
   it('shows the admin entry only to admins', () => {

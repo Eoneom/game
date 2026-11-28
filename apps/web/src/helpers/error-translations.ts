@@ -19,6 +19,7 @@ import {
   CombatError,
   IntelError,
   WreckageError,
+  ObjectiveError,
 } from '@eoneom/api-client'
 
 const FALLBACK_MESSAGE = 'Une erreur est survenue'
@@ -145,6 +146,14 @@ const ErrorTranslations: Record<string, string> = {
 
   [WreckageError.COLLECTOR_ONLY]: 'Seuls les transporteurs et les récupérateurs peuvent récupérer des épaves.',
   [WreckageError.CELL_NOT_EXPLORED]: 'Explorez d\'abord cette case.',
+
+  [ObjectiveError.NOT_FOUND]: 'Objectif introuvable',
+  [ObjectiveError.NOT_CLAIMABLE]: 'Cette récompense ne peut pas être récupérée',
+  [ObjectiveError.NOT_SKIPPABLE]: 'Cette étape ne peut pas encore être passée',
+  [ObjectiveError.NOT_REROLLABLE]: 'Cette tâche ne peut pas être changée',
+  [ObjectiveError.REROLL_USED]: 'Vous avez déjà changé une tâche aujourd\'hui',
+  [ObjectiveError.TITLE_LOCKED]: 'Ce titre n\'est pas encore débloqué',
+  [ObjectiveError.STORY_OUT_OF_ORDER]: 'Cette quête n\'est pas encore disponible',
 
   [WorldError.ALREADY_EXISTS]: 'Ce monde existe déjà',
   [WorldError.CELL_NOT_FOUND]: 'Case introuvable',

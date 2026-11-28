@@ -30,6 +30,7 @@ export default defineConfig({
       '#communication': path.resolve(webSrc, 'modules/communication'),
       '#map': path.resolve(webSrc, 'modules/map'),
       '#movement': path.resolve(webSrc, 'modules/movement'),
+      '#objective': path.resolve(webSrc, 'modules/objective'),
       '#outpost': path.resolve(webSrc, 'modules/outpost'),
       '#player': path.resolve(webSrc, 'modules/player'),
       '#ranking': path.resolve(webSrc, 'modules/ranking'),
