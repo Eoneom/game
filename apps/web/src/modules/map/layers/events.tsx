@@ -1,6 +1,6 @@
 import React from 'react'
 import type Konva from 'konva'
-import { Layer, Shape } from 'react-konva'
+import { Group, Shape } from 'react-konva'
 import type { WorldEventView } from '@eoneom/api-client'
 
 import { MapWindow, worldToStage } from '#map/viewport'
@@ -90,7 +90,7 @@ export const EventsLayer: React.FC<Props> = ({ view, events }) => {
   const regions = events.filter(event => event.region)
   const points = events.filter(event => event.point && !event.region)
   return (
-    <Layer listening={false}>
+    <Group listening={false}>
       {regions.map(event => (
         <Shape
           key={event.id}
@@ -112,6 +112,6 @@ export const EventsLayer: React.FC<Props> = ({ view, events }) => {
           }}
         />
       ))}
-    </Layer>
+    </Group>
   )
 }

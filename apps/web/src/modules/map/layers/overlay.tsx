@@ -1,6 +1,6 @@
 import React from 'react'
 import type Konva from 'konva'
-import { Layer, Shape } from 'react-konva'
+import { Group, Shape } from 'react-konva'
 import { Coordinates, WorldTarget } from '@eoneom/api-client'
 
 import { DANGER_COLOR, RELATION_STYLES, SMALL_FONT, WRECKAGE_COLOR } from '#map/helper'
@@ -68,7 +68,7 @@ const drawWreckage = (ctx: CanvasRenderingContext2D, x0: number, y0: number, cel
  * no report.
  */
 export const OverlayLayer: React.FC<Props> = ({ view, metric, exploration, occupied, showValues, targets, wreckage, now }) => (
-  <Layer listening={false}>
+  <Group listening={false}>
     <Shape
       listening={false}
       perfectDrawEnabled={false}
@@ -206,5 +206,5 @@ export const OverlayLayer: React.FC<Props> = ({ view, metric, exploration, occup
         }
       }}
     />
-  </Layer>
+  </Group>
 )

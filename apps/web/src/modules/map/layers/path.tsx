@@ -1,6 +1,6 @@
 import React from 'react'
 import type Konva from 'konva'
-import { Layer, Shape } from 'react-konva'
+import { Group, Shape } from 'react-konva'
 
 import { MapWindow, worldToStage } from '#map/viewport'
 
@@ -30,7 +30,7 @@ export const pathPolyline = (points: [number, number][], view: MapWindow): { x: 
  * movement, a dark casing under a coloured line, width with the zoom.
  */
 export const PathLayer: React.FC<Props> = ({ view, paths }) => (
-  <Layer listening={false}>
+  <Group listening={false}>
     <Shape
       listening={false}
       perfectDrawEnabled={false}
@@ -66,5 +66,5 @@ export const PathLayer: React.FC<Props> = ({ view, paths }) => (
         }
       }}
     />
-  </Layer>
+  </Group>
 )

@@ -1,6 +1,6 @@
 import React from 'react'
 import type Konva from 'konva'
-import { Layer, Shape } from 'react-konva'
+import { Group, Shape } from 'react-konva'
 import type { WorldSite } from '@eoneom/api-client'
 
 import { PRIVATE_SITE_OUTLINE, SITE_COLOR } from '#map/helper'
@@ -121,7 +121,7 @@ const roundedSquare = (ctx: Ctx, x: number, y: number, size: number) => {
  * pips under public markers when zoomed in.
  */
 export const SitesLayer: React.FC<Props> = ({ view, sites, showPips }) => (
-  <Layer listening={false}>
+  <Group listening={false}>
     <Shape
       listening={false}
       perfectDrawEnabled={false}
@@ -172,5 +172,5 @@ export const SitesLayer: React.FC<Props> = ({ view, sites, showPips }) => (
         }
       }}
     />
-  </Layer>
+  </Group>
 )

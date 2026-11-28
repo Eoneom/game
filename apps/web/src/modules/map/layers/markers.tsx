@@ -1,6 +1,6 @@
 import React from 'react'
 import type Konva from 'konva'
-import { Layer, Shape } from 'react-konva'
+import { Group, Shape } from 'react-konva'
 
 import { allianceDisplayName } from '#alliance/translations'
 import { CURRENT_LOCATION_RING, LABEL_FONT, RELATION_STYLES } from '#map/helper'
@@ -17,7 +17,7 @@ interface Props {
  * outposts as diamonds, temporary ones as hollow diamonds, an amber ring on the current location.
  */
 export const MarkersLayer: React.FC<Props> = ({ markers, showLabels }) => (
-  <Layer listening={false}>
+  <Group listening={false}>
     <Shape
       listening={false}
       perfectDrawEnabled={false}
@@ -72,5 +72,5 @@ export const MarkersLayer: React.FC<Props> = ({ markers, showLabels }) => (
         }
       }}
     />
-  </Layer>
+  </Group>
 )

@@ -16,6 +16,7 @@ const konva = vi.hoisted(() => ({ shapes: [] as { sceneFunc: (context: unknown) 
 
 vi.mock('react-konva', () => ({
   Layer: ({ children }: { children: React.ReactNode }) => <div data-testid="layer">{children}</div>,
+  Group: ({ children }: { children: React.ReactNode }) => <div data-testid="group">{children}</div>,
   Shape: (props: { sceneFunc: (context: unknown) => void }) => {
     konva.shapes.push(props)
     return <div data-testid="shape" />
@@ -105,7 +106,9 @@ describe('map layers (slice 044)', () => {
         <SelectionLayer view={view} hovered={null} selected={null} pulseToken={0} />
       </>
     )
-    expect(getAllByTestId('layer')).toHaveLength(5)
+    // Terrain, overlay and markers are groups the page puts in shared layers; movements and selection keep their own.
+    expect(getAllByTestId('group')).toHaveLength(3)
+    expect(getAllByTestId('layer')).toHaveLength(2)
     expect(getAllByTestId('shape')).toHaveLength(5)
 
     const terrain = recordingContext()

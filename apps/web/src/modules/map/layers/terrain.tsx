@@ -1,6 +1,6 @@
 import React from 'react'
 import type Konva from 'konva'
-import { Layer, Shape } from 'react-konva'
+import { Group, Shape } from 'react-konva'
 import { Feature, WORLD_SIZE } from '@eoneom/api-client'
 
 import { GRID_COLOR } from '#map/helper'
@@ -66,7 +66,7 @@ interface Props {
  * the grid when cells are large enough.
  */
 export const TerrainLayer: React.FC<Props> = ({ view, grid }) => (
-  <Layer listening={false}>
+  <Group listening={false}>
     <Shape
       listening={false}
       perfectDrawEnabled={false}
@@ -138,5 +138,5 @@ export const TerrainLayer: React.FC<Props> = ({ view, grid }) => (
         ctx.stroke()
       }}
     />
-  </Layer>
+  </Group>
 )

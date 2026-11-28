@@ -9,6 +9,8 @@ import { useListTechnologies } from '#technology/hooks'
 import { MovementSendWizard } from '#movement/send'
 import { MovementSendState, parseMovementSendSearch, SendableAction } from '#movement/send/search'
 import { MovementOrigin, usePathNavigate } from '#movement/navigation'
+import { Layer } from 'react-konva'
+
 import { MapCanvas } from '#map/canvas'
 import { MapCellAction, MapCellMenu, MapRelicPower, mapCellActions } from '#map/cell-menu'
 import { useRelics } from '#relic/hooks'
@@ -470,21 +472,26 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
             onPointerHover={onHover}
             onKeyDown={onKeyDown}
           >
-            <TerrainLayer view={view} grid={grid} />
-            <OverlayLayer
-              view={view}
-              metric={layers.terrain}
-              exploration={exploration}
-              occupied={occupied}
-              showValues={zoom <= 3}
-              targets={targets}
-              wreckage={wreckageMarkers}
-              now={now}
-            />
-            <EventsLayer view={view} events={shownEvents} />
-            <SitesLayer view={view} sites={shownSites} showPips={zoom <= 4} />
-            <PathLayer view={view} paths={routes} />
-            <MarkersLayer markers={screen} showLabels={view.cellSize >= LABEL_MIN_CELL_PX} />
+            {/* Konva layers stay under five (one canvas each): static terrain, the scene, movements (1 Hz), UI. */}
+            <Layer listening={false}>
+              <TerrainLayer view={view} grid={grid} />
+            </Layer>
+            <Layer listening={false}>
+              <OverlayLayer
+                view={view}
+                metric={layers.terrain}
+                exploration={exploration}
+                occupied={occupied}
+                showValues={zoom <= 3}
+                targets={targets}
+                wreckage={wreckageMarkers}
+                now={now}
+              />
+              <EventsLayer view={view} events={shownEvents} />
+              <SitesLayer view={view} sites={shownSites} showPips={zoom <= 4} />
+              <PathLayer view={view} paths={routes} />
+              <MarkersLayer markers={screen} showLabels={view.cellSize >= LABEL_MIN_CELL_PX} />
+            </Layer>
             <MovementsLayer
               view={view}
               stage={stage}

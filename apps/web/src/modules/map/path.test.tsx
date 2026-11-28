@@ -10,6 +10,7 @@ const konva = vi.hoisted(() => ({ shapes: [] as { sceneFunc: (context: unknown) 
 
 vi.mock('react-konva', () => ({
   Layer: ({ children }: { children: React.ReactNode }) => <div data-testid="layer">{children}</div>,
+  Group: ({ children }: { children: React.ReactNode }) => <div data-testid="group">{children}</div>,
   Shape: (props: { sceneFunc: (context: unknown) => void }) => {
     konva.shapes.push(props)
     return <div data-testid="shape" />

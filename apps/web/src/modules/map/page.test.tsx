@@ -17,6 +17,7 @@ const data = vi.hoisted(() => ({
 vi.mock('react-konva', () => ({
   Stage: ({ children }: { children: React.ReactNode }) => <div data-testid="stage">{children}</div>,
   Layer: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  Group: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   Shape: () => null,
 }))
 
