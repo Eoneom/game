@@ -145,7 +145,7 @@ No schema change for the faction. Backfill `defense` rows for the two new codes 
 
 ## Follow-ups
 
-- **Artwork**: no dedicated images yet. `apps/web/src/modules/troop/image.ts` maps each Bastion code to the picture of a related code (`sentinel` → `explorer`, `field_engineer` → `settler`, `supply_truck` → `light_transporter`, `quartermaster` → `farmer`, `scrapper` → `recycler`, `grenadier` → `legionnaire`, `dragoon` → `interceptor`, `siege_tank` → `war_machine`, `mobile_mortar` → `shock_trooper`), and `apps/web/src/modules/defense/image.ts` maps `field_artillery` → `/troops/assault_behemoth.png` and `barbed_wire` → `/buildings/plastic_warehouse.png`. Replace them with military pre-collapse art (`/troops/<code>.png`, `/defenses/<code>.png`) and drop the placeholder entries.
+- **Artwork**: resolved by [`047`](../047-original-artwork/spec.md): the 9 Bastion troops (`/troops/<code>.png`) and `field_artillery` / `barbed_wire` (`/defenses/<code>.png`) have their own pictures; the placeholder entries are gone.
 - **Balance**: roster values, the 1.15 garrison, the artillery table and the barbed wire shares need tuning with the admin simulator. The simulator has no garrison toggle yet (it only takes technology levels); add one if balancing needs it.
 
 ## Evidence index

@@ -277,7 +277,7 @@ Migration (next free number):
 
 ## Follow-ups
 
-- **Artwork**: no dedicated images yet. `apps/web/src/modules/defense/image.ts` maps each defense to an existing picture, `building/image.ts` maps `city_wall` → plastic warehouse art and `technology/image.ts` maps `fortification` → assault behemoth art; replace them when `/defenses/<code>.png`, `/buildings/city_wall.png` and `/technologies/fortification.png` exist.
+- **Artwork**: resolved by [`047`](../047-original-artwork/spec.md): every defense (`/defenses/<code>.png`), the Enceinte (`/buildings/city_wall.png`) and `fortification` have their own pictures; the placeholder entries are gone.
 - **Balance**: defense stats and costs, the AI fill ratios, the 6-hour "attacked recently" window and the 30 % siege threshold need tuning with the admin simulator and the observability screen.
 - **System AI and full cities**: `tryUpgrade` only starts an upgrade when the city is under its building level cap, so it does not yet start an Enceinte level in a full city (the server allows it).
 - **Battery plasma**: batteries read the stored stock, not a stock gathered up to the round time; gathering first would let them use plasma produced since the last gather pulse.

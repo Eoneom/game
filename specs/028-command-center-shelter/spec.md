@@ -194,7 +194,7 @@ Migration (next free number after `027`):
 
 ## Follow-ups
 
-- **Artwork**: no dedicated images yet. `apps/web/src/modules/building/image.ts` maps `command_center` → research lab art and `underground_shelter` → mushroom warehouse art until `/buildings/<code>.png` exists; remove each placeholder entry when its image lands.
+- **Artwork**: resolved by [`047`](../047-original-artwork/spec.md): `command_center` and `underground_shelter` (`/buildings/<code>.png`) have their own pictures; the placeholder entries are gone.
 - **Balance**: costs, shelter amounts and the AI saturation threshold need a playtest on the observability screen.
 
 ## World events ([`053`](../053-world-events/spec.md))

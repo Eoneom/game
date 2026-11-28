@@ -157,7 +157,7 @@ Regrowth is applied in the outcome step and shown in the defender's battle repor
 
 ## Follow-ups
 
-- **Artwork**: no dedicated images yet. `apps/web/src/modules/troop/image.ts` maps each Symbiose code to the picture of its mirrored code (`symbiont_grower` → `spore_acolyte`), and `apps/web/src/modules/defense/image.ts` maps `mycelium_wall` → `/buildings/mushroom_farm.png` and `spore_cloud` → `/troops/spore_acolyte.png`. Replace them with original organic art (`/troops/<code>.png`, `/defenses/<code>.png`) and drop the placeholder map.
+- **Artwork**: resolved by [`047`](../047-original-artwork/spec.md): the 9 Symbiose troops (`/troops/<code>.png`) and `mycelium_wall` / `spore_cloud` (`/defenses/<code>.png`) have their own pictures; the placeholder entries are gone.
 - **Balance**: roster values, the regrowth ratio, the spore cloud reduction and the 40 % cap need tuning with the admin simulator.
 - **Ranking credit for regrown walls**: decide whether walls that grow back should still count toward the attacker's military value.
 

@@ -47,7 +47,7 @@ Feature specs live under `specs/<slice>-<name>/spec.md`. Status reflects **imple
 | 044 | World map revamp | Implemented | [spec](./044-world-map-revamp/spec.md) |
 | 045 | Movements revamp | Implemented | [spec](./045-movements-revamp/spec.md) |
 | 046 | Bourse quick trade | Implemented | [spec](./046-bourse-quick-trade/spec.md) |
-| 047 | Original artwork | Planned | [spec](./047-original-artwork/spec.md) |
+| 047 | Original artwork | Implemented | [spec](./047-original-artwork/spec.md) |
 | 048 | Battle wreckage | Implemented | [spec](./048-battle-wreckage/spec.md) |
 | 049 | Exploration: sites, events and story chains | Implemented | [spec](./049-exploration-sites-events/spec.md) |
 | 050 | Relics | Implemented | [spec](./050-relics/spec.md) |

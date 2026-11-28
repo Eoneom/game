@@ -65,7 +65,7 @@ Grid: `grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr))`, gap `0.5re
 
 | Element | Rule |
 | --- | --- |
-| Picture | 72 × 72 px square on the left (`object-cover`, lazy), from the existing `*ImageSrc` helpers (`building/image.ts`, `technology/image.ts`, `troop/image.ts`, `defense/image.ts`). Placeholders stay until the artwork slice. |
+| Picture | 72 × 72 px square on the left (`object-cover`, lazy), from the existing `*ImageSrc` helpers (`building/image.ts`, `technology/image.ts`, `troop/image.ts`, `defense/image.ts`). Every entry has its own picture since [`047`](../047-original-artwork/spec.md). |
 | Name | 16 px (`text-base`), `line-clamp-2`. |
 | Level / count | Buildings and technologies « Niv. N »; troops and defenses « × N ». Troops with reserved carriers add « dont N réservés » (12 px, slice 035). |
 | Cost row | Target level label (« ▸ niv. N+1 », troops and defenses « ▸ × 1 »), then one chip per non-zero resource (plastic, mushroom, plasma, water) and the duration. A chip the city cannot pay is red (same rule as `modules/cost/index.tsx`). Compact numbers (`12,4k`) with the exact value in `title`. |
@@ -305,7 +305,7 @@ Content components are unchanged (`building/details/index.tsx`, `technology/deta
 
 - Action shortcuts from cards (upgrade / recruit without opening details).
 - Sorting or searching within a catalogue.
-- New artwork (artwork slice); placeholders in the `image.ts` files stay.
+- New artwork (artwork slice); placeholders in the `image.ts` files stay. Done in [`047`](../047-original-artwork/spec.md).
 - Comparing levels (current vs next effects) on the card; effects stay in the details panel.
 - Tablet / phone layouts.
 - Changing which level the details and the card price (both price `level + 1`, even when the entry is queued).

@@ -124,7 +124,7 @@ No schema change. Backfill `defense` rows for the two codes if the 029 migration
 
 ## Follow-ups
 
-- **Artwork**: no dedicated images yet. `apps/web/src/modules/defense/image.ts` maps `railgun` → `/troops/striker_drone.png` and `holo_decoy` → `/troops/seeker.png`. Replace them with clean organo-synthetic art (`/defenses/<code>.png`) and drop the placeholder entries.
+- **Artwork**: resolved by [`047`](../047-original-artwork/spec.md): `railgun` and `holo_decoy` (`/defenses/<code>.png`) have their own pictures; the placeholder entries are gone.
 - **Balance**: the 1.10 / 1.05 logistics values, the railgun stats and doubling threshold, and the decoy share need tuning with the admin simulator (which has no faction logistics input; loot capacity is not simulated there).
 - **Transport form**: the boosted values are shown without saying where they come from; a « Logistique +10 % » hint would need the estimate to return the modifier.
 

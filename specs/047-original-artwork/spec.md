@@ -1,6 +1,6 @@
 # Slice 047 — Original artwork for every placeholder
 
-**Status**: Planned.
+**Status**: Implemented. Every catalogue entry has its own picture, checked by `apps/web/src/helpers/artwork.test.ts`; the scope grew to a full, consistent redraw (167 pictures). See [Implementation notes](#implementation-notes).
 
 ## Summary
 
@@ -98,70 +98,70 @@ Placeholder column = what the card shows today.
 
 | ☐ | Code | Name (FR) | Branch | Placeholder today | Brief |
 | --- | --- | --- | --- | --- | --- |
-| [ ] | `ballistic_alloys` | Alliages balistiques | Arsenal | `/troops/war_machine.png` | Forge bench in a bunker workshop: salvaged steel re-tempered, glowing armour-piercing slugs cooling in a quench tray, sparks. |
-| [ ] | `organic_plating` | Blindage organique | Arsenal | `/troops/legionnaire.png` | Armour plates grown on mycelium in culture vats, a finished chitin-like plate hung on a rack, lab lamps. |
-| [ ] | `tactical_propulsion` | Propulsion tactique | Arsenal | `/troops/interceptor.png` | Back-mounted plasma thrusters on a test stand, blue plasma exhaust, scorched floor, engineer silhouette for scale. |
-| [ ] | `fortification` | Fortification | Arsenal | `/troops/assault_behemoth.png` | Cut-away of a wall section: rebar-laced scrap concrete, layered armour plates, redundant firing cables running inside. |
-| [ ] | `advanced_recycling` | Recyclage avancé | Économie | `/buildings/recycling_plant.png` | Fine sorting line: conveyor of shredded waste, magnetic and optical sorters splitting clean plastic flakes into bins. |
-| [ ] | `agronomy` | Agronomie | Économie | `/buildings/mushroom_farm.png` | Humidity-controlled grow trays of mushrooms, misting nozzles, substrate gauges, warm grow lights. |
-| [ ] | `storage_compression` | Compression | Économie | `/buildings/plastic_warehouse.png` | Hydraulic press compacting plastic into dense cubes, neat stacks of compressed bales, pressure dial. |
+| [x] | `ballistic_alloys` | Alliages balistiques | Arsenal | `/troops/war_machine.png` | Forge bench in a bunker workshop: salvaged steel re-tempered, glowing armour-piercing slugs cooling in a quench tray, sparks. |
+| [x] | `organic_plating` | Blindage organique | Arsenal | `/troops/legionnaire.png` | Armour plates grown on mycelium in culture vats, a finished chitin-like plate hung on a rack, lab lamps. |
+| [x] | `tactical_propulsion` | Propulsion tactique | Arsenal | `/troops/interceptor.png` | Back-mounted plasma thrusters on a test stand, blue plasma exhaust, scorched floor, engineer silhouette for scale. |
+| [x] | `fortification` | Fortification | Arsenal | `/troops/assault_behemoth.png` | Cut-away of a wall section: rebar-laced scrap concrete, layered armour plates, redundant firing cables running inside. |
+| [x] | `advanced_recycling` | Recyclage avancé | Économie | `/buildings/recycling_plant.png` | Fine sorting line: conveyor of shredded waste, magnetic and optical sorters splitting clean plastic flakes into bins. |
+| [x] | `agronomy` | Agronomie | Économie | `/buildings/mushroom_farm.png` | Humidity-controlled grow trays of mushrooms, misting nozzles, substrate gauges, warm grow lights. |
+| [x] | `storage_compression` | Compression | Économie | `/buildings/plastic_warehouse.png` | Hydraulic press compacting plastic into dense cubes, neat stacks of compressed bales, pressure dial. |
 | [x] | `plasma_containment` | Confinement plasma | Économie | `/buildings/central_inductor.png` | Magnetic containment ring holding a stable plasma core, field emitters, calm violet-blue glow. |
-| [ ] | `espionage` | Espionnage | Renseignement | `/troops/explorer.png` | A hidden observer in a ruin at dusk with binoculars and an improvised listening relay (wire antenna, headset). |
-| [ ] | `detection` | Détection | Renseignement | `/buildings/research_lab.png` | Perimeter watch post: vibration sensors in the ground, proximity beacons, a scope screen with blips at night. |
+| [x] | `espionage` | Espionnage | Renseignement | `/troops/explorer.png` | A hidden observer in a ruin at dusk with binoculars and an improvised listening relay (wire antenna, headset). |
+| [x] | `detection` | Détection | Renseignement | `/buildings/research_lab.png` | Perimeter watch post: vibration sensors in the ground, proximity beacons, a scope screen with blips at night. |
 
 ### Buildings (`/buildings/<code>.png`) — 5
 
 | ☐ | Code | Name (FR) | Placeholder today | Brief |
 | --- | --- | --- | --- | --- |
-| [ ] | `command_center` | Centre de commandement | `/buildings/research_lab.png` | Fortified command bunker with radio masts, light leaking from slits over a map table, couriers at the door. |
-| [ ] | `underground_shelter` | Abri souterrain | `/buildings/mushroom_warehouse.png` | Reinforced hatch and ramp under ruins leading to sealed vault doors, crates being carried down. |
-| [ ] | `city_wall` | Enceinte | `/buildings/plastic_warehouse.png` | City limit: ditch, earth embankment and a wall of welded scrap with a gate and a walkway, stretching off frame. |
-| [ ] | `water_purifier` | Purificateur d'eau | `/buildings/recycling_plant.png` | Charcoal filter towers, salvaged membranes, solar stills, a clear water tank — the only clean blue in the scene. |
-| [ ] | `trading_post` | Comptoir d'échange | `/buildings/plastic_warehouse.png` | Armoured counter with a grille, ledgers and scales, water canisters, carriers loading goods outside. |
+| [x] | `command_center` | Centre de commandement | `/buildings/research_lab.png` | Fortified command bunker with radio masts, light leaking from slits over a map table, couriers at the door. |
+| [x] | `underground_shelter` | Abri souterrain | `/buildings/mushroom_warehouse.png` | Reinforced hatch and ramp under ruins leading to sealed vault doors, crates being carried down. |
+| [x] | `city_wall` | Enceinte | `/buildings/plastic_warehouse.png` | City limit: ditch, earth embankment and a wall of welded scrap with a gate and a walkway, stretching off frame. |
+| [x] | `water_purifier` | Purificateur d'eau | `/buildings/recycling_plant.png` | Charcoal filter towers, salvaged membranes, solar stills, a clear water tank — the only clean blue in the scene. |
+| [x] | `trading_post` | Comptoir d'échange | `/buildings/plastic_warehouse.png` | Armoured counter with a grille, ledgers and scales, water canisters, carriers loading goods outside. |
 
 ### Troops — La Symbiose (`/troops/<code>.png`) — 9
 
 | ☐ | Code | Name (FR) | Role | Placeholder today | Brief |
 | --- | --- | --- | --- | --- | --- |
-| [ ] | `drifting_spore` | Spore errante | scout | `explorer` | A drifting spore pod with sensory filaments and eye-like gills, floating over ruins on the wind. |
-| [ ] | `seed_bearer` | Porte-germe | founder | `settler` | Hooded colonist carrying a glowing mycelium seed bulb in a harness, roots trailing. |
-| [ ] | `mycelial_porter` | Portefaix mycélien | carrier | `light_transporter` | Slow fungal beast of burden, cargo bundles grown into its back, broad padded feet. |
-| [ ] | `symbiont_grower` | Cultivateur symbiote | cultivator | `spore_acolyte` | Calm human with mushrooms growing from shoulders and forearms, harvesting from their own skin. |
-| [ ] | `decomposer` | Décomposeur | salvager | `recycler` | Squat creature digesting plastic debris, translucent belly with flakes inside, mandibles. |
+| [x] | `drifting_spore` | Spore errante | scout | `explorer` | A drifting spore pod with sensory filaments and eye-like gills, floating over ruins on the wind. |
+| [x] | `seed_bearer` | Porte-germe | founder | `settler` | Hooded colonist carrying a glowing mycelium seed bulb in a harness, roots trailing. |
+| [x] | `mycelial_porter` | Portefaix mycélien | carrier | `light_transporter` | Slow fungal beast of burden, cargo bundles grown into its back, broad padded feet. |
+| [x] | `symbiont_grower` | Cultivateur symbiote | cultivator | `spore_acolyte` | Calm human with mushrooms growing from shoulders and forearms, harvesting from their own skin. |
+| [x] | `decomposer` | Décomposeur | salvager | `recycler` | Squat creature digesting plastic debris, translucent belly with flakes inside, mandibles. |
 | [x] | `root_warden` | Garde-racine | combat (line) | `legionnaire` | Infantry fused with roots anchoring into the ground, bark-like armour, shield of woven roots. |
-| [ ] | `spore_swarm` | Essaim de spores | combat (fast) | `interceptor` | A fast hunting cloud of spores shaped like a striking predator, motion streaks. |
-| [ ] | `fungal_colossus` | Colosse fongique | combat (siege) | `assault_behemoth` | Towering mycelium mass crushing a scrap wall, caps and fruiting bodies along its spine. |
-| [ ] | `toxic_howler` | Hurleur toxique | combat (shock) | `shock_trooper` | Creature with swollen vocal sacs spitting a yellow-green paralytic mist. |
+| [x] | `spore_swarm` | Essaim de spores | combat (fast) | `interceptor` | A fast hunting cloud of spores shaped like a striking predator, motion streaks. |
+| [x] | `fungal_colossus` | Colosse fongique | combat (siege) | `assault_behemoth` | Towering mycelium mass crushing a scrap wall, caps and fruiting bodies along its spine. |
+| [x] | `toxic_howler` | Hurleur toxique | combat (shock) | `shock_trooper` | Creature with swollen vocal sacs spitting a yellow-green paralytic mist. |
 
 ### Troops — L'Ordre du Bastion (`/troops/<code>.png`) — 9
 
 | ☐ | Code | Name (FR) | Role | Placeholder today | Brief |
 | --- | --- | --- | --- | --- | --- |
-| [ ] | `sentinel` | Vigie | scout | `explorer` | Lookout on a high ruin with old field binoculars and a backpack radio, greatcoat in the wind. |
-| [ ] | `field_engineer` | Ingénieur de campagne | founder | `settler` | Surveyor with a theodolite and stakes tracing the foundations of a new bastion. |
-| [ ] | `supply_truck` | Camion de ravitaillement | carrier | `light_transporter` | Old armoured military truck patched with plates, canvas cover, jerrycans strapped on. |
-| [ ] | `quartermaster` | Intendant | cultivator | `farmer` | Quartermaster with a clipboard among ration crates and bunker mushroom beds. |
-| [ ] | `scrapper` | Ferrailleur | salvager | `recycler` | Soldier cutting up a pre-collapse vehicle carcass with a torch, salvage piled behind. |
+| [x] | `sentinel` | Vigie | scout | `explorer` | Lookout on a high ruin with old field binoculars and a backpack radio, greatcoat in the wind. |
+| [x] | `field_engineer` | Ingénieur de campagne | founder | `settler` | Surveyor with a theodolite and stakes tracing the foundations of a new bastion. |
+| [x] | `supply_truck` | Camion de ravitaillement | carrier | `light_transporter` | Old armoured military truck patched with plates, canvas cover, jerrycans strapped on. |
+| [x] | `quartermaster` | Intendant | cultivator | `farmer` | Quartermaster with a clipboard among ration crates and bunker mushroom beds. |
+| [x] | `scrapper` | Ferrailleur | salvager | `recycler` | Soldier cutting up a pre-collapse vehicle carcass with a torch, salvage piled behind. |
 | [x] | `grenadier` | Grenadier | combat (line) | `legionnaire` | Heavily armoured line infantry, steel helmet and plate vest, grenade bandolier, immovable stance. |
-| [ ] | `dragoon` | Dragon mécanisé | combat (fast) | `interceptor` | Armoured motorcycle with sidecar gun, rider in goggles, dust trail. |
-| [ ] | `siege_tank` | Char de siège | combat (siege) | `war_machine` | Pre-collapse tank restored piece by piece, mismatched plates, long gun, treads in rubble. |
-| [ ] | `mobile_mortar` | Mortier mobile | combat (shock) | `shock_trooper` | Towed heavy mortar and its crew, one loading, muzzle flash, shell crates. |
+| [x] | `dragoon` | Dragon mécanisé | combat (fast) | `interceptor` | Armoured motorcycle with sidecar gun, rider in goggles, dust trail. |
+| [x] | `siege_tank` | Char de siège | combat (siege) | `war_machine` | Pre-collapse tank restored piece by piece, mismatched plates, long gun, treads in rubble. |
+| [x] | `mobile_mortar` | Mortier mobile | combat (shock) | `shock_trooper` | Towed heavy mortar and its crew, one loading, muzzle flash, shell crates. |
 
 ### Defenses (`/defenses/<code>.png`) — 11
 
 | ☐ | Code | Name (FR) | Faction | Placeholder today | Brief |
 | --- | --- | --- | --- | --- | --- |
-| [ ] | `rampart` | Rempart | common | `/buildings/mushroom_warehouse.png` | Salvaged concrete blocks stacked and welded with steel straps into a thick, ugly wall. |
-| [ ] | `turret` | Tourelle | common | `/troops/war_machine.png` | Heavy gun on a pivot mount behind a shield plate, ammunition belt fed from below the wall. |
-| [ ] | `minefield` | Champ de mines | common | `/troops/reclaimer.png` | Approach strip with half-buried charges, warning stakes and a tripwire glinting at dusk. |
-| [ ] | `plasma_battery` | Batterie plasma | common | `/buildings/central_inductor.png` | Cannon cabled to the city's inductor, coils charging with violet plasma glow. |
-| [ ] | `shield_generator` | Générateur de bouclier | common | `/buildings/solar_panel.png` | Emitter pylons projecting a faint shimmering dome over rooftops, incoming shots deflected. |
-| [ ] | `mycelium_wall` | Mur de mycélium | Symbiose | `/buildings/mushroom_farm.png` | Living wall of intertwined filaments, a cut section visibly regrowing, caps along the top. |
-| [ ] | `spore_cloud` | Nuage de spores | Symbiose | `/troops/spore_acolyte.png` | Toxic spore haze rising from fungal vents along the walls, attackers' silhouettes blurred inside. |
-| [ ] | `field_artillery` | Artillerie de position | Bastion | `/troops/assault_behemoth.png` | Pre-collapse heavy guns dug in behind sandbags and walls, range stakes, crew at the breech. |
-| [ ] | `barbed_wire` | Barbelés | Bastion | `/buildings/plastic_warehouse.png` | Coils of barbed wire on iron stakes in front of a wall, snagged debris, low sun. |
-| [ ] | `railgun` | Canon électromagnétique | Confédération | `/troops/striker_drone.png` | Long acceleration rail in a smooth sand-white composite housing, teal bioluminescent conduits to the inductor. |
-| [ ] | `holo_decoy` | Leurres holographiques | Confédération | `/troops/seeker.png` | Sleek projectors casting translucent teal soldier silhouettes along a rampart walk. |
+| [x] | `rampart` | Rempart | common | `/buildings/mushroom_warehouse.png` | Salvaged concrete blocks stacked and welded with steel straps into a thick, ugly wall. |
+| [x] | `turret` | Tourelle | common | `/troops/war_machine.png` | Heavy gun on a pivot mount behind a shield plate, ammunition belt fed from below the wall. |
+| [x] | `minefield` | Champ de mines | common | `/troops/reclaimer.png` | Approach strip with half-buried charges, warning stakes and a tripwire glinting at dusk. |
+| [x] | `plasma_battery` | Batterie plasma | common | `/buildings/central_inductor.png` | Cannon cabled to the city's inductor, coils charging with violet plasma glow. |
+| [x] | `shield_generator` | Générateur de bouclier | common | `/buildings/solar_panel.png` | Emitter pylons projecting a faint shimmering dome over rooftops, incoming shots deflected. |
+| [x] | `mycelium_wall` | Mur de mycélium | Symbiose | `/buildings/mushroom_farm.png` | Living wall of intertwined filaments, a cut section visibly regrowing, caps along the top. |
+| [x] | `spore_cloud` | Nuage de spores | Symbiose | `/troops/spore_acolyte.png` | Toxic spore haze rising from fungal vents along the walls, attackers' silhouettes blurred inside. |
+| [x] | `field_artillery` | Artillerie de position | Bastion | `/troops/assault_behemoth.png` | Pre-collapse heavy guns dug in behind sandbags and walls, range stakes, crew at the breech. |
+| [x] | `barbed_wire` | Barbelés | Bastion | `/buildings/plastic_warehouse.png` | Coils of barbed wire on iron stakes in front of a wall, snagged debris, low sun. |
+| [x] | `railgun` | Canon électromagnétique | Confédération | `/troops/striker_drone.png` | Long acceleration rail in a smooth sand-white composite housing, teal bioluminescent conduits to the inductor. |
+| [x] | `holo_decoy` | Leurres holographiques | Confédération | `/troops/seeker.png` | Sleek projectors casting translucent teal soldier silhouettes along a rampart walk. |
 
 **Totals**: 10 + 5 + 9 + 9 + 11 = **44 files**.
 
@@ -215,6 +215,27 @@ Each batch updates the checklist rows of this spec and the « Artwork » follow-
 | Faction tests | Updated Symbiose / Bastion / Confédération assertions on own paths. |
 | Manual | Open each catalogue (technologies, buildings, troops, defenses incl. the Enceinte card) and a battle report with defenses: every card shows a distinct picture, readable at thumbnail size, no crop cutting the subject. |
 
+## Implementation notes
+
+**Scope grew to a full redraw.** Besides the 44 placeholders, the 40 pictures already on `main` were redrawn so the whole game shares one look, and the 17 pictures of [`051`](../051-lore-and-story-content/spec.md) §9 (10 sites, 6 relics, Reliquaire) and the guild exclusives of [`056`](../056-guilds/spec.md) were drawn too: **101 catalogue pictures + 66 guild pictures**. This supersedes the « Re-drawing art that already has its own file » and « Faction-specific variants » lines of [Out of scope](#out-of-scope).
+
+**Pipeline** (`apps/web/scripts/art`, run with `yarn workspace @eoneom/web art <command>`):
+
+| File | Role |
+| --- | --- |
+| `manifest.mts` | House style, world (051 lore bible), card kinds (technology, building, defense, unit, site, relic), faction looks (Confédération, Symbiose, Bastion, Liturgie des cendres, Singularité), the brief of every picture, named batches (`base`). Prompts never contain in-game names (they would be painted as text). |
+| `guilds.mts` | The 22 guild exclusives × 3 playable factions, briefs taken from `apps/server/src/content/guilds/*.ts`. |
+| `providers.mts` | Nano Banana through nanobanana.io (`NANOBANANA_API_KEY`, asynchronous task + polling, references as public URLs of the GitHub repository) or the Gemini API (`GEMINI_API_KEY`). Default model `nano-banana-2-1`, 1K. |
+| `art.mts` | `list`, `prompts [selector]` (writes `apps/web/.art/prompts.md`), `generate <selector> [--variants] [--model flash\|pro] [--no-references] [--extra] [--dry-run]` (variants staged in the git-ignored `apps/web/.art/`), `pick <id> <variant>` (centre crop, 1024², palette quantisation with `sharp` instead of `pngquant`, ≤ 800 KB, written to `public/`). |
+
+**Art direction as shipped** (differs from [Art direction](#art-direction)): a dark, moody digital oil painting (low-key light, deep shadows, no comic outlines), backgrounds always dark (dusk, storm or smoke), no markings that look like letters, gore allowed for the Liturgie des cendres, the Singularité kept cold (blue-grey, little rust) as the one cold faction, the Bastion strictly with hardware of our own decades (nothing from the world wars). Buildings are exteriors whose function shows at a glance (open doors, windows, yards). Every picture was generated **without reference images**: the old art pulled the model toward the look being replaced, and the prompts alone gave a more consistent series.
+
+**Guild exclusives** follow the viewer's faction like their names: `apps/web/src/modules/guild/art.ts` resolves `/guilds/<faction>/<code>.png` from the faction of the guild overview (remembered in `localStorage`), the Confédération dressing standing in until it is known or for a non-playable faction. The four `image.ts` resolvers have their final form (`guildExclusiveArtSrc(code) ?? /<family>/<code>.png`), `relic/image.ts` and `expedition/art.ts` no longer map placeholders.
+
+**Uniqueness test** `apps/web/src/helpers/artwork.test.ts` covers the six catalogues (technology, building, troop, defense, relic, site; guild exclusives once per faction dressing): own path, file on disk, no picture shared within or across catalogues, no duplicated content (md5), 1024² and ≤ 800 KB for every file. The staging branch and `PENDING_ARTWORK_MAX` were not needed (single delivery).
+
+**Delivery**: one commit instead of one per family. Cost: about 1 730 credits on nanobanana.io (Nano Banana 2.1 at 10 credits per 1K picture).
+
 ## Out of scope
 
 - Re-drawing art that already has its own file (including the 1536 × 1024 `solar_panel` and `photovoltaic_optimization`).
@@ -247,7 +268,7 @@ Each batch updates the checklist rows of this spec and the « Artwork » follow-
 | [`037`](../037-faction-bastion-order/spec.md) | Follow-up « Artwork » resolved (9 troops, 2 defenses). |
 | [`039`](../039-confederation-identity/spec.md) | Follow-up « Artwork » resolved (`railgun`, `holo_decoy`). |
 
-> **Since [`050`](../050-relics/spec.md) (implemented)**: `apps/web/public/relics/<code>.png` (6) and `apps/web/public/buildings/reliquary.png` are not drawn yet: placeholders are mapped in `modules/relic/image.ts` and `modules/building/image.ts`; they join the uniqueness test when the art lands.
+> **Since [`050`](../050-relics/spec.md) and [`056`](../056-guilds/spec.md)**: the six relics, the Reliquaire, the ten site pictures of [`051`](../051-lore-and-story-content/spec.md) and the 66 guild exclusive pictures are drawn and covered by the uniqueness test (see [Implementation notes](#implementation-notes)).
 
 ## Evidence index
 

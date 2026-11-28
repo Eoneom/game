@@ -233,7 +233,7 @@ Part 1 delivers the **water** resource, the **Purificateur d'eau** and the **Com
 
 ## Follow-ups — part 1
 
-- **Artwork** for `water_purifier` and `trading_post` (remove the placeholders in `modules/building/image.ts` when `/buildings/<code>.png` lands).
+- **Artwork**: resolved by [`047`](../047-original-artwork/spec.md): `water_purifier` and `trading_post` (`/buildings/<code>.png`) have their own pictures; the placeholder entries are gone.
 - **Water carried to an outpost by a `base` movement** (a rebase, or loot returning to an attack launched from an outpost) is dropped like plastic overflow on a `base` arrival, since outposts store none.
 - **Admin observability** (system player stats, ongoing movements) does not display water.
 - **Balance**: purifier output and costs need a playtest once the exchange exists.

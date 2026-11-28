@@ -177,7 +177,7 @@ City `plastic_warehouse` and `mushroom_warehouse` capacity × `1 + 0.10 × stora
 
 ## Follow-ups
 
-- **Artwork**: no dedicated images yet. `technology/image.ts` maps the 7 codes to existing pictures (Arsenal → combat troop portraits, Économie → matching building art) until `/technologies/<code>.png` exists; remove each placeholder entry when its image lands.
+- **Artwork**: resolved by [`047`](../047-original-artwork/spec.md): the 7 technologies (`/technologies/<code>.png`) have their own pictures; the placeholder entries are gone.
 - **Balance**: validate costs and the system AI (central inductor rank, Arsenal timing) on the observability screen after playtests.
 
 ## Relics ([`050`](../050-relics/spec.md))

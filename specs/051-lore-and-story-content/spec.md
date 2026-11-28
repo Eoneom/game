@@ -428,7 +428,7 @@ Authored here as `STORY_EVENTS: StoryEventDefinition[]` (shape of [`053`](../053
 
 ## 9. Art needs ([`047`](../047-original-artwork/spec.md) conventions)
 
-PNG 1024², palette-quantised, ≤ 800 KB, subject centred (square crop, readable at 56 px), mid-dark background, no text, original work only. Placeholders are allowed for the first merge if tracked, and these files join 047's uniqueness test.
+PNG 1024², palette-quantised, ≤ 800 KB, subject centred (square crop, readable at 56 px), mid-dark background, no text, original work only. Placeholders are allowed for the first merge if tracked, and these files join 047's uniqueness test. **Drawn** ([`047`](../047-original-artwork/spec.md)): the 10 site pictures (`apps/web/public/sites/<type>.png`), the 6 relics and the Reliquaire, all in the uniqueness test.
 
 | Family | Path | Files | Brief |
 | --- | --- | --- | --- |

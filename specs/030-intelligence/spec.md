@@ -193,7 +193,7 @@ A successful `spy` arrival (any tier) reveals the cell's wreckage to the spy own
 
 ## Follow-ups
 
-- **Artwork**: no dedicated images. `apps/web/src/modules/technology/image.ts` maps `espionage` → explorer art and `detection` → research lab art; replace them when `/technologies/espionage.png` and `/technologies/detection.png` exist.
+- **Artwork**: resolved by [`047`](../047-original-artwork/spec.md): `espionage` and `detection` (`/technologies/<code>.png`) have their own pictures; the placeholder entries are gone.
 - **Spy detected notification**: the target gets no realtime toast for `spy_detected` (no event in the spec); consider a WS event if players miss it.
 - **Small armies at detection 3**: rounding to the nearest 10 shows 0 for 1–4 units; consider a minimum of 10 or a « < 10 » label.
 - **Balance**: probability coefficients, costs and the tier table need playtesting.

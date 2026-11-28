@@ -105,6 +105,7 @@ Align with existing troops (`explorer`, `seeker`, etc.):
 | **API client** | `packages/api-client` | Export new enum members after server `TroopCode` extension. |
 
 **Combat troop artwork (present on `main`):** portrait-card PNGs (~1024²), painterly sci-fi, same layout as `explorer.png` / `seeker.png`. **Confederation** (four codes): human troops, warm desert/orange tactical palette (see `explorer.png`). **Singularity** (four codes): robotic troops, cold gray metal and cyan optics (see `seeker.png`). Each file is a distinct asset (not a duplicate of explorer/seeker or of each other).
+**Since [`047`](../047-original-artwork/spec.md):** every catalogue picture lives at `/<family>/<code>.png` (`technologies`, `buildings`, `troops`, `defenses`, `relics`, `sites`; guild exclusives of [`056`](../056-guilds/spec.md) at `/guilds/<faction>/<code>.png`), produced with the pipeline `apps/web/scripts/art` and checked by `apps/web/src/helpers/artwork.test.ts` (own path, file on disk, no shared picture or content, 1024², ≤ 800 KB).
 
 | Wire code | PNG path | Alt (FR) |
 | --- | --- | --- |

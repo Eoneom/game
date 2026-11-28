@@ -443,7 +443,7 @@ New tab **« Reliques »**: catalogue entries (art, name, flavour, acquisition p
 
 ### Art ([`047`](../047-original-artwork/spec.md) conventions)
 
-`apps/web/public/relics/<code>.png` (1024², object centred, mid-dark background, no text) and `apps/web/public/buildings/reliquary.png`; briefs in [`051`](../051-lore-and-story-content/spec.md). Resolver `relicImageSrc` in `modules/relic/image.ts`; placeholder allowed for the first merge if tracked, and added to 047's uniqueness test.
+`apps/web/public/relics/<code>.png` (1024², object centred, mid-dark background, no text) and `apps/web/public/buildings/reliquary.png`; briefs in [`051`](../051-lore-and-story-content/spec.md). Resolver `relicImageSrc` in `modules/relic/image.ts`; placeholder allowed for the first merge if tracked, and added to 047's uniqueness test. **Drawn** ([`047`](../047-original-artwork/spec.md)): the six relics and the Reliquaire have their pictures and are in the uniqueness test.
 
 ## 12. Quests, objectives and world events
 
@@ -547,7 +547,7 @@ The achievements built on these counters are private (052), consistent with reli
 
 ## Follow-ups
 
-- **Art**: `apps/web/public/relics/<code>.png` and `apps/web/public/buildings/reliquary.png` (051 §9 briefs); placeholders until then, then the 047 uniqueness test.
+- **Art**: done in [`047`](../047-original-artwork/spec.md): `apps/web/public/relics/<code>.png` and `apps/web/public/buildings/reliquary.png`, in the uniqueness test.
 - **Map**: the brief outline of the revealed disc after « Relevé » / « Regard »; « Choisir sur la carte » from the panel's target picker.
 - **World events (053)**: done — `WorldEventPort.triggerStory` / `finish` are bound and « Résurgence » calls `RelicWorldPort`; story quests (051 §7) and story world events (051 §8) shipped with 053.
 - **Jobs**: an admin reset or a change of hands does not cancel pending `relic.world-trigger` jobs (they are ignored when they fire).
@@ -580,7 +580,7 @@ Rétro-ingénierie (Savants) makes relic studies 15 % faster per level.
 | HTTP / WS | `apps/server/src/web/handler/{relic/index,admin/relics/index}.ts`, `web/handler/{city/get,communication/report/get,troop/movement/estimate}.ts`, `web/router.ts`, `web/ws.ts`, `app/event-bus.ts` |
 | API client | `packages/api-client/src/endpoints/relic/{shared,index}.ts`, `endpoints/admin/{relics,index}.ts`, `endpoints/{building/get,city/get,communication/report/get,troop/movement/estimate,world/targets,index}.ts`, `types/{report-relic,report-battle,report-spy,report-expedition}.ts`, `events.ts`, `index.ts` |
 | Web | `apps/web/src/modules/relic/*`, `modules/journal/{relics-tab,page}.tsx`, `modules/communication/report/{relic-details,details,spy-details,expedition-details,translations}.tsx`, `modules/admin/{relics/page,layout}.tsx`, `modules/building/{details/index,details/metadata/index,details/metadata/reliquary/index,details/upgrade/index}.tsx`, `modules/building/{family,image,translations}.ts`, `modules/city/dashboard/index.tsx`, `modules/map/{cell-menu,page,drawer/targets}.tsx`, `modules/movement/send/step-summary.tsx`, `ui/production-breakdown-table.tsx`, `ui/header/resources/panel.tsx`, `modules/auth/hooks.ts`, `helpers/error-translations.ts`, `routes/{journal,admin/relics}.tsx`, `routeTree.gen.ts`, `vite.config.ts`, `tsconfig.json` |
-| Art | placeholders in `apps/web/src/modules/relic/image.ts` and `modules/building/image.ts` (final PNGs pending) |
+| Art | `apps/web/public/relics/<code>.png`, `apps/web/public/buildings/reliquary.png`; resolver `apps/web/src/modules/relic/image.ts` |
 | Docs | `CONTEXT.md`, [`specs/README.md`](../README.md), cross-link sections in 007, 010, 012, 014, 016, 017, 021, 024, 025, 027, 029, 030, 039, 042, 044, 047, 048, 049, 051, 052, 053, 054 |
 
 ## Assumptions (confirm on review)

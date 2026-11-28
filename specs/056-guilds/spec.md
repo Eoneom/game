@@ -296,7 +296,7 @@ Migration `00031_guilds` (after 055's `00030`):
 - Ranks, guild masters, guild chat or collective guild goals.
 - Cross-faction boards.
 - Guild-vs-guild competition or rankings.
-- Art for exclusives and guild emblems (047 follow-up; placeholders).
+- Guild emblems (glyphs on the web). Art for the exclusives is done in [`047`](../047-original-artwork/spec.md): one picture per playable faction, `apps/web/public/guilds/<faction>/<code>.png`.
 - Anti-abuse beyond strikes and limits (feeding between accounts stays with 038).
 
 ## Implementation notes
@@ -344,7 +344,7 @@ None blocking. Two observations: transports cannot deliver into another player's
 - Heavy turret « high energy use »: defenses have no energy model.
 - Fortification does not re-check the city's defense capacity at completion.
 - Catalogue queue limits on the web ignore the Bâtisseurs and Méthode extra slots (the server accepts them).
-- Art for exclusives and guild emblems (047); glyph placeholders on the web.
+- Guild emblems: glyph placeholders on the web. Exclusive art is done in [`047`](../047-original-artwork/spec.md) (`/guilds/<faction>/<code>.png`, viewer's faction via `apps/web/src/modules/guild/art.ts`).
 
 ## Evidence index
 
