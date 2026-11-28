@@ -3,6 +3,7 @@ import { setRootDatabase } from '#adapter/database/context'
 import type { DB } from '#adapter/database/types'
 import { Factory } from '#adapter/factory'
 import type { ObjectiveRecorder } from '#app/port/objective-recorder'
+import { NeutralRelicPort } from '#adapter/relic/neutral'
 import type { Kysely } from 'kysely'
 
 function createFakeDatabase(): Kysely<DB> {
@@ -28,4 +29,6 @@ setRootDatabase(createFakeDatabase())
 beforeEach(() => {
   setRootDatabase(createFakeDatabase())
   Factory.setObjectiveRecorder(noopObjectiveRecorder())
+  // Slice 050: no relic anywhere unless a spec binds the engine (or its own port).
+  Factory.setRelicPort(new NeutralRelicPort())
 })

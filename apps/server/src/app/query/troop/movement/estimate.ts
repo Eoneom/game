@@ -30,6 +30,8 @@ interface TroopMovementEstimateModifiers {
   propulsion_level: number
   non_combat_speed_multiplier: number
   carrier_capacity_multiplier: number
+  /** Relic speed multiplier for this origin and composition (slice 050); 1 without relic. */
+  relic_speed_multiplier: number
 }
 
 export interface TroopMovementEstimateQueryResponse {
@@ -68,11 +70,17 @@ export class TroopMovementEstimateQuery extends GenericQuery<TroopMovementEstima
 
     const [
       propulsion_level,
-      logistics
+      logistics,
+      relic_speed_multiplier
     ] = await Promise.all([
       AppService.getTacticalPropulsionLevel({ player_id }),
       // The estimate shows the faction logistics bonus (slice 039), as the movement will get it.
       AppService.getLogisticsModifier({ player_id }),
+      AppService.getRelicSpeedMultiplier({
+        player_id,
+        origin,
+        troop_codes,
+      }),
     ])
 
     const duration = action === MovementAction.COLLECT && distance === 0
@@ -82,12 +90,14 @@ export class TroopMovementEstimateQuery extends GenericQuery<TroopMovementEstima
         troop_codes,
         propulsion_level,
         non_combat_speed_multiplier: logistics.non_combat_speed,
+        relic_speed_multiplier,
       })
 
     const speed = TroopService.getSlowestSpeed({
       troop_codes,
       propulsion_level,
       non_combat_speed_multiplier: logistics.non_combat_speed,
+      relic_speed_multiplier,
     })
     const transport_capacity = TroopService.getTotalTransportCapacity({
       troops: troops.length
@@ -121,6 +131,7 @@ export class TroopMovementEstimateQuery extends GenericQuery<TroopMovementEstima
         propulsion_level,
         non_combat_speed_multiplier: logistics.non_combat_speed,
         carrier_capacity_multiplier: logistics.transport_capacity,
+        relic_speed_multiplier,
       },
     }
   }

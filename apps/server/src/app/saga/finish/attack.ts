@@ -16,9 +16,21 @@ import {
   resolveDefaultCombatStrategy,
 } from '#core/combat/value/combat-strategy'
 import { FactionService } from '#core/faction/service'
+import { RelicModifiers } from '#core/relic/modifiers'
 import { TroopEntity } from '#core/troop/entity'
 import { TroopError } from '#core/troop/error'
 import { id } from '#shared/identification'
+
+/** The city an attack left from, when it is one (relic `attacking_from_city` effects, slice 050). */
+const originCity = async (origin: { x: number, y: number }) => {
+  try {
+    const repository = Factory.getRepository()
+    const cell = await repository.cell.getCell({ coordinates: origin })
+    return await repository.city.searchByCell({ cell_id: cell.id })
+  } catch {
+    return null
+  }
+}
 
 export const sagaFinishAttack = async ({
   player_id,
@@ -89,18 +101,37 @@ export const sagaFinishAttack = async ({
   const attacker_strategy = movement.combat_strategy ?? CombatStrategy.BALANCED
 
   const [
-    attacker_modifiers,
+    attacker_arsenal,
     defender_combat_modifiers,
     defender_fortification,
+    attacker_relics,
+    defender_relics,
+    origin_city,
   ] = await Promise.all([
     AppService.getCombatModifiers({ player_id }),
     AppService.getCombatModifiers({ player_id: target.defender_player_id }),
     AppService.getFortificationMultiplier({ player_id: target.defender_player_id }),
+    AppService.getRelicEffects({ player_id }),
+    AppService.getRelicEffects({ player_id: target.defender_player_id }),
+    originCity(movement.origin),
   ])
+  // Relic combat multipliers (slice 050) stack with the Arsenal: the attack's origin city, the defended city.
+  const attacker_relic = RelicModifiers.attackerCombat(attacker_relics, origin_city?.player_id === player_id ? origin_city.id : null)
+  const defended_city_id = target.target_kind === BattleTargetKind.CITY ? target.target_id : null
+  const defender_relic = RelicModifiers.defenderCombat(defender_relics, defended_city_id)
+  const defense_life = defended_city_id ? RelicModifiers.defenseLife(defender_relics, defended_city_id) : 1
+  const attacker_modifiers: CombatModifiers = {
+    ...attacker_arsenal,
+    attack: attacker_arsenal.attack * attacker_relic.attack,
+    life: attacker_arsenal.life * attacker_relic.life,
+  }
   const defender_modifiers: CombatModifiers = {
     ...defender_combat_modifiers,
+    attack: defender_combat_modifiers.attack * defender_relic.attack,
+    life: defender_combat_modifiers.life * defender_relic.life,
     fortification: defender_fortification,
     ...(garrison !== 1 ? { garrison } : {}),
+    ...(defense_life !== 1 ? { defense_life } : {}),
   }
 
   const state_json: BattleStateJson = {
@@ -193,7 +224,22 @@ async function snapshotReinforcements({
       player_id: owner_id,
     }))
   })
-  const modifiers = await Promise.all(owner_ids.map(owner_id => AppService.getCombatModifiers({ player_id: owner_id })))
+  // Each reinforcement owner's Arsenal, with their own `always` relic combat multipliers (slice 050).
+  const modifiers = await Promise.all(owner_ids.map(async owner_id => {
+    const [
+      arsenal,
+      relics,
+    ] = await Promise.all([
+      AppService.getCombatModifiers({ player_id: owner_id }),
+      AppService.getRelicEffects({ player_id: owner_id }),
+    ])
+    const always = RelicModifiers.alwaysCombat(relics)
+    return {
+      ...arsenal,
+      attack: arsenal.attack * always.attack,
+      life: arsenal.life * always.life,
+    }
+  }))
 
   return {
     stacks,

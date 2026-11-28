@@ -279,6 +279,7 @@ export interface Movement {
   plasma: Generated<number>;
   plastic: Generated<number>;
   player_id: string;
+  concealed: Generated<boolean>;
   site_event_id: string | null;
   site_id: string | null;
   site_stance: string | null;
@@ -533,6 +534,69 @@ export interface Report {
   water: Generated<number>;
 }
 
+export interface RelicCopy {
+  acquired_at: Timestamp | null;
+  acquired_via: string | null;
+  city_id: string | null;
+  cooldowns_json: Generated<Json>;
+  copy_index: number;
+  dormant: Generated<boolean>;
+  id: Generated<string>;
+  last_transfer_at: Timestamp | null;
+  player_id: string | null;
+  rebuild_cost_json: Json | null;
+  rebuild_finishes_at: Timestamp | null;
+  relic_code: string;
+  state: string;
+  transit_arrive_at: Timestamp | null;
+  transit_from_city_id: string | null;
+  transit_to_city_id: string | null;
+}
+
+export interface RelicEffect {
+  city_id: string;
+  copy_id: string;
+  ends_at: Timestamp;
+  id: Generated<string>;
+  player_id: string;
+  power_id: string;
+  started_at: Timestamp;
+  target_x: number | null;
+  target_y: number | null;
+}
+
+export interface RelicKnowledge {
+  player_id: string;
+  power_id: string;
+  relic_code: string;
+  revealed_at: Timestamp;
+  source: string;
+}
+
+export interface RelicSeen {
+  player_id: string;
+  relic_code: string;
+  seen_at: Timestamp;
+}
+
+export interface RelicStudy {
+  city_id: string;
+  copy_id: string;
+  cost_json: Json;
+  finishes_at: Timestamp;
+  id: Generated<string>;
+  kind: string;
+  player_id: string;
+  started_at: Timestamp;
+}
+
+export interface RelicWorldTrigger {
+  copy_id: string;
+  fired_at: Timestamp;
+  player_id: string;
+  power_id: string;
+}
+
 export interface ReportBattle {
   attacker_faction_code: string;
   attacker_player_id: string;
@@ -553,6 +617,13 @@ export interface ReportBattle {
   target_id: string | null;
   target_kind: string;
   winner: string;
+}
+
+export interface ReportRelic {
+  copy_id: string;
+  metadata_json: Json;
+  relic_code: string;
+  report_id: string;
 }
 
 export interface ReportExpedition {
@@ -606,6 +677,7 @@ export interface Site {
   cell_id: string;
   chain_id: string | null;
   chain_step: number | null;
+  consolation_at: Timestamp | null;
   depleted_at: Timestamp | null;
   expires_at: Timestamp | null;
   id: Generated<string>;
@@ -743,7 +815,14 @@ export interface DB {
   ranking_snapshot: RankingSnapshot;
   report: Report;
   report_battle: ReportBattle;
+  relic_copy: RelicCopy;
+  relic_effect: RelicEffect;
+  relic_knowledge: RelicKnowledge;
+  relic_seen: RelicSeen;
+  relic_study: RelicStudy;
+  relic_world_trigger: RelicWorldTrigger;
   report_expedition: ReportExpedition;
+  report_relic: ReportRelic;
   report_reinforcement: ReportReinforcement;
   report_spy: ReportSpy;
   report_trade: ReportTrade;

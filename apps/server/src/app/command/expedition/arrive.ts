@@ -3,6 +3,7 @@ import { finishExpedition } from '#app/command/expedition/finish'
 import { loadStoryContext } from '#app/command/expedition/story'
 import { AppService } from '#app/service'
 import type { SiteEventDefinition } from '#content/exploration/schema'
+import { surfacingEventId } from '#content/exploration/index'
 import {
   SITE_EVENT_CHOICE_TIMEOUT_MS,
   SITE_EVENT_VARIETY,
@@ -32,6 +33,12 @@ const siteEventCandidates = (site: Site): SiteEventDefinition[] => {
   const content = Factory.getExplorationContent()
   if (site.kind === 'public') {
     return content.events_by_type.get(site.type) ?? []
+  }
+  if (site.kind === 'surfacing') {
+    // « Résurgence » (slice 050): the relic chain's dig event, guardians included, without the chain fragment.
+    const dig_event = [ ...content.chains.values() ].find(chain => chain.relic === site.relic_code)?.dig_event
+    const variant = dig_event ? content.events.get(surfacingEventId(dig_event.id)) : undefined
+    return variant ? [ variant ] : []
   }
   const chain = site.chain_id ? content.chains.get(site.chain_id) : undefined
   if (!chain) {

@@ -214,7 +214,8 @@ function computePools({
 
   return {
     attack_pool: attack_pool + defense.attack,
-    life_pool: life_pool + defense.life * defense_life_multiplier,
+    // Relic `defense_life_multiplier` of the holding city (slice 050) stacks with Fortification and the siege malus.
+    life_pool: life_pool + defense.life * defense_life_multiplier * (modifiers.defense_life ?? 1),
     class_attack,
     combat_attack_pool,
     plasma_spent: defense.plasma_spent,

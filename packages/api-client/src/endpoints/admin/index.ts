@@ -24,6 +24,11 @@ import {
   AdminSiteSpawnResponse,
   AdminSitesResponse,
 } from './sites'
+import {
+  AdminRelicActionResponse,
+  AdminRelicAssignRequest,
+  AdminRelicsResponse,
+} from './relics'
 
 export class AdminEndpoint {
   private fetcher: Fetcher
@@ -92,6 +97,22 @@ export class AdminEndpoint {
 
   resolveExpeditionEvent(token: string, site_event_id: string, body: AdminExpeditionResolveRequest): Promise<AdminExpeditionResolveResponse> {
     return this.fetcher.post(`/admin/expedition/event/${encodeURIComponent(site_event_id)}/resolve`, {
+      token,
+      body,
+    })
+  }
+
+  /** Relic copies (slice 050). */
+  getRelics(token: string): Promise<AdminRelicsResponse> {
+    return this.fetcher.get('/admin/relics', { token })
+  }
+
+  relicAction(token: string, copy_id: string, action: 'release' | 'reset' | 'awaken'): Promise<AdminRelicActionResponse> {
+    return this.fetcher.post(`/admin/relics/${encodeURIComponent(copy_id)}/${action}`, { token })
+  }
+
+  assignRelic(token: string, copy_id: string, body: AdminRelicAssignRequest): Promise<AdminRelicActionResponse> {
+    return this.fetcher.post(`/admin/relics/${encodeURIComponent(copy_id)}/assign`, {
       token,
       body,
     })

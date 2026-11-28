@@ -12,6 +12,7 @@ import {
 } from '#core/intel/type'
 import { ReportTradeMetadata } from '#core/exchange/type'
 import type { ReportExpeditionMetadata } from '#core/expedition/report'
+import type { ReportRelicMetadata } from '#core/relic/report'
 
 export interface CommunicationGetReportQueryRequest {
   player_id: string
@@ -31,6 +32,8 @@ export interface CommunicationGetReportQueryResponse {
   trade?: ReportTradeView
   /** `expedition` report (slice 049). */
   expedition?: ReportExpeditionMetadata
+  /** `relic` report (slice 050). */
+  relic?: ReportRelicMetadata
 }
 
 export type ReportTradeView = ReportTradeMetadata & {
@@ -90,6 +93,16 @@ export class CommunicationGetReportQuery extends GenericQuery<CommunicationGetRe
         ? {
           report,
           expedition: expedition.metadata,
+        }
+        : { report }
+    }
+
+    if (report.type === ReportType.RELIC) {
+      const relic = await this.repository.report.getRelicByReportId(report_id)
+      return relic
+        ? {
+          report,
+          relic: relic.metadata,
         }
         : { report }
     }

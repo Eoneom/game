@@ -55,7 +55,26 @@ describe('story ports of slice 052, bound by slice 049', () => {
       player_id: world.player_id,
       type: 'bunker',
     })
-    expect(await port.holdsRelic()).toBe(false)
+    // Slice 050: a copy held or in transit counts, a reserved one (rebuild in progress) does not.
+    const listByPlayer = vi.fn(async () => [
+      {
+        relic_code: 'ostrel_prism',
+        state: 'reserved',
+      },
+      {
+        relic_code: 'mother_compass',
+        state: 'in_transit',
+      },
+    ])
+    ;(world.repository as unknown as { relic: unknown }).relic = { listByPlayer }
+    expect(await port.holdsRelic({
+      player_id: world.player_id,
+      relic_code: 'mother_compass',
+    })).toBe(true)
+    expect(await port.holdsRelic({
+      player_id: world.player_id,
+      relic_code: 'ostrel_prism',
+    })).toBe(false)
   })
 
   it('grants a fragment and the next chain site, ignoring anything else', async () => {

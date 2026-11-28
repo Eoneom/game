@@ -124,3 +124,42 @@ export type JournalFragmentAddedEventPayload = {
 export type SiteUpdatedEventPayload = {
   site_id: string
 }
+
+/** The player became the holder of a relic copy (slice 050). */
+export type RelicAcquiredEventPayload = {
+  copy_id: string
+  relic_code: string
+  city_id: string
+  via: 'rebuild' | 'excavation' | 'theft' | 'admin'
+}
+
+/** The player lost a copy: stolen, evacuated to another of their cities, or dispersed (slice 050). */
+export type RelicLostEventPayload = {
+  copy_id: string
+  relic_code: string
+  reason: 'stolen' | 'evacuated' | 'dispersed'
+}
+
+/** A duration power started or ended (slice 050). */
+export type RelicEffectEventPayload = {
+  copy_id: string
+  power_id: string
+  ends_at: number
+}
+
+/** A rebuild or a study finished in a city (slice 050). */
+export type RelicCopyCityEventPayload = {
+  copy_id: string
+  city_id: string
+}
+
+export type RelicAwakenedEventPayload = {
+  copy_id: string
+  relic_code: string
+}
+
+/** Broadcast to every connected player: a flavour line, never the holder (slice 050). */
+export type RelicWorldEffectEventPayload = {
+  relic_code: string
+  message: string
+}

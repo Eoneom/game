@@ -196,8 +196,44 @@ describe('exploration queries (slice 049)', () => {
         0,
         8,
       ],
+      // Slice 051: the six chains, locked (« ??? ») until started.
+      ...[
+        [
+          'mother_compass',
+          6,
+        ],
+        [
+          'strain_heart',
+          6,
+        ],
+        [
+          'rampart_key',
+          7,
+        ],
+        [
+          'first_ash_censer',
+          6,
+        ],
+        [
+          'ostrel_prism',
+          6,
+        ],
+        [
+          'varga_eye',
+          7,
+        ],
+      ].map(([
+        id,
+        total,
+      ]) => [
+        id,
+        true,
+        0,
+        total,
+      ]),
     ])
     expect(JSON.stringify(journal)).not.toContain('Compagnon pense à tout')
+    expect(JSON.stringify(journal)).not.toContain('Bordereau')
 
     const fragment = await readJournalFragment({
       player_id: world.player_id,

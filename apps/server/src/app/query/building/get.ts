@@ -18,6 +18,8 @@ import {
   isWarehouseBuildingCode
 } from '#core/building/helper'
 import { BuildingService } from '#core/building/service'
+import { BUILDING_MAX_LEVEL } from '#core/building/constant/max-level'
+import { RelicService } from '#core/relic/service'
 
 export interface BuildingGetQueryRequest {
   city_id: string
@@ -211,6 +213,18 @@ export class BuildingGetQuery extends GenericQuery<BuildingGetQueryRequest, Buil
         building,
         player_id
       })
+
+      if (building.code === BuildingCode.RELIQUARY) {
+        // Slice 050: theft protection per level, max level 5.
+        return {
+          current_consumption,
+          next_consumption,
+          energy_upgrade_warning,
+          max_level: BUILDING_MAX_LEVEL[BuildingCode.RELIQUARY] ?? null,
+          current_theft_protection: RelicService.theftProtection(building.level),
+          next_theft_protection: RelicService.theftProtection(building.level + 1),
+        }
+      }
 
       if (building.code === BuildingCode.COMMAND_CENTER) {
         const { limit } = await AppService.getMovementCapacity({ player_id })

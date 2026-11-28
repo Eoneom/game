@@ -236,4 +236,101 @@ describe('exploration content (slices 049 / 051)', () => {
     const event = EXPLORATION_CONTENT.events.get('evt.laboratory.03')
     expect(event && eventEffects(event).filter(effect => effect.kind === 'fragment')).toHaveLength(3)
   })
+
+  describe('story chains (slice 051 §6)', () => {
+    const CHAIN_FRAGMENTS = EXPLORATION_CONTENT_SOURCE.fragments.filter(fragment => EXPLORATION_CONTENT.chains.has(fragment.arc as never))
+    const chainTexts = (chain_id: string): string[] => {
+      const chain = EXPLORATION_CONTENT.chains.get(chain_id as never)
+      if (!chain) {
+        return []
+      }
+      return [
+        chain.title,
+        ...chain.steps.flatMap(step => [
+          step.site_name ?? '',
+          ...(step.event ? eventTexts(step.event) : []),
+        ]),
+        ...(chain.dig_event ? eventTexts(chain.dig_event) : []),
+        ...CHAIN_FRAGMENTS.filter(fragment => fragment.arc === chain_id).flatMap(fragment => [
+          fragment.title,
+          fragment.source,
+          fragment.text,
+        ]),
+      ].filter(text => text.length > 0)
+    }
+
+    it('ships six chains of 5–7 fragments (38 in all), 3 rebuild and 3 excavation', () => {
+      expect([ ...EXPLORATION_CONTENT.chains.keys() ]).toEqual([
+        'mother_compass',
+        'strain_heart',
+        'rampart_key',
+        'first_ash_censer',
+        'ostrel_prism',
+        'varga_eye',
+      ])
+      expect(CHAIN_FRAGMENTS).toHaveLength(38)
+      expect(EXPLORATION_CONTENT_SOURCE.chains.filter(chain => chain.acquisition === 'excavate').map(chain => chain.id)).toEqual([
+        'strain_heart',
+        'first_ash_censer',
+        'varga_eye',
+      ])
+    })
+
+    it('keeps « VARGA » and « Voile » out of the Act I chains', () => {
+      for (const chain_id of [
+        'mother_compass',
+        'strain_heart',
+        'rampart_key',
+        'first_ash_censer',
+      ]) {
+        for (const text of chainTexts(chain_id)) {
+          expect(text).not.toMatch(/VARGA|Voile/)
+        }
+      }
+    })
+
+    it('gates the Prisme on 2 « avant » fragments and the Œil on 3 « dernières années » fragments', () => {
+      expect(EXPLORATION_CONTENT.fragments.get('frag.ostrel_prism.1')?.conditions).toEqual([
+        {
+          kind: 'fragment_count',
+          arc: 'before',
+          min: 2,
+        },
+      ])
+      expect(EXPLORATION_CONTENT.fragments.get('frag.varga_eye.1')?.conditions).toEqual([
+        {
+          kind: 'fragment_count',
+          arc: 'last_years',
+          min: 3,
+        },
+      ])
+    })
+
+    it('can start every chain from a fresh player: a chain_start source and reachable first-fragment conditions', () => {
+      const sources = ALL_EVENTS.flatMap(eventEffects)
+        .filter(effect => effect.kind === 'fragment' && 'chain_start' in effect)
+        .map(effect => (effect as { chain_start: string }).chain_start)
+      for (const chain of EXPLORATION_CONTENT_SOURCE.chains) {
+        expect(sources.includes('any') || sources.includes(chain.id)).toBe(true)
+        // The conditions only ask for loose lore fragments, which are all reachable (validated above).
+        const first = EXPLORATION_CONTENT.fragments.get(chain.steps[0].fragment_id)
+        for (const condition of first?.conditions ?? []) {
+          expect(condition.kind).toBe('fragment_count')
+        }
+      }
+      expect(sources).toContain('first_ash_censer')
+    })
+
+    it('reveals each next site with coordinates and keeps the dig event for the excavation chains', () => {
+      for (const chain of EXPLORATION_CONTENT_SOURCE.chains) {
+        for (const step of chain.steps.filter(candidate => candidate.site_type)) {
+          expect(EXPLORATION_CONTENT.fragments.get(step.fragment_id)?.text).toMatch(/\{x\}.*\{y\}/)
+        }
+        if (chain.acquisition === 'excavate') {
+          expect(chain.dig_event).toBeDefined()
+          expect(EXPLORATION_CONTENT.events.get(`${chain.dig_event?.id}.surfacing`)).toBeDefined()
+        }
+      }
+    })
+  })
 })

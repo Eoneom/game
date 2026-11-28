@@ -122,6 +122,7 @@ describe('TroopMovementEstimateQuery', () => {
       propulsion_level: 0,
       non_combat_speed_multiplier: 1,
       carrier_capacity_multiplier: 1,
+      relic_speed_multiplier: 1,
     })
     expect(repository.cell.getCell).toHaveBeenCalledWith({ coordinates: origin })
     expect(repository.cell.getCell).toHaveBeenCalledWith({ coordinates: destination })
@@ -174,6 +175,7 @@ describe('TroopMovementEstimateQuery', () => {
       propulsion_level: 0,
       non_combat_speed_multiplier: 1.05,
       carrier_capacity_multiplier: 1.1,
+      relic_speed_multiplier: 1,
     })
   })
 

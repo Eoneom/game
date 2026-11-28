@@ -438,6 +438,78 @@ describe('AppService', () => {
         level: 3
       }))
     })
+
+    it('stacks relic production, energy and carrier multipliers on the city (slice 050)', async () => {
+      const player_id = id()
+      const base = await AppService.getCityProductionBreakdown({
+        city_id,
+        player_id
+      })
+      const base_energy = await AppService.getCityEnergyConsumptionBreakdown({
+        city_id,
+        player_id
+      })
+      const effect = (relic_effect: object, city = city_id, revealed = true) => ({
+        relic_code: 'strain_heart' as const,
+        power_id: 'heart.pulse',
+        power_kind: 'passive' as const,
+        copy_id: 'copy',
+        city_id: city,
+        revealed,
+        source: 'passive' as const,
+        effect: relic_effect as never,
+      })
+      Factory.setRelicPort({
+        activeEffects: async () => [
+          effect({
+            kind: 'production_multiplier',
+            resource: 'mushroom',
+            value: 1.2,
+            scope: 'city',
+          }),
+          effect({
+            kind: 'production_multiplier',
+            resource: 'plastic',
+            value: 0.9,
+            scope: 'city',
+          }, 'another-city'),
+          effect({
+            kind: 'energy_consumption_multiplier',
+            value: 1.1,
+          }, city_id, false),
+          effect({
+            kind: 'carrier_capacity_multiplier',
+            value: 1.1,
+          }),
+        ],
+        revealToSpy: async () => [],
+        captureCity: async () => ({
+          city_id,
+          entries: [],
+        }),
+        writeCaptureReports: async () => undefined,
+      })
+      const breakdown = await AppService.getCityProductionBreakdown({
+        city_id,
+        player_id
+      })
+      const energy = await AppService.getCityEnergyConsumptionBreakdown({
+        city_id,
+        player_id
+      })
+      expect(breakdown.relic_production_multiplier).toEqual({
+        plastic: 1,
+        mushroom: 1.2,
+        plasma: 1,
+        water: 1
+      })
+      expect(breakdown.relic_production_lines.map(line => `${line.resource} × ${line.multiplier}`)).toEqual([ 'mushroom × 1.2' ])
+      expect(breakdown.earnings_per_second.mushroom).toBeCloseTo(base.earnings_per_second.mushroom * 1.2, 1)
+      expect(breakdown.earnings_per_second.plastic).toBe(base.earnings_per_second.plastic)
+      expect(energy.energy_consumption).toBeCloseTo(base_energy.energy_consumption * 1.1)
+      // Confédération carriers (×1.1, slice 039) and the relic (×1.1) stack multiplicatively.
+      expect((await AppService.getLogisticsModifier({ player_id })).transport_capacity).toBeCloseTo(1.21)
+    })
   })
 
   describe('getOutpostProductionBreakdown', () => {

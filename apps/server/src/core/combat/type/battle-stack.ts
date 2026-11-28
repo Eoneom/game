@@ -76,6 +76,8 @@ export type CombatModifiers = {
    * defender when the target is a city of a faction with a garrison bonus (Bastion 1.15); missing = 1.
    */
   garrison?: number
+  /** Relic life multiplier of the defending city's defenses (slice 050), on top of Fortification; missing = 1. */
+  defense_life?: number
 }
 
 export const NEUTRAL_COMBAT_MODIFIERS: CombatModifiers = {

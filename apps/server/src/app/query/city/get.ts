@@ -8,6 +8,7 @@ import { CityError } from '#core/city/error'
 import { ResourcesService } from '#core/resources/service'
 import { ResourceStockEntity } from '#core/resources/resource-stock/entity'
 import { BuildingCode } from '#core/building/constant/code'
+import type { RelicProductionLine } from '#core/relic/modifiers'
 
 export interface CityGetQueryRequest {
   city_id: string
@@ -21,6 +22,8 @@ export interface CityGetQueryResponse {
   cell_resource_coefficient: Resource
   technology_production_multiplier: Resource
   faction_production_multiplier: Resource
+  /** « Relique » lines (slice 050); absent or empty without relic effects on this city. */
+  relic_production_lines?: RelicProductionLine[]
   maximum_building_levels: number
   building_levels_used: number
   cell: CellEntity
@@ -121,6 +124,7 @@ export class CityGetQuery extends GenericQuery<CityGetQueryRequest, CityGetQuery
       cell_resource_coefficient: production.cell_resource_coefficient,
       technology_production_multiplier: production.technology_production_multiplier,
       faction_production_multiplier: production.faction_production_multiplier,
+      relic_production_lines: production.relic_production_lines,
       maximum_building_levels,
       building_levels_used,
       cell,

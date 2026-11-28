@@ -1,3 +1,5 @@
+import { RelicModifiers } from '#core/relic/modifiers'
+import { AppService } from '#app/service'
 import { simulateCombat } from '#app/command/combat/simulate'
 import { resolveAttackTarget } from '#app/command/troop/movement/attack-target'
 import { CityListQuery } from '#query/city/list'
@@ -99,12 +101,15 @@ export function scoreAttackTarget({
   defender_combat_count,
   defender_faction_code,
   human_target_score_bonus = 0,
+  relic_aggression_bonus = 0,
 }: {
   target_kind: BattleTargetKind
   cell: CellEntity
   defender_combat_count: number
   defender_faction_code?: FactionCode
   human_target_score_bonus?: number
+  /** Relic `system_aggression` of the defender for this AI's faction (slice 050): cities only. */
+  relic_aggression_bonus?: number
 }): number {
   const kind_bonus = target_kind === BattleTargetKind.CITY
     ? 1000
@@ -115,7 +120,8 @@ export function scoreAttackTarget({
   const faction_bonus = defender_faction_code !== undefined && FactionService.isPlayable(defender_faction_code)
     ? human_target_score_bonus
     : 0
-  return kind_bonus + faction_bonus + cellResourceScore(cell) * 12 - defender_combat_count * 8
+  const relic_bonus = target_kind === BattleTargetKind.CITY ? relic_aggression_bonus : 0
+  return kind_bonus + faction_bonus + relic_bonus + cellResourceScore(cell) * 12 - defender_combat_count * 8
 }
 
 export function combatStacksForAttack(troops: TroopEntity[]): { code: TroopCode; count: number }[] {
@@ -391,12 +397,16 @@ export async function pickSystemAttack({
         if (!combat_strategy) {
           continue
         }
+        const relic_aggression_bonus = target.target_kind === BattleTargetKind.CITY
+          ? RelicModifiers.systemAggression(await AppService.getRelicEffects({ player_id: target.defender_player_id }), attacker_faction_code)
+          : 0
         const score = scoreAttackTarget({
           target_kind: target.target_kind,
           cell,
           defender_combat_count,
           defender_faction_code: target.defender_faction_code,
           human_target_score_bonus,
+          relic_aggression_bonus,
         })
         if (!best || score > best.score) {
           best = {

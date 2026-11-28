@@ -14,6 +14,7 @@ import { TroopEndpoint } from './endpoints/troop'
 import { WorldEndpoint } from './endpoints/world'
 import { ExpeditionEndpoint } from './endpoints/expedition'
 import { JournalEndpoint } from './endpoints/journal'
+import { RelicEndpoint } from './endpoints/relic'
 import { AdminEndpoint } from './endpoints/admin'
 import { Fetcher } from './fetcher'
 export { TechnologyCode } from '@server-core/technology/constant/code'
@@ -74,6 +75,7 @@ export type { ReportBattleMetadata, ReportBattleWreckage } from './types/report-
 export type { ReportSpyMetadata, ReportSpyDetectedMetadata, ReportSpyTarget } from './types/report-spy'
 export type { ReportTradeMetadata, ReportTradeCity } from './types/report-trade'
 export type { ReportExpeditionMetadata, ReportExpeditionRound } from './types/report-expedition'
+export type { ReportRelicMetadata, ReportRelicEvent, ReportBattleRelic } from './types/report-relic'
 export { resource_transport_weight } from '@server-core/troop/constant/transport-weight'
 export { AuthError } from '@server-core/auth/error'
 export { BuildingError } from '@server-core/building/error'
@@ -106,6 +108,12 @@ export { ObjectiveError } from '@server-core/objective/error'
 export { SiteError } from '@server-core/site/error'
 export { ExpeditionError } from '@server-core/expedition/error'
 export { JournalError } from '@server-core/journal/error'
+export { RelicError } from '@server-core/relic/error'
+export { RELIC_CODES, CHAIN_IDS } from '@server-core/journal/constant/arc'
+export {
+  RELIC_HOLD_LIMIT,
+  RELIQUARY_MAX_LEVEL,
+} from '@server-core/relic/constant/rules'
 export { SITE_TYPE_CODES } from '@server-core/site/constant/type'
 export { STANCES } from '@server-core/expedition/constant/stance'
 export {
@@ -141,6 +149,7 @@ export class Client {
   public world: WorldEndpoint
   public expedition: ExpeditionEndpoint
   public journal: JournalEndpoint
+  public relic: RelicEndpoint
   public admin: AdminEndpoint
 
   constructor({ base_url }: { base_url: string }) {
@@ -162,6 +171,7 @@ export class Client {
     this.world = new WorldEndpoint({ fetcher: this.fetcher })
     this.expedition = new ExpeditionEndpoint({ fetcher: this.fetcher })
     this.journal = new JournalEndpoint({ fetcher: this.fetcher })
+    this.relic = new RelicEndpoint({ fetcher: this.fetcher })
     this.admin = new AdminEndpoint({ fetcher: this.fetcher })
   }
 }

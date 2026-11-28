@@ -11,6 +11,7 @@ import {
   CityGetDataResponse
 } from '@eoneom/api-client/src/endpoints/city/get'
 import { getPlayerIdFromContext } from '#web/helpers'
+import { Factory } from '#adapter/factory'
 import {
   CityGetQuery,
   CityGetQueryResponse
@@ -56,6 +57,7 @@ const response_mapper = ({
   cell_resource_coefficient,
   technology_production_multiplier,
   faction_production_multiplier,
+  relic_production_lines,
   cell,
   resource_stock,
   warehouses_capacity,
@@ -111,6 +113,17 @@ const response_mapper = ({
       plastic: faction_production_multiplier.plastic,
       mushroom: faction_production_multiplier.mushroom
     },
+    ...(relic_production_lines && relic_production_lines.length > 0
+      ? {
+        relic_production_lines: relic_production_lines.map(line => ({
+          relic_code: line.relic_code,
+          power_id: line.power_id,
+          name: line.revealed ? Factory.getRelicContent().by_code.get(line.relic_code)?.name ?? line.relic_code : null,
+          resource: line.resource,
+          multiplier: line.multiplier,
+        })),
+      }
+      : {}),
     warehouses_capacity: {
       plastic: warehouses_capacity.plastic,
       mushroom: warehouses_capacity.mushroom

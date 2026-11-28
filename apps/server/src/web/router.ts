@@ -28,6 +28,22 @@ import { worldIntelHandler } from '#web/handler/world/intel'
 import { worldWreckageHandler } from '#web/handler/world/wreckage'
 import { worldSitesHandler } from '#web/handler/world/sites'
 import {
+  relicActivateHandler,
+  relicCancelRebuildHandler,
+  relicCancelStudyHandler,
+  relicOverviewHandler,
+  relicRebuildHandler,
+  relicStudyHandler,
+  relicTransferHandler,
+} from '#web/handler/relic'
+import {
+  adminRelicAssignHandler,
+  adminRelicAwakenHandler,
+  adminRelicReleaseHandler,
+  adminRelicResetHandler,
+  adminRelicsListHandler,
+} from '#web/handler/admin/relics'
+import {
   expeditionEventChooseHandler,
   expeditionEventGetHandler,
   expeditionEventListHandler,
@@ -249,6 +265,13 @@ export const router = (): Router => {
   r.post('/expedition/event/:site_event_id/choose', authMiddleware, expeditionEventChooseHandler)
   r.get('/journal', authMiddleware, journalOverviewHandler)
   r.get('/journal/fragment/:fragment_id', authMiddleware, journalFragmentHandler)
+  r.get('/relic', authMiddleware, relicOverviewHandler)
+  r.post('/relic/rebuild', authMiddleware, relicRebuildHandler)
+  r.delete('/relic/rebuild/:city_id', authMiddleware, relicCancelRebuildHandler)
+  r.post('/relic/:copy_id/activate', authMiddleware, relicActivateHandler)
+  r.post('/relic/:copy_id/study', authMiddleware, relicStudyHandler)
+  r.delete('/relic/:copy_id/study', authMiddleware, relicCancelStudyHandler)
+  r.post('/relic/:copy_id/transfer', authMiddleware, relicTransferHandler)
 
   r.get('/communication/report', authMiddleware, communicationListReportHandler)
   r.put('/communication/report/mark', authMiddleware, communicationMarkReportHandler)
@@ -319,6 +342,11 @@ export const router = (): Router => {
   r.post('/admin/sites/spawn', authMiddleware, adminMiddleware, adminSiteSpawnHandler)
   r.delete('/admin/sites/:site_id', authMiddleware, adminMiddleware, adminSiteDeleteHandler)
   r.post('/admin/expedition/event/:site_event_id/resolve', authMiddleware, adminMiddleware, adminExpeditionResolveHandler)
+  r.get('/admin/relics', authMiddleware, adminMiddleware, adminRelicsListHandler)
+  r.post('/admin/relics/:copy_id/release', authMiddleware, adminMiddleware, adminRelicReleaseHandler)
+  r.post('/admin/relics/:copy_id/assign', authMiddleware, adminMiddleware, adminRelicAssignHandler)
+  r.post('/admin/relics/:copy_id/reset', authMiddleware, adminMiddleware, adminRelicResetHandler)
+  r.post('/admin/relics/:copy_id/awaken', authMiddleware, adminMiddleware, adminRelicAwakenHandler)
 
   return r
 }

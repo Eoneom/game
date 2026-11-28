@@ -28,5 +28,8 @@ export interface TroopProfile {
   transport_capacity: number
 }
 
-/** A relic dig of a dig site event (slice 050 answers; `none_left` until relics ship). */
-export type RelicDigResult = 'claimed' | 'none_left'
+/**
+ * A relic dig of a dig site event (slice 050 « Excavation »): claimed, no copy left, or blocked by the holding limits
+ * (consolation outcome either way).
+ */
+export type RelicDigResult = 'claimed' | 'none_left' | 'blocked'

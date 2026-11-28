@@ -35,6 +35,7 @@ import { PlayerAchievementRepository } from '#app/port/repository/player-achieve
 import { SiteRepository } from '#app/port/repository/site'
 import { SiteEventRepository } from '#app/port/repository/site-event'
 import { JournalRepository } from '#app/port/repository/journal'
+import { RelicRepository } from '#app/port/repository/relic'
 
 export interface GenericRepository<Entity extends BaseEntity> {
   create(entity: Entity | Omit<Entity, 'id'>): Promise<string>
@@ -81,4 +82,5 @@ export interface Repository {
   site: SiteRepository
   site_event: SiteEventRepository
   journal: JournalRepository
+  relic: RelicRepository
 }

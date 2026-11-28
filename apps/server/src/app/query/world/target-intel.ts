@@ -8,6 +8,8 @@ export interface TargetIntel {
   troop_count: number
   defenses_known: boolean
   estimated: { attack: number, life: number }
+  /** Relics the report listed (tier ≥ 3 on a city, slice 050); absent when none. */
+  relic_count?: number
 }
 
 /** Summary of the latest successful spy report on a cell, with its strength estimate (slice 044). */
@@ -22,6 +24,7 @@ export const toTargetIntel = (entry: SpyIntelEntry): TargetIntel => {
     estimated: {
       attack: estimate.attack,
       life: estimate.life
-    }
+    },
+    ...(entry.metadata.relics && entry.metadata.relics.length > 0 ? { relic_count: entry.metadata.relics.length } : {})
   }
 }

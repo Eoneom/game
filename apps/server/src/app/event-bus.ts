@@ -207,6 +207,46 @@ type SiteUpdatedPayload = {
 
 type WorldSitesUpdatedPayload = Record<string, never>
 
+/** Slice 050: relic events (`relic:world-effect` goes to every connected player). */
+type RelicAcquiredPayload = {
+  player_id: string
+  copy_id: string
+  relic_code: string
+  city_id: string
+  via: 'rebuild' | 'excavation' | 'theft' | 'admin'
+}
+
+type RelicLostPayload = {
+  player_id: string
+  copy_id: string
+  relic_code: string
+  reason: 'stolen' | 'evacuated' | 'dispersed'
+}
+
+type RelicEffectPayload = {
+  player_id: string
+  copy_id: string
+  power_id: string
+  ends_at: number
+}
+
+type RelicCopyCityPayload = {
+  player_id: string
+  copy_id: string
+  city_id: string
+}
+
+type RelicAwakenedPayload = {
+  player_id: string
+  copy_id: string
+  relic_code: string
+}
+
+type RelicWorldEffectPayload = {
+  relic_code: string
+  message: string
+}
+
 export type TroopRecruitmentUpdatedPayload = {
   city_id: string
   player_id: string
@@ -295,6 +335,14 @@ export type AppEventMap = {
   [AppEvent.JournalFragmentAdded]: JournalFragmentAddedPayload
   [AppEvent.SiteUpdated]: SiteUpdatedPayload
   [AppEvent.WorldSitesUpdated]: WorldSitesUpdatedPayload
+  [AppEvent.RelicAcquired]: RelicAcquiredPayload
+  [AppEvent.RelicLost]: RelicLostPayload
+  [AppEvent.RelicEffectStarted]: RelicEffectPayload
+  [AppEvent.RelicEffectEnded]: RelicEffectPayload
+  [AppEvent.RelicRebuildFinished]: RelicCopyCityPayload
+  [AppEvent.RelicStudyFinished]: RelicCopyCityPayload
+  [AppEvent.RelicAwakened]: RelicAwakenedPayload
+  [AppEvent.RelicWorldEffect]: RelicWorldEffectPayload
   [AppEvent.TroopRecruitmentUpdated]: TroopRecruitmentUpdatedPayload
   [AppEvent.TroopQueueItemDropped]: TroopQueueItemDroppedPayload
   [AppEvent.DefenseBuildUpdated]: DefenseBuildUpdatedPayload

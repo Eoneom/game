@@ -34,8 +34,17 @@ import {
   type SiteMaintainJobData,
   SITE_EVENT_EXPIRE_QUEUE,
   type SiteEventExpireJobData,
+  RELIC_JOB_QUEUES,
 } from '#adapter/job-queue'
-import type { JobQueue } from '#app/port/job-queue'
+import { finishRelicRebuild } from '#app/command/relic/rebuild'
+import { finishRelicStudy } from '#app/command/relic/study'
+import { endRelicEffect } from '#app/command/relic/activate'
+import { runRelicWorldTrigger } from '#app/command/relic/world-trigger'
+import { arriveRelicTransfer } from '#app/command/relic/transfer'
+import type {
+  JobQueue,
+  RelicJobData,
+} from '#app/port/job-queue'
 import { finishBuildingUpgrade } from '#app/command/building/finish-upgrade'
 import { finishTechnologyResearch } from '#app/command/technology/finish-research'
 import { sagaFinishOneMovement } from '#app/saga/finish/movement'
@@ -372,6 +381,55 @@ export const registerJobWorkers = async (jobQueue: JobQueue = Factory.getJobQueu
       }
     }
   )
+
+  // Slice 050: relic jobs, each idempotent.
+  const runRelicJob = async (data: RelicJobData, at: number): Promise<void> => {
+    switch (data.kind) {
+    case 'rebuild-finish':
+      return finishRelicRebuild({
+        copy_id: data.copy_id,
+        at,
+      })
+    case 'study-finish':
+      return finishRelicStudy({
+        study_id: data.study_id,
+        at,
+      })
+    case 'effect-end':
+      return endRelicEffect({ effect_id: data.effect_id })
+    case 'world-trigger':
+      return runRelicWorldTrigger({
+        copy_id: data.copy_id,
+        power_id: data.power_id,
+        player_id: data.player_id,
+        at,
+      })
+    case 'transfer-arrive':
+      return arriveRelicTransfer({
+        copy_id: data.copy_id,
+        at,
+      })
+    }
+  }
+  for (const queue_name of Object.values(RELIC_JOB_QUEUES)) {
+    await queue.work<RelicJobData, void, { includeMetadata: true }>(
+      queue_name,
+      { includeMetadata: true },
+      async (jobs) => {
+        for (const job of jobs) {
+          if (!job.data) {
+            logger.warn('relic job missing data', { job_id: job.id })
+            continue
+          }
+          logger.info('processing relic job', {
+            job_id: job.id,
+            ...job.data,
+          })
+          await runRelicJob(job.data, Math.max(Date.now(), job.startAfter.getTime()))
+        }
+      }
+    )
+  }
 
   logger.info('job workers registered')
 }

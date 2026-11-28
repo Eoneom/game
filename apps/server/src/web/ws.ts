@@ -487,6 +487,32 @@ export function setupWebSocketServer(
     site_id,
   }))
 
+  // Slice 050: relics. The world effect broadcast carries a flavour line only, never the holder.
+  for (const event of [
+    AppEvent.RelicAcquired,
+    AppEvent.RelicLost,
+    AppEvent.RelicEffectStarted,
+    AppEvent.RelicEffectEnded,
+    AppEvent.RelicRebuildFinished,
+    AppEvent.RelicStudyFinished,
+    AppEvent.RelicAwakened,
+  ] as const) {
+    eventBus.on(event, ({
+      player_id, ...payload
+    }: { player_id: string } & Record<string, unknown>) => sendToPlayer(player_id, {
+      type: event,
+      ...payload,
+    }))
+  }
+
+  eventBus.on(AppEvent.RelicWorldEffect, ({
+    relic_code, message
+  }) => sendToGamePlayers({
+    type: AppEvent.RelicWorldEffect,
+    relic_code,
+    message,
+  }, () => true))
+
   const throttleSitesUpdate = createKeyedThrottle(WORLD_SITES_UPDATE_THROTTLE_MS)
   eventBus.on(AppEvent.WorldSitesUpdated, () => {
     throttleSitesUpdate('world', () => sendToGamePlayers({ type: AppEvent.WorldSitesUpdated }, () => true))

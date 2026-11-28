@@ -1,0 +1,163 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`relic content (slices 050 / 051) > renders every effect text in French (snapshot per relic) 1`] = `
+{
+  "first_ash_censer": [
+    {
+      "drawbacks": [
+        "Vos villes attirent la Liturgie des cendres",
+        "−5 % champignons dans la ville",
+      ],
+      "effects": [
+        "+10 % attaque des troupes de combat parties de la ville",
+      ],
+      "id": "censer.fervour",
+    },
+    {
+      "drawbacks": [
+        "Perte de 5 % des troupes de combat de la ville",
+      ],
+      "effects": [
+        "Les attaques parties de la ville n'apparaissent pas chez leurs cibles",
+      ],
+      "id": "censer.starless",
+    },
+    {
+      "drawbacks": [],
+      "effects": [
+        "Fait apparaître 2 sites « Autel des cendres » à 8 cases ou moins de la ville",
+      ],
+      "id": "censer.call",
+    },
+  ],
+  "mother_compass": [
+    {
+      "drawbacks": [
+        "−10 % plasma dans la ville",
+      ],
+      "effects": [
+        "+10 % vitesse des mouvements sans combat",
+        "+10 % capacité de transport",
+      ],
+      "id": "compass.steady",
+    },
+    {
+      "drawbacks": [],
+      "effects": [
+        "+30 % vitesse des mouvements partis de la ville",
+      ],
+      "id": "compass.corridor",
+    },
+    {
+      "drawbacks": [],
+      "effects": [
+        "Révèle un rayon de 4 cases autour de la case visée",
+      ],
+      "id": "compass.survey",
+    },
+  ],
+  "ostrel_prism": [
+    {
+      "drawbacks": [
+        "+10 % consommation d'énergie de la ville",
+      ],
+      "effects": [
+        "+25 % plasma dans la ville",
+      ],
+      "id": "prism.focus",
+    },
+    {
+      "drawbacks": [],
+      "effects": [
+        "4 h de production de plasma versées dans la ville",
+      ],
+      "id": "prism.overload",
+    },
+    {
+      "drawbacks": [],
+      "effects": [
+        "Éveille les exemplaires en sommeil de « L'Œil de Varga »",
+        "Quelque chose se produit dans le monde entier",
+      ],
+      "id": "prism.resonance",
+    },
+  ],
+  "rampart_key": [
+    {
+      "drawbacks": [
+        "−10 % vitesse des attaques parties de la ville",
+      ],
+      "effects": [
+        "+15 % vie des défenses de la ville",
+      ],
+      "id": "key.perimeter",
+    },
+    {
+      "drawbacks": [],
+      "effects": [
+        "+20 % vie des troupes de combat qui défendent la ville",
+      ],
+      "id": "key.lockdown",
+    },
+    {
+      "drawbacks": [],
+      "effects": [
+        "+1 niveau de détection contre les attaques visant la ville",
+        "−15 points de risque de vol des reliques de la ville",
+      ],
+      "id": "key.sentinel",
+    },
+  ],
+  "strain_heart": [
+    {
+      "drawbacks": [
+        "−10 % plastique dans la ville",
+      ],
+      "effects": [
+        "+20 % champignons dans la ville",
+      ],
+      "id": "heart.pulse",
+    },
+    {
+      "drawbacks": [],
+      "effects": [
+        "3 h de production de champignons versées dans la ville",
+      ],
+      "id": "heart.bloom",
+    },
+    {
+      "drawbacks": [],
+      "effects": [
+        "Fait apparaître 3 sites « Bosquet muté » à 10 cases ou moins de la ville",
+      ],
+      "id": "heart.swarm",
+    },
+  ],
+  "varga_eye": [
+    {
+      "drawbacks": [
+        "−20 % eau dans la ville",
+      ],
+      "effects": [
+        "+25 % ressources trouvées en expédition",
+      ],
+      "id": "eye.watch",
+    },
+    {
+      "drawbacks": [],
+      "effects": [
+        "Révèle un rayon de 6 cases autour de la case visée",
+      ],
+      "id": "eye.gaze",
+    },
+    {
+      "drawbacks": [],
+      "effects": [
+        "Quelque chose se produit dans le monde entier",
+        "Fait apparaître 2 sites « Laboratoire scellé » à 12 cases ou moins de la ville",
+      ],
+      "id": "eye.gaze_back",
+    },
+  ],
+}
+`;

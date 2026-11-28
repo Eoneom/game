@@ -107,6 +107,22 @@ export const isTradingPostBuilding = (b: BaseBuilding): b is TradingPostBuilding
   return b.code === BuildingCode.TRADING_POST
 }
 
-export type BuildingGetDataResponse = WarehouseBuilding | ProductionBuilding | EnergyBuilding | ConsumingBuilding | CommandCenterBuilding | ShelterBuilding | TradingPostBuilding | BaseBuilding
+/** Relics (slice 050): Reliquaire theft protection per level, max level 5. */
+export type ReliquaryBuilding = BaseBuilding & {
+  metadata: {
+    current_consumption: number
+    next_consumption: number
+    energy_upgrade_warning: boolean
+    max_level: number | null
+    /** Share removed from the theft chance (0.08 per level). */
+    current_theft_protection: number
+    next_theft_protection: number
+  }
+}
+export const isReliquaryBuilding = (b: BaseBuilding): b is ReliquaryBuilding => {
+  return b.code === BuildingCode.RELIQUARY
+}
+
+export type BuildingGetDataResponse = ReliquaryBuilding | WarehouseBuilding | ProductionBuilding | EnergyBuilding | ConsumingBuilding | CommandCenterBuilding | ShelterBuilding | TradingPostBuilding | BaseBuilding
 
 export type BuildingGetResponse = GenericResponse<BuildingGetDataResponse>

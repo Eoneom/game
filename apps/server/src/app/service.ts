@@ -29,6 +29,19 @@ import { WorldError } from '#core/world/error'
 import { WorldService } from '#core/world/service'
 import { Coordinates } from '#core/world/value/coordinates'
 import { Resource, WarehouseCapacity } from '#shared/resource'
+import { now } from '#shared/time'
+import {
+  RelicModifiers,
+  type RelicProductionLine
+} from '#core/relic/modifiers'
+import type { ActiveRelicEffect } from '#core/relic/type'
+
+const multiply = (left: Resource, right: Resource): Resource => ({
+  plastic: left.plastic * right.plastic,
+  mushroom: left.mushroom * right.mushroom,
+  plasma: left.plasma * right.plasma,
+  water: left.water * right.water
+})
 
 export const NEUTRAL_CELL_COEFFICIENTS: Resource = {
   plastic: 1,
@@ -85,7 +98,8 @@ export class AppService {
       coefficients,
       { production_energy_ratio },
       technology_multiplier,
-      faction_multiplier
+      own_faction_multiplier,
+      relic_effects
     ] = await Promise.all([
       Promise.resolve(city_cell.resource_coefficient),
       this.getCityEnergyConsumptionBreakdown({
@@ -93,8 +107,11 @@ export class AppService {
         player_id
       }),
       this.getProductionTechnologyMultipliers({ player_id }),
-      this.getProductionFactionMultipliers({ player_id })
+      this.getProductionFactionMultipliers({ player_id }),
+      this.getRelicEffects({ player_id })
     ])
+    // Relic production multipliers stack multiplicatively with technologies and the faction (slice 050).
+    const faction_multiplier = multiply(own_faction_multiplier, RelicModifiers.production(relic_effects, city_id))
 
     const plastic = BuildingService.getEarningsBySecond({
       code: BuildingCode.RECYCLING_PLANT,
@@ -148,6 +165,10 @@ export class AppService {
     technology_production_multiplier: Resource
     /** Faction production modifier (slice 036); neutral (1) for most factions. */
     faction_production_multiplier: Resource
+    /** Product of the relic production multipliers of this city (slice 050); neutral (1) without relics. */
+    relic_production_multiplier: Resource
+    /** One « Relique » line per relic effect on this city's production. */
+    relic_production_lines: RelicProductionLine[]
     production_energy_ratio: number
   }> {
     const {
@@ -163,22 +184,27 @@ export class AppService {
     const [
       { production_energy_ratio },
       technology_production_multiplier,
-      faction_production_multiplier
+      faction_production_multiplier,
+      relic_effects
     ] = await Promise.all([
       this.getCityEnergyConsumptionBreakdown({
         city_id,
         player_id
       }),
       this.getProductionTechnologyMultipliers({ player_id }),
-      this.getProductionFactionMultipliers({ player_id })
+      this.getProductionFactionMultipliers({ player_id }),
+      this.getRelicEffects({ player_id })
     ])
+    const relic_production_multiplier = RelicModifiers.production(relic_effects, city_id)
+    const relic_production_lines = RelicModifiers.productionLines(relic_effects, city_id)
+    const owner_multiplier = multiply(faction_production_multiplier, relic_production_multiplier)
 
     const plastic = BuildingService.getEarningsBySecond({
       code: BuildingCode.RECYCLING_PLANT,
       level: recycling_plant_level,
       coefficients: cell_resource_coefficient,
       technology_multiplier: technology_production_multiplier.plastic,
-      faction_multiplier: faction_production_multiplier.plastic,
+      faction_multiplier: owner_multiplier.plastic,
     }) * production_energy_ratio
 
     const mushroom = BuildingService.getEarningsBySecond({
@@ -186,7 +212,7 @@ export class AppService {
       code: BuildingCode.MUSHROOM_FARM,
       coefficients: cell_resource_coefficient,
       technology_multiplier: technology_production_multiplier.mushroom,
-      faction_multiplier: faction_production_multiplier.mushroom,
+      faction_multiplier: owner_multiplier.mushroom,
     }) * production_energy_ratio
 
     const plasma = BuildingService.getEarningsBySecond({
@@ -194,14 +220,14 @@ export class AppService {
       level: central_inductor_level,
       coefficients: cell_resource_coefficient,
       technology_multiplier: technology_production_multiplier.plasma,
-      faction_multiplier: faction_production_multiplier.plasma,
+      faction_multiplier: owner_multiplier.plasma,
     }) * production_energy_ratio
 
     const water = BuildingService.getEarningsBySecond({
       code: BuildingCode.WATER_PURIFIER,
       level: water_purifier_level,
       coefficients: cell_resource_coefficient,
-      faction_multiplier: faction_production_multiplier.water,
+      faction_multiplier: owner_multiplier.water,
     }) * production_energy_ratio
 
     const pre_cell_plastic = BuildingService.getEarningsBySecond({
@@ -244,6 +270,8 @@ export class AppService {
       cell_resource_coefficient,
       technology_production_multiplier,
       faction_production_multiplier,
+      relic_production_multiplier,
+      relic_production_lines,
       production_energy_ratio
     }
   }
@@ -262,7 +290,16 @@ export class AppService {
     energy_supply: number
   }> {
     const levels = await this.loadCityBuildingLevels(city_id)
-    const consumption = this.computeEnergyConsumptionFromLevels(levels)
+    // Relic energy consumption multipliers of this city (slice 050), on every consuming building.
+    const relic_energy = RelicModifiers.energyConsumption(await this.getRelicEffects({ player_id }), city_id)
+    const raw_consumption = this.computeEnergyConsumptionFromLevels(levels)
+    const consumption = relic_energy === 1
+      ? raw_consumption
+      : {
+        energy_consumption: raw_consumption.energy_consumption * relic_energy,
+        non_production_consumption: raw_consumption.non_production_consumption * relic_energy,
+        production_consumption: raw_consumption.production_consumption * relic_energy
+      }
     const energy_breakdown = await this.getCityEnergyBreakdown({
       city_id,
       player_id,
@@ -421,10 +458,78 @@ export class AppService {
     return FactionService.getProductionMultipliers(player.faction_code)
   }
 
-  /** The player's faction logistics modifier (slice 039): carrier capacity and non-combat movement speed. */
+  /**
+   * Relic speed multiplier of a movement the player sends from `origin` (slice 050): `player` effects, and `city`
+   * effects when the origin is the holding city; snapshotted at creation like Propulsion.
+   */
+  static async getRelicSpeedMultiplier({
+    player_id,
+    origin,
+    troop_codes
+  }: {
+    player_id: string
+    origin: Coordinates
+    troop_codes: TroopCode[]
+  }): Promise<number> {
+    const effects = await this.getRelicEffects({ player_id })
+    if (effects.length === 0) {
+      return 1
+    }
+    return RelicModifiers.movementSpeed(effects, {
+      origin_city_id: await this.getOwnCityIdAt({
+        player_id,
+        coordinates: origin
+      }),
+      has_combat: TroopService.hasCombatUnit(troop_codes)
+    })
+  }
+
+  /** The player's city on that cell, `null` otherwise (relic `city` scope effects, slice 050). */
+  static async getOwnCityIdAt({
+    player_id,
+    coordinates
+  }: {
+    player_id: string
+    coordinates: Coordinates
+  }): Promise<string | null> {
+    try {
+      const repository = Factory.getRepository()
+      const cell = await repository.cell.getCell({ coordinates })
+      const city = await repository.city.searchByCell({ cell_id: cell.id })
+      return city?.isOwnedBy(player_id) ? city.id : null
+    } catch {
+      return null
+    }
+  }
+
+  /** Relic effects applying to the player now (slice 050): passives of awake held copies and live active effects. */
+  static async getRelicEffects({ player_id }: { player_id: string }): Promise<ActiveRelicEffect[]> {
+    return Factory.getRelicPort().activeEffects({
+      player_id,
+      at: now()
+    })
+  }
+
+  /**
+   * The player's faction logistics modifier (slice 039): carrier capacity and non-combat movement speed. Relic carrier
+   * capacity multipliers stack on the capacity (slice 050).
+   */
   static async getLogisticsModifier({ player_id }: { player_id: string }): Promise<FactionLogisticsModifier> {
-    const player = await Factory.getRepository().player.get(player_id)
-    return FactionService.getLogisticsModifier(player.faction_code)
+    const [
+      player,
+      relic_effects
+    ] = await Promise.all([
+      Factory.getRepository().player.get(player_id),
+      this.getRelicEffects({ player_id })
+    ])
+    const faction = FactionService.getLogisticsModifier(player.faction_code)
+    const relic_capacity = RelicModifiers.carrierCapacity(relic_effects)
+    return relic_capacity === 1
+      ? faction
+      : {
+        ...faction,
+        transport_capacity: faction.transport_capacity * relic_capacity
+      }
   }
 
   /** Arsenal attack / life multipliers for `combat`-role stacks (slice 027). */
@@ -849,7 +954,8 @@ export class AppService {
     water_purifier_level,
     research_lab_level,
     cloning_factory_level,
-    command_center_level
+    command_center_level,
+    reliquary_level = 0
   }: {
     recycling_plant_level: number
     mushroom_farm_level: number
@@ -858,6 +964,8 @@ export class AppService {
     research_lab_level: number
     cloning_factory_level: number
     command_center_level: number
+    /** Slice 050; missing in older callers = 0. */
+    reliquary_level?: number
   }): {
     energy_consumption: number
     non_production_consumption: number
@@ -891,9 +999,13 @@ export class AppService {
       code: BuildingCode.COMMAND_CENTER,
       level: command_center_level
     })
+    const reliquary = BuildingService.getEnergyConsumption({
+      code: BuildingCode.RELIQUARY,
+      level: reliquary_level
+    })
 
     const production_consumption = recycling_plant + mushroom_farm + central_inductor + water_purifier
-    const non_production_consumption = research_lab + cloning_factory + command_center
+    const non_production_consumption = research_lab + cloning_factory + command_center + reliquary
 
     return {
       energy_consumption: production_consumption + non_production_consumption,
@@ -910,6 +1022,7 @@ export class AppService {
     research_lab_level: number
     cloning_factory_level: number
     command_center_level: number
+    reliquary_level: number
     solar_panel_level: number
     city_cell: CellEntity
   }> {
@@ -923,6 +1036,7 @@ export class AppService {
       research_lab_level,
       cloning_factory_level,
       command_center_level,
+      reliquary_level,
       solar_panel_level,
       city_cell
     ] = await Promise.all([
@@ -956,6 +1070,10 @@ export class AppService {
       }),
       repository.building.getLevel({
         city_id,
+        code: BuildingCode.RELIQUARY
+      }),
+      repository.building.getLevel({
+        city_id,
         code: BuildingCode.SOLAR_PANEL
       }),
       repository.cell.getById(city.cell_id)
@@ -969,6 +1087,7 @@ export class AppService {
       research_lab_level,
       cloning_factory_level,
       command_center_level,
+      reliquary_level,
       solar_panel_level,
       city_cell
     }

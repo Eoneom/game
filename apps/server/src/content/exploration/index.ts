@@ -19,6 +19,7 @@ import {
 } from '#content/exploration/chains/index'
 import type {
   ChainDefinition,
+  Effect,
   FragmentDefinition,
   SiteEventDefinition,
   SiteTypeDefinition,
@@ -40,7 +41,7 @@ export interface ExplorationContentSource {
 export interface ExplorationContent {
   source: ExplorationContentSource
   site_types: Map<SiteTypeCode, SiteTypeDefinition>
-  /** Every event by id: public, trouvailles, chain step events and dig events. */
+  /** Every event by id: public, trouvailles, chain step events, dig events and their « Résurgence » variants. */
   events: Map<string, SiteEventDefinition>
   /** Public events by site type, plus `trouvaille`. */
   events_by_type: Map<string, SiteEventDefinition[]>
@@ -50,6 +51,32 @@ export interface ExplorationContent {
   chain_step_by_fragment: Map<string, { chain: ChainId, step: number }>
   world_entries: Map<string, WorldEntryDefinition>
 }
+
+/** Id of the « Résurgence » variant of a chain's dig event (slice 050): the same scene without the chain fragment. */
+export const surfacingEventId = (dig_event_id: string): string => `${dig_event_id}.surfacing`
+
+const withoutFragments = (effects: Effect[]): Effect[] => effects
+  .filter(effect => effect.kind !== 'fragment')
+  .map(effect => (effect.kind === 'skirmish'
+    ? {
+      ...effect,
+      on_win: withoutFragments(effect.on_win),
+      on_loss: withoutFragments(effect.on_loss),
+    }
+    : effect))
+
+/** A dig event any player can attempt at a surfacing site: no fragment, the relic dig and guardians kept. */
+const surfacingVariant = (dig_event: SiteEventDefinition): SiteEventDefinition => ({
+  ...dig_event,
+  id: surfacingEventId(dig_event.id),
+  choices: dig_event.choices.map(choice => ({
+    ...choice,
+    outcomes: choice.outcomes.map(outcome => ({
+      ...outcome,
+      effects: withoutFragments(outcome.effects),
+    })),
+  })),
+})
 
 export const buildExplorationContent = (source: ExplorationContentSource): ExplorationContent => {
   const events = new Map<string, SiteEventDefinition>()
@@ -74,6 +101,7 @@ export const buildExplorationContent = (source: ExplorationContentSource): Explo
     }
     if (chain.dig_event) {
       events.set(chain.dig_event.id, chain.dig_event)
+      events.set(surfacingEventId(chain.dig_event.id), surfacingVariant(chain.dig_event))
     }
   }
 

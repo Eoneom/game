@@ -21,6 +21,7 @@ export type ConsumingBuildingCode =
   | BuildingCode.CLONING_FACTORY
   | BuildingCode.COMMAND_CENTER
   | BuildingCode.WATER_PURIFIER
+  | BuildingCode.RELIQUARY
 
 export const building_energy_consumption: Record<ConsumingBuildingCode, Energy> = {
   [BuildingCode.RECYCLING_PLANT]: {
@@ -48,6 +49,10 @@ export const building_energy_consumption: Record<ConsumingBuildingCode, Energy> 
     multiplier: 1.2
   },
   [BuildingCode.WATER_PURIFIER]: {
+    base: 40,
+    multiplier: 1.25
+  },
+  [BuildingCode.RELIQUARY]: {
     base: 40,
     multiplier: 1.25
   }

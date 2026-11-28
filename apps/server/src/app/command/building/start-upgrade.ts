@@ -1,6 +1,8 @@
 import { Factory } from '#adapter/factory'
 import { AppService } from '#app/service'
 import { BuildingCode } from '#core/building/constant/code'
+import { isBelowMaxLevel } from '#core/building/constant/max-level'
+import { BuildingError } from '#core/building/error'
 import { CityError } from '#core/city/error'
 import { AppEvent } from '#core/events'
 import { PricingService } from '#core/pricing/service'
@@ -10,6 +12,7 @@ import { TechnologyCode } from '#core/technology/constant/code'
 import { now } from '#shared/time'
 
 const SKIPPABLE_START_ERRORS = new Set<string>([
+  BuildingError.MAX_LEVEL_REACHED,
   CityError.NOT_ENOUGH_SPACE,
   CityError.NOT_ENOUGH_RESOURCES,
   RequirementError.BUILDING_NOT_FULFILLED,
@@ -70,6 +73,10 @@ export async function startBuildingUpgrade({
   const city_cell = await repository.cell.getById(city.cell_id)
 
   building.assertCanUpgrade({ is_building_in_progress: pending_upgrade !== null })
+  // Slice 050: the Reliquaire stops at level 5.
+  if (!isBelowMaxLevel(building.code, building.level)) {
+    throw new Error(BuildingError.MAX_LEVEL_REACHED)
+  }
 
   RequirementService.checkBuildingRequirement({
     building_code: building.code,

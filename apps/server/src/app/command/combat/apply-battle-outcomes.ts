@@ -44,6 +44,8 @@ import { TroopEntity } from '#core/troop/entity'
 import { TroopService } from '#core/troop/service'
 import { Resource } from '#shared/resource'
 import { id } from '#shared/identification'
+import { RelicModifiers } from '#core/relic/modifiers'
+import type { RelicCaptureResult } from '#app/port/relic'
 
 export type BattleOutcomeFlags = {
   occupied: boolean
@@ -147,7 +149,17 @@ async function shelterCapacityOfTarget(battle: BattleEntity): Promise<Resource> 
     city_id: battle.target_id,
     code: BuildingCode.UNDERGROUND_SHELTER,
   })
-  return BuildingService.getShelteredResources({ level })
+  const sheltered = BuildingService.getShelteredResources({ level })
+  // Relic `loot_shelter_multiplier` of the target city (slice 050).
+  const relic = RelicModifiers.lootShelter(await AppService.getRelicEffects({ player_id: battle.defender_player_id }), battle.target_id)
+  return relic === 1
+    ? sheltered
+    : {
+      plastic: Math.floor(sheltered.plastic * relic),
+      mushroom: Math.floor(sheltered.mushroom * relic),
+      plasma: Math.floor(sheltered.plasma * relic),
+      water: Math.floor(sheltered.water * relic),
+    }
 }
 
 /**
@@ -381,6 +393,7 @@ export async function applyBattleOutcomes({
       || (target_outpost !== null && target_outpost.type !== OutpostType.TEMPORARY)
     )
     let attacker_capacity = 0
+    let relic_capture: RelicCaptureResult | null = null
 
     if (attacker_wins) {
       troop_updates.push(...toEntities({
@@ -434,6 +447,15 @@ export async function applyBattleOutcomes({
         }))
         // Waiting recruitment batches belonged to the previous owner.
         await repository.troop_recruit_queue.deleteByCity({ city_id: city.id })
+        // Relic theft roll (slice 050), after the transfer, independent of loot and haul (a capture takes no loot).
+        relic_capture = await Factory.getRelicPort().captureCity({
+          city_id: city.id,
+          city_coordinates: destination_cell.coordinates,
+          attacker_player_id: battle.attacker_player_id,
+          defender_player_id: battle.defender_player_id,
+          attacker_has_carrier: carriers.length > 0,
+          at: finished_at,
+        })
       }
 
       if (target_outpost) {
@@ -599,8 +621,17 @@ export async function applyBattleOutcomes({
         ...wreckage,
         return_movement_id,
       },
+      relics: relic_capture?.entries ?? [],
       finished_at,
     })
+    if (relic_capture && relic_capture.entries.length > 0) {
+      await Factory.getRelicPort().writeCaptureReports({
+        capture: relic_capture,
+        attacker_report_id,
+        defender_report_id,
+        at: finished_at,
+      })
+    }
 
     return {
       attacker_player_id: battle.attacker_player_id,

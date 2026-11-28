@@ -35,7 +35,7 @@ export type ReportExpeditionMetadata = {
   duplicate_fragments: number
   revealed_site: { id: string; name: string; coordinates: Coordinates } | null
   skirmish: { winner: 'attacker' | 'defender' | 'draw'; guardians: TroopLine[]; round_summaries: ReportExpeditionRound[] } | null
-  relic: { code: string; name: string; result: 'claimed' | 'none_left' } | null
+  relic: { code: string; name: string; result: 'claimed' | 'none_left' | 'blocked' } | null
   wreckage_seen: { plastic: number; mushroom: number; plasma: number } | null
   coefficients_revealed: boolean
   revealed_cells: number

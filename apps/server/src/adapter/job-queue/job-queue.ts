@@ -6,6 +6,7 @@ import {
 import { AppLogger } from '#app/port/logger'
 import type {
   JobQueue as JobQueuePort,
+  RelicJobData,
   PendingBuildingUpgrade,
   PendingCityResourcesGather,
   PendingOutpostResourcesGather,
@@ -119,6 +120,10 @@ import {
   SITE_EVENT_EXPIRE_QUEUE,
   scheduleSiteEventExpire,
 } from '#adapter/job-queue/exploration/event-expire'
+import {
+  RELIC_JOB_QUEUES,
+  scheduleRelicJob,
+} from '#adapter/job-queue/relic/jobs'
 
 export class JobQueue implements JobQueuePort {
   private readonly ctx: JobQueueContext
@@ -165,6 +170,9 @@ export class JobQueue implements JobQueuePort {
     await this.ctx.boss.createQueue(OBJECTIVE_RECOMPUTE_QUEUE, { policy: 'stately' })
     await this.ctx.boss.createQueue(SITE_MAINTAIN_QUEUE, { policy: 'stately' })
     await this.ctx.boss.createQueue(SITE_EVENT_EXPIRE_QUEUE)
+    for (const queue of Object.values(RELIC_JOB_QUEUES)) {
+      await this.ctx.boss.createQueue(queue)
+    }
     this.ctx.logger.info('pg-boss started', { schema: PGBOSS_SCHEMA })
   }
 
@@ -403,6 +411,10 @@ export class JobQueue implements JobQueuePort {
 
   async scheduleSiteEventExpire(args: { site_event_id: string, execute_at: number }): Promise<string | null> {
     return scheduleSiteEventExpire(this.ctx, args)
+  }
+
+  async scheduleRelicJob(args: RelicJobData & { execute_at: number }): Promise<string | null> {
+    return scheduleRelicJob(this.ctx, args)
   }
 
   async scheduleCombatRoundAdvance(args: {

@@ -53,6 +53,7 @@ const response_mapper = ({
   spy_detected,
   trade,
   expedition,
+  relic,
 }: CommunicationGetReportQueryResponse): CommunicationGetReportDataResponse => {
   const report_response: CommunicationGetReportDataResponse = {
     id: report.id,
@@ -84,6 +85,7 @@ const response_mapper = ({
     spy_detected,
     trade,
     expedition: expedition as CommunicationGetReportDataResponse['expedition'],
+    ...(relic ? { relic: relic as CommunicationGetReportDataResponse['relic'] } : {}),
   }
 
   return report_response

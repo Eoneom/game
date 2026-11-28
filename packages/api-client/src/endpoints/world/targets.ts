@@ -14,6 +14,8 @@ export interface WorldTargetIntel {
   /** False on a city spied at tier 1: defenses unknown, the estimate is a lower bound (« ≥ »). */
   defenses_known: boolean
   estimated: { attack: number, life: number }
+  /** Relics listed by that report (tier ≥ 3 on a city, slice 050): the « ✦ » badge; absent when none. */
+  relic_count?: number
 }
 
 export interface WorldTarget {

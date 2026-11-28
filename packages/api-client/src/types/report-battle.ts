@@ -1,3 +1,4 @@
+import type { ReportBattleRelic } from './report-relic'
 import { CombatStrategy } from '@server-core/combat/value/combat-strategy'
 import { DefenseCode } from '@server-core/defense/constant/code'
 import { FactionCode } from '@server-core/faction/constant/code'
@@ -30,6 +31,8 @@ export type ReportBattleOutcome = {
   regrown_defenses?: { code: DefenseCode; count: number }[]
   /** Battle wreckage (slice 048). */
   wreckage?: ReportBattleWreckage
+  /** Relics of a captured city (slice 050): the attacker sees stolen / dispersed lines, the defender all of them. */
+  relics?: ReportBattleRelic[]
 }
 
 type ReportBattleModifiers = {

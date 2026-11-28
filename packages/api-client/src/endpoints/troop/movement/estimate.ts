@@ -36,6 +36,8 @@ export interface TroopMovementEstimateDataResponse {
     non_combat_speed_multiplier: number
     /** Faction logistics bonus on carrier capacity (slice 039). */
     carrier_capacity_multiplier: number
+    /** Relic speed multiplier of this movement (slice 050); absent = 1. */
+    relic_speed_multiplier?: number
   }
   /** The site visible to the viewer on the destination (slice 049). */
   site: { id: string, name: string, kind: SiteKind, tier: 1 | 2 | 3 | null, visited_by_me: boolean } | null

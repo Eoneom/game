@@ -1,3 +1,4 @@
+import type { ReportBattleRelic } from '#core/relic/type'
 import {
   BattleCasualtyLine,
   BattleRoundSummary,
@@ -36,6 +37,8 @@ export type ReportBattleOutcome = {
   regrown_defenses?: { code: DefenseCode; count: number }[]
   /** Battle wreckage (slice 048); older reports lack it. */
   wreckage?: ReportBattleWreckage
+  /** Relics of a captured city (slice 050): the attacker sees stolen / dispersed lines, the defender all of them. */
+  relics?: ReportBattleRelic[]
 }
 
 export type ReportBattleMetadata = {

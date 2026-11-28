@@ -7,6 +7,7 @@ import {
 import { BuildingCode } from '#core/building/constant/code'
 import { BUILDING_UPGRADE_QUEUE_LIMIT } from '#core/building/constant/upgrade-queue'
 import { BuildingError } from '#core/building/error'
+import { isBelowMaxLevel } from '#core/building/constant/max-level'
 import { BuildingUpgradeQueueEntity } from '#core/building/upgrade-queue-entity'
 import { id } from '#shared/identification'
 import { now } from '#shared/time'
@@ -27,10 +28,14 @@ async function enqueueBuildingUpgrade({
   const repository = Factory.getRepository()
 
   // Ensure the building exists in this city before queueing
-  await repository.building.get({
+  const building = await repository.building.get({
     city_id,
     code: building_code
   })
+  // Slice 050: the Reliquaire stops at level 5 (one more level may be pending).
+  if (!isBelowMaxLevel(building.code, building.level + 1)) {
+    throw new Error(BuildingError.MAX_LEVEL_REACHED)
+  }
 
   const queue_count = await repository.building_upgrade_queue.countByCity({ city_id })
   if (queue_count >= BUILDING_UPGRADE_QUEUE_LIMIT) {

@@ -45,6 +45,8 @@ export type ReportSpyMetadata = SpyIntel & {
   scouts_lost: number
   /** Success only, any tier: the cell's wreckage at arrival, zeros when none (slice 048); older reports lack it. */
   wreckage?: Wreckage
+  /** Tier ≥ 3 on a city: the relics held there at arrival (slice 050); reserved and in-transit copies are not listed. */
+  relics?: { code: string, name: string }[]
 }
 
 /** `spy_detected` report metadata (target owner). */

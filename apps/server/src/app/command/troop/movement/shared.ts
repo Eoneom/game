@@ -37,11 +37,18 @@ export async function createReturnBaseTrip({
 
   const [
     propulsion_level,
-    logistics
+    logistics,
+    relic_speed_multiplier
   ] = await Promise.all([
     AppService.getTacticalPropulsionLevel({ player_id: inbound_movement.player_id }),
     // Returns without combat units get the faction logistics speed bonus (slice 039).
     AppService.getLogisticsModifier({ player_id: inbound_movement.player_id }),
+    // Relic `player`-scope speed effects (slice 050); a return never leaves the holding city.
+    AppService.getRelicSpeedMultiplier({
+      player_id: inbound_movement.player_id,
+      origin: inbound_movement.destination,
+      troop_codes: troops.map(troop => troop.code),
+    }),
   ])
 
   const { movement: base_movement, arrive_at: base_arrive_at } = TroopService.createMovement({
@@ -55,6 +62,7 @@ export async function createReturnBaseTrip({
     resources,
     propulsion_level,
     non_combat_speed_multiplier: logistics.non_combat_speed,
+    relic_speed_multiplier,
     // The carriers' return trip of an exchange convoy stays out of the movement cap (slice 035).
     exchange_trade_id: inbound_movement.exchange_trade_id,
     // Listed under « Retours » (or « Convois » for exchange carriers) on the movements page (slice 045).

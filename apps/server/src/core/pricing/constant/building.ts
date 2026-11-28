@@ -185,5 +185,24 @@ export const building_costs: Record<BuildingCode, LevelCosts> = {
       base: 150,
       multiplier: 1.8
     }
+  },
+  // Slice 050: the Reliquaire, max level 5 (`BUILDING_MAX_LEVEL`).
+  [BuildingCode.RELIQUARY]: {
+    plastic: {
+      base: 6000,
+      multiplier: 1.9
+    },
+    mushroom: {
+      base: 5000,
+      multiplier: 1.9
+    },
+    plasma: {
+      base: 800,
+      multiplier: 1.9
+    },
+    duration: {
+      base: 900,
+      multiplier: 1.8
+    }
   }
 }

@@ -84,5 +84,19 @@ export const BuildingRequirement: Record<BuildingCode, RequirementValue> = {
         level: 2
       }
     ]
+  },
+  // Slice 050: the Reliquaire.
+  [BuildingCode.RELIQUARY]: {
+    buildings: [
+      {
+        code: BuildingCode.RESEARCH_LAB,
+        level: 5
+      },
+      {
+        code: BuildingCode.CENTRAL_INDUCTOR,
+        level: 3
+      }
+    ],
+    technologies: []
   }
 }

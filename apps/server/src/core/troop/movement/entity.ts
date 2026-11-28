@@ -25,6 +25,8 @@ type MovementEntityProps = BaseEntity & {
   site_stance?: Stance | null
   /** Set while the expedition waits at its site for a choice (slice 049). */
   site_event_id?: string | null
+  /** An attack hidden from its target's incoming list (relic « Nuit sans étoiles », slice 050). */
+  concealed?: boolean
 }
 
 export class MovementEntity extends BaseEntity {
@@ -40,6 +42,7 @@ export class MovementEntity extends BaseEntity {
   readonly site_id: string | null
   readonly site_stance: Stance | null
   readonly site_event_id: string | null
+  readonly concealed: boolean
 
   private constructor({
     id,
@@ -60,6 +63,7 @@ export class MovementEntity extends BaseEntity {
     site_id = null,
     site_stance = null,
     site_event_id = null,
+    concealed = false,
   }: MovementEntityProps) {
     super({ id })
 
@@ -75,6 +79,7 @@ export class MovementEntity extends BaseEntity {
     this.site_id = site_id
     this.site_stance = site_stance
     this.site_event_id = site_event_id
+    this.concealed = concealed
   }
 
   static create(props: MovementEntityProps): MovementEntity {

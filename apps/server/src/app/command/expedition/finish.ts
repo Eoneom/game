@@ -17,11 +17,9 @@ import {
 } from '#core/expedition/effects'
 import type { ChoiceBy } from '#core/expedition/record'
 import type { ReportExpeditionMetadata } from '#core/expedition/report'
-import type {
-  RelicDigResult,
-  StoryContext,
-} from '#core/expedition/type'
+import type { StoryContext } from '#core/expedition/type'
 import { SiteService } from '#core/site/service'
+import { RelicModifiers } from '#core/relic/modifiers'
 import type {
   Site,
   SiteSnapshot,
@@ -43,6 +41,15 @@ interface FinishExpeditionResult {
   base_arrive_at: number | null
   outcome_text: string
 }
+
+/** Slice 051 §6: a dig with no copy left still completes the story; the consolation is given once per dig site. */
+const DIG_CONSOLATION = {
+  plasma: 500,
+  water: 100,
+}
+const DIG_NONE_LEFT_TEXT = 'Quelqu\'un est passé avant vous. Il ne reste que l\'empreinte.'
+const DIG_BLOCKED_TEXT = 'Vos troupes laissent la relique où elle est\u202f: vous en possédez déjà une semblable, ou autant que vous pouvez en garder.'
+const DIG_BLOCKED_SURFACING_TEXT = 'Vous ne pouvez pas porter cette relique.'
 
 const EMPTY = () => ({
   plastic: 0,
@@ -151,39 +158,50 @@ export async function finishExpedition({
     Factory.afterCommit(() => event_bus.emit(AppEvent.WorldSitesUpdated, {}))
   }
 
-  // Relic dig (slice 050 through the port).
+  // Relic dig (slice 050 « Excavation »): claimed, or the consolation outcome (once per dig site) and the site stays.
   let relic: ReportExpeditionMetadata['relic'] = null
+  let final_text = outcome_text
+  const consolation = EMPTY()
   for (const relic_code of plan?.relic_digs ?? []) {
-    const result: RelicDigResult = await Factory.getRelicExcavationPort().dig({
+    const { result } = await Factory.getRelicExcavationPort().dig({
       player_id,
       relic_code,
+      site,
+      origin: movement.origin,
       at,
     })
     relic = {
       code: relic_code,
-      name: [ ...content.chains.values() ].find(chain => chain.relic === relic_code)?.title ?? relic_code,
+      name: Factory.getRelicContent().by_code.get(relic_code)?.name ?? relic_code,
       result,
     }
-    if (result === 'claimed' && site?.kind === 'dig' && site.chain_id) {
-      const chain_id = site.chain_id
-      const progress = (await repository.journal.listChainProgress({ player_id })).find(row => row.chain_id === chain_id)
-      await repository.journal.saveChainProgress({
-        player_id,
-        chain_id,
-        step: progress?.step ?? site.chain_step ?? 1,
-        status: 'completed',
-        started_at: progress?.started_at ?? at,
-        completed_at: at,
+    if (result === 'claimed') {
+      if (site?.kind === 'dig' && site.chain_id) {
+        const chain_id = site.chain_id
+        const progress = (await repository.journal.listChainProgress({ player_id })).find(row => row.chain_id === chain_id)
+        await repository.journal.saveChainProgress({
+          player_id,
+          chain_id,
+          step: progress?.step ?? site.chain_step ?? 1,
+          status: 'completed',
+          started_at: progress?.started_at ?? at,
+          completed_at: at,
+        })
+        await Factory.getObjectiveRecorder().count({
+          player_id,
+          counter: 'story_chains_completed',
+        })
+      }
+      continue
+    }
+    final_text = result === 'none_left' ? DIG_NONE_LEFT_TEXT : site?.kind === 'surfacing' ? DIG_BLOCKED_SURFACING_TEXT : DIG_BLOCKED_TEXT
+    if (site?.kind === 'dig' && !site.consolation_at) {
+      consolation.plasma += DIG_CONSOLATION.plasma
+      consolation.water += DIG_CONSOLATION.water
+      await repository.site.update({
+        ...site,
+        consolation_at: at,
       })
-      await Factory.getObjectiveRecorder().count({
-        player_id,
-        counter: 'story_chains_completed',
-      })
-      await repository.site.delete(site.id)
-      Factory.afterCommit(() => event_bus.emit(AppEvent.SiteUpdated, {
-        player_id,
-        site_id: site.id,
-      }))
     }
   }
 
@@ -254,7 +272,15 @@ export async function finishExpedition({
     troops: kept,
     carrier_capacity_multiplier: logistics.transport_capacity,
   })
-  const found = plan?.resources_found ?? EMPTY()
+  // Relic `expedition_reward_multiplier` (slice 050), before the transport cap.
+  const reward = plan ? RelicModifiers.expeditionReward(await AppService.getRelicEffects({ player_id })) : 1
+  const planned = plan?.resources_found ?? EMPTY()
+  const found = {
+    plastic: Math.floor(planned.plastic * reward) + consolation.plastic,
+    mushroom: Math.floor(planned.mushroom * reward) + consolation.mushroom,
+    plasma: Math.floor(planned.plasma * reward) + consolation.plasma,
+    water: Math.floor(planned.water * reward) + consolation.water,
+  }
   const {
     carried,
     left_behind,
@@ -314,7 +340,7 @@ export async function finishExpedition({
       : null,
     outcome: {
       id: outcome?.id ?? null,
-      text: outcome_text,
+      text: final_text,
     },
     resources_found: found,
     resources_left_behind: left_behind,
@@ -366,6 +392,6 @@ export async function finishExpedition({
     outcome_id: outcome?.id ?? null,
     base_movement,
     base_arrive_at,
-    outcome_text,
+    outcome_text: final_text,
   }
 }

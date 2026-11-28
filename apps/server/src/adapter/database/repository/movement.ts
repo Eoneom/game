@@ -59,6 +59,8 @@ export class PostgresMovementRepository
       .selectAll('movement')
       .where('movement.action', '=', MovementAction.ATTACK)
       .where('movement.player_id', '!=', player_id)
+      // « Nuit sans étoiles » (slice 050): concealed attacks never show in the target's list.
+      .where('movement.concealed', '=', false)
       .where(eb => eb.or([
         eb.exists(eb
           .selectFrom('city')
@@ -109,6 +111,7 @@ export class PostgresMovementRepository
       site_id: row.site_id,
       site_stance: row.site_stance as Stance | null,
       site_event_id: row.site_event_id,
+      concealed: row.concealed,
     })
   }
 
@@ -132,6 +135,7 @@ export class PostgresMovementRepository
       site_id: entity.site_id,
       site_stance: entity.site_stance,
       site_event_id: entity.site_event_id,
+      concealed: entity.concealed,
     }
   }
 }

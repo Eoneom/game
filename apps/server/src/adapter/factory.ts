@@ -32,7 +32,15 @@ import { JournalStoryGrantPort } from '#adapter/exploration/story-grant'
 import { RandomSource } from '#app/port/random'
 import { CryptoRandomSource } from '#adapter/exploration/random'
 import { RelicExcavationPort } from '#app/port/relic-excavation'
-import { NoRelicExcavationPort } from '#adapter/exploration/relic-excavation'
+import { RelicEngineExcavationPort } from '#adapter/exploration/relic-excavation'
+import { RelicPort } from '#app/port/relic'
+import { EngineRelicPort } from '#adapter/relic/port'
+import { RelicWorldPort } from '#app/port/relic-world'
+import { EngineRelicWorldPort } from '#adapter/relic/world'
+import {
+  RELIC_CONTENT,
+  type RelicContent
+} from '#content/relics/index'
 import {
   EXPLORATION_CONTENT,
   type ExplorationContent
@@ -53,6 +61,9 @@ export class Factory {
   private static randomSource: RandomSource
   private static relicExcavation: RelicExcavationPort
   private static explorationContent: ExplorationContent
+  private static relic: RelicPort
+  private static relicWorld: RelicWorldPort
+  private static relicContent: RelicContent
 
   static getRepository(): Repository {
     if (!this.repository) {
@@ -174,13 +185,44 @@ export class Factory {
     this.randomSource = source
   }
 
-  /** Relic digs of dig site events (slice 049 → 050); every dig finds nothing until relics ship. */
+  /** Relic digs of dig and surfacing site events (slice 049 → 050), answered by the relic engine. */
   static getRelicExcavationPort(): RelicExcavationPort {
     if (!this.relicExcavation) {
-      this.relicExcavation = new NoRelicExcavationPort()
+      this.relicExcavation = new RelicEngineExcavationPort()
     }
 
     return this.relicExcavation
+  }
+
+  /** Relic effects for the modifier hooks, spy reveals and capture theft (slice 050); tests bind a neutral one. */
+  static getRelicPort(): RelicPort {
+    if (!this.relic) {
+      this.relic = new EngineRelicPort()
+    }
+
+    return this.relic
+  }
+
+  static setRelicPort(port: RelicPort): void {
+    this.relic = port
+  }
+
+  /** « Résurgence » surfacing sites for world events (slice 050 → 053). */
+  static getRelicWorldPort(): RelicWorldPort {
+    if (!this.relicWorld) {
+      this.relicWorld = new EngineRelicWorldPort()
+    }
+
+    return this.relicWorld
+  }
+
+  /** The authored relics (slices 050 / 051). */
+  static getRelicContent(): RelicContent {
+    if (!this.relicContent) {
+      this.relicContent = RELIC_CONTENT
+    }
+
+    return this.relicContent
   }
 
   /** The authored exploration content (slices 049 / 051); tests may swap in a fixture pack. */

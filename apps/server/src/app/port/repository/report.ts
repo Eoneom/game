@@ -8,6 +8,7 @@ import {
 import { ReportTradeMetadata } from '#core/exchange/type'
 import { Coordinates } from '#core/world/value/coordinates'
 import type { ReportExpeditionMetadata } from '#core/expedition/report'
+import type { ReportRelicMetadata } from '#core/relic/report'
 import { Resource } from '#shared/resource'
 
 /** One `spy` or `spy_detected` report with its `report_spy` row (slice 030). */
@@ -72,6 +73,11 @@ export type ReportRepository = GenericRepository<ReportEntity> & {
   createExpeditionReport(entry: { report: ReportEntity, site_event_id: string, metadata: ReportExpeditionMetadata }): Promise<void>
 
   getExpeditionByReportId(report_id: string): Promise<{ site_event_id: string, metadata: ReportExpeditionMetadata } | null>
+
+  /** A `relic` report with its `report_relic` row (slice 050). */
+  createRelicReport(entry: { report: ReportEntity, copy_id: string, metadata: ReportRelicMetadata }): Promise<void>
+
+  getRelicByReportId(report_id: string): Promise<{ copy_id: string, metadata: ReportRelicMetadata } | null>
 
   getTradeByReportId(report_id: string): Promise<{ counterparty_player_id: string, metadata: ReportTradeMetadata } | null>
 

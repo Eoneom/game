@@ -59,7 +59,7 @@ const ANY_BRACE = /[{}]/
 const NBSP = '[  ]'
 
 /** French typography of slice 051: no plain space inside « », none before ; : ! ? */
-const typographyProblems = (text: string): string[] => {
+export const typographyProblems = (text: string): string[] => {
   const problems: string[] = []
   if (/« /.test(text) || /«(?![\u00A0\u202F])/.test(text)) {
     problems.push('« must be followed by a non-breaking space')

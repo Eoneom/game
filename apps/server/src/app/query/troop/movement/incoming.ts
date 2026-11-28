@@ -13,6 +13,7 @@ import {
   IncomingAttackView,
 } from '#core/intel/type'
 import { TechnologyCode } from '#core/technology/constant/code'
+import { RelicModifiers } from '#core/relic/modifiers'
 import { Coordinates } from '#core/world/value/coordinates'
 
 interface TroopMovementIncomingQueryRequest {
@@ -38,7 +39,9 @@ export class TroopMovementIncomingQuery extends GenericQuery<TroopMovementIncomi
       codes: [ TechnologyCode.DETECTION ]
     })
     const detection_level = levels[TechnologyCode.DETECTION]
-    if (detection_level < DETECTION_LEVEL_ALERT) {
+    // Relic detection bonus against attacks targeting the holding city (slice 050).
+    const relic_effects = await AppService.getRelicEffects({ player_id })
+    if (detection_level + RelicModifiers.maxDetectionBonus(relic_effects) < DETECTION_LEVEL_ALERT) {
       return { movements: [] }
     }
 
@@ -67,8 +70,15 @@ export class TroopMovementIncomingQuery extends GenericQuery<TroopMovementIncomi
         }),
       ])
 
+      const target_level = detection_level + RelicModifiers.detectionBonus(
+        relic_effects,
+        target.kind === BattleTargetKind.CITY ? target.id : null
+      )
+      if (target_level < DETECTION_LEVEL_ALERT) {
+        return null
+      }
       return IntelService.toIncomingAttackView({
-        detection_level,
+        detection_level: target_level,
         attack: {
           id: movement.id,
           target,

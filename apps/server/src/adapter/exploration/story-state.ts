@@ -1,7 +1,7 @@
 import { Factory } from '#adapter/factory'
 import { StoryStatePort } from '#app/port/story-state'
 
-/** The `story:*` metrics of slice 052, answered from the Journal (slice 049); relics answer `false` until slice 050. */
+/** The `story:*` metrics of slice 052, answered from the Journal (slice 049) and the relic copies (slice 050). */
 export class JournalStoryStatePort implements StoryStatePort {
   async hasFragment({
     player_id,
@@ -41,7 +41,12 @@ export class JournalStoryStatePort implements StoryStatePort {
     return fragments.filter(fragment => fragment.arc === arc).length
   }
 
-  async holdsRelic(): Promise<boolean> {
-    return false
+  /** A copy of that relic `held` or `in_transit` (slice 050 §12). */
+  async holdsRelic({
+    player_id,
+    relic_code,
+  }: { player_id: string, relic_code: string }): Promise<boolean> {
+    const copies = await Factory.getRepository().relic.listByPlayer({ player_id })
+    return copies.some(copy => copy.relic_code === relic_code && (copy.state === 'held' || copy.state === 'in_transit'))
   }
 }

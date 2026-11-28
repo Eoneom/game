@@ -39,6 +39,8 @@ export type ReportSpyMetadata = {
   outpost_type?: OutpostType
   /** Success only, any tier: the cell's wreckage at arrival, zeros when none (slice 048); older reports lack it. */
   wreckage?: { plastic: number; mushroom: number; plasma: number }
+  /** Tier ≥ 3 on a city: the relics held there at arrival (slice 050). */
+  relics?: { code: string; name: string }[]
 }
 
 /** `spy_detected` report (target owner). */

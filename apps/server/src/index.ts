@@ -10,6 +10,10 @@ import { assertStoryQuestsValid } from '#core/objective/story'
 import { EXPLORATION_CONTENT } from '#content/exploration/index'
 import { validateExplorationContent } from '#content/exploration/validate'
 import { ensureSites } from '#app/command/site/ensure'
+import { ensureRelicCopies } from '#app/command/relic/ensure'
+import { RELIC_CONTENT } from '#content/relics/index'
+import { validateRelicContent } from '#content/relics/validate'
+import { RelicError } from '#core/relic/error'
 import { ExpeditionError } from '#core/expedition/error'
 import { Factory } from '#adapter/factory'
 import { migrateToLatest } from '#adapter/database/migrate'
@@ -33,6 +37,12 @@ import { now } from '#shared/time'
   if (content_problems.length > 0) {
     logger.error('invalid exploration content', { problems: content_problems })
     throw new Error(ExpeditionError.INVALID_CONTENT)
+  }
+  // Relics (slices 050 / 051): checked against the exploration chains.
+  const relic_problems = validateRelicContent(RELIC_CONTENT, EXPLORATION_CONTENT)
+  if (relic_problems.length > 0) {
+    logger.error('invalid relic content', { problems: relic_problems })
+    throw new Error(RelicError.INVALID_CONTENT)
   }
   await repository.connect()
   await migrateToLatest()
@@ -64,6 +74,9 @@ import { now } from '#shared/time'
     logger.error('site boot fill failed', { err })
   }
   await jobQueue.ensureSiteMaintainScheduled({ execute_at: now() + 60_000 })
+
+  // Slice 050: the 3 copies of each relic, added at boot for new relics.
+  await ensureRelicCopies()
 
   try {
     await ensureSystemPlayers()

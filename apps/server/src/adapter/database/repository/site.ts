@@ -40,6 +40,7 @@ const toSite = (row: Selectable<DB['site']>): Site => ({
   spawned_at: fromTimestampRequired(row.spawned_at),
   expires_at: fromTimestamp(row.expires_at),
   depleted_at: fromTimestamp(row.depleted_at),
+  consolation_at: fromTimestamp(row.consolation_at),
 })
 
 /** Public rows still active at `at`: not depleted, not expired. */
@@ -142,6 +143,7 @@ export class PostgresSiteRepository implements SiteRepository {
         visits_left: site.visits_left,
         expires_at: toTimestamp(site.expires_at),
         depleted_at: toTimestamp(site.depleted_at),
+        ...(site.consolation_at !== undefined ? { consolation_at: toTimestamp(site.consolation_at) } : {}),
       })
       .where('id', '=', site.id)
       .execute()

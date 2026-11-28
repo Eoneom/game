@@ -254,6 +254,7 @@ export class TroopService {
     combat_strategy = null,
     propulsion_level = 0,
     non_combat_speed_multiplier = 1,
+    relic_speed_multiplier = 1,
     exchange_trade_id = null,
     is_return = false,
     duration_ms,
@@ -271,6 +272,8 @@ export class TroopService {
     propulsion_level?: number
     /** Owner's faction logistics speed bonus at creation time, for movements without combat units (slice 039). */
     non_combat_speed_multiplier?: number
+    /** Relic movement speed multiplier at creation time (slice 050). */
+    relic_speed_multiplier?: number
     /** Exchange convoy or its return trip (slice 035). */
     exchange_trade_id?: string | null
     /** Return trip, automatic reinforcement return or owner recall (slice 045). */
@@ -283,6 +286,7 @@ export class TroopService {
       troop_codes: troops.map(troop => troop.code),
       propulsion_level,
       non_combat_speed_multiplier,
+      relic_speed_multiplier,
     })
 
     const arrive_at = start_at + duration
@@ -438,17 +442,21 @@ export class TroopService {
     troop_codes,
     propulsion_level = 0,
     non_combat_speed_multiplier = 1,
+    relic_speed_multiplier = 1,
   }: {
     distance: number
     troop_codes: TroopCode[]
     propulsion_level?: number
     /** Faction logistics bonus (slice 039), applied only when no troop code is `combat`-role. */
     non_combat_speed_multiplier?: number
+    /** Relic speed multiplier (slice 050), already resolved for this movement. */
+    relic_speed_multiplier?: number
   }): number {
     const slowest_speed = this.getSlowestSpeed({
       troop_codes,
       propulsion_level,
       non_combat_speed_multiplier,
+      relic_speed_multiplier,
     })
     return scaleGameDurationMs(distance / slowest_speed)
   }
@@ -457,17 +465,25 @@ export class TroopService {
    * Speed of the slowest unit. A movement without any `combat`-role unit gets the faction logistics bonus
    * (slice 039); Propulsion tactique only boosts `combat`-role units (slice 027), so the two never stack.
    */
+  /** A movement with at least one `combat`-role unit is a combat movement (speed bonuses, slices 039 / 050). */
+  static hasCombatUnit(troop_codes: TroopCode[]): boolean {
+    return troop_codes.some(code => this.combatRoleFor(code) === CombatRole.COMBAT)
+  }
+
   static getSlowestSpeed({
     troop_codes,
     propulsion_level = 0,
     non_combat_speed_multiplier = 1,
+    relic_speed_multiplier = 1,
   }: {
     troop_codes: TroopCode[]
     propulsion_level?: number
     non_combat_speed_multiplier?: number
+    /** Relic speed multiplier (slice 050), stacked multiplicatively. */
+    relic_speed_multiplier?: number
   }): number {
-    const has_combat = troop_codes.some(code => this.combatRoleFor(code) === CombatRole.COMBAT)
-    const multiplier = has_combat ? 1 : non_combat_speed_multiplier
+    const has_combat = this.hasCombatUnit(troop_codes)
+    const multiplier = (has_combat ? 1 : non_combat_speed_multiplier) * relic_speed_multiplier
     return multiplier * troop_codes.reduce((acc, code) => {
       const speed = this.getEffectiveSpeed({
         code,

@@ -1,3 +1,4 @@
+import type { ReportBattleRelic } from '#core/relic/type'
 import { Factory } from '#adapter/factory'
 import { BattleOutcomeFlags } from '#app/command/combat/apply-battle-outcomes'
 import { BattleWreckageSettlement } from '#app/command/wreckage/battle'
@@ -82,6 +83,21 @@ function withWreckage(outcome: BattleOutcomeFlags, wreckage: ReportBattleWreckag
   } : outcome
 }
 
+function withRelics<T extends object>(outcome: T, relics: ReportBattleRelic[]): T & { relics?: ReportBattleRelic[] } {
+  return relics.length > 0
+    ? {
+      ...outcome,
+      relics: relics.map(line => ({
+        code: line.code,
+        name: line.name,
+        result: line.result,
+        p_theft: line.p_theft,
+        roll: line.roll,
+      })),
+    }
+    : outcome
+}
+
 export async function createBattleReports({
   battle,
   movement,
@@ -90,6 +106,7 @@ export async function createBattleReports({
   sheltered = NOTHING,
   regrown_defenses = [],
   wreckage,
+  relics = [],
   finished_at,
 }: {
   battle: BattleEntity
@@ -102,6 +119,8 @@ export async function createBattleReports({
   regrown_defenses?: { code: DefenseCode; count: number }[]
   /** Battle wreckage (slice 048), split per perspective. */
   wreckage?: BattleWreckageSettlement & { return_movement_id?: string | null }
+  /** Relics of a captured city (slice 050): the attacker sees stolen / dispersed lines, the defender all of them. */
+  relics?: ReportBattleRelic[]
   finished_at: number
 }): Promise<CreatedBattleReports> {
   const repository = Factory.getRepository()
@@ -188,14 +207,14 @@ export async function createBattleReports({
     defender_report,
     attacker_metadata: {
       ...shared,
-      outcome: withWreckage(outcome, wreckageFor(wreckage, 'attacker')),
+      outcome: withRelics(withWreckage(outcome, wreckageFor(wreckage, 'attacker')), relics.filter(line => line.result !== 'evacuated')),
       perspective: ReportPerspective.ATTACKER,
       sheltered: NOTHING,
     },
     defender_metadata: {
       ...shared,
       outcome: {
-        ...withWreckage(outcome, wreckageFor(wreckage, 'defender')),
+        ...withRelics(withWreckage(outcome, wreckageFor(wreckage, 'defender')), relics),
         ...(regrown_defenses.length > 0 ? { regrown_defenses } : {}),
       },
       perspective: ReportPerspective.DEFENDER,

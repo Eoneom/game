@@ -39,4 +39,15 @@ export enum AppEvent {
   SiteUpdated = 'site:updated',
   /** Public sites changed; throttled to once per 10 s in `ws.ts`. */
   WorldSitesUpdated = 'world:sites-updated',
+  /** Slice 050: a player became the holder of a relic copy. */
+  RelicAcquired = 'relic:acquired',
+  /** The previous holder lost a copy (stolen, evacuated to another of their cities, dispersed). */
+  RelicLost = 'relic:lost',
+  RelicEffectStarted = 'relic:effect-started',
+  RelicEffectEnded = 'relic:effect-ended',
+  RelicRebuildFinished = 'relic:rebuild-finished',
+  RelicStudyFinished = 'relic:study-finished',
+  RelicAwakened = 'relic:awakened',
+  /** Broadcast to every connected player, with a flavour line only (never the holder). */
+  RelicWorldEffect = 'relic:world-effect',
 }

@@ -46,6 +46,17 @@ export interface CityGetDataResponse {
     plastic: number
     mushroom: number
   }
+  /**
+   * « Relique » lines of the production breakdown (slice 050), present when relic effects touch this city. `name` is
+   * `null` for a hidden power the player has not revealed (« Influence inconnue »).
+   */
+  relic_production_lines?: {
+    relic_code: string
+    power_id: string
+    name: string | null
+    resource: 'plastic' | 'mushroom' | 'plasma' | 'water'
+    multiplier: number
+  }[]
   warehouses_capacity: {
     plastic: number
     mushroom: number

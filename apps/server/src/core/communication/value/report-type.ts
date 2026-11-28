@@ -14,4 +14,6 @@ export enum ReportType {
   COLLECT = 'collect',
   /** A resolved site event or trouvaille (slice 049). */
   EXPEDITION = 'expedition',
+  /** A relic acquired, lost, moved, awakened or one of its powers revealed or fired (slice 050). */
+  RELIC = 'relic',
 }

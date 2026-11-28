@@ -12,4 +12,6 @@ export enum BuildingCode {
   CITY_WALL = 'city_wall',
   WATER_PURIFIER = 'water_purifier',
   TRADING_POST = 'trading_post',
+  /** Relic rebuild, study and theft protection (slice 050). */
+  RELIQUARY = 'reliquary',
 }

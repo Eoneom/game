@@ -7,6 +7,8 @@ import { OutpostEntity } from '#core/outpost/entity'
 import { CombatError } from '#core/combat/error'
 import { CombatStrategy } from '#core/combat/value/combat-strategy'
 import { MovementAction } from '#core/troop/constant/movement-action'
+import { BattleTargetKind } from '#core/combat/value/battle-target-kind'
+import { RelicModifiers } from '#core/relic/modifiers'
 import {
   resolveAttackTarget,
   ResolvedAttackTarget,
@@ -215,6 +217,14 @@ export async function createTroopMovement({
     })
 
     const propulsion_level = await AppService.getTacticalPropulsionLevel({ player_id })
+    // Relic speed (slice 050), snapshotted at creation like Propulsion; « Nuit sans étoiles » conceals attacks.
+    const relic_speed_multiplier = await AppService.getRelicSpeedMultiplier({
+      player_id,
+      origin,
+      troop_codes: split_troops.map(troop => troop.code),
+    })
+    const concealed = action === MovementAction.ATTACK && Boolean(origin_city?.isOwnedBy(player_id))
+      && RelicModifiers.concealsAttacksFrom(await AppService.getRelicEffects({ player_id }), origin_city?.id ?? null)
 
     const {
       movement: created_movement, arrive_at 
@@ -230,6 +240,7 @@ export async function createTroopMovement({
       combat_strategy: action === MovementAction.ATTACK ? combat_strategy ?? null : null,
       propulsion_level,
       non_combat_speed_multiplier: logistics.non_combat_speed,
+      relic_speed_multiplier,
       // The owner recall of a reinforcement is a trip home (« Retours », slice 045).
       is_return: is_foreign_city,
       // A pickup on the origin's own cell takes a fixed time (slice 048).
@@ -237,11 +248,16 @@ export async function createTroopMovement({
         ? TroopService.getLocalCollectDuration()
         : undefined,
     })
-    const movement = expedition_site
+    const movement = expedition_site || concealed
       ? MovementEntity.create({
         ...created_movement,
-        site_id: expedition_site.id,
-        site_stance: site_stance ?? 'careful',
+        ...(expedition_site
+          ? {
+            site_id: expedition_site.id,
+            site_stance: site_stance ?? 'careful',
+          }
+          : {}),
+        concealed,
       })
       : created_movement
 
@@ -329,9 +345,10 @@ export async function createTroopMovement({
       })
     }
 
-    if (attack_target) {
+    if (attack_target && !movement.concealed) {
       await notifyIncomingAttack({
         defender_player_id: attack_target.defender_player_id,
+        target_city_id: attack_target.target_kind === BattleTargetKind.CITY ? attack_target.target_id : null,
         movement_id: movement.id,
         arrive_at,
       })
@@ -447,13 +464,18 @@ async function assertRecallDestination({
   }
 }
 
-/** Warns the defender of a new attack once they have `detection` ≥ 1 (slice 030). */
+/**
+ * Warns the defender of a new attack once they have `detection` ≥ 1 (slice 030), relic detection bonus of the
+ * targeted city included (slice 050). Concealed attacks never reach here.
+ */
 async function notifyIncomingAttack({
   defender_player_id,
+  target_city_id,
   movement_id,
   arrive_at,
 }: {
   defender_player_id: string
+  target_city_id: string | null
   movement_id: string
   arrive_at: number
 }): Promise<void> {
@@ -461,7 +483,10 @@ async function notifyIncomingAttack({
     player_id: defender_player_id,
     codes: [ TechnologyCode.DETECTION ]
   })
-  if (levels[TechnologyCode.DETECTION] < DETECTION_LEVEL_ALERT) {
+  const bonus = target_city_id
+    ? RelicModifiers.detectionBonus(await AppService.getRelicEffects({ player_id: defender_player_id }), target_city_id)
+    : 0
+  if (levels[TechnologyCode.DETECTION] + bonus < DETECTION_LEVEL_ALERT) {
     return
   }
 

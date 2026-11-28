@@ -104,10 +104,11 @@ export function shouldSystemUpgradeCityWall<
   return city_wall_level < capital_city_wall_level
 }
 
-/** System players never trade, so they build neither the water purifier nor the trading post (slice 035). */
+/** System players never trade (slice 035) nor seek relics (slice 050): no water purifier, trading post or Reliquaire. */
 const SYSTEM_EXCLUDED_BUILDING_CODES: ReadonlySet<BuildingCode> = new Set([
   BuildingCode.WATER_PURIFIER,
   BuildingCode.TRADING_POST,
+  BuildingCode.RELIQUARY,
 ])
 
 const CORE_PRODUCTION_BUILDING_CODES = [

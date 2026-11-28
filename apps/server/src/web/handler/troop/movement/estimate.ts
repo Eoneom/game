@@ -75,6 +75,10 @@ export const troopEstimateMovementHandler = async (
           propulsion_level: modifiers.propulsion_level,
           non_combat_speed_multiplier: modifiers.non_combat_speed_multiplier,
           carrier_capacity_multiplier: modifiers.carrier_capacity_multiplier,
+          // Slice 050: only sent when a relic changes the speed (« Bonus appliqués »).
+          ...(modifiers.relic_speed_multiplier !== undefined && modifiers.relic_speed_multiplier !== 1
+            ? { relic_speed_multiplier: modifiers.relic_speed_multiplier }
+            : {}),
         },
         site,
       }

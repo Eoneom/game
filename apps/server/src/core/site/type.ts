@@ -28,6 +28,8 @@ export interface Site {
   spawned_at: number
   expires_at: number | null
   depleted_at: number | null
+  /** Dig sites: when the one-time consolation of an empty dig was given (slice 050); absent = never. */
+  consolation_at?: number | null
 }
 
 /** What a site event keeps of its site, so history survives the site's deletion. */

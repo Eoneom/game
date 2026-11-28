@@ -1,6 +1,6 @@
 import type { CombatStrategy } from '#core/combat/value/combat-strategy'
 import type {
-  ChainId, LoreArcId 
+  ChainId, LoreArcId, RelicCode
 } from '#core/journal/constant/arc'
 import type { TroopCode } from '#core/troop/constant/code'
 import type { TroopRole } from '#core/troop/constant/role'
@@ -121,4 +121,16 @@ export const needsFragments = (arc: LoreArcId, min: number): Condition => ({
   kind: 'fragment_count',
   arc,
   min,
+})
+
+/** A named fragment: a chain step's own fragment in trace and dig events (slice 051 §6). */
+export const fragment = (id: string): Effect => ({
+  kind: 'fragment',
+  id,
+})
+
+/** The relic claim of a dig event (slice 050 « Excavation »). */
+export const relicDig = (relic: RelicCode): Effect => ({
+  kind: 'relic_dig',
+  relic,
 })

@@ -110,6 +110,57 @@ describe('sagaFinishAttack', () => {
     assert.strictEqual(scheduleCombatRoundAdvance.mock.calls[0][0].round, 1)
   })
 
+  it('multiplies relic combat multipliers into each side snapshot (slice 050)', async () => {
+    const relic = (player_id: string, effect: object) => ({
+      relic_code: 'first_ash_censer' as const,
+      power_id: 'censer.fervour',
+      power_kind: 'passive' as const,
+      copy_id: `copy-${player_id}`,
+      city_id: 'some-city',
+      revealed: true,
+      source: 'passive' as const,
+      effect: effect as never,
+    })
+    Factory.setRelicPort({
+      activeEffects: async ({ player_id }) => player_id === 'attacker-id'
+        ? [
+          relic(player_id, {
+            kind: 'combat_attack_multiplier',
+            value: 1.1,
+            when: 'always',
+          }),
+          relic(player_id, {
+            kind: 'combat_attack_multiplier',
+            value: 1.3,
+            when: 'attacking_from_city',
+          }),
+        ]
+        : [
+          relic(player_id, {
+            kind: 'combat_life_multiplier',
+            value: 1.2,
+            when: 'always',
+          }),
+        ],
+      revealToSpy: async () => [],
+      captureCity: async ({ city_id }) => ({
+        city_id,
+        entries: [],
+      }),
+      writeCaptureReports: async () => undefined,
+    })
+    await sagaFinishAttack({
+      player_id: 'attacker-id',
+      movement_id: 'movement-id',
+      arrived_at: 1_000,
+    })
+    const battle = battleCreate.mock.calls[0][0]
+    // The attack did not leave the holding city: only the « always » multiplier applies.
+    assert.strictEqual(battle.state_json.attacker_modifiers.attack, 1.1)
+    assert.strictEqual(battle.state_json.attacker_modifiers.life, 1)
+    assert.strictEqual(battle.state_json.defender_modifiers.life, 1.2)
+  })
+
   it('snapshots each side Arsenal modifiers into state_json', async () => {
     technology_levels = {
       'attacker-id': {

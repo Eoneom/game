@@ -162,8 +162,11 @@ export async function resolveSiteEvent({
       })
     }
 
+    // The resolution may delete its site (trace step done, relic dug): keep no reference to a deleted row.
+    const site_still_exists = record.site_id ? Boolean(await repository.site.getById(record.site_id)) : false
     const resolved: SiteEventRecord = {
       ...record,
+      site_id: site_still_exists ? record.site_id : null,
       status: by === 'timeout' ? 'expired' : 'resolved',
       choice_id: resolved_choice_id,
       choice_by: by,

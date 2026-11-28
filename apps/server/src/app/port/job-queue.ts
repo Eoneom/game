@@ -95,6 +95,14 @@ export type PendingSystemPlayerTick = SystemPlayerTickJobData & {
   job_id: string
 }
 
+/** Relic jobs (slice 050), one queue per kind; each is idempotent and checks the copy's state under lock. */
+export type RelicJobData =
+  | { kind: 'rebuild-finish', copy_id: string }
+  | { kind: 'study-finish', study_id: string }
+  | { kind: 'effect-end', effect_id: string }
+  | { kind: 'world-trigger', copy_id: string, power_id: string, player_id: string }
+  | { kind: 'transfer-arrive', copy_id: string }
+
 export interface JobQueue {
   start(): Promise<void>
   stop(): Promise<void>
@@ -246,6 +254,9 @@ export interface JobQueue {
     site_event_id: string
     execute_at: number
   }): Promise<string | null>
+
+  /** `relic.rebuild-finish`, `relic.study-finish`, `relic.effect-end`, `relic.world-trigger`, `relic.transfer-arrive`. */
+  scheduleRelicJob(args: RelicJobData & { execute_at: number }): Promise<string | null>
 
   scheduleCombatRoundAdvance(args: {
     battle_id: string

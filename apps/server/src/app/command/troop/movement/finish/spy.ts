@@ -216,6 +216,14 @@ export async function finishTroopSpyMovement({
       target,
       tier 
     })
+    // Slice 050: a tier ≥ 3 report on a city lists the relics held there (and the spy's owner has now seen them).
+    const relics = tier >= SPY_RELIC_TIER && target.target_kind === BattleTargetKind.CITY && target.target_id
+      ? await Factory.getRelicPort().revealToSpy({
+        city_id: target.target_id,
+        spy_player_id: player_id,
+        at: arrived_at,
+      })
+      : undefined
 
     const exploration = await repository.exploration.get({ player_id })
     await repository.exploration.updateOne(exploration.exploreCells([ target.destination_cell_id ]))
@@ -249,6 +257,7 @@ export async function finishTroopSpyMovement({
           tier,
           target: spy_target,
           scouts_lost: 0,
+          ...(relics ? { relics } : {}),
         },
       }),
     ])
@@ -275,6 +284,9 @@ export async function finishTroopSpyMovement({
     }
   })
 }
+
+/** Spy tier from which a city's relics are listed (slice 050, the resource-stock tier). */
+const SPY_RELIC_TIER = 3
 
 function spyOwnerReportEntry({
   movement,
