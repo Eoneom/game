@@ -18,6 +18,7 @@ export const ReportTypeLabels: Record<ReportType, string> = {
   [ReportType.WORLD_EVENT]: 'Événement',
   [ReportType.CARAVAN]: 'Caravane marchande',
   [ReportType.GUILD]: 'Guilde',
+  [ReportType.DELIVERY]: 'Livraison alliée',
 }
 
 export type BattleResultKind = 'victory' | 'defeat' | 'draw'

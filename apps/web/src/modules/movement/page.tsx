@@ -37,6 +37,10 @@ import {
   worldMapPath,
 } from '#movement/navigation'
 import { detailIdOf, formatDetail } from '#ui/shell/detail'
+import { useListRoutes } from '#route/hooks'
+import { RouteTable } from '#route/table'
+import { RouteDetails } from '#route/details'
+import { RouteForm, parseRouteEndpointKey } from '#route/form'
 
 const AnyLink = Link as React.ComponentType<{
   to: string
@@ -104,6 +108,12 @@ const TabEmptyState: React.FC<{
           <AnyLink to="/exchange" className={textLinkClass}>Ouvrir la bourse</AnyLink>
         </EmptyState>
       )
+    case 'routes':
+      return (
+        <EmptyState>
+          <p className="m-0">Aucune route. Une route envoie un transport tout seul, toutes les X heures ou quand un seuil est atteint.</p>
+        </EmptyState>
+      )
   }
 }
 
@@ -120,12 +130,19 @@ export const MovementPage: React.FC<MovementPageProps> = ({ cityId, outpostId, s
   const sort = search.sort ?? DEFAULT_MOVEMENT_SORT
 
   const { data: movements = [] } = useListMovements({ refetchInterval: LIST_REFETCH_MS })
+  const { data: routes = [] } = useListRoutes({ refetchInterval: LIST_REFETCH_MS })
   const { data: incoming = [] } = useListIncomingMovements({ refetchInterval: LIST_REFETCH_MS })
   const { data: capacity } = useMovementCapacity()
   const { data: technologyList } = useListTechnologies()
   const detectionLevel = technologyList?.technologies.find(technology => technology.code === TechnologyCode.DETECTION)?.level ?? 0
   const incomingId = detailIdOf(search.detail, 'incoming') ?? search.incoming
   const movementId = detailIdOf(search.detail, 'movement') ?? undefined
+  // Slice 061: `route:<id>`, `route:new` (`route:new:<kind>:<id>` from a dashboard) or `route:edit:<id>`.
+  const routeDetail = detailIdOf(search.detail, 'route')
+  const routeForm = routeDetail === 'new' || routeDetail?.startsWith('new:') || routeDetail?.startsWith('edit:')
+  const editedRoute = routeDetail?.startsWith('edit:') ? routes.find(route => route.id === routeDetail.slice(5)) : undefined
+  const selectedRoute = routeDetail && !routeForm ? routes.find(route => route.id === routeDetail) : undefined
+  const routeNames = new Map(routes.map(route => [ route.id, route.name ]))
   const selectedIncoming = incomingId ? incoming.find(movement => movement.id === incomingId) : undefined
   const { data: movement } = useGetMovement(selectedIncoming ? null : movementId)
 
@@ -151,19 +168,42 @@ export const MovementPage: React.FC<MovementPageProps> = ({ cityId, outpostId, s
     entrants: incoming.length,
     retours: ownRows('retours').length,
     convois: ownRows('convois').length,
+    routes: routes.length,
   }
   const limitReached = Boolean(capacity && capacity.used >= capacity.limit)
 
-  const details = selectedIncoming
-    ? <IncomingMovementDetails movement={selectedIncoming} />
-    : movement
-      ? <MovementDetails movement={movement} mapPath={worldMapPath(origin)} />
-      : <LayoutDetailsEmpty>Sélectionnez un mouvement pour voir son détail.</LayoutDetailsEmpty>
+  const openRoute = (detail: string) => navigate({ to: listPath, search: listSearch({ tab: 'routes', sort, detail }), replace: Boolean(search.detail) })
+  const closeDetail = () => navigate({ to: listPath, search: listSearch({ tab, sort }) })
 
-  const tabRows = tab === 'entrants' ? incoming : ownRows(tab)
+  const details = routeForm && (!routeDetail?.startsWith('edit:') || editedRoute)
+    ? (
+      <RouteForm
+        key={routeDetail ?? 'new'}
+        route={editedRoute}
+        defaultOrigin={parseRouteEndpointKey(routeDetail?.startsWith('new:') ? routeDetail.slice(4) : undefined) ?? origin}
+        onDone={id => openRoute(formatDetail('route', id))}
+        onCancel={() => editedRoute ? openRoute(formatDetail('route', editedRoute.id)) : closeDetail()}
+      />
+    )
+    : selectedRoute
+      ? (
+        <RouteDetails
+          route={selectedRoute}
+          onEdit={() => openRoute(formatDetail('route', `edit:${selectedRoute.id}`))}
+          onDeleted={closeDetail}
+        />
+      )
+      : selectedIncoming
+        ? <IncomingMovementDetails movement={selectedIncoming} />
+        : movement
+          ? <MovementDetails movement={movement} mapPath={worldMapPath(origin)} />
+          : <LayoutDetailsEmpty>Sélectionnez un mouvement pour voir son détail.</LayoutDetailsEmpty>
+  const detailTitle = routeForm ? (editedRoute ? 'Modifier la route' : 'Nouvelle route') : selectedRoute ? 'Route' : 'Mouvement'
+
+  const tabRows = tab === 'entrants' ? incoming : tab === 'routes' ? routes : ownRows(tab)
 
   return (
-    <LayoutPage details={details} detail={{ title: 'Mouvement', open: false }}>
+    <LayoutPage details={details} detail={{ title: detailTitle, open: Boolean(search.detail) && (routeForm || Boolean(selectedRoute)) }}>
       <div className="space-y-3">
         <header className="flex flex-wrap items-end justify-between gap-3">
           <div className="space-y-1">
@@ -176,7 +216,11 @@ export const MovementPage: React.FC<MovementPageProps> = ({ cityId, outpostId, s
           </div>
           <div className="flex items-end gap-4">
             {capacity && <MovementCapacityReadout used={capacity.used} limit={capacity.limit} />}
-            <AnyLink to={movementSendPath(origin)} className={primaryLinkClass}>Envoyer des troupes</AnyLink>
+            {tab === 'routes' ? (
+              <button type="button" className={primaryLinkClass} onClick={() => openRoute(formatDetail('route', 'new'))}>Nouvelle route</button>
+            ) : (
+              <AnyLink to={movementSendPath(origin)} className={primaryLinkClass}>Envoyer des troupes</AnyLink>
+            )}
           </div>
         </header>
 
@@ -193,6 +237,14 @@ export const MovementPage: React.FC<MovementPageProps> = ({ cityId, outpostId, s
               origin={origin}
               detectionLevel={detectionLevel}
               technologyCityId={cityId ?? directory.cities[0]?.id ?? null}
+            />
+          ) : tab === 'routes' ? (
+            <RouteTable
+              routes={routes}
+              now={now}
+              selectedId={selectedRoute?.id}
+              onSelect={id => openRoute(formatDetail('route', id))}
+              onEdit={id => openRoute(formatDetail('route', `edit:${id}`))}
             />
           ) : tab === 'entrants' ? (
             <IncomingMovementTable
@@ -211,6 +263,7 @@ export const MovementPage: React.FC<MovementPageProps> = ({ cityId, outpostId, s
               onSort={next => navigate({ to: listPath, search: listSearch({ ...search, sort: next }), replace: true })}
               now={now}
               directory={directory}
+              routeNames={routeNames}
               selectedId={selectedIncoming ? undefined : movementId}
               onSelect={id => select(formatDetail('movement', id))}
             />

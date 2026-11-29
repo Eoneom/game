@@ -51,6 +51,7 @@ const OutpostGarrisonCard: React.FC<{ outpostId: string }> = ({ outpostId }) => 
   const { data: troops } = useListOutpostTroops(outpostId)
   const setCombatStrategy = useSetOutpostCombatStrategy(outpostId)
   const units = troops?.reduce((sum, troop) => sum + troop.count, 0)
+  const onRoutes = troops?.reduce((sum, troop) => sum + (troop.route_reserved ?? 0), 0) ?? 0
 
   return (
     <DashboardCard
@@ -65,6 +66,7 @@ const OutpostGarrisonCard: React.FC<{ outpostId: string }> = ({ outpostId }) => 
           {units !== undefined ? (
             <p className="m-0 text-meta text-label">
               <span className="font-mono text-body tabular-nums text-amber">{units}</span> unité{units > 1 ? 's' : ''} stationnée{units > 1 ? 's' : ''}
+              {onRoutes > 0 ? <>, dont <span className="font-mono tabular-nums text-amber">{onRoutes}</span> sur une route</> : null}
             </p>
           ) : null}
           <GarrisonCombatStrategy
@@ -105,7 +107,11 @@ export const OutpostDashboard: React.FC<{ outpostId: string }> = ({ outpostId })
         <OutpostProductionCard outpostId={outpostId} />
         <OutpostStatusCard outpostId={outpostId} />
         <OutpostGarrisonCard outpostId={outpostId} />
-        <LocationMovementsCard origin={location} coordinates={outpost?.coordinates} />
+        <LocationMovementsCard
+          origin={location}
+          coordinates={outpost?.coordinates}
+          routeShortcut={outpost?.type === OutpostType.PERMANENT}
+        />
       </div>
     </section>
   )

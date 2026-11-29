@@ -103,6 +103,7 @@ const movement = (overrides: Partial<MovementItem>): MovementItem => ({
   destination: { x: 15, y: 2 },
   arrive_at: NOW + 344_000,
   battle_id: null,
+  route_id: null,
   resources: { plastic: 0, mushroom: 0, plasma: 0, water: 0 },
   troops: [ { code: TroopCode.EXPLORER, count: 2 } ],
   site: null,
@@ -299,6 +300,17 @@ describe('LocationMovementsCard', () => {
 
     expect(screen.getByText(/Aucun mouvement en cours depuis ou vers cette ville\./)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Envoyer des troupes' })).toHaveAttribute('href', '/city/c1/world/movement/send')
+  })
+
+  it('offers « Créer une route » from here, prefilled with this location (slice 061)', () => {
+    seedMovements({})
+    wrap(<LocationMovementsCard origin={{ kind: 'outpost', id: 'o1' }} coordinates={{ x: 12, y: 7 }} routeShortcut />)
+
+    const link = screen.getByRole('link', { name: /Créer une route/ })
+    const href = new URL(link.getAttribute('href') ?? '', 'http://x')
+    expect(href.pathname).toBe('/outpost/o1/world/movement')
+    expect(href.searchParams.get('tab')).toBe('routes')
+    expect(href.searchParams.get('detail')).toBe('route:new:outpost:o1')
   })
 
   it('stays loading until the location coordinates are known', () => {

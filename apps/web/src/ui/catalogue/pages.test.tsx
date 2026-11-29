@@ -78,6 +78,7 @@ const troopRow = (id: string, code: TroopCode, count: number): TroopListDataResp
   code,
   count,
   exchange_reserved: 0,
+  route_reserved: 0,
   cost: cost(20),
   requirement: noRequirement,
 })

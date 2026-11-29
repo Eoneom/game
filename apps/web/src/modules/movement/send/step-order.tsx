@@ -29,7 +29,7 @@ interface Props {
   choices: ActionChoice[]
   action: SendableAction | undefined
   onAction: (action: SendableAction) => void
-  /** Available counts at the origin (`count − exchange_reserved`). */
+  /** Available counts at the origin (`count − exchange_reserved − route_reserved`). */
   troops: { code: TroopCode; count: number }[]
   selection: TroopSelection
   onSelectionChange: (selection: TroopSelection) => void

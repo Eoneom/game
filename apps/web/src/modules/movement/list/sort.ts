@@ -3,10 +3,10 @@ import { MovementAction, MovementKind } from '@eoneom/api-client'
 import { pickSearchValue } from '#helpers/search'
 import { MovementActionLabels } from '#movement/translations'
 
-/** Movements page tabs and sorting (slice 045), kept in the URL (`tab`, `sort`). */
-export const MOVEMENT_TABS = [ 'sortants', 'entrants', 'retours', 'convois' ] as const
+/** Movements page tabs and sorting (slice 045), kept in the URL (`tab`, `sort`); « Routes » since slice 061. */
+export const MOVEMENT_TABS = [ 'sortants', 'entrants', 'retours', 'convois', 'routes' ] as const
 export type MovementTab = typeof MOVEMENT_TABS[number]
-export type OwnMovementTab = Exclude<MovementTab, 'entrants'>
+export type OwnMovementTab = Exclude<MovementTab, 'entrants' | 'routes'>
 
 export const MOVEMENT_SORTS = [ 'arrival', '-arrival', 'action' ] as const
 export type MovementSort = typeof MOVEMENT_SORTS[number]
@@ -19,6 +19,7 @@ export const MovementTabLabels: Record<MovementTab, string> = {
   entrants: 'Entrants',
   retours: 'Retours',
   convois: 'Convois',
+  routes: 'Routes',
 }
 
 const TAB_KIND: Record<OwnMovementTab, MovementKind> = {

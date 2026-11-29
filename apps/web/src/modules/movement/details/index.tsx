@@ -14,6 +14,7 @@ import { CargoIcons } from '#movement/cargo-icons'
 import { formatArrivalClock, secondsUntil } from '#movement/clock'
 import { formatCellDistance, formatUnitCount, pathSteps, totalUnits } from '#movement/format'
 import { formatLocationLabel, useLocationDirectory } from '#movement/location-label'
+import { useListRoutes } from '#route/hooks'
 
 const AnyLink = Link as React.ComponentType<{
   to: string
@@ -48,6 +49,9 @@ const movementTitle = (movement: Movement): string => {
 export const MovementDetails: React.FC<Props> = ({ movement, mapPath }) => {
   const now = useNow()
   const directory = useLocationDirectory()
+  // Slice 061: a trip of a resource route (or its carriers' return trip) names its route.
+  const { data: routes } = useListRoutes()
+  const routeName = movement.route_id ? routes?.find(route => route.id === movement.route_id)?.name : undefined
   const remaining = secondsUntil(movement.arrive_at, now)
   const started = new Date(movement.arrive_at)
 
@@ -61,6 +65,7 @@ export const MovementDetails: React.FC<Props> = ({ movement, mapPath }) => {
     <LayoutDetailsContent>
       <h2>{movementTitle(movement)}</h2>
       <p className={movement.battle_id ? 'text-danger' : 'text-amber'}>{status}</p>
+      {movement.route_id && <p className="details-meta"><span aria-hidden>⟳ </span>Route : {routeName ?? 'route supprimée'}</p>}
       {movement.site && (
         <p className="details-meta">
           Expédition : {movement.site.name}

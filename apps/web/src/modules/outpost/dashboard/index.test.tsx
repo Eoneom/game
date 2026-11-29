@@ -84,6 +84,7 @@ const movement = (overrides: Partial<MovementItem>): MovementItem => ({
   destination: { x: 10, y: 10 },
   arrive_at: NOW + 600_000,
   battle_id: null,
+  route_id: null,
   resources: { plastic: 0, mushroom: 0, plasma: 0, water: 0 },
   troops: [ { code: TroopCode.EXPLORER, count: 2 } ],
   site: null,

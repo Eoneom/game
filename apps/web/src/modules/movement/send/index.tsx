@@ -121,9 +121,9 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
   const wreckageOptions = { wreckage_known: Boolean(wreckageEntry), local, site, caravan }
   const stance = state.stance ?? 'careful'
 
-  // Carriers reserved for the faction exchange stay in the city but cannot move (slice 035).
+  // Carriers reserved for the faction exchange (slice 035) or assigned to routes (slice 061) stay but cannot move.
   const available = useMemo(() => (troopQuery.data ?? [])
-    .map(troop => ({ code: troop.code, count: Math.max(0, troop.count - (troop.exchange_reserved ?? 0)) }))
+    .map(troop => ({ code: troop.code, count: Math.max(0, troop.count - (troop.exchange_reserved ?? 0) - (troop.route_reserved ?? 0)) }))
     .filter(troop => troop.count > 0), [ troopQuery.data ])
 
   const action = resolveAction({ requested: state.action, kind, espionage_level: espionageLevel, ...wreckageOptions })

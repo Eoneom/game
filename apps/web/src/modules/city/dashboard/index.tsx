@@ -60,7 +60,7 @@ export const CityDashboard: React.FC<{ cityId: string }> = ({ cityId }) => {
         <DefenseCapacityCard cityId={cityId} />
         <ExchangeOrdersCard cityId={cityId} />
         <RelicDashboardCard cityId={cityId} />
-        <LocationMovementsCard origin={location} coordinates={city?.coordinates} />
+        <LocationMovementsCard origin={location} coordinates={city?.coordinates} routeShortcut />
       </div>
     </section>
   )

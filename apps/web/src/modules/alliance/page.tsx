@@ -12,7 +12,7 @@ export const AlliancePage: React.FC = () => {
   let content: React.ReactNode = <p className="m-0 text-body text-label">Chargement…</p>
   if (!isPending && data) {
     content = data.alliance
-      ? <MyAlliance alliance={data.alliance} viewerId={data.viewer_player_id} />
+      ? <MyAlliance alliance={data.alliance} viewerId={data.viewer_player_id} routeRefusals={data.route_refused_player_ids} />
       : <NoAlliance cooldownUntil={data.cooldown_until} />
   }
 

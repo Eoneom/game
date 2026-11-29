@@ -14,6 +14,7 @@ import { DashboardCard, DashboardEmpty, DashboardLink, queryCardState } from '#l
 import { LocationMovementGroup, classifyLocationMovements } from '#location/dashboard/movements'
 import { useCountdownRefetch } from '#location/dashboard/refetch'
 import { Link } from '@tanstack/react-router'
+import { formatDetail } from '#ui/shell/detail'
 
 const MAX_ROWS = 5
 
@@ -46,13 +47,15 @@ interface Props {
   origin: MovementOrigin
   /** Location cell; the card stays in its loading state until it is known. */
   coordinates: Coordinates | undefined
+  /** « Créer une route » from here (slice 061): cities and permanent outposts. */
+  routeShortcut?: boolean
 }
 
 /**
  * « Mouvements » (slice 042): counters for this location, the movement cap and the next 5 arrivals, incoming attacks
  * included. Classification by the server's `kind` (slice 045).
  */
-export const LocationMovementsCard: React.FC<Props> = ({ origin, coordinates }) => {
+export const LocationMovementsCard: React.FC<Props> = ({ origin, coordinates, routeShortcut = false }) => {
   const movementsQuery = useListMovements()
   const { data: capacity } = useMovementCapacity()
   const { data: incomings = [] } = useListIncomingMovements()
@@ -141,7 +144,18 @@ export const LocationMovementsCard: React.FC<Props> = ({ origin, coordinates }) 
             <Counter label="Entrants" danger={counts.incoming > 0}>{counts.incoming}</Counter>
           )}
         </p>
-        {capacity ? <MovementCapacityReadout used={capacity.used} limit={capacity.limit} /> : null}
+        <div className="flex flex-wrap items-center gap-3">
+          {routeShortcut ? (
+            <DashboardLink
+              to={listPath}
+              search={{ tab: 'routes', detail: formatDetail('route', `new:${origin.kind}:${origin.id}`) }}
+              className="text-meta text-amber underline-offset-2 hover:underline"
+            >
+              <span aria-hidden>⟳ </span>Créer une route
+            </DashboardLink>
+          ) : null}
+          {capacity ? <MovementCapacityReadout used={capacity.used} limit={capacity.limit} /> : null}
+        </div>
       </div>
 
       {rows.length === 0 ? (

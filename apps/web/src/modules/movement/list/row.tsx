@@ -31,6 +31,8 @@ interface Props {
   movement: MovementItem
   now: number
   directory: LocationDirectory
+  /** The resource route of a trip or of its return trip (slice 061). */
+  routeName?: string
   selected: boolean
   onSelect: (movementId: string) => void
 }
@@ -74,7 +76,7 @@ const WaitingOrders: React.FC<{ siteEventId: string; expires_at: number; now: nu
 )
 
 /** One own movement (slice 045); Enter on the focused row opens it like a click. */
-export const MovementRow: React.FC<Props> = ({ tab, movement, now, directory, selected, onSelect }) => {
+export const MovementRow: React.FC<Props> = ({ tab, movement, now, directory, routeName, selected, onSelect }) => {
   const units = totalUnits(movement.troops)
   const waiting = movement.site_event?.status === 'pending' ? movement.site_event : null
   const arrival = waiting ? (
@@ -114,6 +116,11 @@ export const MovementRow: React.FC<Props> = ({ tab, movement, now, directory, se
         <td className={classNames(cellClass, 'text-body')}>
           {tab === 'sortants' && <span aria-hidden className="mr-1.5 text-label">{ACTION_GLYPHS[movement.action]}</span>}
           {rowOrderLabel(movement)}
+          {routeName && (
+            <span className="ml-1.5 text-caption text-label" title={`Route : ${routeName}`}>
+              <span aria-hidden>⟳ </span>{routeName}
+            </span>
+          )}
         </td>
       )}
       <td className={classNames(cellClass, 'tabular-nums')}>{formatLocationLabel(movement.origin, directory)}</td>

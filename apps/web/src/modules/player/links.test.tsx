@@ -50,6 +50,7 @@ vi.mock('#location/context', () => ({
   useOptionalLocation: () => null,
 }))
 vi.mock('#city/hooks', () => ({ useListCities: () => ({ data: { cities: [] } }) }))
+vi.mock('#route/hooks', () => ({ useSetRouteRefusals: () => ({ mutate: vi.fn(), isPending: false }) }))
 
 import { PlayerLink } from '#player/link'
 import { MailDetails } from '#communication/mail/details'

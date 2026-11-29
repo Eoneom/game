@@ -22,6 +22,7 @@ import { fieldClass, sectionTitleClass } from '#alliance/no-alliance'
 import { AllianceRanks } from '#ranking/alliance-ranks'
 import { PlayerLink } from '#player/link'
 import { RANKING_ALLIANCE_MIN_MEMBERS } from '#ranking/translations'
+import { RouteRefusals } from '#route/refusals'
 
 type MyAllianceData = NonNullable<AllianceMineDataResponse['alliance']>
 type Member = MyAllianceData['members'][number]
@@ -235,7 +236,12 @@ const DescriptionEditor: React.FC<{ description: string }> = ({ description }) =
 }
 
 /** With alliance: header, members, invitations and applications for officers, leave / dissolve. */
-export const MyAlliance: React.FC<{ alliance: MyAllianceData, viewerId: string | null }> = ({ alliance, viewerId }) => {
+export const MyAlliance: React.FC<{
+  alliance: MyAllianceData
+  viewerId: string | null
+  /** Players whose resource routes the viewer refuses (slice 061). */
+  routeRefusals?: string[]
+}> = ({ alliance, viewerId, routeRefusals = [] }) => {
   const { cityId } = useLocation()
   const { data: citiesData } = useListCities()
   const mapCityId = cityId ?? citiesData?.cities[0]?.id ?? null
@@ -275,6 +281,8 @@ export const MyAlliance: React.FC<{ alliance: MyAllianceData, viewerId: string |
           ))}
         </ul>
       </section>
+
+      <RouteRefusals members={alliance.members} viewerId={viewerId} refused={routeRefusals} titleClass={sectionTitleClass} />
 
       {canManageMembers(alliance.viewer_role) && (
         <>

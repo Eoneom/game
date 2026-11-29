@@ -16,9 +16,14 @@ import { useCatalogueCountdown } from '#ui/catalogue/countdown'
 import { CatalogueGrid } from '#ui/catalogue/grid'
 import { catalogueCardState } from '#ui/catalogue/state'
 
-const reservedLine = (troop: TroopItem): React.ReactNode => troop.exchange_reserved > 0
-  ? <p className="m-0 text-caption text-label">dont {troop.exchange_reserved} réservés</p>
-  : undefined
+/** Carriers held by exchange orders (035) and assigned to resource routes (061). */
+const reservedLine = (troop: TroopItem): React.ReactNode => {
+  const lines = [
+    troop.exchange_reserved > 0 ? `dont ${troop.exchange_reserved} réservés` : null,
+    (troop.route_reserved ?? 0) > 0 ? `dont ${troop.route_reserved} sur une route` : null,
+  ].filter(Boolean)
+  return lines.length ? <p className="m-0 text-caption text-label">{lines.join(' · ')}</p> : undefined
+}
 
 const troopGroups = (troops: TroopItem[], card: (troop: TroopItem) => CatalogueCardData) =>
   groupByTroopRole(troops).map(({ group, items }) => ({

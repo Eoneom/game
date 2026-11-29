@@ -158,6 +158,26 @@ export const ReportDetails: React.FC<Props> = ({ report }) => {
     )
   }
 
+  // Slice 061: an ally's resource route unloaded in the city.
+  if (report.type === ReportType.DELIVERY) {
+    return (
+      <LayoutDetailsContent>
+        <h1>{ReportTypeLabels[report.type]}</h1>
+        <p className="details-meta">
+          {formatCoordinates(report.origin)} → {formatCoordinates(report.destination)}
+        </p>
+        <p>
+          Livraison de{' '}
+          {report.delivery
+            ? <PlayerLink id={report.delivery.sender_player_id} name={report.delivery.sender_name} />
+            : 'un allié'}
+          {' '}: {formatResources(report.resources) || 'rien'}
+        </p>
+        {report.delivery && <p className="details-meta">Route « {report.delivery.route_name} ». Le surplus repart avec les transporteurs.</p>}
+      </LayoutDetailsContent>
+    )
+  }
+
   if (report.type === ReportType.REINFORCEMENT) {
     return (
       <LayoutDetailsContent>

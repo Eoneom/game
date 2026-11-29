@@ -14,6 +14,7 @@ const own = (overrides: Partial<MovementItem> = {}): MovementItem => ({
   departure_at: 1_000,
   arrive_at: 11_000,
   battle_id: null,
+  route_id: null,
   resources: { plastic: 0, mushroom: 0, plasma: 0, water: 0 },
   troops: [],
   site: null,

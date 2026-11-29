@@ -34,6 +34,7 @@ const cells: WorldGetCellsDataResponse = {
 
 const myAlliance: AllianceMineDataResponse = {
   viewer_player_id: 'me',
+  route_refused_player_ids: [],
   cooldown_until: null,
   alliance: {
     id: 'a1',

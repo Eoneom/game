@@ -181,7 +181,7 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
   const espionageLevel = technologies?.technologies.find(technology => technology.code === TechnologyCode.ESPIONAGE)?.level ?? 0
   const attack = useMemo(() => combatAttack((troops ?? []).map(troop => ({
     code: troop.code,
-    count: Math.max(0, troop.count - (troop.exchange_reserved ?? 0)),
+    count: Math.max(0, troop.count - (troop.exchange_reserved ?? 0) - (troop.route_reserved ?? 0)),
   }))), [ troops ])
 
   const { arrows, rings } = useMemo(() => toMapArrows({ own: ownMovements ?? [], incoming: incoming ?? [] }), [ ownMovements, incoming ])

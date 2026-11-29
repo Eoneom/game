@@ -73,6 +73,9 @@
       "#guild/*": [
         "./src/modules/guild/*"
       ],
+      "#route/*": [
+        "./src/modules/route/*"
+      ],
       "#outpost/*": [
         "./src/modules/outpost/*"
       ],

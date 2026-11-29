@@ -26,6 +26,7 @@ import {
   RelicError,
   WorldEventError,
   GuildError,
+  RouteError,
 } from '@eoneom/api-client'
 
 const FALLBACK_MESSAGE = 'Une erreur est survenue'
@@ -166,6 +167,19 @@ const ErrorTranslations: Record<string, string> = {
   [WorldEventError.INVALID_SCHEDULE]: 'Calendrier ou paramètres invalides',
   [WorldEventError.OVERLAP]: 'Un autre événement occupe déjà ce créneau ou cette région',
   [WorldEventError.INVALID_STORY_EVENTS]: 'Contenu des chroniques invalide',
+  [RouteError.NOT_FOUND]: 'Route introuvable',
+  [RouteError.INVALID_NAME]: 'Le nom d’une route ne dépasse pas 40 caractères',
+  [RouteError.INVALID_ORIGIN]: 'Départ invalide : une de vos villes ou un de vos avant-postes permanents',
+  [RouteError.INVALID_DESTINATION]: 'Destination invalide pour ce départ',
+  [RouteError.NOT_ALLY]: 'Cette ville n’appartient pas à un membre de votre alliance',
+  [RouteError.INVALID_CARGO]: 'Indiquez une quantité à transporter pour au moins une ressource',
+  [RouteError.CAPACITY_EXCEEDED]: 'Le chargement dépasse la capacité des transporteurs affectés',
+  [RouteError.WATER_TO_OUTPOST]: 'Un avant-poste ne stocke pas d’eau',
+  [RouteError.CARRIERS_UNAVAILABLE]: 'Transporteurs indisponibles au départ',
+  [RouteError.INVALID_RULE]: 'Règle de départ invalide',
+  [RouteError.REFUSED]: 'Le destinataire refuse vos routes',
+  [RouteError.INVALID_REFUSALS]: 'Liste de joueurs invalide',
+
   [GuildError.UNKNOWN_GUILD]: 'Guilde inconnue',
   [GuildError.ALREADY_MEMBER]: 'Vous appartenez déjà à une guilde : quittez-la d’abord',
   [GuildError.NOT_MEMBER]: 'Réservé aux membres de cette guilde',

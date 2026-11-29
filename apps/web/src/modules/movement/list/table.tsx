@@ -48,6 +48,8 @@ interface MovementTableProps {
   onSort: (sort: MovementSort) => void
   now: number
   directory: LocationDirectory
+  /** Names of the player's resource routes, for the trips they sent (slice 061). */
+  routeNames?: ReadonlyMap<string, string>
   selectedId?: string
   onSelect: (movementId: string) => void
 }
@@ -60,6 +62,7 @@ export const MovementTable: React.FC<MovementTableProps> = ({
   onSort,
   now,
   directory,
+  routeNames,
   selectedId,
   onSelect,
 }) => (
@@ -84,6 +87,7 @@ export const MovementTable: React.FC<MovementTableProps> = ({
           movement={movement}
           now={now}
           directory={directory}
+          routeName={movement.route_id ? routeNames?.get(movement.route_id) ?? 'Route supprimée' : undefined}
           selected={movement.id === selectedId}
           onSelect={onSelect}
         />
