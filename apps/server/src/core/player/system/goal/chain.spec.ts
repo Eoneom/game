@@ -56,14 +56,36 @@ describe('requirement chains (slice 058 §1)', () => {
       code: TechnologyCode.OUTPOST_EXPANSION,
       level: 1,
     }, {
-      building: { [BuildingCode.RESEARCH_LAB]: 3 },
-      technology: {},
+      building: {
+        [BuildingCode.RESEARCH_LAB]: 3,
+        [BuildingCode.CLONING_FACTORY]: 2,
+      },
+      technology: { [TechnologyCode.ARCHITECTURE]: 2 },
     })
 
     assert.deepStrictEqual(chain.map(chainItemLabel), [
       `[b:${BuildingCode.RESEARCH_LAB}] 4`,
       `[t:${TechnologyCode.OUTPOST_LOGISTICS}] 1`,
       `[t:${TechnologyCode.OUTPOST_EXPANSION}] 1`,
+    ])
+  })
+
+  it('raises the cloning factory to 2 before outpost logistics', () => {
+    const chain = requirementChain({
+      kind: 'technology',
+      code: TechnologyCode.OUTPOST_LOGISTICS,
+      level: 1,
+    }, {
+      building: { [BuildingCode.RESEARCH_LAB]: 4 },
+      technology: {},
+    })
+
+    assert.deepStrictEqual(chain.map(chainItemLabel), [
+      `[t:${TechnologyCode.ARCHITECTURE}] 1`,
+      `[t:${TechnologyCode.ARCHITECTURE}] 2`,
+      `[b:${BuildingCode.CLONING_FACTORY}] 1`,
+      `[b:${BuildingCode.CLONING_FACTORY}] 2`,
+      `[t:${TechnologyCode.OUTPOST_LOGISTICS}] 1`,
     ])
   })
 

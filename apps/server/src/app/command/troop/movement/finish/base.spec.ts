@@ -516,5 +516,41 @@ describe('finishTroopBaseMovement', () => {
         }
       ]
     ])
+    expect(recorder.notify).not.toHaveBeenCalled()
+  })
+
+  it('asks for an objective evaluation when troops join an existing outpost, not a city (slice 052 Guide)', async () => {
+    const recorder = spyObjectiveRecorder()
+    mountRepository({
+      city_exists: true,
+      outpost_exists: false,
+      existing_outposts_count: 0
+    })
+    await finishTroopBaseMovement({
+      player_id,
+      movement_id,
+      arrived_at
+    })
+    expect(recorder.notify).not.toHaveBeenCalled()
+
+    mountRepository({
+      city_exists: false,
+      outpost_exists: true,
+      existing_outposts_count: 1
+    })
+    await finishTroopBaseMovement({
+      player_id,
+      movement_id,
+      arrived_at
+    })
+    expect(recorder.count).not.toHaveBeenCalled()
+    expect(recorder.notify.mock.calls).toEqual([
+      [
+        {
+          player_id,
+          deltas: []
+        }
+      ]
+    ])
   })
 })

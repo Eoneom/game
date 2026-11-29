@@ -26,7 +26,7 @@ export const TroopRequirement: Record<TroopCode, RequirementValue> = {
     buildings: [
       {
         code: BuildingCode.CLONING_FACTORY,
-        level: 5
+        level: 3
       }
     ],
     technologies: []
@@ -35,7 +35,7 @@ export const TroopRequirement: Record<TroopCode, RequirementValue> = {
     buildings: [
       {
         code: BuildingCode.CLONING_FACTORY,
-        level: 3
+        level: 2
       }
     ],
     technologies: []
@@ -44,7 +44,7 @@ export const TroopRequirement: Record<TroopCode, RequirementValue> = {
     buildings: [
       {
         code: BuildingCode.CLONING_FACTORY,
-        level: 3
+        level: 2
       }
     ],
     technologies: []
@@ -329,7 +329,7 @@ export const TroopRequirement: Record<TroopCode, RequirementValue> = {
     buildings: [
       {
         code: BuildingCode.CLONING_FACTORY,
-        level: 5
+        level: 3
       }
     ],
     technologies: []
@@ -338,7 +338,7 @@ export const TroopRequirement: Record<TroopCode, RequirementValue> = {
     buildings: [
       {
         code: BuildingCode.CLONING_FACTORY,
-        level: 3
+        level: 2
       }
     ],
     technologies: []
@@ -347,7 +347,7 @@ export const TroopRequirement: Record<TroopCode, RequirementValue> = {
     buildings: [
       {
         code: BuildingCode.CLONING_FACTORY,
-        level: 3
+        level: 2
       }
     ],
     technologies: []
@@ -430,7 +430,7 @@ export const TroopRequirement: Record<TroopCode, RequirementValue> = {
     buildings: [
       {
         code: BuildingCode.CLONING_FACTORY,
-        level: 5
+        level: 3
       }
     ],
     technologies: []
@@ -439,7 +439,7 @@ export const TroopRequirement: Record<TroopCode, RequirementValue> = {
     buildings: [
       {
         code: BuildingCode.CLONING_FACTORY,
-        level: 3
+        level: 2
       }
     ],
     technologies: []
@@ -448,7 +448,7 @@ export const TroopRequirement: Record<TroopCode, RequirementValue> = {
     buildings: [
       {
         code: BuildingCode.CLONING_FACTORY,
-        level: 3
+        level: 2
       }
     ],
     technologies: []

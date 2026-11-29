@@ -21,8 +21,7 @@ import {
 import { isFeatureShipped } from '#core/objective/constant/feature'
 import {
   GUIDE_BACKFILL_VETERAN_STEPS,
-  GUIDE_STEPS,
-  guideStepIndex
+  GUIDE_STEPS
 } from '#core/objective/constant/guide'
 import {
   TASK_POOL,
@@ -264,9 +263,14 @@ export async function evaluateLockedPlayer({
   })
 }
 
-/** Index of the first Guide step that is not closed (claimed or skipped); the line length when finished. */
+const isClosedGuideRow = (row: PlayerObjective): boolean => row.status === 'claimed' || row.status === 'skipped'
+
+/**
+ * Index of the first Guide step that is not closed (claimed or skipped); the line length when finished. It is the
+ * player's position in the line, so a step added or moved in front of their progress is reached in order.
+ */
 function firstOpenGuideIndex(guide_rows: PlayerObjective[]): number {
-  const closed = new Set(guide_rows.filter(row => row.status === 'claimed' || row.status === 'skipped').map(row => row.code))
+  const closed = new Set(guide_rows.filter(isClosedGuideRow).map(row => row.code))
   const index = GUIDE_STEPS.findIndex(step => !closed.has(step.code))
   return index === -1 ? GUIDE_STEPS.length : index
 }
@@ -309,27 +313,42 @@ async function createGuideRow({
   }
 }
 
-/** Opens step `index`: skipped at once when its feature has not shipped, else active. */
+/**
+ * Opens step `index`: skipped at once when its feature has not shipped, else active. A step added behind the
+ * player's progress (`passed_with` closed) closes at once instead: completed when its condition holds, else skipped.
+ */
 async function openGuideStep({
   player_id,
   index,
+  rows,
+  values,
   at,
 }: {
   player_id: string
   index: number
+  rows: PlayerObjective[]
+  values: ObjectiveValues
   at: number
 }): Promise<PlayerObjective> {
+  const step = GUIDE_STEPS[index]
+  let status: PlayerObjective['status'] = isFeatureShipped(step.requires) ? 'active' : 'skipped'
+  if (status === 'active' && step.passed_with && rows.some(row => row.code === step.passed_with && isClosedGuideRow(row))) {
+    status = conditionHolds(step.condition, values) ? 'completed' : 'skipped'
+  }
   return createGuideRow({
     player_id,
     index,
     at,
-    status: isFeatureShipped(GUIDE_STEPS[index].requires) ? 'active' : 'skipped',
+    status,
   })
 }
 
 /**
- * One active step at a time: an active step whose condition holds completes (even if it already held); a claimed or
- * skipped step opens the next one, evaluated in the same pass. Returns whether the whole line is closed.
+ * The position is the first step not closed (`firstOpenGuideIndex`). While a step waits for its claim nothing else
+ * opens; the step at the position opens when it has no row yet (a new player, the next step, or a step added or moved
+ * in front of the player's progress), and an active one completes when its condition holds (even if it already held).
+ * A claimed or skipped step moves the position on, evaluated in the same pass. Rows of later steps (opened under an
+ * older order) wait, untouched, until the position reaches them. Returns whether the whole line is closed.
  */
 async function advanceGuide({
   player_id,
@@ -349,63 +368,67 @@ async function advanceGuide({
   const repository = Factory.getRepository()
   const rows = [ ...guide_rows ]
 
-  if (rows.length === 0) {
-    if (backfill) {
-      rows.push(...await backfillVeteranGuide({
-        player_id,
-        at,
-        values,
-      }))
-    }
-    if (rows.length === 0) {
-      rows.push(await openGuideStep({
-        player_id,
-        index: 0,
-        at,
-      }))
-    }
-    changes.changed = true
+  if (rows.length === 0 && backfill) {
+    rows.push(...await backfillVeteranGuide({
+      player_id,
+      at,
+      values,
+    }))
+    changes.changed = changes.changed || rows.length > 0
   }
 
   for (;;) {
-    const current = rows.reduce((latest, row) => guideStepIndex(row.code) > guideStepIndex(latest.code) ? row : latest)
-    const index = guideStepIndex(current.code)
+    const index = firstOpenGuideIndex(rows)
+    if (index >= GUIDE_STEPS.length) {
+      return true
+    }
+    if (rows.some(row => row.status === 'completed')) {
+      return false
+    }
+    const step = GUIDE_STEPS[index]
+    const current = rows.find(row => row.code === step.code)
 
-    if (current.status === 'active') {
-      if (conditionHolds(GUIDE_STEPS[index].condition, values) && await repository.player_objective.transition({
-        id: current.id,
-        from: [ 'active' ],
-        to: 'completed',
+    if (!current) {
+      const opened = await openGuideStep({
+        player_id,
+        index,
+        rows,
+        values,
         at,
-      })) {
-        current.status = 'completed'
+      })
+      rows.push(opened)
+      changes.changed = true
+      if (opened.status === 'completed') {
         changes.complete({
           kind: 'guide',
-          code: current.code,
+          code: opened.code,
           tier: null,
         }, backfill)
       }
-      return false
+      continue
     }
-    if (current.status === 'completed') {
-      return false
-    }
-    if (index + 1 >= GUIDE_STEPS.length) {
-      return rows.length >= GUIDE_STEPS.length
-    }
-    rows.push(await openGuideStep({
-      player_id,
-      index: index + 1,
+
+    if (conditionHolds(step.condition, values) && await repository.player_objective.transition({
+      id: current.id,
+      from: [ 'active' ],
+      to: 'completed',
       at,
-    }))
-    changes.changed = true
+    })) {
+      current.status = 'completed'
+      changes.complete({
+        kind: 'guide',
+        code: current.code,
+        tier: null,
+      }, backfill)
+    }
+    return false
   }
 }
 
 /**
  * Backfill of a player without a Guide: when at least 8 leading steps already hold, they close as claimed without
- * reward (the Guide pays newcomers, not veterans) and the first unsatisfied step becomes active. Otherwise nothing is
- * created here and the normal flow keeps every reward claimable one by one.
+ * reward (the Guide pays newcomers, not veterans); the advance then opens the first unsatisfied step. Otherwise
+ * nothing is created here and the normal flow keeps every reward claimable one by one.
  */
 async function backfillVeteranGuide({
   player_id,
@@ -440,13 +463,6 @@ async function backfillVeteranGuide({
       at,
       status: shipped ? 'claimed' : 'skipped',
       backfilled: shipped,
-    }))
-  }
-  if (prefix < GUIDE_STEPS.length) {
-    rows.push(await openGuideStep({
-      player_id,
-      index: prefix,
-      at,
     }))
   }
   return rows

@@ -15,6 +15,12 @@ import {
   troop_role
 } from '#core/troop/constant/role'
 import { TroopCode } from '#core/troop/constant/code'
+import { OutpostType } from '#core/outpost/constant/type'
+
+const GATHERER_ROLES = new Set<TroopRole>([
+  TroopRole.CULTIVATOR,
+  TroopRole.SALVAGER,
+])
 
 /**
  * Reads what an evaluation needs (slice 052): stored counters in one query, the battle record (slice 054) only when a
@@ -97,6 +103,10 @@ export class ObjectiveStateQuery {
       values.metrics.outposts_owned = await repository.outpost.countForPlayer({ player_id })
     }
 
+    if (families.has('outposts_worked')) {
+      values.metrics.outposts_worked = await this.countWorkedOutposts(player_id)
+    }
+
     if (families.has('in_guild')) {
       values.metrics.in_guild = (await Factory.getGuildPort().membershipOf({ player_id }))?.guild_code ? 1 : 0
     }
@@ -138,5 +148,19 @@ export class ObjectiveStateQuery {
     }
 
     return values
+  }
+
+  /** Permanent outposts where the player has at least one cultivator or salvager stationed (Guide, slice 052). */
+  private async countWorkedOutposts(player_id: string): Promise<number> {
+    const repository = Factory.getRepository()
+    const outposts = (await repository.outpost.list({ player_id })).filter(outpost => outpost.type === OutpostType.PERMANENT)
+    const worked = await Promise.all(outposts.map(async outpost => {
+      const troops = await repository.troop.listInCell({
+        cell_id: outpost.cell_id,
+        player_id,
+      })
+      return troops.some(troop => troop.count > 0 && GATHERER_ROLES.has(troop_role[troop.code]))
+    }))
+    return worked.filter(Boolean).length
   }
 }

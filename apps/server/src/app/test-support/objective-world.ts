@@ -36,6 +36,9 @@ import { ResourceStockEntity } from '#core/resources/resource-stock/entity'
 import { TechnologyCode } from '#core/technology/constant/code'
 import { TechnologyEntity } from '#core/technology/entity'
 import { TroopCode } from '#core/troop/constant/code'
+import { TroopEntity } from '#core/troop/entity'
+import { OutpostEntity } from '#core/outpost/entity'
+import { OutpostType } from '#core/outpost/constant/type'
 import { Resource } from '#shared/resource'
 
 export const PLAYER_ID = '11111111-1111-4111-8111-111111111111'
@@ -110,6 +113,9 @@ export class ObjectiveWorld {
   }
   technology_levels: Partial<Record<TechnologyCode, number>> = {}
   troops: Partial<Record<TroopCode, number>> = {}
+  /** The player's outposts and the troops stationed on their cells (`outposts_worked`). */
+  outposts: OutpostEntity[] = []
+  stationed: TroopEntity[] = []
   in_alliance = false
   battle_record: BattleRecordCounts = { ...EMPTY_BATTLE_RECORD }
   battle_backfill_done = true
@@ -384,7 +390,12 @@ export class ObjectiveWorld {
           level: level ?? 0,
         }))),
       },
-      troop: { sumCountsByCodeForPlayer: vi.fn(async () => ({ ...world.troops })) },
+      troop: {
+        sumCountsByCodeForPlayer: vi.fn(async () => ({ ...world.troops })),
+        listInCell: vi.fn(async ({
+          cell_id, player_id,
+        }: { cell_id: string, player_id: string }) => world.stationed.filter(troop => troop.cell_id === cell_id && troop.player_id === player_id)),
+      },
       city: {
         count: vi.fn(async ({ player_id }: { player_id: string }) => world.cities.filter(city => city.player_id === player_id).length),
         list: vi.fn(async ({ player_id }: { player_id: string }) => world.cities.filter(city => city.player_id === player_id)),
@@ -395,8 +406,8 @@ export class ObjectiveWorld {
         }),
       },
       outpost: {
-        countForPlayer: vi.fn(async () => 0),
-        list: vi.fn(async () => []),
+        countForPlayer: vi.fn(async ({ player_id }: { player_id: string }) => world.outposts.filter(outpost => outpost.player_id === player_id).length),
+        list: vi.fn(async ({ player_id }: { player_id: string }) => world.outposts.filter(outpost => outpost.player_id === player_id)),
       },
       alliance: { findMembership: vi.fn(async () => world.in_alliance ? { alliance_id: 'alliance-1' } : null) },
       resource_stock: {
@@ -406,6 +417,35 @@ export class ObjectiveWorld {
         }),
       },
     } as unknown as Repository
+  }
+
+  /** An outpost of the player with these troops stationed on it. */
+  addOutpost({
+    type,
+    troops = {},
+    player_id = PLAYER_ID,
+  }: { type: OutpostType, troops?: Partial<Record<TroopCode, number>>, player_id?: string }): OutpostEntity {
+    const outpost = OutpostEntity.create({
+      id: nextId(),
+      player_id,
+      cell_id: nextId(),
+      type,
+    })
+    this.outposts.push(outpost)
+    for (const [
+      code,
+      count,
+    ] of Object.entries(troops)) {
+      this.stationed.push(TroopEntity.create({
+        id: nextId(),
+        player_id,
+        cell_id: outpost.cell_id,
+        movement_id: null,
+        code: code as TroopCode,
+        count: count ?? 0,
+      }))
+    }
+    return outpost
   }
 
   install(): this {

@@ -41,6 +41,8 @@ interface FinishBaseSave {
   /** `null` for the carriers of a resource route coming home: the route history replaces it (slice 061). */
   report: ReportEntity | null
   outpost?: OutpostEntity
+  /** The troops joined an existing outpost (the Guide's « Faire travailler l'avant-poste » reads its gatherers). */
+  joins_outpost?: boolean
   updated_stock?: ResourceStockEntity
   ensure_stock_cell_id?: string
 }
@@ -196,13 +198,16 @@ async function buildSettlePlan({
         player_id,
       }),
     ])
-    return finishBaseMovementInLocation({
-      movement,
-      movement_troops,
-      destination_cell_id: destination_cell.id,
-      existing_destination_troops,
-      arrived_at,
-    })
+    return {
+      ...finishBaseMovementInLocation({
+        movement,
+        movement_troops,
+        destination_cell_id: destination_cell.id,
+        existing_destination_troops,
+        arrived_at,
+      }),
+      joins_outpost: outpost_exists && !city_exists,
+    }
   }
 
   const [
@@ -361,6 +366,12 @@ export async function finishTroopBaseMovement({
       await Factory.getObjectiveRecorder().count({
         player_id,
         counter: 'outposts_founded',
+      })
+    } else if (finish_save.joins_outpost && !movement.route_id) {
+      // No counter moves: gatherers reaching an outpost may complete a Guide step (slice 052).
+      await Factory.getObjectiveRecorder().notify({
+        player_id,
+        deltas: [],
       })
     }
 

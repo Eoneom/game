@@ -4,12 +4,18 @@ import { skipObjective } from '#app/command/objective/skip'
 import {
   CITY_ID,
   ObjectiveWorld,
+  OTHER_PLAYER_ID,
   PLAYER_ID,
   SYSTEM_PLAYER_ID
 } from '#app/test-support/objective-world'
 import { BuildingCode } from '#core/building/constant/code'
 import { AppEvent } from '#core/events'
-import { GUIDE_SKIP_DELAY_MS } from '#core/objective/constant/guide'
+import { getObjectiveOverview } from '#app/query/objective/overview'
+import {
+  GUIDE_SKIP_DELAY_MS,
+  GUIDE_STEP_CODES
+} from '#core/objective/constant/guide'
+import { OutpostType } from '#core/outpost/constant/type'
 import { ObjectiveError } from '#core/objective/error'
 import { TechnologyCode } from '#core/technology/constant/code'
 import { TroopCode } from '#core/troop/constant/code'
@@ -18,6 +24,24 @@ import { TroopCode } from '#core/troop/constant/code'
 const AT = Date.UTC(2026, 10, 27, 10, 0)
 
 const guideRows = (world: ObjectiveWorld) => world.rows({ kind: 'guide' }).map(row => `${row.code}:${row.status}`)
+
+/** The line before the outpost loop was reordered (« Transporteurs » first) and « Faire travailler l'avant-poste » added. */
+const LEGACY_GUIDE_ORDER = GUIDE_STEP_CODES.filter(code => code !== 'guide_outpost_work' && code !== 'guide_carriers')
+  .flatMap(code => code === 'guide_outpost' ? [
+    'guide_carriers',
+    code,
+  ] : [ code ])
+
+/** Claimed rows for every step before `code` in `order`, as a player who went through the line one step at a time. */
+const closeGuideBefore = (world: ObjectiveWorld, code: string, order: readonly string[] = GUIDE_STEP_CODES): void => {
+  for (const earlier of order.slice(0, order.indexOf(code))) {
+    world.insertObjective({
+      kind: 'guide',
+      code: earlier,
+      status: 'claimed',
+    })
+  }
+}
 
 describe('evaluatePlayerObjectives (slice 052)', () => {
   let world: ObjectiveWorld
@@ -80,6 +104,7 @@ describe('evaluatePlayerObjectives (slice 052)', () => {
     })
 
     it('skips a skippable step only after 30 minutes active', async () => {
+      closeGuideBefore(world, 'guide_trade')
       const step = world.insertObjective({
         kind: 'guide',
         code: 'guide_trade',
@@ -119,16 +144,12 @@ describe('evaluatePlayerObjectives (slice 052)', () => {
     })
 
     it('opens the exploration steps once slice 049 shipped', async () => {
-      world.insertObjective({
-        kind: 'guide',
-        code: 'guide_explore',
-        status: 'claimed',
-      })
+      closeGuideBefore(world, 'guide_site')
       await evaluatePlayerObjectives({
         player_id: PLAYER_ID,
         at: AT,
       })
-      expect(guideRows(world)).toEqual([
+      expect(guideRows(world).slice(-2)).toEqual([
         'guide_explore:claimed',
         'guide_site:active',
       ])
@@ -160,8 +181,9 @@ describe('evaluatePlayerObjectives (slice 052)', () => {
         'guide_explore',
         'guide_site',
         'guide_journal',
-        'guide_carriers',
         'guide_outpost',
+        'guide_outpost_work',
+        'guide_carriers',
         'guide_transport',
         'guide_command_center',
         'guide_guild',
@@ -184,6 +206,252 @@ describe('evaluatePlayerObjectives (slice 052)', () => {
         at: AT,
       })
       expect(world.achievements.map(row => `${row.code}:${row.tier}`)).toContain('guide_complete:gold')
+    })
+  })
+
+  describe('guide: the outpost loop (« Un avant-poste » → « Faire travailler l\'avant-poste » → « Transporteurs » → « Ravitailler la ville »)', () => {
+    const claim = async (code: string, at = AT + 1000) => {
+      const row = world.rows({ kind: 'guide' }).find(candidate => candidate.code === code)
+      if (!row) {
+        throw new Error(`no row ${code}`)
+      }
+      await claimObjective({
+        player_id: PLAYER_ID,
+        objective_id: row.id,
+        city_id: CITY_ID,
+        at,
+      })
+    }
+    const evaluate = (at = AT) => evaluatePlayerObjectives({
+      player_id: PLAYER_ID,
+      at,
+    })
+    const current = async () => (await getObjectiveOverview({
+      player_id: PLAYER_ID,
+      at: AT + 5000,
+    })).guide.current?.code ?? null
+
+    it('follows the journal with the outpost, then the gatherers, then the carriers', async () => {
+      closeGuideBefore(world, 'guide_outpost')
+      await evaluate()
+      expect(guideRows(world).slice(-1)).toEqual([ 'guide_outpost:active' ])
+
+      world.setCounter(PLAYER_ID, 'outposts_founded', 1)
+      await evaluate()
+      await claim('guide_outpost')
+      expect(guideRows(world).slice(-1)).toEqual([ 'guide_outpost_work:active' ])
+
+      // Carriers alone do not make the outpost work.
+      world.troops[TroopCode.LIGHT_TRANSPORTER] = 2
+      await evaluate()
+      expect(guideRows(world).slice(-1)).toEqual([ 'guide_outpost_work:active' ])
+
+      world.addOutpost({
+        type: OutpostType.PERMANENT,
+        troops: { [TroopCode.FARMER]: 1 },
+      })
+      await evaluate()
+      await claim('guide_outpost_work')
+      // Carriers already recruited: the next step completes at once.
+      expect(guideRows(world).slice(-2)).toEqual([
+        'guide_outpost_work:claimed',
+        'guide_carriers:completed',
+      ])
+    })
+
+    it('needs a permanent outpost with a cultivator or salvager stationed on it', async () => {
+      closeGuideBefore(world, 'guide_outpost_work')
+      world.addOutpost({
+        type: OutpostType.TEMPORARY,
+        troops: { [TroopCode.RECYCLER]: 3 },
+      })
+      world.addOutpost({
+        type: OutpostType.PERMANENT,
+        troops: {
+          [TroopCode.EXPLORER]: 2,
+          [TroopCode.LIGHT_TRANSPORTER]: 4,
+          [TroopCode.FARMER]: 0,
+        },
+      })
+      world.addOutpost({
+        type: OutpostType.PERMANENT,
+        troops: { [TroopCode.SCRAPPER]: 1 },
+        player_id: OTHER_PLAYER_ID,
+      })
+      await evaluate()
+      expect(guideRows(world).slice(-1)).toEqual([ 'guide_outpost_work:active' ])
+
+      world.addOutpost({
+        type: OutpostType.PERMANENT,
+        troops: { [TroopCode.RECYCLER]: 1 },
+      })
+      await evaluate(AT + 1000)
+      expect(guideRows(world).slice(-1)).toEqual([ 'guide_outpost_work:completed' ])
+    })
+
+    describe('players who started the line under the old order', () => {
+      it('« Transporteurs » active: the outpost and its gatherers come first, the carriers row waits untouched', async () => {
+        closeGuideBefore(world, 'guide_carriers', LEGACY_GUIDE_ORDER)
+        const carriers = world.insertObjective({
+          kind: 'guide',
+          code: 'guide_carriers',
+          status: 'active',
+          reward: {
+            plastic: 1500,
+            mushroom: 1500 
+          },
+        })
+        world.troops[TroopCode.LIGHT_TRANSPORTER] = 2
+        await evaluate()
+        expect(guideRows(world).slice(-2)).toEqual([
+          'guide_carriers:active',
+          'guide_outpost:active',
+        ])
+        expect(await current()).toBe('guide_outpost')
+
+        world.setCounter(PLAYER_ID, 'outposts_founded', 1)
+        world.addOutpost({
+          type: OutpostType.PERMANENT,
+          troops: { [TroopCode.FARMER]: 2 },
+        })
+        await evaluate()
+        await claim('guide_outpost')
+        await claim('guide_outpost_work')
+        // The old row completes when the line reaches it; no second row.
+        expect(world.rows({ kind: 'guide' }).filter(row => row.code === 'guide_carriers')).toEqual([
+          expect.objectContaining({
+            id: carriers.id,
+            status: 'completed',
+          }),
+        ])
+        await claim('guide_carriers')
+        expect(guideRows(world).slice(-1)).toEqual([ 'guide_transport:active' ])
+      })
+
+      it('« Transporteurs » to claim: nothing opens before the claim, then the outpost', async () => {
+        closeGuideBefore(world, 'guide_carriers', LEGACY_GUIDE_ORDER)
+        world.insertObjective({
+          kind: 'guide',
+          code: 'guide_carriers',
+          status: 'completed',
+          reward: {
+            plastic: 1500,
+            mushroom: 1500 
+          },
+        })
+        await evaluate()
+        expect(guideRows(world).slice(-1)).toEqual([ 'guide_carriers:completed' ])
+        expect(await current()).toBe('guide_carriers')
+
+        await claim('guide_carriers')
+        expect(world.stock.plastic).toBe(100 + 1500)
+        expect(guideRows(world).slice(-2)).toEqual([
+          'guide_carriers:claimed',
+          'guide_outpost:active',
+        ])
+      })
+
+      it('« Un avant-poste » active after the carriers: it stays current, then the gatherers, then the transport', async () => {
+        closeGuideBefore(world, 'guide_outpost', LEGACY_GUIDE_ORDER)
+        world.insertObjective({
+          kind: 'guide',
+          code: 'guide_outpost',
+          status: 'active',
+        })
+        world.setCounter(PLAYER_ID, 'outposts_founded', 1)
+        await evaluate()
+        await claim('guide_outpost')
+        expect(guideRows(world).slice(-1)).toEqual([ 'guide_outpost_work:active' ])
+        world.addOutpost({
+          type: OutpostType.PERMANENT,
+          troops: { [TroopCode.FARMER]: 1 },
+        })
+        await evaluate()
+        await claim('guide_outpost_work')
+        // « Transporteurs » was claimed under the old order: never shown again.
+        expect(guideRows(world).filter(row => row.startsWith('guide_carriers'))).toEqual([ 'guide_carriers:claimed' ])
+        expect(guideRows(world).slice(-1)).toEqual([ 'guide_transport:active' ])
+      })
+
+      it('« Ravitailler la ville » active: the gatherers step comes first, the transport row waits', async () => {
+        closeGuideBefore(world, 'guide_transport', LEGACY_GUIDE_ORDER)
+        world.insertObjective({
+          kind: 'guide',
+          code: 'guide_transport',
+          status: 'active',
+        })
+        world.setCounter(PLAYER_ID, 'transports_delivered', 1)
+        await evaluate()
+        expect(guideRows(world).slice(-2)).toEqual([
+          'guide_transport:active',
+          'guide_outpost_work:active',
+        ])
+        expect(await current()).toBe('guide_outpost_work')
+      })
+
+      it('past the loop with a worked outpost: the new step is ready to claim and the current step waits', async () => {
+        closeGuideBefore(world, 'guide_wall', LEGACY_GUIDE_ORDER)
+        world.insertObjective({
+          kind: 'guide',
+          code: 'guide_wall',
+          status: 'active',
+        })
+        world.addOutpost({
+          type: OutpostType.PERMANENT,
+          troops: { [TroopCode.FARMER]: 1 },
+        })
+        await evaluate()
+        expect(guideRows(world).slice(-2)).toEqual([
+          'guide_wall:active',
+          'guide_outpost_work:completed',
+        ])
+        expect(world.emitted(AppEvent.ObjectiveCompleted)).toContainEqual({
+          player_id: PLAYER_ID,
+          kind: 'guide',
+          code: 'guide_outpost_work',
+          tier: null,
+        })
+        expect(await current()).toBe('guide_outpost_work')
+
+        await claim('guide_outpost_work')
+        expect(world.stock.plastic).toBe(100 + 1500)
+        expect(await current()).toBe('guide_wall')
+      })
+
+      it('past the loop without a worked outpost: the new step is skipped, the current step stays', async () => {
+        closeGuideBefore(world, 'guide_wall', LEGACY_GUIDE_ORDER)
+        world.insertObjective({
+          kind: 'guide',
+          code: 'guide_wall',
+          status: 'active',
+        })
+        await evaluate()
+        expect(guideRows(world).slice(-2)).toEqual([
+          'guide_wall:active',
+          'guide_outpost_work:skipped',
+        ])
+        expect(world.emitted(AppEvent.ObjectiveCompleted)).toEqual([])
+        expect(await current()).toBe('guide_wall')
+      })
+
+      it('a finished line stays finished', async () => {
+        closeGuideBefore(world, 'guide_victory', LEGACY_GUIDE_ORDER)
+        world.insertObjective({
+          kind: 'guide',
+          code: 'guide_victory',
+          status: 'claimed',
+        })
+        await evaluate()
+        const overview = await getObjectiveOverview({
+          player_id: PLAYER_ID,
+          at: AT + 5000,
+        })
+        expect(overview.guide).toEqual(expect.objectContaining({
+          current: null,
+          finished: true,
+          done: GUIDE_STEP_CODES.length,
+        }))
+      })
     })
   })
 

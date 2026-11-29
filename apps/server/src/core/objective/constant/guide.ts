@@ -18,8 +18,9 @@ export const GUIDE_STEP_CODES = [
   'guide_explore',
   'guide_site',
   'guide_journal',
-  'guide_carriers',
   'guide_outpost',
+  'guide_outpost_work',
+  'guide_carriers',
   'guide_transport',
   'guide_command_center',
   'guide_guild',
@@ -42,6 +43,12 @@ type GuideStep = {
   skippable: boolean
   /** Skipped automatically while this feature has not shipped. */
   requires?: ObjectiveFeature
+  /**
+   * Step added to a line players had already started: whoever closed (claimed or skipped) this later step before the
+   * addition is past it. When the line reaches it for them, it closes at once: `completed` (reward to claim) when
+   * its condition holds, `skipped` otherwise, so it never stands in front of their current step.
+   */
+  passed_with?: GuideStepCode
 }
 
 /** Social and optional steps can be skipped once active for this long. */
@@ -75,7 +82,7 @@ const reward = (plastic: number, mushroom: number, plasma = 0, water = 0): Objec
   ...(water ? { water } : {}),
 })
 
-/** The 24 ordered steps of the Guide (slices 052 / 056); French titles and hints live in the web translations. */
+/** The 25 ordered steps of the Guide (slices 052 / 056); French titles and hints live in the web translations. */
 export const GUIDE_STEPS: GuideStep[] = [
   {
     code: 'guide_recycling',
@@ -169,12 +176,8 @@ export const GUIDE_STEPS: GuideStep[] = [
     skippable: false,
     requires: 'exploration_sites',
   },
-  {
-    code: 'guide_carriers',
-    condition: troops(TroopRole.CARRIER, 2),
-    reward: reward(1500, 1500),
-    skippable: false,
-  },
+  // The outpost loop: claim a cell with any unit, make it permanent and station gatherers there, then carriers
+  // bring the harvest home.
   {
     code: 'guide_outpost',
     condition: {
@@ -182,6 +185,23 @@ export const GUIDE_STEPS: GuideStep[] = [
       counter: 'outposts_founded',
       target: 1,
     },
+    reward: reward(1500, 1500),
+    skippable: false,
+  },
+  {
+    code: 'guide_outpost_work',
+    condition: {
+      kind: 'state',
+      metric: 'outposts_worked',
+      target: 1,
+    },
+    reward: reward(1500, 1500),
+    skippable: false,
+    passed_with: 'guide_transport',
+  },
+  {
+    code: 'guide_carriers',
+    condition: troops(TroopRole.CARRIER, 2),
     reward: reward(1500, 1500),
     skippable: false,
   },

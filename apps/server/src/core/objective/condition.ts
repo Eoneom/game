@@ -14,6 +14,8 @@ export type StateMetric =
   | `troops_owned:${TroopRole}`
   | 'cities_owned'
   | 'outposts_owned'
+  /** Permanent outposts with at least one gatherer (cultivator or salvager) stationed on them. */
+  | 'outposts_worked'
   | 'in_alliance'
   /** Slice 056: 1 while the player belongs to a guild. */
   | 'in_guild'
@@ -126,6 +128,7 @@ const METRIC_PATTERNS: RegExp[] = [
   /^troops_owned:(scout|founder|carrier|cultivator|salvager|combat)$/,
   /^cities_owned$/,
   /^outposts_owned$/,
+  /^outposts_worked$/,
   /^in_alliance$/,
   /^in_guild$/,
   /^story:(has_fragment|site_visited|fragment_count|holds_relic):[A-Za-z0-9_.-]+$/,

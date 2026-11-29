@@ -7,6 +7,7 @@ import { OutpostType } from '#core/outpost/constant/type'
 import { OutpostEntity } from '#core/outpost/entity'
 import { OutpostError } from '#core/outpost/error'
 import { id } from '#shared/identification'
+import { spyObjectiveRecorder } from '#app/test-support/objective-recorder'
 
 describe('outpostSetPermanent', () => {
   const outpost_id = id()
@@ -58,7 +59,8 @@ describe('outpostSetPermanent', () => {
     )
   })
 
-  it('should update outpost type to permanent', async () => {
+  it('should update outpost type to permanent and ask for an objective evaluation (slice 052 Guide)', async () => {
+    const recorder = spyObjectiveRecorder()
     await outpostSetPermanent({
       outpost_id,
       player_id 
@@ -66,9 +68,14 @@ describe('outpostSetPermanent', () => {
 
     assert.strictEqual(updateOne.mock.calls.length, 1)
     assert.strictEqual(updateOne.mock.calls[0][0].type, OutpostType.PERMANENT)
+    expect(recorder.notify).toHaveBeenCalledWith({
+      player_id,
+      deltas: [],
+    })
   })
 
   it('should no-op when outpost is already permanent', async () => {
+    const recorder = spyObjectiveRecorder()
     getById.mockResolvedValue(OutpostEntity.create({
       id: outpost_id,
       player_id,
@@ -82,5 +89,6 @@ describe('outpostSetPermanent', () => {
     })
 
     assert.strictEqual(updateOne.mock.calls.length, 0)
+    expect(recorder.notify).not.toHaveBeenCalled()
   })
 })

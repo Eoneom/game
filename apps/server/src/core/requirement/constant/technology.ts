@@ -26,6 +26,10 @@ export const TechnologyRequirement: Record<TechnologyCode, RequirementValue> = {
       {
         code: BuildingCode.RESEARCH_LAB,
         level: 3
+      },
+      {
+        code: BuildingCode.CLONING_FACTORY,
+        level: 2
       }
     ],
     technologies: []

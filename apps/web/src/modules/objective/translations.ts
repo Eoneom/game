@@ -21,7 +21,7 @@ export const OBJECTIVE_LINK_LABELS: Record<ObjectiveLinkTarget, string> = {
 
 type GuideStepCopy = { title: string, hint: string, link: ObjectiveLinkTarget }
 
-/** French copy of the 23 Guide steps (slice 052). */
+/** French copy of the 25 Guide steps (slices 052 / 056). */
 export const GUIDE_STEP_COPY: Record<GuideStepCode, GuideStepCopy> = {
   guide_recycling: {
     title: 'Relancer le recyclage',
@@ -83,19 +83,24 @@ export const GUIDE_STEP_COPY: Record<GuideStepCode, GuideStepCopy> = {
     hint: 'Chaque fragment rejoint votre Journal.',
     link: 'map',
   },
-  guide_carriers: {
-    title: 'Transporteurs',
-    hint: 'Les transporteurs déplacent vos ressources. Recrutez-en 2.',
-    link: 'troop',
-  },
   guide_outpost: {
     title: 'Un avant-poste',
-    hint: 'Installez un avant-poste sur une case riche.',
+    hint: 'Sur la carte, choisissez une case riche explorée : « Établir un avant-poste ». N\'importe quelle unité suffit, même un éclaireur.',
     link: 'map',
+  },
+  guide_outpost_work: {
+    title: 'Faire travailler l\'avant-poste',
+    hint: 'Rendez l\'avant-poste permanent, puis stationnez-y des cultivateurs ou des récupérateurs (usine de clonage 2) : ils récoltent sur place.',
+    link: 'troop',
+  },
+  guide_carriers: {
+    title: 'Transporteurs',
+    hint: 'La récolte reste stockée à l\'avant-poste. Recrutez 2 transporteurs (usine de clonage 3) pour la ramener.',
+    link: 'troop',
   },
   guide_transport: {
     title: 'Ravitailler la ville',
-    hint: 'Rapatriez la récolte avec un transport.',
+    hint: 'Depuis l\'avant-poste, envoyez la récolte à la ville avec « Transporter ». Une route peut ensuite le faire pour vous.',
     link: 'map',
   },
   guide_command_center: {
@@ -299,7 +304,7 @@ export type ObjectiveTab = typeof OBJECTIVE_TABS[number]['id']
 export const isObjectiveTab = (value: unknown): value is ObjectiveTab =>
   OBJECTIVE_TABS.some(tab => tab.id === value)
 
-/** « Étape 9 / 23 ». */
+/** « Étape 9 / 25 ». */
 export const stepLabel = (index: number, total: number): string => `Étape ${index} / ${total}`
 
 /** « Expire dans 2 h » (hours rounded up, minutes under an hour). */

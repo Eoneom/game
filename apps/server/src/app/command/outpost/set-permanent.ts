@@ -25,5 +25,10 @@ export async function outpostSetPermanent({
     }
 
     await repository.outpost.updateOne(outpost.setPermanent())
+    // No counter moves: a permanent outpost with gatherers may complete a Guide step (slice 052).
+    await Factory.getObjectiveRecorder().notify({
+      player_id,
+      deltas: [],
+    })
   })
 }
