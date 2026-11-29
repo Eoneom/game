@@ -61,6 +61,10 @@ A permanent outpost can be improved for **plastic and mushroom** only (`deep_dri
 
 Every player may give up an outpost: `POST /outpost/:outpost_id/abandon` (`abandonOutpost`). The troops on it start home to the nearest own city (a `base` return trip, listed under « Retours »; without a city they are lost), the stock is lost (the cell stock restarts at zero), its resource routes end like those of a lost outpost (061), the row is deleted and the cell is free (`outpost:deleted` is emitted). Refused with `outpost:abandon-blocked` while a battle runs on it, own troops travel to it or an improvement (060) is under way there; `outpost:not-owner` for another player. The outpost dashboard's « Statut » card has « Abandonner l'avant-poste » behind a confirmation. The AI uses the same command (058 §2).
 
+## The outpost loop (early game)
+
+Any unit can establish an outpost (a scout at cloning factory 1 will do). Made permanent, it gathers through the cultivators and salvagers stationed on it, unlocked at **cloning factory 2**; the harvest stays in the outpost stock until carriers, unlocked at **cloning factory 3**, bring it home (by hand or with a route, [`061`](../061-resource-routes/spec.md)). `outpost_logistics` (more outpost storage) needs research lab 3 and cloning factory 2; `outpost_expansion` still needs `outpost_logistics` 1. The Guide teaches the loop in this order ([`052`](../052-quests-and-achievements/spec.md#early-game-rebalance-the-outpost-loop)): « Un avant-poste » → « Faire travailler l'avant-poste » → « Transporteurs » → « Ravitailler la ville ». Making an outpost permanent and a `base` arrival that joins an existing outpost ask for an objective evaluation (`ObjectiveRecorder.notify`).
+
 ## Evidence index
 
 | Area | Paths |

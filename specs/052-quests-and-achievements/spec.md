@@ -6,7 +6,7 @@
 
 An **objective engine** driven by game facts, and the « Objectifs » panel that shows it. Four kinds of objectives share one engine, one claim flow and one panel:
 
-1. **Guide** (« Guide ») — an ordered line of 23 steps that teaches the game (build → research → recruit → explore → sites and Journal → transport → outpost → defend → water and trade → alliance → fight), each with a resource reward. It **replaces a tutorial**: no scripted overlay, no locked UI, just the next useful thing to do and why.
+1. **Guide** (« Guide ») — an ordered line of 25 steps that teaches the game (build → research → recruit → explore → sites and Journal → outpost → its gatherers → carriers → transport → defend → water and trade → alliance → fight; 23 at first, [`056`](../056-guilds/spec.md) and the [outpost loop](#early-game-rebalance-the-outpost-loop) added one each), each with a resource reward. It **replaces a tutorial**: no scripted overlay, no locked UI, just the next useful thing to do and why.
 2. **Achievements** (« Succès ») — 24 achievements with **bronze / argent / or** tiers, earned automatically, dated, shown on player profiles [`054`](../054-player-profiles/spec.md). Each gold tier unlocks a cosmetic **title** (« titre »).
 3. **Tasks** (« Tâches ») — 3 **daily** and 3 **weekly** tasks per player, drawn from a pool among what the player can actually do, rewarded with a share of the player's own production.
 4. **Story quests** (« Quêtes ») — steps of the authored exploration chains of [`049`](../049-exploration-sites-events/spec.md) / [`051`](../051-lore-and-story-content/spec.md). This slice defines the **contract** (definition shape, start, progress, reward, the ports `StoryStatePort` / `StoryGrantPort` and the entry point `startStoryQuest`); the content (`STORY_QUESTS`) lives in [`051`](../051-lore-and-story-content/spec.md).
@@ -36,7 +36,7 @@ Planning context: [`docs/richness-decisions.md`](../../docs/richness-decisions.m
 | **Kinds** | Guide, achievements, daily / weekly tasks, story quests — one engine, one table of player objectives, one claim flow, one panel. World event rewards ([`053`](../053-world-events/spec.md)) reuse the claim flow as a fifth, technical kind `reward`. |
 | **Inputs** | Transactional **counters** (one row per player and counter code, non-battle facts) + the **battle record** of [`054`](../054-player-profiles/spec.md) for every battle count (read through `BattleRecordPort`) + **state metrics** read on evaluation. No event log table. |
 | **Evaluation** | After commit (on `objective:progressed`), on every `GET /objective`, by the backfill and by the admin « Recalculer ». Idempotent. |
-| **Guide** | 23 ordered steps, **one active step** at a time; a step whose condition is already true completes as soon as it becomes active. Reward on **claim**. Social / optional steps can be **skipped** (no reward). |
+| **Guide** | 25 ordered steps, **one active step** at a time; a step whose condition is already true completes as soon as it becomes active. Reward on **claim**. Social / optional steps can be **skipped** (no reward). |
 | **Achievements** | 24 codes, tiers `bronze` / `silver` / `gold` (FR « Bronze », « Argent », « Or »), a few single-tier. **Earned automatically**, no resource reward. Each **gold** tier unlocks a **title**. |
 | **Privacy** | Achievements that would reveal relics or Journal progress are **private**: shown to their owner only, never on public profiles (richness decisions: relics and Journal progress are not shown). |
 | **Tasks** | 3 daily + 3 weekly per player, drawn deterministically from the eligible pool; **1 free reroll per day** (daily tasks only). Rewards = **30 min** (daily) / **4 h** (weekly) of the player's own production, fixed at assignment. |
@@ -181,7 +181,7 @@ Concurrent evaluations of one player are serialized with `SELECT … FOR UPDATE`
 
 ### Steps
 
-Building and technology conditions are `state` metrics (highest level over the player's cities); « units » are `troops_owned:<role>`; the others are `counter` conditions (absolute value since signup).
+Building and technology conditions are `state` metrics (highest level over the player's cities); « units » are `troops_owned:<role>`; `outposts_worked` and `in_guild` are state metrics too; the others are `counter` conditions (absolute value since signup).
 
 | # | Code | FR title | Condition | Hint shown (FR, abridged) | Reward (plastique / champignon / plasma / eau) |
 | --- | --- | --- | --- | --- | --- |
@@ -197,17 +197,19 @@ Building and technology conditions are `state` metrics (highest level over the p
 | 10 | `guide_explore` | « Explorer les environs » | `explorations_finished` ≥ 1 | « Envoyez un éclaireur depuis la carte : Explorer. » | 1 000 / 1 000 / — / — |
 | 11 | `guide_site` | « Un site d'intérêt » [`049`](../049-exploration-sites-events/spec.md) | `site_events_resolved` ≥ 1 | « Les sites d'intérêt cachent des histoires. » | 1 200 / 1 200 / — / — |
 | 12 | `guide_journal` | « Le Journal » [`049`](../049-exploration-sites-events/spec.md) | `fragments_found` ≥ 1 | « Chaque fragment rejoint votre Journal. » | 1 200 / 1 200 / — / — |
-| 13 | `guide_carriers` | « Transporteurs » | 2 units of role `carrier` | « Les transporteurs déplacent vos ressources. » | 1 500 / 1 500 / — / — |
-| 14 | `guide_outpost` | « Un avant-poste » | `outposts_founded` ≥ 1 | « Installez un avant-poste sur une case riche. » | 1 500 / 1 500 / — / — |
-| 15 | `guide_transport` | « Ravitailler la ville » | `transports_delivered` ≥ 1 | « Rapatriez la récolte avec un transport. » | 2 000 / 2 000 / — / — |
-| 16 | `guide_command_center` | « Centre de commandement » | `command_center` ≥ 1 | « Plus de mouvements simultanés. » | 2 000 / 2 000 / — / — |
-| 17 | `guide_wall` | « L'Enceinte » | `city_wall` ≥ 1 | « L'Enceinte accueille vos défenses. » | 2 000 / 2 000 / 50 / — |
-| 18 | `guide_water` | « Eau pure » | `water_purifier` ≥ 1 | « L'eau pure est la monnaie de la Bourse. » | 2 500 / 2 500 / — / 50 |
-| 19 | `guide_trading_post` | « Comptoir d'échange » | `trading_post` ≥ 1 | « Le comptoir ouvre la Bourse de votre faction. » | 2 500 / 2 500 / — / 100 |
-| 20 | `guide_trade` ↷ | « Premier échange » | `trades_filled` ≥ 1 | « Achetez ou vendez un lot à la Bourse. » | 3 000 / 3 000 / — / 150 |
-| 21 | `guide_alliance` ↷ | « Rejoindre une alliance » | `in_alliance` ≥ 1 | « Seul, on tient moins longtemps. » | 3 000 / 3 000 / — / 200 |
-| 22 | `guide_garrison` | « Une garnison » | 10 units of role `combat` | « Une ville sans garnison est une proie. » | 3 000 / 3 000 / 100 / — |
-| 23 | `guide_victory` ↷ | « Première victoire » | `attacks_won` ≥ 1 **or** `defenses_held` ≥ 1 | « Espionnez une base système, puis attaquez. » | 4 000 / 4 000 / 200 / 200 |
+| 13 | `guide_outpost` | « Un avant-poste » | `outposts_founded` ≥ 1 | « Établir un avant-poste sur une case riche ; n'importe quelle unité suffit. » | 1 500 / 1 500 / — / — |
+| 14 | `guide_outpost_work` | « Faire travailler l'avant-poste » | `outposts_worked` ≥ 1 (a permanent outpost with a cultivator or salvager stationed on it) | « Rendez-le permanent, stationnez-y des cultivateurs ou des récupérateurs. » | 1 500 / 1 500 / — / — |
+| 15 | `guide_carriers` | « Transporteurs » | 2 units of role `carrier` | « La récolte reste à l'avant-poste : recrutez 2 transporteurs. » | 1 500 / 1 500 / — / — |
+| 16 | `guide_transport` | « Ravitailler la ville » | `transports_delivered` ≥ 1 | « Depuis l'avant-poste, renvoyez la récolte à la ville (Transporter). » | 2 000 / 2 000 / — / — |
+| 17 | `guide_command_center` | « Centre de commandement » | `command_center` ≥ 1 | « Plus de mouvements simultanés. » | 2 000 / 2 000 / — / — |
+| 18 | `guide_guild` ↷ | « Choisir une guilde » [`056`](../056-guilds/spec.md) | `in_guild` ≥ 1 | « Un métier : un bonus permanent, des exclusivités et des commandes. » | 2 000 / 2 000 / — / 200 |
+| 19 | `guide_wall` | « L'Enceinte » | `city_wall` ≥ 1 | « L'Enceinte accueille vos défenses. » | 2 000 / 2 000 / 50 / — |
+| 20 | `guide_water` | « Eau pure » | `water_purifier` ≥ 1 | « L'eau pure est la monnaie de la Bourse. » | 2 500 / 2 500 / — / 50 |
+| 21 | `guide_trading_post` | « Comptoir d'échange » | `trading_post` ≥ 1 | « Le comptoir ouvre la Bourse de votre faction. » | 2 500 / 2 500 / — / 100 |
+| 22 | `guide_trade` ↷ | « Premier échange » | `trades_filled` ≥ 1 | « Achetez ou vendez un lot à la Bourse. » | 3 000 / 3 000 / — / 150 |
+| 23 | `guide_alliance` ↷ | « Rejoindre une alliance » | `in_alliance` ≥ 1 | « Seul, on tient moins longtemps. » | 3 000 / 3 000 / — / 200 |
+| 24 | `guide_garrison` | « Une garnison » | 10 units of role `combat` | « Une ville sans garnison est une proie. » | 3 000 / 3 000 / 100 / — |
+| 25 | `guide_victory` ↷ | « Première victoire » | `attacks_won` ≥ 1 **or** `defenses_held` ≥ 1 | « Espionnez une base système, puis attaquez. » | 4 000 / 4 000 / 200 / 200 |
 
 Constant `GUIDE_STEPS` in `core/objective/constant/guide.ts`; French titles and hints in `apps/web/src/modules/objective/translations.ts`. Each hint carries an optional link (route + params) to the page where the action happens (« Bâtiments », « Technologies », « Troupes », « Carte », « Bourse », « Alliance »).
 
@@ -685,6 +687,15 @@ In « Quêtes », the cards of lore story quests (chain code `lore_*`) show the 
 ## Resource routes ([`061`](../061-resource-routes/spec.md))
 
 Route trips count as transports: `transports_delivered` and `resources_transported` (what reached the destination stock, an ally's city included) are counted by the transport finish as for any transport; return trips count nothing.
+
+## Early-game rebalance: the outpost loop
+
+The loop is taught in the order it is played: « Un avant-poste » (any unit, a scout will do) → « Faire travailler l'avant-poste » (`guide_outpost_work`, new: make it permanent and station gatherers) → « Transporteurs » (moved after the outpost) → « Ravitailler la ville ». Gatherers unlock at cloning factory 2 and carriers at 3 ([`009`](../009-troops-stationary/spec.md)), so each step needs only one more level.
+
+- **Metric** `outposts_worked`: permanent outposts where the player has at least one unit of role `cultivator` or `salvager` with a count above 0 on the cell (`ObjectiveStateQuery`, outpost list then troops per cell). It has no counter: `outpostSetPermanent` and a `base` arrival that joins an existing outpost call `ObjectiveRecorder.notify` with no delta, and `GET /objective` evaluates anyway.
+- **Position**: the Guide's position is now its **first step not closed** (claimed or skipped), no longer its highest row. Rows are keyed by step code, so a reorder needs no migration: a step missing in front of the position opens when the position reaches it, and a row opened under the old order waits untouched until then (it is then evaluated, so it completes at once if it already holds). While a step is `completed`, nothing else opens. The panel's current step is the lowest open row, as before.
+- **Players already in the line** at deploy: « Transporteurs » active → « Un avant-poste » opens first and the carriers row waits; « Transporteurs » to claim → claim first, then the outpost; carriers claimed, outpost open or claimed → the gatherers step comes next, « Transporteurs » is never shown again. `passed_with: 'guide_transport'`: a player who had already claimed or skipped « Ravitailler la ville » is past the new step; when the position reaches it, it closes at once, `completed` (reward to claim, toast) if they already have a worked outpost, `skipped` otherwise, so it never stands in front of their current step. A finished line stays finished (or reopens only for that one claimable reward). Nobody loses a claimable reward and no claimed step comes back.
+- The admin funnel (« bloqués à l'étape n ») may count a player of the first case on two steps until the position reaches the old carriers row.
 
 ## Evidence index
 

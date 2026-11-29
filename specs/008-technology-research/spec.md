@@ -53,7 +53,7 @@ Duration/cost: `PricingService.getTechnologyLevelCost` (research lab level reduc
 | --- | --- | --- | --- |
 | `architecture` | 1 | — | Building unlocks; −10% build time |
 | `replication_catalyst` | 5 | — | +10% troop recruit speed |
-| `outpost_logistics` | 3 | — | +40% outpost warehouse capacity |
+| `outpost_logistics` | 3 (+ `cloning_factory` 2, every level) | — | +40% outpost warehouse capacity |
 | `outpost_expansion` | 4 | `outpost_logistics` 1 | +5 max outposts (base 15; L1 → 20, L2 → 25, …) |
 | `photovoltaic_optimization` | 6 | — | +15% solar panel energy |
 
