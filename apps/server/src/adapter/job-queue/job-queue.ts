@@ -153,9 +153,15 @@ import {
   getPendingRouteCheck,
   scheduleRouteCheck,
 } from '#adapter/job-queue/route/check'
+import {
+  SESSION_PURGE_QUEUE,
+  ensureSessionPurgeScheduled,
+  scheduleSessionPurge,
+} from '#adapter/job-queue/auth/purge-sessions'
 
 export class JobQueue implements JobQueuePort {
   private readonly ctx: JobQueueContext
+  private started = false
 
   constructor({
     logger,
@@ -205,17 +211,20 @@ export class JobQueue implements JobQueuePort {
     await this.ctx.boss.createQueue(GUILD_TICK_QUEUE, { policy: 'stately' })
     await this.ctx.boss.createQueue(GUILD_BOOST_FADE_QUEUE, { policy: 'stately' })
     await this.ctx.boss.createQueue(ROUTE_CHECK_QUEUE, { policy: 'stately' })
+    await this.ctx.boss.createQueue(SESSION_PURGE_QUEUE, { policy: 'stately' })
     for (const queue of Object.values(RELIC_JOB_QUEUES)) {
       await this.ctx.boss.createQueue(queue)
     }
     for (const queue of Object.values(TERRAFORM_JOB_QUEUES)) {
       await this.ctx.boss.createQueue(queue)
     }
+    this.started = true
     this.ctx.logger.info('pg-boss started', { schema: PGBOSS_SCHEMA })
   }
 
   async stop(): Promise<void> {
     this.ctx.logger.info('stopping pg-boss...')
+    this.started = false
     await this.ctx.boss.stop({ graceful: true })
     this.ctx.logger.info('pg-boss stopped')
   }
@@ -485,6 +494,25 @@ export class JobQueue implements JobQueuePort {
 
   async getPendingRouteCheck(): Promise<number | null> {
     return getPendingRouteCheck(this.ctx)
+  }
+
+  async scheduleSessionPurge(args: { execute_at: number }): Promise<string | null> {
+    return scheduleSessionPurge(this.ctx, args)
+  }
+
+  async ensureSessionPurgeScheduled(args: { execute_at: number }): Promise<string | null> {
+    return ensureSessionPurgeScheduled(this.ctx, args)
+  }
+
+  async isReady(): Promise<boolean> {
+    if (!this.started) {
+      return false
+    }
+    try {
+      return (await this.ctx.boss.getQueue(SESSION_PURGE_QUEUE)) !== null
+    } catch {
+      return false
+    }
   }
 
   async scheduleWorldEventTick(args: { execute_at: number }): Promise<string | null> {

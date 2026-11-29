@@ -1,8 +1,10 @@
 import { RequestError } from '@eoneom/api-client'
 import {
-  WebSocketServer, WebSocket
+  WebSocketServer, WebSocket, RawData
 } from 'ws'
-import { Server } from 'http'
+import {
+  IncomingMessage, Server
+} from 'http'
 import { authorizeAuth } from '#app/command/auth/authorize'
 import { isObservabilityAdmin } from '#app/query/admin/observability-access'
 import { getPlayerFactionCode } from '#app/query/player/faction'
@@ -11,8 +13,19 @@ import { AppLogger } from '#app/port/logger'
 import { AppEvent } from '#core/events'
 import { FactionCode } from '#core/faction/constant/code'
 import { now } from '#shared/time'
+import { isAllowedOrigin } from '#web/config'
 
-const ADMIN_OBSERVABILITY_WS_PATH = '/admin/observability/ws'
+/** Game socket path (slice 062: no longer any path, and no token in the URL). */
+export const GAME_WS_PATH = '/ws'
+export const ADMIN_OBSERVABILITY_WS_PATH = '/admin/observability/ws'
+/** The client must send `{ "type": "auth", "token": "…" }` within this delay after opening (slice 062). */
+export const WS_AUTH_TIMEOUT_MS = 5_000
+/** Largest incoming message; bigger ones close the socket (1009). Clients send nothing but the auth message. */
+export const WS_MAX_PAYLOAD_BYTES = 4 * 1024
+/** Close codes and reasons of the connection gate (slices 017, 062). */
+export const WS_UNAUTHORIZED_CLOSE_CODE = 4001
+export const WS_FORBIDDEN_CLOSE_CODE = 4003
+export const WS_ORIGIN_FORBIDDEN_REASON = 'origin:forbidden'
 
 const game_connections = new Map<string, WebSocket>()
 /** Faction of each connected player, for faction chat fan-out (slice 032). */
@@ -75,15 +88,86 @@ function createKeyedThrottle(interval_ms: number): (key: string, run: () => void
   }
 }
 
-async function authorizeWsPlayerId(token: string | null): Promise<string | null> {
-  if (!token) {
-    return null
-  }
+async function authorizeWsPlayerId(token: string): Promise<string> {
   const { player_id } = await authorizeAuth({
     token,
     action_at: now()
   })
   return player_id
+}
+
+/** The token of a `{ "type": "auth", "token": "…" }` message, `null` for anything else. */
+export function parseWsAuthMessage(data: RawData | string): string | null {
+  try {
+    const message = JSON.parse(data.toString())
+    if (message?.type !== 'auth' || typeof message.token !== 'string') {
+      return null
+    }
+    const token = message.token.trim()
+    return token.length > 0 && token.length <= 512 ? token : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Connection gate shared by both sockets (slice 062): the upgrade must come from `WEB_ORIGIN` (else close 4003), then
+ * the first client message must be the auth message carrying a valid session token, within `WS_AUTH_TIMEOUT_MS`
+ * (else close 4001). Every later client message is ignored. Resolves with the player id, or `null` once closed.
+ */
+function authenticateWsConnection(ws: WebSocket, req: IncomingMessage): Promise<string | null> {
+  // Without an `error` listener a protocol error (e.g. a message over `maxPayload`) would crash the process; `ws`
+  // closes the socket itself (1009, 1002…) right after emitting it.
+  ws.on('error', () => undefined)
+
+  return new Promise((resolve) => {
+    if (!isAllowedOrigin(req.headers?.origin)) {
+      ws.close(WS_FORBIDDEN_CLOSE_CODE, WS_ORIGIN_FORBIDDEN_REASON)
+      resolve(null)
+      return
+    }
+
+    let state: 'waiting' | 'checking' | 'done' = 'waiting'
+    const finish = (player_id: string | null, close?: { code: number, reason: string }) => {
+      clearTimeout(timer)
+      state = 'done'
+      if (close) {
+        ws.close(close.code, close.reason)
+      }
+      resolve(player_id)
+    }
+    const timer = setTimeout(() => {
+      if (state !== 'done') {
+        finish(null, {
+          code: WS_UNAUTHORIZED_CLOSE_CODE,
+          reason: RequestError.TOKEN_NOT_FOUND
+        })
+      }
+    }, WS_AUTH_TIMEOUT_MS)
+
+    ws.on('message', async (data: RawData) => {
+      if (state !== 'waiting') {
+        return
+      }
+      state = 'checking'
+      const token = parseWsAuthMessage(data)
+      if (!token) {
+        finish(null, {
+          code: WS_UNAUTHORIZED_CLOSE_CODE,
+          reason: RequestError.TOKEN_NOT_FOUND
+        })
+        return
+      }
+      try {
+        finish(await authorizeWsPlayerId(token))
+      } catch {
+        finish(null, {
+          code: WS_UNAUTHORIZED_CLOSE_CODE,
+          reason: 'unauthorized'
+        })
+      }
+    })
+  })
 }
 
 export function setupWebSocketServer(
@@ -96,52 +180,48 @@ export function setupWebSocketServer(
     logger: AppLogger
   }
 ): void {
-  const game_wss = new WebSocketServer({ noServer: true })
-  const admin_observability_wss = new WebSocketServer({ noServer: true })
+  const game_wss = new WebSocketServer({
+    noServer: true,
+    maxPayload: WS_MAX_PAYLOAD_BYTES
+  })
+  const admin_observability_wss = new WebSocketServer({
+    noServer: true,
+    maxPayload: WS_MAX_PAYLOAD_BYTES
+  })
 
   server.on('upgrade', (request, socket, head) => {
     const pathname = new URL(request.url ?? '', 'http://localhost').pathname
+    const wss = pathname === ADMIN_OBSERVABILITY_WS_PATH
+      ? admin_observability_wss
+      : pathname === GAME_WS_PATH ? game_wss : null
 
-    if (pathname === ADMIN_OBSERVABILITY_WS_PATH) {
-      admin_observability_wss.handleUpgrade(request, socket, head, (ws) => {
-        admin_observability_wss.emit('connection', ws, request)
-      })
+    if (!wss) {
+      socket.write('HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n')
+      socket.destroy()
       return
     }
 
-    game_wss.handleUpgrade(request, socket, head, (ws) => {
-      game_wss.emit('connection', ws, request)
+    wss.handleUpgrade(request, socket, head, (ws) => {
+      wss.emit('connection', ws, request)
     })
   })
 
-  game_wss.on('connection', async (ws, req) => {
-    const url = new URL(req.url ?? '', 'http://localhost')
-    const token = url.searchParams.get('token')
-
-    if (!token) {
-      ws.close(4001, RequestError.TOKEN_NOT_FOUND)
-      return
-    }
-
-    let player_id: string | null
-    try {
-      player_id = await authorizeWsPlayerId(token)
-    } catch {
-      ws.close(4001, 'unauthorized')
-      return
-    }
+  game_wss.on('connection', async (ws: WebSocket, req: IncomingMessage) => {
+    const player_id = await authenticateWsConnection(ws, req)
     if (!player_id) {
-      ws.close(4001, RequestError.TOKEN_NOT_FOUND)
       return
     }
 
     const connected_player_id = player_id
     game_connections.set(connected_player_id, ws)
     logger.info('game player connected', { player_id: connected_player_id })
+    ws.send(JSON.stringify({ type: 'auth:ok' }))
 
     ws.on('close', () => {
-      game_connections.delete(connected_player_id)
-      game_connection_factions.delete(connected_player_id)
+      if (game_connections.get(connected_player_id) === ws) {
+        game_connections.delete(connected_player_id)
+        game_connection_factions.delete(connected_player_id)
+      }
       logger.info('game player disconnected', { player_id: connected_player_id })
     })
 
@@ -159,38 +239,34 @@ export function setupWebSocketServer(
     }
   })
 
-  admin_observability_wss.on('connection', async (ws, req) => {
-    const url = new URL(req.url ?? '', 'http://localhost')
-    const token = url.searchParams.get('token')
-
-    if (!token) {
-      ws.close(4001, RequestError.TOKEN_NOT_FOUND)
+  admin_observability_wss.on('connection', async (ws: WebSocket, req: IncomingMessage) => {
+    const player_id = await authenticateWsConnection(ws, req)
+    if (!player_id) {
       return
     }
 
     try {
-      const player_id = await authorizeWsPlayerId(token)
-      if (!player_id) {
-        ws.close(4001, RequestError.TOKEN_NOT_FOUND)
-        return
-      }
       const is_admin = await isObservabilityAdmin({ player_id })
       if (!is_admin) {
-        ws.close(4003, 'forbidden')
+        ws.close(WS_FORBIDDEN_CLOSE_CODE, 'forbidden')
         return
       }
 
       admin_observability_connections.set(player_id, ws)
       logger.info('admin observability connected', { player_id })
+      ws.send(JSON.stringify({ type: 'auth:ok' }))
 
       ws.on('close', () => {
-        admin_observability_connections.delete(player_id)
+        if (admin_observability_connections.get(player_id) === ws) {
+          admin_observability_connections.delete(player_id)
+        }
         logger.info('admin observability disconnected', { player_id })
       })
     } catch {
-      ws.close(4001, 'unauthorized')
+      ws.close(WS_UNAUTHORIZED_CLOSE_CODE, 'unauthorized')
     }
   })
+
 
   eventBus.on(AppEvent.CityResourcesGathered, ({
     city_id, player_id

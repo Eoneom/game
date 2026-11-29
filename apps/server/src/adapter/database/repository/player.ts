@@ -155,6 +155,29 @@ export class PostgresPlayerRepository
       .execute()
   }
 
+  async getPasswordHash(player_id: string): Promise<string | null> {
+    const row = await this.db
+      .selectFrom('player')
+      .select('password_hash')
+      .where('id', '=', player_id)
+      .executeTakeFirst()
+    return row?.password_hash ?? null
+  }
+
+  async setPasswordHash({
+    player_id,
+    password_hash
+  }: {
+    player_id: string
+    password_hash: string
+  }): Promise<void> {
+    await this.db
+      .updateTable('player')
+      .set({ password_hash })
+      .where('id', '=', player_id)
+      .execute()
+  }
+
   async addMilitaryValue({
     player_id,
     value

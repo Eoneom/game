@@ -1,3 +1,4 @@
+import { RequestError } from '@eoneom/api-client'
 import {
   vi, type MockInstance 
 } from 'vitest'
@@ -22,6 +23,7 @@ describe('logoutHandler', () => {
   let next: MockInstance
 
   beforeEach(() => {
+    vi.clearAllMocks()
     req = { headers: { authorization: 'Bearer token123' } }
     res = {
       status: vi.fn().mockReturnThis(),
@@ -37,9 +39,20 @@ describe('logoutHandler', () => {
     vi.restoreAllMocks()
   })
 
-  it('rejects when authorization header is missing', async () => {
+  it('answers 401 token:not-found when the authorization header is missing (slice 062)', async () => {
     req.headers = {}
-    await expect(logoutHandler(req as Request, res as unknown as Response, next as NextFunction)).rejects.toThrow()
+    await logoutHandler(req as Request, res as unknown as Response, next as NextFunction)
+    expect(res.status).toHaveBeenCalledWith(401)
+    expect(res.json).toHaveBeenCalledWith({
+      status: 'nok',
+      error_code: RequestError.TOKEN_NOT_FOUND
+    })
+    expect(logoutAuth).not.toHaveBeenCalled()
+  })
+
+  it('strips the Bearer prefix', async () => {
+    await logoutHandler(req as Request, res as unknown as Response, next as NextFunction)
+    expect(logoutAuth).toHaveBeenCalledWith({ token: 'token123' })
   })
 
   it('calls next with error when logoutAuth throws', async () => {

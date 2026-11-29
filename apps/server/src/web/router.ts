@@ -154,7 +154,6 @@ import { defenseCancelQueuedHandler } from '#web/handler/defense/cancel-queued'
 import {
   cityActivityHandler, outpostActivityHandler 
 } from '#web/handler/location/activity'
-import { healthGetHandler } from '#web/handler/health/get'
 import { adminSystemPlayerObservabilityGetHandler } from '#web/handler/admin/system-player-observability/get'
 import { adminForceSystemPlayerTickPostHandler } from '#web/handler/admin/system-player-tick/post'
 import { adminCombatSimulatorPostHandler } from '#web/handler/admin/combat-simulator/post'
@@ -229,20 +228,11 @@ import {
   exchangeTradesHandler
 } from '#web/handler/exchange/book'
 
-const CANONICAL_HEALTH_PATH = '/api/v1/health'
-
 export const router = (): Router => {
   const r = Router()
 
-  r.get(CANONICAL_HEALTH_PATH, healthGetHandler)
-  r.get('/health', (_req, res) => {
-    res.redirect(308, CANONICAL_HEALTH_PATH)
-  })
-  r.get('/', (_req, res) => {
-    res.redirect(308, CANONICAL_HEALTH_PATH)
-  })
-
-  // Unauthenticated routes
+  // Mounted under `/api` by `createHttpApp` (slice 062); health routes live there too.
+  // Unauthenticated routes (rate limited per IP, login and signup also per player name)
   r.post('/player/login', loginHandler)
   r.post('/player/signup', signupHandler)
   r.post('/player/logout', logoutHandler)

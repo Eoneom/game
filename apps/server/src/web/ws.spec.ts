@@ -4,7 +4,11 @@ import {
 } from 'vitest'
 vi.mock('ws', () => ({
   WebSocketServer: vi.fn().mockImplementation(function () {
-    return { on: vi.fn() }
+    return {
+      on: vi.fn(),
+      handleUpgrade: vi.fn(),
+      emit: vi.fn(),
+    }
   }),
   WebSocket: { OPEN: 1 },
 }))
@@ -15,6 +19,8 @@ vi.mock('#app/query/player/faction', () => ({ getPlayerFactionCode: vi.fn() }))
 
 import {
   EXCHANGE_BOOK_UPDATE_THROTTLE_MS,
+  WS_AUTH_TIMEOUT_MS,
+  WS_MAX_PAYLOAD_BYTES,
   setupWebSocketServer
 } from './ws'
 import {
@@ -26,12 +32,16 @@ import { isObservabilityAdmin } from '#app/query/admin/observability-access'
 import { getPlayerFactionCode } from '#app/query/player/faction'
 import { Server } from 'http'
 
+const WEB_ORIGIN = 'http://localhost:3001'
+
 function makeMockWs(readyState: number = WebSocket.OPEN) {
-  const handlers: Map<string, () => void> = new Map()
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const handlers: Map<string, (...args: any[]) => any> = new Map()
   return {
     close: vi.fn(),
     send: vi.fn(),
-    on: vi.fn((event: string, handler: () => void) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    on: vi.fn((event: string, handler: (...args: any[]) => any) => {
       handlers.set(event, handler)
     }),
     readyState,
@@ -39,18 +49,48 @@ function makeMockWs(readyState: number = WebSocket.OPEN) {
   }
 }
 
-function makeReq(url: string) {
-  return { url }
+type TestRequest = {
+  url: string
+  headers: { origin?: string }
+  /** What the client sends as its first message (slice 062): `{ type: 'auth', token }`; `null` = without a token. */
+  auth_token: string | null
+}
+
+/** A connection from the web app whose first message carries `token` (never in the URL since slice 062). */
+function authRequest(token: string | null, origin: string | undefined = WEB_ORIGIN): TestRequest {
+  return {
+    url: '/ws',
+    headers: { origin },
+    auth_token: token
+  }
 }
 
 describe('setupWebSocketServer', () => {
   let mockLogger: { info: MockInstance; error: MockInstance; warn: MockInstance; debug: MockInstance; child: MockInstance }
   let capturedEventListeners: Map<string, (payload: unknown) => void>
-  let gameConnectionHandler: (ws: ReturnType<typeof makeMockWs>, req: ReturnType<typeof makeReq>) => Promise<void>
-  let adminObservabilityConnectionHandler: (ws: ReturnType<typeof makeMockWs>, req: ReturnType<typeof makeReq>) => Promise<void>
+  let upgradeHandler: (request: { url: string }, socket: { write: MockInstance, destroy: MockInstance }, head: Buffer) => void
+  let rawGameConnectionHandler: (ws: ReturnType<typeof makeMockWs>, req: TestRequest) => Promise<void>
+  let rawAdminConnectionHandler: (ws: ReturnType<typeof makeMockWs>, req: TestRequest) => Promise<void>
+
+  /** Opens the socket, sends the auth message, waits for the gate; forgets the `auth:ok` reply so tests count events. */
+  const connectWith = (handler: () => (ws: ReturnType<typeof makeMockWs>, req: TestRequest) => Promise<void>) => async (ws: ReturnType<typeof makeMockWs>, req: TestRequest) => {
+    const pending = handler()(ws, req)
+    const on_message = ws._handlers.get('message')
+    if (on_message) {
+      await on_message(Buffer.from(JSON.stringify(req.auth_token === null ? { type: 'auth' } : {
+        type: 'auth',
+        token: req.auth_token
+      })))
+    }
+    await pending
+    ws.send.mockClear()
+  }
+  const gameConnectionHandler = connectWith(() => rawGameConnectionHandler)
+  const adminObservabilityConnectionHandler = connectWith(() => rawAdminConnectionHandler)
 
   beforeEach(() => {
     vi.clearAllMocks()
+    delete process.env.WEB_ORIGIN
     capturedEventListeners = new Map()
 
     mockLogger = {
@@ -68,40 +108,147 @@ describe('setupWebSocketServer', () => {
       }),
     }
 
-    setupWebSocketServer({ on: vi.fn() } as Server, {
+    const server = { on: vi.fn() }
+    setupWebSocketServer(server as unknown as Server, {
       eventBus: eventBus as any,
       logger: mockLogger as any
     })
+    upgradeHandler = server.on.mock.calls.find(([ event ]) => event === 'upgrade')?.[1]
 
-    const wss_instances = (WebSocketServer as unknown as MockInstance).mock.results.map(
-      result => result.value
-    )
+    const wss_instances = (WebSocketServer as unknown as MockInstance).mock.results.map(result => result.value)
     const game_wss = wss_instances[wss_instances.length - 2]
     const admin_wss = wss_instances[wss_instances.length - 1]
 
-    gameConnectionHandler = (game_wss.on as MockInstance).mock.calls.find(([ event ]) => event === 'connection')[1]
-    adminObservabilityConnectionHandler = (admin_wss.on as MockInstance).mock.calls.find(([ event ]) => event === 'connection')[1]
+    rawGameConnectionHandler = (game_wss.on as MockInstance).mock.calls.find(([ event ]) => event === 'connection')[1]
+    rawAdminConnectionHandler = (admin_wss.on as MockInstance).mock.calls.find(([ event ]) => event === 'connection')[1]
   })
 
   afterEach(() => {
+    vi.useRealTimers()
     vi.restoreAllMocks()
   })
 
-  it('closes the connection when token is missing from the URL', async () => {
+  it('closes the connection when the auth message has no token', async () => {
     const mockWs = makeMockWs()
 
-    await gameConnectionHandler(mockWs, makeReq('/'))
+    await gameConnectionHandler(mockWs, authRequest(null))
 
     expect(mockWs.close).toHaveBeenCalledWith(4001, RequestError.TOKEN_NOT_FOUND)
+    expect(authorizeAuth).not.toHaveBeenCalled()
   })
 
   it('closes the connection when authorization fails', async () => {
     (authorizeAuth as MockInstance).mockRejectedValue(new Error('invalid token'))
     const mockWs = makeMockWs()
 
-    await gameConnectionHandler(mockWs, makeReq('/?token=bad-token'))
+    await gameConnectionHandler(mockWs, authRequest('bad-token'))
 
     expect(mockWs.close).toHaveBeenCalledWith(4001, 'unauthorized')
+  })
+
+  describe('connection gate (slice 062)', () => {
+    it('limits incoming messages to 4 KB on both sockets', () => {
+      const options = (WebSocketServer as unknown as MockInstance).mock.calls.slice(-2).map(([ option ]) => option)
+      expect(WS_MAX_PAYLOAD_BYTES).toBe(4096)
+      expect(options).toEqual([
+        {
+          noServer: true,
+          maxPayload: 4096
+        },
+        {
+          noServer: true,
+          maxPayload: 4096
+        },
+      ])
+    })
+
+    it('refuses an upgrade from a foreign Origin with 4003', async () => {
+      const mockWs = makeMockWs()
+
+      await rawGameConnectionHandler(mockWs, authRequest('valid-token', 'https://evil.example'))
+
+      expect(mockWs.close).toHaveBeenCalledWith(4003, 'origin:forbidden')
+      expect(mockWs._handlers.has('message')).toBe(false)
+      expect(mockWs._handlers.has('error')).toBe(true)
+      expect(authorizeAuth).not.toHaveBeenCalled()
+    })
+
+    it('refuses an upgrade without Origin, on the admin socket too', async () => {
+      const mockWs = makeMockWs()
+
+      await rawAdminConnectionHandler(mockWs, {
+        ...authRequest('valid-token'),
+        headers: {}
+      })
+
+      expect(mockWs.close).toHaveBeenCalledWith(4003, 'origin:forbidden')
+    })
+
+    it('accepts every origin listed in WEB_ORIGIN', async () => {
+      process.env.WEB_ORIGIN = 'https://eoneom.example, http://localhost:3001'
+      ;(authorizeAuth as MockInstance).mockResolvedValue({ player_id: 'player-origin' })
+      const mockWs = makeMockWs()
+
+      await gameConnectionHandler(mockWs, authRequest('valid-token', 'https://eoneom.example'))
+
+      expect(mockWs.close).not.toHaveBeenCalled()
+    })
+
+    it('closes with 4001 when the first message is not the auth message', async () => {
+      const mockWs = makeMockWs()
+      const pending = rawGameConnectionHandler(mockWs, authRequest('valid-token'))
+
+      await mockWs._handlers.get('message')?.(Buffer.from('{"type":"chat","body":"hi"}'))
+      await pending
+
+      expect(mockWs.close).toHaveBeenCalledWith(4001, RequestError.TOKEN_NOT_FOUND)
+      expect(authorizeAuth).not.toHaveBeenCalled()
+    })
+
+    it('closes with 4001 when no auth message arrives in time', async () => {
+      vi.useFakeTimers()
+      const mockWs = makeMockWs()
+      const pending = rawGameConnectionHandler(mockWs, authRequest('valid-token'))
+
+      vi.advanceTimersByTime(WS_AUTH_TIMEOUT_MS)
+      await pending
+
+      expect(mockWs.close).toHaveBeenCalledWith(4001, RequestError.TOKEN_NOT_FOUND)
+    })
+
+    it('replies auth:ok and ignores every later client message', async () => {
+      (authorizeAuth as MockInstance).mockResolvedValue({ player_id: 'player-gate' })
+      const mockWs = makeMockWs()
+      const pending = rawGameConnectionHandler(mockWs, authRequest('valid-token'))
+      const on_message = mockWs._handlers.get('message')
+
+      await on_message?.(Buffer.from(JSON.stringify({
+        type: 'auth',
+        token: 'valid-token'
+      })))
+      await pending
+      await on_message?.(Buffer.from(JSON.stringify({
+        type: 'auth',
+        token: 'other-token'
+      })))
+
+      expect(authorizeAuth).toHaveBeenCalledTimes(1)
+      expect(vi.mocked(authorizeAuth).mock.calls[0][0]).toEqual(expect.objectContaining({ token: 'valid-token' }))
+      expect(mockWs.send).toHaveBeenCalledWith(JSON.stringify({ type: 'auth:ok' }))
+      expect(mockWs.close).not.toHaveBeenCalled()
+    })
+
+    it('answers 404 to upgrades on any other path', () => {
+      const socket = {
+        write: vi.fn(),
+        destroy: vi.fn()
+      }
+
+      upgradeHandler({ url: '/?token=abc' }, socket, Buffer.alloc(0))
+
+      expect(socket.write).toHaveBeenCalledWith(expect.stringContaining('404'))
+      expect(socket.destroy).toHaveBeenCalled()
+    })
   })
 
   it('forwards CityResourcesGathered event to the connected player WebSocket', async () => {
@@ -110,7 +257,7 @@ describe('setupWebSocketServer', () => {
     ;(authorizeAuth as MockInstance).mockResolvedValue({ player_id })
     const mockWs = makeMockWs(WebSocket.OPEN)
 
-    await gameConnectionHandler(mockWs, makeReq('/?token=valid-token'))
+    await gameConnectionHandler(mockWs, authRequest('valid-token'))
 
     const eventHandler = capturedEventListeners.get(AppEvent.CityResourcesGathered)
     eventHandler?.({
@@ -129,7 +276,7 @@ describe('setupWebSocketServer', () => {
     ;(authorizeAuth as MockInstance).mockResolvedValue({ player_id })
     const mockWs = makeMockWs(0)
 
-    await gameConnectionHandler(mockWs, makeReq('/?token=valid-token'))
+    await gameConnectionHandler(mockWs, authRequest('valid-token'))
 
     const eventHandler = capturedEventListeners.get(AppEvent.CityResourcesGathered)
     eventHandler?.({
@@ -145,7 +292,7 @@ describe('setupWebSocketServer', () => {
     ;(authorizeAuth as MockInstance).mockResolvedValue({ player_id })
     const mockWs = makeMockWs(WebSocket.OPEN)
 
-    await gameConnectionHandler(mockWs, makeReq('/?token=valid-token'))
+    await gameConnectionHandler(mockWs, authRequest('valid-token'))
 
     mockWs._handlers.get('close')?.()
 
@@ -164,7 +311,7 @@ describe('setupWebSocketServer', () => {
     ;(authorizeAuth as MockInstance).mockResolvedValue({ player_id })
     const mockWs = makeMockWs(WebSocket.OPEN)
 
-    await gameConnectionHandler(mockWs, makeReq('/?token=valid-token'))
+    await gameConnectionHandler(mockWs, authRequest('valid-token'))
 
     const eventHandler = capturedEventListeners.get(AppEvent.BuildingUpgradeFinished)
     eventHandler?.({
@@ -183,7 +330,7 @@ describe('setupWebSocketServer', () => {
     ;(authorizeAuth as MockInstance).mockResolvedValue({ player_id })
     const mockWs = makeMockWs(WebSocket.OPEN)
 
-    await gameConnectionHandler(mockWs, makeReq('/?token=valid-token'))
+    await gameConnectionHandler(mockWs, authRequest('valid-token'))
 
     const eventHandler = capturedEventListeners.get(AppEvent.TechnologyResearchFinished)
     eventHandler?.({ player_id })
@@ -196,7 +343,7 @@ describe('setupWebSocketServer', () => {
     ;(authorizeAuth as MockInstance).mockResolvedValue({ player_id })
     const mockWs = makeMockWs(WebSocket.OPEN)
 
-    await gameConnectionHandler(mockWs, makeReq('/?token=valid-token'))
+    await gameConnectionHandler(mockWs, authRequest('valid-token'))
 
     const eventHandler = capturedEventListeners.get(AppEvent.TroopMovementFinished)
     eventHandler?.({ player_id })
@@ -209,7 +356,7 @@ describe('setupWebSocketServer', () => {
     ;(authorizeAuth as MockInstance).mockResolvedValue({ player_id })
     const mockWs = makeMockWs(WebSocket.OPEN)
 
-    await gameConnectionHandler(mockWs, makeReq('/?token=valid-token'))
+    await gameConnectionHandler(mockWs, authRequest('valid-token'))
 
     const eventHandler = capturedEventListeners.get(AppEvent.BattleFinished)
     eventHandler?.({ player_id })
@@ -225,7 +372,7 @@ describe('setupWebSocketServer', () => {
     ;(authorizeAuth as MockInstance).mockResolvedValue({ player_id })
     const mockWs = makeMockWs(WebSocket.OPEN)
 
-    await gameConnectionHandler(mockWs, makeReq('/?token=valid-token'))
+    await gameConnectionHandler(mockWs, authRequest('valid-token'))
 
     const eventHandler = capturedEventListeners.get(AppEvent.MovementIncoming)
     eventHandler?.({
@@ -248,7 +395,7 @@ describe('setupWebSocketServer', () => {
     ;(authorizeAuth as MockInstance).mockResolvedValue({ player_id })
     const mockWs = makeMockWs(WebSocket.OPEN)
 
-    await gameConnectionHandler(mockWs, makeReq('/?token=valid-token'))
+    await gameConnectionHandler(mockWs, authRequest('valid-token'))
 
     const eventHandler = capturedEventListeners.get(AppEvent.TroopRecruitmentUpdated)
     eventHandler?.({
@@ -267,7 +414,7 @@ describe('setupWebSocketServer', () => {
     ;(authorizeAuth as MockInstance).mockResolvedValue({ player_id })
     const mockWs = makeMockWs(WebSocket.OPEN)
 
-    await gameConnectionHandler(mockWs, makeReq('/?token=valid-token'))
+    await gameConnectionHandler(mockWs, authRequest('valid-token'))
 
     const eventHandler = capturedEventListeners.get(AppEvent.OutpostCreated)
     eventHandler?.({ player_id })
@@ -281,7 +428,7 @@ describe('setupWebSocketServer', () => {
     ;(authorizeAuth as MockInstance).mockResolvedValue({ player_id })
     const mockWs = makeMockWs(WebSocket.OPEN)
 
-    await gameConnectionHandler(mockWs, makeReq('/?token=valid-token'))
+    await gameConnectionHandler(mockWs, authRequest('valid-token'))
 
     const eventHandler = capturedEventListeners.get(AppEvent.OutpostDeleted)
     eventHandler?.({
@@ -301,7 +448,7 @@ describe('setupWebSocketServer', () => {
     ;(authorizeAuth as MockInstance).mockResolvedValue({ player_id })
     const mockWs = makeMockWs(WebSocket.OPEN)
 
-    await gameConnectionHandler(mockWs, makeReq('/?token=valid-token'))
+    await gameConnectionHandler(mockWs, authRequest('valid-token'))
 
     const eventHandler = capturedEventListeners.get(AppEvent.OutpostResourcesGathered)
     eventHandler?.({
@@ -323,7 +470,7 @@ describe('setupWebSocketServer', () => {
 
     await adminObservabilityConnectionHandler(
       mockWs,
-      makeReq('/admin/observability/ws?token=valid-token')
+      authRequest('valid-token')
     )
 
     const eventHandler = capturedEventListeners.get(AppEvent.SystemPlayerActionCommitted)
@@ -377,7 +524,7 @@ describe('setupWebSocketServer', () => {
     ;(isObservabilityAdmin as MockInstance).mockResolvedValue(true)
     const mockWs = makeMockWs(WebSocket.OPEN)
 
-    await gameConnectionHandler(mockWs, makeReq('/?token=valid-token'))
+    await gameConnectionHandler(mockWs, authRequest('valid-token'))
 
     const eventHandler = capturedEventListeners.get(AppEvent.SystemPlayerActionCommitted)
     eventHandler?.({
@@ -402,7 +549,7 @@ describe('setupWebSocketServer', () => {
 
     await adminObservabilityConnectionHandler(
       mockWs,
-      makeReq('/admin/observability/ws?token=valid-token')
+      authRequest('valid-token')
     )
 
     const eventHandler = capturedEventListeners.get(AppEvent.SystemPlayerStatsUpdated)
@@ -424,13 +571,13 @@ describe('setupWebSocketServer', () => {
   })
 
   it('closes admin observability WebSocket when player is not allowlisted', async () => {
-    ;(authorizeAuth as MockInstance).mockResolvedValue({ player_id: 'player-x' })
+    (authorizeAuth as MockInstance).mockResolvedValue({ player_id: 'player-x' })
     ;(isObservabilityAdmin as MockInstance).mockResolvedValue(false)
     const mockWs = makeMockWs(WebSocket.OPEN)
 
     await adminObservabilityConnectionHandler(
       mockWs,
-      makeReq('/admin/observability/ws?token=valid-token')
+      authRequest('valid-token')
     )
 
     expect(mockWs.close).toHaveBeenCalledWith(4003, 'forbidden')
@@ -442,7 +589,7 @@ describe('setupWebSocketServer', () => {
     ;(authorizeAuth as MockInstance).mockResolvedValue({ player_id })
     const mockWs = makeMockWs(WebSocket.OPEN)
 
-    await gameConnectionHandler(mockWs, makeReq('/?token=valid-token'))
+    await gameConnectionHandler(mockWs, authRequest('valid-token'))
 
     const eventHandler = capturedEventListeners.get(AppEvent.CityResourcesGathered)
     eventHandler?.({
@@ -458,7 +605,7 @@ describe('setupWebSocketServer', () => {
     ;(authorizeAuth as MockInstance).mockResolvedValue({ player_id })
     const mockWs = makeMockWs(WebSocket.OPEN)
 
-    await gameConnectionHandler(mockWs, makeReq('/?token=valid-token'))
+    await gameConnectionHandler(mockWs, authRequest('valid-token'))
 
     capturedEventListeners.get(AppEvent.MailReceived)?.({
       player_id,
@@ -474,10 +621,10 @@ describe('setupWebSocketServer', () => {
   it('forwards alliance:updated to members and reinforcement events to the host (slice 033)', async () => {
     (authorizeAuth as unknown as MockInstance).mockResolvedValueOnce({ player_id: 'alliance-member' })
     const member = makeMockWs(WebSocket.OPEN)
-    await gameConnectionHandler(member, makeReq('/?token=valid-token'))
+    await gameConnectionHandler(member, authRequest('valid-token'))
     ;(authorizeAuth as unknown as MockInstance).mockResolvedValueOnce({ player_id: 'alliance-outsider' })
     const outsider = makeMockWs(WebSocket.OPEN)
-    await gameConnectionHandler(outsider, makeReq('/?token=valid-token'))
+    await gameConnectionHandler(outsider, authRequest('valid-token'))
 
     capturedEventListeners.get(AppEvent.AllianceUpdated)?.({
       player_ids: [ 'alliance-member' ],
@@ -508,7 +655,7 @@ describe('setupWebSocketServer', () => {
       (authorizeAuth as MockInstance).mockResolvedValueOnce({ player_id })
       ;(getPlayerFactionCode as unknown as MockInstance).mockResolvedValueOnce(faction_code)
       const mockWs = makeMockWs(WebSocket.OPEN)
-      await gameConnectionHandler(mockWs, makeReq('/?token=valid-token'))
+      await gameConnectionHandler(mockWs, authRequest('valid-token'))
       return mockWs
     }
 
@@ -584,7 +731,7 @@ describe('setupWebSocketServer', () => {
       (authorizeAuth as MockInstance).mockResolvedValueOnce({ player_id: 'chat-no-faction' })
       ;(getPlayerFactionCode as unknown as MockInstance).mockRejectedValueOnce(new Error('db down'))
       const mockWs = makeMockWs(WebSocket.OPEN)
-      await gameConnectionHandler(mockWs, makeReq('/?token=valid-token'))
+      await gameConnectionHandler(mockWs, authRequest('valid-token'))
 
       expect(mockWs.close).not.toHaveBeenCalled()
 
@@ -611,7 +758,7 @@ describe('setupWebSocketServer', () => {
       vi.mocked(authorizeAuth).mockResolvedValueOnce({ player_id } as never)
       vi.mocked(getPlayerFactionCode).mockResolvedValueOnce(faction_code as never)
       const mockWs = makeMockWs(WebSocket.OPEN)
-      await gameConnectionHandler(mockWs, makeReq('/?token=valid-token'))
+      await gameConnectionHandler(mockWs, authRequest('valid-token'))
       return mockWs
     }
 

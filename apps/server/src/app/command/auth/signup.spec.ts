@@ -18,6 +18,8 @@ import {
 import { CellEntity } from '#core/world/cell/entity'
 import { Terrain } from '#core/world/value/terrain'
 import { id } from '#shared/identification'
+import { AuthError } from '#core/auth/error'
+import { verifyPassword } from '#shared/password'
 import assert from 'assert'
 import { testResourceStock } from '../../test-support/resource-stock'
 import { emptyExplorationRepositories } from '#app/test-support/exploration'
@@ -25,6 +27,7 @@ import { emptyExplorationRepositories } from '#app/test-support/exploration'
 describe('signupAuth', () => {
   const player_name = 'player_name'
   const city_name = 'city_name'
+  const password = 'a strong password'
   const faction_code = FactionCode.THE_CONFEDERATION
   const cell_id_1 = id()
   const cell_id_2 = id()
@@ -96,6 +99,7 @@ describe('signupAuth', () => {
   let explorationCreate: MockInstance
   let objectiveCreate: MockInstance
   let counterRaiseTo: MockInstance
+  let setPasswordHash: MockInstance
   let repository: Pick<Repository, 'player' | 'city' | 'building' | 'technology' | 'resource_stock' | 'troop' | 'exploration' | 'player_objective' | 'player_counter'>
 
   beforeEach(() => {
@@ -110,6 +114,7 @@ describe('signupAuth', () => {
     explorationCreate = vi.fn().mockResolvedValue(undefined)
     objectiveCreate = vi.fn().mockResolvedValue('objective-id')
     counterRaiseTo = vi.fn().mockResolvedValue(undefined)
+    setPasswordHash = vi.fn().mockResolvedValue(undefined)
     resourceStockGetByCellId = vi.fn().mockImplementation(({ cell_id }: { cell_id: string }) => Promise.resolve(testResourceStock({
       cell_id,
       plastic: 123,
@@ -122,7 +127,8 @@ describe('signupAuth', () => {
       ...emptyExplorationRepositories(),
       player: {
         exist: playerExist,
-        create: playerCreate
+        create: playerCreate,
+        setPasswordHash
       } as unknown as Repository['player'],
       city: {
         exist: cityExist,
@@ -156,6 +162,7 @@ describe('signupAuth', () => {
     await assert.rejects(
       () => signupAuth({
         player_name,
+        password,
         city_name,
         faction_code
       }),
@@ -169,6 +176,7 @@ describe('signupAuth', () => {
     await assert.rejects(
       () => signupAuth({
         player_name,
+        password,
         city_name,
         faction_code: 'unknown_faction'
       }),
@@ -182,6 +190,7 @@ describe('signupAuth', () => {
     await assert.rejects(
       () => signupAuth({
         player_name,
+        password,
         city_name,
         faction_code: FactionCode.THE_TECHNOLOGICAL_SINGULARITY
       }),
@@ -195,6 +204,7 @@ describe('signupAuth', () => {
     await assert.rejects(
       () => signupAuth({
         player_name,
+        password,
         city_name,
         faction_code: FactionCode.THE_ASH_LITURGY
       }),
@@ -207,6 +217,7 @@ describe('signupAuth', () => {
   it('should accept la Symbiose and bootstrap its own roster (slice 036)', async () => {
     await signupAuth({
       player_name,
+      password,
       city_name,
       faction_code: FactionCode.THE_SYMBIOSIS
     })
@@ -226,6 +237,7 @@ describe('signupAuth', () => {
   it('should accept l\'Ordre du Bastion and bootstrap its own roster (slice 037)', async () => {
     await signupAuth({
       player_name,
+      password,
       city_name,
       faction_code: FactionCode.THE_BASTION_ORDER
     })
@@ -247,6 +259,7 @@ describe('signupAuth', () => {
     await assert.rejects(
       () => signupAuth({
         player_name,
+        password,
         city_name,
         faction_code
       }),
@@ -259,6 +272,7 @@ describe('signupAuth', () => {
   it('should pass names to exist checks and load surrounding cells from the first city cell', async () => {
     await signupAuth({
       player_name,
+      password,
       city_name,
       faction_code
     })
@@ -279,6 +293,7 @@ describe('signupAuth', () => {
   it('should return player_id and city_id of the created entities', async () => {
     const result = await signupAuth({
       player_name,
+      password,
       city_name,
       faction_code
     })
@@ -292,6 +307,7 @@ describe('signupAuth', () => {
   it('should create player and city with the given names and link the city to the player', async () => {
     await signupAuth({
       player_name,
+      password,
       city_name,
       faction_code
     })
@@ -309,6 +325,7 @@ describe('signupAuth', () => {
   it('should init all city buildings', async () => {
     await signupAuth({
       player_name,
+      password,
       city_name,
       faction_code
     })
@@ -323,6 +340,7 @@ describe('signupAuth', () => {
   it('should start core production and solar panel at level 1', async () => {
     await signupAuth({
       player_name,
+      password,
       city_name,
       faction_code
     })
@@ -344,6 +362,7 @@ describe('signupAuth', () => {
   it('should init all technologies', async () => {
     await signupAuth({
       player_name,
+      password,
       city_name,
       faction_code
     })
@@ -358,6 +377,7 @@ describe('signupAuth', () => {
   it('should init every city defense at count 0', async () => {
     await signupAuth({
       player_name,
+      password,
       city_name,
       faction_code
     })
@@ -373,6 +393,7 @@ describe('signupAuth', () => {
   it('should init all city troops', async () => {
     await signupAuth({
       player_name,
+      password,
       city_name,
       faction_code
     })
@@ -390,6 +411,7 @@ describe('signupAuth', () => {
   it('should place the city in the world and apply first-city canonical stock', async () => {
     await signupAuth({
       player_name,
+      password,
       city_name,
       faction_code
     })
@@ -406,6 +428,7 @@ describe('signupAuth', () => {
   it('should init the exploration cells in the world next to the initial city', async () => {
     await signupAuth({
       player_name,
+      password,
       city_name,
       faction_code
     })
@@ -424,6 +447,7 @@ describe('signupAuth', () => {
   it('should start the Guide at step 1 and mark the player as not needing the objective backfill (slice 052)', async () => {
     await signupAuth({
       player_name,
+      password,
       city_name,
       faction_code
     })
@@ -442,6 +466,52 @@ describe('signupAuth', () => {
     assert.deepStrictEqual(counterRaiseTo.mock.calls[0][0], {
       player_id: created_player.id,
       values: { 'meta:backfill_version': 1 }
+    })
+  })
+
+  describe('password (slice 062)', () => {
+    it('stores a scrypt hash of the password, never the password', async () => {
+      const result = await signupAuth({
+        player_name,
+        password,
+        city_name,
+        faction_code
+      })
+
+      assert.strictEqual(setPasswordHash.mock.calls.length, 1)
+      const {
+        player_id, password_hash 
+      } = setPasswordHash.mock.calls[0][0]
+      assert.strictEqual(player_id, result.player_id)
+      assert.ok(password_hash.startsWith('scrypt$16384$8$1$'))
+      assert.strictEqual(password_hash.includes(password), false)
+      assert.strictEqual(await verifyPassword(password, password_hash), true)
+    })
+
+    it('refuses a password shorter than 8 characters', async () => {
+      await assert.rejects(
+        () => signupAuth({
+          player_name,
+          password: '1234567',
+          city_name,
+          faction_code
+        }),
+        new RegExp(AuthError.PASSWORD_TOO_SHORT)
+      )
+      assert.strictEqual(playerCreate.mock.calls.length, 0)
+    })
+
+    it('refuses a password longer than 128 characters', async () => {
+      await assert.rejects(
+        () => signupAuth({
+          player_name,
+          password: 'x'.repeat(129),
+          city_name,
+          faction_code
+        }),
+        new RegExp(AuthError.PASSWORD_TOO_LONG)
+      )
+      assert.strictEqual(playerCreate.mock.calls.length, 0)
     })
   })
 })

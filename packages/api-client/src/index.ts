@@ -93,6 +93,7 @@ export type { ReportWorldEventMetadata, ReportCaravanMetadata } from './types/re
 export type { ReportGuildMetadata, ReportGuildEvent } from './types/report-guild'
 export { resource_transport_weight } from '@server-core/troop/constant/transport-weight'
 export { AuthError } from '@server-core/auth/error'
+export { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@server-core/auth/constant'
 export { BuildingError } from '@server-core/building/error'
 export { CityError } from '@server-core/city/error'
 export { CommunicationError } from '@server-core/communication/error'

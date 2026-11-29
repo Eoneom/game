@@ -29,4 +29,12 @@ export enum RequestError {
   WAS_READ_NOT_FOUND = 'was_read:not-found',
   TOKEN_NOT_FOUND = 'token:not-found',
   PLAYER_ID_NOT_IN_CONTEXT = 'player_id:not-in-context',
+  /** Slice 062. */
+  PASSWORD_NOT_FOUND = 'password:not-found',
+  RATE_LIMITED = 'request:rate-limited',
+  TOO_LARGE = 'request:too-large',
+  INVALID_JSON = 'request:invalid-json',
+  ROUTE_NOT_FOUND = 'request:not-found',
+  /** Any error that is not a known domain error code: details stay in the server logs. */
+  INTERNAL = 'internal:error',
 }

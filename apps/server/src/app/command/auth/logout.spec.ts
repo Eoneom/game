@@ -5,14 +5,18 @@ import { Repository } from '#app/port/repository/generic'
 import { AuthEntity } from '#core/auth/entity'
 import { AuthError } from '#core/auth/error'
 import assert from 'assert'
-import { id } from '#shared/identification'
+import {
+  hashToken, id
+} from '#shared/identification'
 
 describe('logoutAuth', () => {
   const token = 'token_value'
   const auth = AuthEntity.create({
     id: id(),
     player_id: id(),
-    token,
+    token_hash: hashToken(token),
+    created_at: 100,
+    expires_at: 1_000,
     last_action_at: 100
   })
 
@@ -26,7 +30,7 @@ describe('logoutAuth', () => {
 
     repository = {
       auth: {
-        get: authGet,
+        getByTokenHash: authGet,
         delete: authDelete
       } as unknown as Repository['auth']
     }
@@ -42,7 +46,7 @@ describe('logoutAuth', () => {
     await logoutAuth({ token })
 
     assert.strictEqual(authGet.mock.calls.length, 1)
-    assert.deepStrictEqual(authGet.mock.calls[0][0], { token })
+    assert.strictEqual(authGet.mock.calls[0][0], hashToken(token))
 
     assert.strictEqual(authDelete.mock.calls.length, 1)
     assert.strictEqual(authDelete.mock.calls[0][0], auth.id)

@@ -20,4 +20,7 @@ export type PlayerRepository = GenericRepository<PlayerEntity> & {
   getJournalOpenedAt(player_id: string): Promise<number | null>
   /** Sets `journal_opened_at` unless already set (the first time is kept). */
   markJournalOpened(args: { player_id: string, at: number }): Promise<void>
+  /** Stored password hash (slice 062), `null` when the player has none (cannot log in). Never put on the entity. */
+  getPasswordHash(player_id: string): Promise<string | null>
+  setPasswordHash(args: { player_id: string, password_hash: string }): Promise<void>
 }

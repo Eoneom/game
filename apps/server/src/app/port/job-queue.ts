@@ -121,6 +121,12 @@ export interface JobQueue {
     execute_at: number
   }): Promise<string | null>
 
+  /** Daily purge of expired sessions (slice 062, queue `auth.session.purge`), self-rescheduling; ensured at boot. */
+  scheduleSessionPurge(args: { execute_at: number }): Promise<string | null>
+  ensureSessionPurgeScheduled(args: { execute_at: number }): Promise<string | null>
+  /** Readiness probe (slice 062): pg-boss started and its schema reachable. */
+  isReady(): Promise<boolean>
+
   cancelBuildingUpgradeFinish(args: { city_id: string }): Promise<void>
 
   getPendingBuildingUpgrade(args: { city_id: string }): Promise<PendingBuildingUpgrade | null>

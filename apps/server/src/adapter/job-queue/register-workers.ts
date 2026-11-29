@@ -87,6 +87,11 @@ import {
   type RouteCheckJobData,
 } from '#adapter/job-queue/route/check'
 import { runRouteCheck } from '#app/command/route/check'
+import {
+  SESSION_PURGE_QUEUE,
+  type SessionPurgeJobData,
+} from '#adapter/job-queue/auth/purge-sessions'
+import { purgeExpiredSessions } from '#app/command/auth/purge'
 import { transitionWorldEvent } from '#app/command/world-event/lifecycle'
 import { spawnHordeWave } from '#app/command/world-event/horde'
 import { Factory } from '#adapter/factory'
@@ -582,6 +587,18 @@ export const registerJobWorkers = async (jobQueue: JobQueue = Factory.getJobQueu
     async (jobs) => {
       for (const job of jobs) {
         await runRouteCheck({ at: Math.max(Date.now(), job.startAfter.getTime()) })
+      }
+    }
+  )
+
+  // Slice 062: daily purge of expired sessions; reschedules itself.
+  await queue.work<SessionPurgeJobData, void, { includeMetadata: true }>(
+    SESSION_PURGE_QUEUE,
+    { includeMetadata: true },
+    async (jobs) => {
+      for (const job of jobs) {
+        logger.info('processing session purge', { job_id: job.id })
+        await purgeExpiredSessions()
       }
     }
   )

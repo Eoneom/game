@@ -86,4 +86,22 @@ describe('RateLimiterInMemory', () => {
       max: 2 
     })).toBe(false)
   })
+
+  it('forgets keys idle for longer than their window (slice 062)', () => {
+    limiter.tryConsume({
+      key: 'auth:ip:1',
+      window_ms: 1_000
+    })
+    limiter.tryConsume({
+      key: 'auth:ip:2',
+      window_ms: 120_000
+    })
+    expect(limiter.size()).toBe(2)
+    at += 61_000
+    limiter.tryConsume({
+      key: 'auth:ip:3',
+      window_ms: 1_000
+    })
+    expect(limiter.size()).toBe(2)
+  })
 })

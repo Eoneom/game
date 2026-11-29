@@ -21,11 +21,11 @@ export class PostgresAuthRepository
     super(db, 'auth', AuthError.NOT_FOUND)
   }
 
-  async get(query: { token: string }): Promise<AuthEntity> {
+  async getByTokenHash(token_hash: string): Promise<AuthEntity> {
     const row = await this.db
       .selectFrom('auth')
       .selectAll()
-      .where('token', '=', query.token)
+      .where('token_hash', '=', token_hash)
       .executeTakeFirst()
 
     if (!row) {
@@ -35,11 +35,36 @@ export class PostgresAuthRepository
     return this.buildFromRow(row)
   }
 
+  async deleteExpired({
+    at, idle_before
+  }: { at: number, idle_before: number }): Promise<number> {
+    const result = await this.db
+      .deleteFrom('auth')
+      .where(eb => eb.or([
+        eb('expires_at', '<=', toTimestampRequired(at)),
+        eb('last_action_at', '<=', toTimestampRequired(idle_before)),
+      ]))
+      .executeTakeFirst()
+
+    return Number(result.numDeletedRows)
+  }
+
+  async deleteByPlayer(player_id: string): Promise<number> {
+    const result = await this.db
+      .deleteFrom('auth')
+      .where('player_id', '=', player_id)
+      .executeTakeFirst()
+
+    return Number(result.numDeletedRows)
+  }
+
   protected buildFromRow(row: Selectable<DB['auth']>): AuthEntity {
     return AuthEntity.create({
       id: row.id,
       player_id: row.player_id,
-      token: row.token,
+      token_hash: row.token_hash,
+      created_at: fromTimestampRequired(row.created_at),
+      expires_at: fromTimestampRequired(row.expires_at),
       last_action_at: fromTimestampRequired(row.last_action_at)
     })
   }
@@ -48,7 +73,9 @@ export class PostgresAuthRepository
     return {
       id: entity.id,
       player_id: entity.player_id,
-      token: entity.token,
+      token_hash: entity.token_hash,
+      created_at: toTimestampRequired(entity.created_at),
+      expires_at: toTimestampRequired(entity.expires_at),
       last_action_at: toTimestampRequired(entity.last_action_at)
     }
   }

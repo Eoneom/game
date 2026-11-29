@@ -75,10 +75,12 @@ export interface AllianceMember {
 }
 
 export interface Auth {
+  created_at: Generated<Timestamp>;
+  expires_at: Timestamp;
   id: Generated<string>;
   last_action_at: Timestamp;
   player_id: string;
-  token: string;
+  token_hash: string;
 }
 
 export interface Building {
@@ -485,6 +487,7 @@ export interface Player {
   journal_opened_at: Timestamp | null;
   military_value: Generated<Int8>;
   name: string;
+  password_hash: string | null;
   system_controlled: boolean;
   title_code: string | null;
 }

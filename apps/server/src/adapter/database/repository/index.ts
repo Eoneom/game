@@ -193,4 +193,8 @@ export class PostgresRepository implements Repository {
     await sql`select 1`.execute(this.db)
     logger.info('connected to postgres')
   }
+
+  async ping(): Promise<void> {
+    await sql`select 1`.execute(this.db)
+  }
 }

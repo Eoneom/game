@@ -50,6 +50,8 @@ export interface GenericRepository<Entity extends BaseEntity> {
 
 export interface Repository {
   connect(): Promise<void>
+  /** Readiness probe (slice 062): one round trip to the database. */
+  ping(): Promise<void>
 
   auth: AuthRepository
   building: BuildingRepository

@@ -7,6 +7,7 @@ import {
 } from 'express'
 import { signupHandler } from './signup'
 import { signupAuth } from '#command/auth/signup'
+import { Factory } from '#adapter/factory'
 
 vi.mock('#command/auth/signup')
 
@@ -21,15 +22,21 @@ describe('signupHandler', () => {
   let req: Partial<Request>
   let res: MockRes
   let next: MockInstance
+  let tryConsume: MockInstance
 
   beforeEach(() => {
+    vi.clearAllMocks()
+    tryConsume = vi.fn().mockReturnValue(true)
+    vi.spyOn(Factory, 'getRateLimiter').mockReturnValue({ tryConsume } as never)
     req = {
       body: {
         player_name: 'alice',
         city_name: 'Aliceton',
-        faction_code: 'the_confederation'
-      } 
-    }
+        faction_code: 'the_confederation',
+        password: 'a strong password'
+      },
+      ip: '203.0.113.7'
+    } as Partial<Request>
     res = {
       status: vi.fn().mockReturnThis(),
       json: vi.fn().mockReturnThis(),
@@ -98,7 +105,8 @@ describe('signupHandler', () => {
     expect(signupAuth).toHaveBeenCalledWith({
       player_name: 'alice',
       city_name: 'Aliceton',
-      faction_code: 'the_confederation'
+      faction_code: 'the_confederation',
+      password: 'a strong password'
     })
     expect(res.status).toHaveBeenCalledWith(200)
     expect(res.send).toHaveBeenCalledWith({
@@ -108,5 +116,36 @@ describe('signupHandler', () => {
         city_id: 'c1' 
       } 
     })
+  })
+
+  it('returns 400 when password is missing or not a string (slice 062)', async () => {
+    req.body = {
+      player_name: 'alice',
+      city_name: 'Aliceton',
+      faction_code: 'the_confederation',
+      password: { $gt: '' }
+    }
+    await signupHandler(req as unknown as Request, res as unknown as Response, next as NextFunction)
+    expect(res.status).toHaveBeenCalledWith(400)
+    expect(res.json).toHaveBeenCalledWith({
+      status: 'nok',
+      error_code: RequestError.PASSWORD_NOT_FOUND
+    })
+    expect(signupAuth).not.toHaveBeenCalled()
+  })
+
+  it('answers 429 once the signup attempts are used up (slice 062)', async () => {
+    tryConsume.mockReturnValue(false)
+    await signupHandler(req as unknown as Request, res as unknown as Response, next as NextFunction)
+    expect(res.status).toHaveBeenCalledWith(429)
+    expect(res.json).toHaveBeenCalledWith({
+      status: 'nok',
+      error_code: RequestError.RATE_LIMITED
+    })
+    expect(tryConsume).toHaveBeenCalledWith(expect.objectContaining({
+      key: 'http:auth:ip:203.0.113.7',
+      max: 30 
+    }))
+    expect(signupAuth).not.toHaveBeenCalled()
   })
 })
