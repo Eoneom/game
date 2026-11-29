@@ -1,0 +1,92 @@
+# Production stack for the VPS: the game server + Postgres + nightly backups.
+# Deployed by .github/workflows/deploy.yml: the image is built in GitHub Actions, pushed to GHCR and
+# pulled here with IMAGE_TAG set to the commit. The VPS keeps this file and its .env in ~/eoneom.
+#
+# HTTPS comes from the Caddy of the personal website stack (ports 80/443): both stacks share the
+# Docker network `edge`, created by that stack, where Caddy reaches this server as `eoneom:3000`.
+# Nothing here publishes a port on the host.
+
+# Every service keeps at most 5 × 10 MB of logs (`docker compose logs` reads them).
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "5"
+
+services:
+  server:
+    image: ghcr.io/eoneom/game:${IMAGE_TAG:-latest}
+    environment:
+      # NODE_ENV, HTTP_PORT (3000) and WEB_DIST_DIR are set in the image.
+      DATABASE_URL: postgres://eoneom:${POSTGRES_PASSWORD}@db:5432/eoneom
+      ADMIN_PLAYER_NAMES: ${ADMIN_PLAYER_NAMES:-}
+      WEB_ORIGIN: ${WEB_ORIGIN:-https://eoneom.kroustille.com}
+      # Requests arrive through one proxy (Caddy): trust its X-Forwarded-For for client addresses.
+      TRUST_PROXY: "1"
+      GAME_TIME_SCALE: "1"
+      # Only read when the world is generated, on the first boot against an empty database.
+      WORLD_SEED: ${WORLD_SEED:-}
+    networks:
+      default:
+      edge:
+        aliases: [eoneom]
+    depends_on:
+      db:
+        condition: service_healthy
+    logging: *logging
+    restart: unless-stopped
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: eoneom
+      POSTGRES_DB: eoneom
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U eoneom -d eoneom"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    logging: *logging
+    restart: unless-stopped
+
+  # Nightly pg_dump into ./backups (once a day after 03:00 UTC, not again after a restart), keeping
+  # the last 7 days. A failed dump leaves no file behind and is retried the next hour.
+  backup:
+    image: postgres:16-alpine
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./backups:/backups
+    depends_on:
+      db:
+        condition: service_healthy
+    entrypoint:
+      - sh
+      - -c
+      - |
+        set -o pipefail
+        while true; do
+          file=/backups/eoneom-$$(date -u +%F).sql.gz
+          if [ ! -f "$$file" ] && [ "$$(date -u +%H)" -ge 3 ]; then
+            if pg_dump -h db -U eoneom eoneom | gzip > "$$file.part"; then
+              mv "$$file.part" "$$file"; echo "backup written: $$file"
+            else
+              echo "backup failed"; rm -f "$$file.part"
+            fi
+            find /backups -name '*.sql.gz' -mtime +7 -delete
+          fi
+          sleep 3600
+        done
+    logging: *logging
+    restart: unless-stopped
+
+networks:
+  # Created by the personal website stack (Caddy); this stack only joins it.
+  edge:
+    external: true
+
+volumes:
+  pgdata:

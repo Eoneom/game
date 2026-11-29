@@ -1,0 +1,132 @@
+# Builds the game's Docker image, pushes it to GitHub's container registry, then deploys it on the
+# VPS with Docker Compose. Runs after every CI run that passed on a push to main, or by hand from
+# the Actions tab (main only).
+#
+# The repository is public: a deploy only ever starts from main of this repository, never from a
+# pull request or a fork, and it builds exactly the commit CI tested.
+#
+# Repository settings used (see docs/deploy.md):
+# - environment production       holds the secrets below, limited to the main branch
+# - secret DEPLOY_HOST            VPS address
+# - secret DEPLOY_USER            SSH user on the VPS (in the docker group)
+# - secret DEPLOY_SSH_KEY         private key of a deploy-only key pair
+# - secret DEPLOY_KNOWN_HOSTS     the VPS host keys, so the connection is verified
+#
+# The VPS keeps its own .env (Postgres password, admin names) in ~/eoneom; the workflow only copies
+# deploy/docker-compose.yml next to it.
+name: Build and deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/eoneom/game
+  SITE_URL: https://eoneom.kroustille.com
+  # The commit CI tested; for a manual run, the head of main.
+  SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+jobs:
+  build:
+    # `branches: [main]` alone also matches a fork's branch named main: check the run came from a
+    # push to this repository (CI only runs on pushes to main and on pull requests).
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SHA }}
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ env.SHA }}
+            ${{ env.IMAGE }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ env.SITE_URL }}
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SHA }}
+
+      - name: Set up SSH
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy
+          chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf 'Host vps\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/deploy\n  IdentitiesOnly yes\n' \
+            "$DEPLOY_HOST" "$DEPLOY_USER" > ~/.ssh/config
+
+      - name: Check the VPS is ready
+        # Caddy's network comes from the personal website stack; without it Compose cannot start.
+        run: |
+          ssh vps 'test -f ~/eoneom/.env' || { echo "The VPS has no ~/eoneom/.env (see docs/deploy.md)"; exit 1; }
+          ssh vps 'docker network inspect edge >/dev/null' || { echo "The edge network is missing: deploy the personal website first"; exit 1; }
+
+      - name: Copy the stack configuration
+        run: scp deploy/docker-compose.yml vps:eoneom/
+
+      - name: Pull the new image and restart
+        # The job's own short-lived token logs the VPS into the registry just for this pull. The
+        # deployed tag is saved in .env, so a manual `docker compose up -d` keeps the same image.
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | ssh vps 'docker login ghcr.io -u "${{ github.actor }}" --password-stdin'
+          ssh vps 'cd ~/eoneom \
+            && sed -i "/^IMAGE_TAG=/d" .env && echo "IMAGE_TAG=${{ env.SHA }}" >> .env \
+            && docker compose pull server && docker compose up -d --remove-orphans; status=$?; docker logout ghcr.io; exit $status'
+
+      - name: Clean up old game images
+        run: |
+          ssh vps 'docker images --format "{{.Repository}}:{{.Tag}}" ${{ env.IMAGE }} \
+            | grep -v ":${{ env.SHA }}$" | xargs -r docker rmi >/dev/null 2>&1; docker image prune -f >/dev/null; true'
+
+      - name: Check the game is ready
+        # Readiness answers 200 once the server is up and its database reachable. The very first
+        # boot also generates the world, hence the long wait.
+        run: |
+          for _ in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$SITE_URL/api/v1/health/ready") && [ "$code" = 200 ] && echo "Game is ready ($code)" && exit 0
+            sleep 5
+          done
+          echo "No 200 from $SITE_URL/api/v1/health/ready; on the VPS: cd ~/eoneom && docker compose logs --tail 100 server"
+          exit 1

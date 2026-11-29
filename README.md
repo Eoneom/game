@@ -74,7 +74,7 @@ Root `package.json` exposes convenience scripts that delegate to the `@eoneom/se
 
    `yarn dev` and other piped or multiplexed setups get raw JSON logs and do not require a TTY.
 
-The API listens on **port 3000**. Endpoints are wired in `apps/server/src/web/router.ts`.
+The API listens on **port 3000**, under `/api` (e.g. `POST /api/player/login`); health is `GET /api/v1/health` (liveness) and `GET /api/v1/health/ready` (readiness), the game WebSocket is `/ws`. Endpoints are wired in `apps/server/src/web/router.ts`, mounted by `apps/server/src/web/http.ts` ([slice 062](specs/062-alpha-hardening/spec.md)).
 
 ### Environment variables
 
@@ -86,6 +86,11 @@ Copy [`apps/server/.env.example`](apps/server/.env.example) to `apps/server/.env
 | `DATABASE_URL` | Postgres connection string (default `postgres://eoneom:eoneom@localhost:5432/eoneom`). |
 | `HTTP_PORT` | API listen port (default `3000`). |
 | `ADMIN_PLAYER_NAMES` | Comma-separated **human** commander names allowed to open the in-game system Player observability screen and receive the live WebSocket feed (empty = feature disabled for everyone). |
+| `WEB_ORIGIN` | Origin(s) of the web app, comma-separated (default `http://localhost:3001`). CORS and the WebSocket `Origin` check accept only these. |
+| `TRUST_PROXY` | Express `trust proxy` (empty = off, `1` behind one reverse proxy) so rate limits see the client IP. |
+| `WEB_DIST_DIR` | When set, the server also serves this built web app (`apps/web/dist`) on the same origin. |
+
+Set a password on an existing local account (typed without echo): `yarn workspace @eoneom/server admin:set-password <player_name>`.
 
 Example from the repository root without a `.env` file:
 
@@ -121,7 +126,7 @@ Start the development server (hot-reload, no automatic browser open):
 yarn web:start
 ```
 
-The React app listens on **port 3001** and expects the API on **port 3000**.
+The React app listens on **port 3001** and expects the API on **port 3000** (`VITE_API_URL` overrides it at build time; a production build talks to the origin that served it).
 
 Build a production bundle:
 
@@ -160,9 +165,13 @@ GitHub Actions workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) r
 
 Typical full-stack local setup: Postgres running and migrated, then `yarn dev` (or `yarn server:start` and `yarn web:start` in separate terminals).
 
+### Production deployment
+
+The game runs at https://eoneom.kroustille.com from one Docker image (root [`Dockerfile`](Dockerfile)) with its own Postgres and nightly backups ([`deploy/docker-compose.yml`](deploy/docker-compose.yml)). Every CI run that passes on `main` deploys it ([`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)). One-time setup, logs, backups, world reset and rollback: [docs/deploy.md](docs/deploy.md).
+
 ## Interact with the server
 
-With the server running, send HTTP commands and queries to port **3000**. See `apps/server/src/web/router.ts` for available routes.
+With the server running, send HTTP commands and queries to port **3000** under `/api` (`Authorization: <session token>` from `POST /api/player/login`). See `apps/server/src/web/router.ts` for available routes.
 
 ## Architecture
 
