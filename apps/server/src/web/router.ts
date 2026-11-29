@@ -160,6 +160,13 @@ import { adminCombatSimulatorPostHandler } from '#web/handler/admin/combat-simul
 import { adminSystemPlayerStatsGetHandler } from '#web/handler/admin/system-player-stats/get'
 import { adminMiddleware } from '#web/middleware/admin'
 import { adminWorldHandler } from '#web/handler/admin/world'
+import { bugReportCreateHandler } from '#web/handler/bug-report/create'
+import {
+  adminBugReportCloseHandler,
+  adminBugReportGetHandler,
+  adminBugReportReopenHandler,
+  adminBugReportsListHandler,
+} from '#web/handler/admin/bug-reports'
 import {
   objectiveClaimAllHandler,
   objectiveClaimHandler,
@@ -380,6 +387,9 @@ export const router = (): Router => {
 
   r.post('/communication/abuse-report', authMiddleware, communicationCreateAbuseReportHandler)
 
+  // Bug reports from players (slice 063).
+  r.post('/bug-report', authMiddleware, bugReportCreateHandler)
+
   // Alliances (slice 033): static paths before `/alliance/:alliance_id`.
   r.post('/alliance', authMiddleware, allianceCreateHandler)
   r.get('/alliance', authMiddleware, allianceSearchHandler)
@@ -446,6 +456,10 @@ export const router = (): Router => {
   r.post('/admin/guilds/player/:player_id/clear-strikes', authMiddleware, adminMiddleware, adminGuildClearStrikesHandler)
   r.post('/admin/guilds/job/:job_id/fail', authMiddleware, adminMiddleware, adminGuildJobHandler('fail'))
   r.post('/admin/guilds/job/:job_id/refund', authMiddleware, adminMiddleware, adminGuildJobHandler('refund'))
+  r.get('/admin/bug-reports', authMiddleware, adminMiddleware, adminBugReportsListHandler)
+  r.get('/admin/bug-reports/:report_id', authMiddleware, adminMiddleware, adminBugReportGetHandler)
+  r.post('/admin/bug-reports/:report_id/close', authMiddleware, adminMiddleware, adminBugReportCloseHandler)
+  r.post('/admin/bug-reports/:report_id/reopen', authMiddleware, adminMiddleware, adminBugReportReopenHandler)
 
   return r
 }

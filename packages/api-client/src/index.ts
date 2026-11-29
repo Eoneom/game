@@ -20,7 +20,8 @@ import { WorldEventEndpoint } from './endpoints/world-event'
 import { GuildEndpoint } from './endpoints/guild'
 import { ResourceRouteEndpoint } from './endpoints/route'
 import { TerraformEndpoint } from './endpoints/terraform'
-import { Fetcher } from './fetcher'
+import { BugReportEndpoint } from './endpoints/bug-report'
+import { ApiCallFailure, Fetcher } from './fetcher'
 export { TechnologyCode } from '@server-core/technology/constant/code'
 export { BuildingCode } from '@server-core/building/constant/code'
 export { BUILDING_UPGRADE_QUEUE_LIMIT } from '@server-core/building/constant/upgrade-queue'
@@ -217,6 +218,31 @@ export {
 export { GUIDE_STEP_CODES } from '@server-core/objective/constant/guide'
 export { TASK_CODES } from '@server-core/objective/constant/task'
 export { RequestError } from './error/request'
+export type { ApiCallFailure } from './fetcher'
+export { BugReportError } from '@server-core/bug-report/error'
+export {
+  BUG_REPORT_CLIENT_ERROR_MESSAGE_MAX_LENGTH,
+  BUG_REPORT_CLIENT_ERRORS_MAX,
+  BUG_REPORT_CONTEXT_MAX_BYTES,
+  BUG_REPORT_DESCRIPTION_MAX_LENGTH,
+  BUG_REPORT_DESCRIPTION_MIN_LENGTH,
+  BUG_REPORT_NOTE_MAX_LENGTH,
+  BUG_REPORT_SERVER_CONTEXT_RESERVE_BYTES,
+  GAME_LETTER_SENDER_NAME,
+} from '@server-core/bug-report/constant'
+export {
+  BugReportOutcome,
+  BUG_REPORT_OUTCOMES,
+  BUG_REPORT_OUTCOME_LABELS,
+  BUG_REPORT_STATUSES,
+  type BugReportClientContext,
+  type BugReportClientError,
+  type BugReportClientErrorKind,
+  type BugReportLocation,
+  type BugReportStatus,
+  type BugReportStoredContext,
+  type BugReportViewport,
+} from '@server-core/bug-report/value'
 
 export * from './endpoints/shared/coordinates'
 export * from './endpoints/shared/resource'
@@ -248,9 +274,10 @@ export class Client {
   public guild: GuildEndpoint
   public route: ResourceRouteEndpoint
   public terraform: TerraformEndpoint
+  public bugReport: BugReportEndpoint
 
-  constructor({ base_url }: { base_url: string }) {
-    this.fetcher = new Fetcher({ base_url })
+  constructor({ base_url, on_error }: { base_url: string, on_error?: (failure: ApiCallFailure) => void }) {
+    this.fetcher = new Fetcher({ base_url, on_error })
 
     this.alliance = new AllianceEndpoint({ fetcher: this.fetcher })
     this.city = new CityEndpoint({ fetcher: this.fetcher })
@@ -274,5 +301,6 @@ export class Client {
     this.guild = new GuildEndpoint({ fetcher: this.fetcher })
     this.route = new ResourceRouteEndpoint({ fetcher: this.fetcher })
     this.terraform = new TerraformEndpoint({ fetcher: this.fetcher })
+    this.bugReport = new BugReportEndpoint({ fetcher: this.fetcher })
   }
 }

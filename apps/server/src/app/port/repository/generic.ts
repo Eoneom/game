@@ -41,6 +41,7 @@ import { WorldRepository } from '#app/port/repository/world'
 import { GuildRepository } from '#app/port/repository/guild'
 import { ResourceRouteRepository } from '#app/port/repository/resource-route'
 import { TerraformRepository } from '#app/port/repository/terraform'
+import { BugReportRepository } from '#app/port/repository/bug-report'
 
 export interface GenericRepository<Entity extends BaseEntity> {
   create(entity: Entity | Omit<Entity, 'id'>): Promise<string>
@@ -97,4 +98,6 @@ export interface Repository {
   resource_route: ResourceRouteRepository
   /** Terraforming projects, outpost orders and reports (slice 060). */
   terraform: TerraformRepository
+  /** Bug reports from players (slice 063). */
+  bug_report: BugReportRepository
 }

@@ -41,6 +41,12 @@ import {
   AdminWorldEventsResponse,
 } from './world-events'
 import { AdminWorldResponse } from './world'
+import {
+  AdminBugReportCloseRequest,
+  AdminBugReportResponse,
+  AdminBugReportsResponse,
+  AdminBugReportStatusFilter,
+} from './bug-reports'
 
 export class AdminEndpoint {
   private fetcher: Fetcher
@@ -174,5 +180,28 @@ export class AdminEndpoint {
   /** Seed, generator version and proportions of the world (slice 055). */
   getWorld(token: string): Promise<AdminWorldResponse> {
     return this.fetcher.get('/admin/world', { token })
+  }
+
+  /** Bug reports from players (slice 063). */
+  getBugReports(token: string, { status = 'open', page = 1 }: { status?: AdminBugReportStatusFilter, page?: number } = {}): Promise<AdminBugReportsResponse> {
+    return this.fetcher.get('/admin/bug-reports', {
+      token,
+      searchParams: { status, page },
+    })
+  }
+
+  getBugReport(token: string, report_id: string): Promise<AdminBugReportResponse> {
+    return this.fetcher.get(`/admin/bug-reports/${encodeURIComponent(report_id)}`, { token })
+  }
+
+  closeBugReport(token: string, report_id: string, body: AdminBugReportCloseRequest): Promise<AdminBugReportResponse> {
+    return this.fetcher.post(`/admin/bug-reports/${encodeURIComponent(report_id)}/close`, {
+      token,
+      body,
+    })
+  }
+
+  reopenBugReport(token: string, report_id: string): Promise<AdminBugReportResponse> {
+    return this.fetcher.post(`/admin/bug-reports/${encodeURIComponent(report_id)}/reopen`, { token })
   }
 }

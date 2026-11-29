@@ -3,6 +3,7 @@ import { AdminError } from '#core/admin/error'
 import { AllianceError } from '#core/alliance/error'
 import { AuthError } from '#core/auth/error'
 import { BuildingError } from '#core/building/error'
+import { BugReportError } from '#core/bug-report/error'
 import { CityError } from '#core/city/error'
 import { CombatError } from '#core/combat/error'
 import { CommunicationError } from '#core/communication/error'
@@ -38,6 +39,7 @@ const KNOWN_ERROR_ENUMS: Record<string, string>[] = [
   AllianceError,
   AuthError,
   BuildingError,
+  BugReportError,
   CityError,
   CombatError,
   CommunicationError,

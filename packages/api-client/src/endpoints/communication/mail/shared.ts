@@ -10,7 +10,10 @@ export interface CommunicationMailParticipant {
 export interface CommunicationMailItem {
   id: string
   subject: string
-  sender: CommunicationMailParticipant
+  /** `null` for a letter from the game itself (slice 063): shown as « L'équipe d'Eoneom », no reply, no report. */
+  sender: CommunicationMailParticipant | null
+  /** True for a letter from the game (slice 063). */
+  from_game: boolean
   recipient: CommunicationMailParticipant
   sent_at: number
   /** Recipient read state; always `true` in the sent box (no read receipts). */

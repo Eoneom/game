@@ -14,6 +14,8 @@ import { formatCountdown as formatClock } from '#map/movements'
 import { LocationSwitcher } from '#ui/shell/location-switcher'
 import { HudResources } from '#ui/shell/hud-resources'
 import { formatParisTime, formatResetCountdown, nextDailyResetAt } from '#ui/shell/clock'
+import { BugReportButton } from '#communication/bug-report/button'
+import { VersionNotice } from '#ui/version/notice'
 
 const RouterLink = Link as unknown as React.ComponentType<{
   to: string
@@ -108,7 +110,7 @@ const HudClock: React.FC<{ now: number }> = ({ now }) => (
 
 /**
  * HUD (slice 057 §4): one 56 px bar across the top — location switcher, live resources, world event and guild boost
- * badges, incoming attacks, game clock. No sound toggle (no sound in this slice).
+ * badges, incoming attacks, « Nouvelle version disponible » (slice 062), game clock. No sound toggle (no sound in this slice).
  */
 export const Hud: React.FC = () => {
   const now = useNow(1000)
@@ -119,8 +121,9 @@ export const Hud: React.FC = () => {
   const outpost = city ? null : outpostQuery.data ?? null
   const fetchedAt = city ? cityQuery.dataUpdatedAt : outpostQuery.dataUpdatedAt
 
+  // Above the dock (z-40) and the panel rail (z-20): the location list and the resource panel drop over them.
   return (
-    <header className="hud surface-frame relative z-30 flex h-14 shrink-0 items-center gap-3 border-b border-rust/80 px-3 shadow-[0_4px_14px_rgba(0,0,0,0.45)]">
+    <header className="hud surface-frame relative z-50 flex h-14 shrink-0 items-center gap-3 border-b border-rust/80 px-3 shadow-[0_4px_14px_rgba(0,0,0,0.45)]">
       <LocationSwitcher />
       <HudResources city={city} outpost={outpost} fetchedAt={fetchedAt || now} />
       <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
@@ -128,6 +131,8 @@ export const Hud: React.FC = () => {
         <GuildEmblem now={now} />
         <HudIncoming now={now} />
       </div>
+      <VersionNotice />
+      <BugReportButton />
       <HudClock now={now} />
     </header>
   )

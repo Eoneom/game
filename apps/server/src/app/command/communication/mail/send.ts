@@ -56,6 +56,9 @@ export async function sendCommunicationMail({
       if (!replied.isVisibleTo(sender_id)) {
         throw new Error(CommunicationError.MAIL_NOT_OWNER)
       }
+      if (replied.isFromGame()) {
+        throw new Error(CommunicationError.REPLY_INVALID)
+      }
     }
 
     const blocked = await repository.player_block.isBlocked({

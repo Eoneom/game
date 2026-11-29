@@ -1,7 +1,8 @@
 import { BaseEntity } from '#core/type/base/entity'
 
 type MailEntityProps = BaseEntity & {
-  sender_id: string
+  /** `null` for a letter from the game itself (slice 063), shown as « L'équipe d'Eoneom ». */
+  sender_id: string | null
   recipient_id: string
   subject: string
   body: string
@@ -15,7 +16,7 @@ type MailEntityProps = BaseEntity & {
 
 /** A Letter: private message with a subject, from one Player to another (slice 032). */
 export class MailEntity extends BaseEntity {
-  readonly sender_id: string
+  readonly sender_id: string | null
   readonly recipient_id: string
   readonly subject: string
   readonly body: string
@@ -44,6 +45,32 @@ export class MailEntity extends BaseEntity {
 
   static create(props: MailEntityProps): MailEntity {
     return new MailEntity(props)
+  }
+
+  /**
+   * A letter from the game (slice 063): no sender, delivered at once, cannot be replied to or reported. It has no sender
+   * side, so it is created as deleted by the sender: it never shows in a sent box and the purge waits for the recipient.
+   */
+  static createFromGame(props: {
+    id: string
+    recipient_id: string
+    subject: string
+    body: string
+    sent_at: number
+  }): MailEntity {
+    return new MailEntity({
+      ...props,
+      sender_id: null,
+      in_reply_to: null,
+      delivered: true,
+      read_at: null,
+      deleted_by_sender: true,
+      deleted_by_recipient: false,
+    })
+  }
+
+  isFromGame(): boolean {
+    return this.sender_id === null
   }
 
   isVisibleToSender(player_id: string): boolean {

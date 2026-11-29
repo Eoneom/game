@@ -1,9 +1,12 @@
-import { CommunicationMailItem } from '@eoneom/api-client/src/endpoints/communication/mail/shared'
+import {
+  CommunicationMailItem,
+  CommunicationMailParticipant
+} from '@eoneom/api-client/src/endpoints/communication/mail/shared'
 import { MailEntity } from '#core/communication/mail/entity'
 import { PlayerEntity } from '#core/player/entity'
 import { PlayerError } from '#core/player/error'
 
-const participant = (players: Map<string, PlayerEntity>, player_id: string): CommunicationMailItem['sender'] => {
+const participant = (players: Map<string, PlayerEntity>, player_id: string): CommunicationMailParticipant => {
   const player = players.get(player_id)
   if (!player) {
     throw new Error(PlayerError.NOT_FOUND)
@@ -27,7 +30,8 @@ export const mapMailItem = ({
 }): CommunicationMailItem => ({
   id: mail.id,
   subject: mail.subject,
-  sender: participant(players, mail.sender_id),
+  sender: mail.sender_id === null ? null : participant(players, mail.sender_id),
+  from_game: mail.sender_id === null,
   recipient: participant(players, mail.recipient_id),
   sent_at: mail.sent_at,
   was_read: mail.recipient_id === player_id ? mail.read_at !== null : true,

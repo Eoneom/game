@@ -87,6 +87,7 @@ describe('communicationListMailHandler', () => {
               name: 'Alice',
               faction_code: FactionCode.THE_CONFEDERATION
             },
+            from_game: false,
             recipient: {
               id: recipient.id,
               name: 'Bob',
@@ -113,5 +114,36 @@ describe('communicationListMailHandler', () => {
       page: 1
     })
     expect(res.json.mock.calls[0][0].data.mails[0].was_read).toBe(false)
+  })
+
+  it('lists a letter from the game without sender (slice 063)', async () => {
+    res.locals.player_id = recipient.id
+    run.mockResolvedValue({
+      mails: [
+        MailEntity.createFromGame({
+          id: 'mail-2',
+          recipient_id: recipient.id,
+          subject: 'Votre rapport de bug : Corrigé',
+          body: 'b',
+          sent_at: 20
+        }) 
+      ],
+      players: new Map([
+        [
+          recipient.id,
+          recipient
+        ] 
+      ]),
+      total: 1
+    })
+    await communicationListMailHandler({ query: {} } as unknown as Request, res as unknown as Response, next as unknown as NextFunction)
+
+    expect(next).not.toHaveBeenCalled()
+    expect(res.json.mock.calls[0][0].data.mails[0]).toMatchObject({
+      id: 'mail-2',
+      sender: null,
+      from_game: true,
+      was_read: false
+    })
   })
 })

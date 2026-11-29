@@ -32,6 +32,7 @@ import { Route as AdminRelicsRouteImport } from './routes/admin/relics'
 import { Route as AdminObjectivesRouteImport } from './routes/admin/objectives'
 import { Route as AdminGuildsRouteImport } from './routes/admin/guilds'
 import { Route as AdminCombatSimulatorRouteImport } from './routes/admin/combat-simulator'
+import { Route as AdminBugReportsRouteImport } from './routes/admin/bug-reports'
 import { Route as SharedReportRouteImport } from './routes/_shared/report'
 import { Route as OutpostOutpostIdRouteRouteImport } from './routes/outpost/$outpostId/route'
 import { Route as CityCityIdRouteRouteImport } from './routes/city/$cityId/route'
@@ -174,6 +175,11 @@ const AdminGuildsRoute = AdminGuildsRouteImport.update({
 const AdminCombatSimulatorRoute = AdminCombatSimulatorRouteImport.update({
   id: '/combat-simulator',
   path: '/combat-simulator',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminBugReportsRoute = AdminBugReportsRouteImport.update({
+  id: '/bug-reports',
+  path: '/bug-reports',
   getParentRoute: () => AdminRouteRoute,
 } as any)
 const SharedReportRoute = SharedReportRouteImport.update({
@@ -345,6 +351,7 @@ export interface FileRoutesByFullPath {
   '/city/$cityId': typeof CityCityIdRouteRouteWithChildren
   '/outpost/$outpostId': typeof OutpostOutpostIdRouteRouteWithChildren
   '/report': typeof SharedReportRoute
+  '/admin/bug-reports': typeof AdminBugReportsRoute
   '/admin/combat-simulator': typeof AdminCombatSimulatorRoute
   '/admin/guilds': typeof AdminGuildsRoute
   '/admin/objectives': typeof AdminObjectivesRoute
@@ -394,6 +401,7 @@ export interface FileRoutesByTo {
   '/objectives': typeof ObjectivesRoute
   '/ranking': typeof RankingRoute
   '/report': typeof SharedReportRoute
+  '/admin/bug-reports': typeof AdminBugReportsRoute
   '/admin/combat-simulator': typeof AdminCombatSimulatorRoute
   '/admin/guilds': typeof AdminGuildsRoute
   '/admin/objectives': typeof AdminObjectivesRoute
@@ -449,6 +457,7 @@ export interface FileRoutesById {
   '/city/$cityId': typeof CityCityIdRouteRouteWithChildren
   '/outpost/$outpostId': typeof OutpostOutpostIdRouteRouteWithChildren
   '/_shared/report': typeof SharedReportRoute
+  '/admin/bug-reports': typeof AdminBugReportsRoute
   '/admin/combat-simulator': typeof AdminCombatSimulatorRoute
   '/admin/guilds': typeof AdminGuildsRoute
   '/admin/objectives': typeof AdminObjectivesRoute
@@ -505,6 +514,7 @@ export interface FileRouteTypes {
     | '/city/$cityId'
     | '/outpost/$outpostId'
     | '/report'
+    | '/admin/bug-reports'
     | '/admin/combat-simulator'
     | '/admin/guilds'
     | '/admin/objectives'
@@ -554,6 +564,7 @@ export interface FileRouteTypes {
     | '/objectives'
     | '/ranking'
     | '/report'
+    | '/admin/bug-reports'
     | '/admin/combat-simulator'
     | '/admin/guilds'
     | '/admin/objectives'
@@ -608,6 +619,7 @@ export interface FileRouteTypes {
     | '/city/$cityId'
     | '/outpost/$outpostId'
     | '/_shared/report'
+    | '/admin/bug-reports'
     | '/admin/combat-simulator'
     | '/admin/guilds'
     | '/admin/objectives'
@@ -833,6 +845,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminCombatSimulatorRouteImport
       parentRoute: typeof AdminRouteRoute
     }
+    '/admin/bug-reports': {
+      id: '/admin/bug-reports'
+      path: '/bug-reports'
+      fullPath: '/admin/bug-reports'
+      preLoaderRoute: typeof AdminBugReportsRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
     '/_shared/report': {
       id: '/_shared/report'
       path: '/report'
@@ -1054,6 +1073,7 @@ const SharedRouteRouteWithChildren = SharedRouteRoute._addFileChildren(
 )
 
 interface AdminRouteRouteChildren {
+  AdminBugReportsRoute: typeof AdminBugReportsRoute
   AdminCombatSimulatorRoute: typeof AdminCombatSimulatorRoute
   AdminGuildsRoute: typeof AdminGuildsRoute
   AdminObjectivesRoute: typeof AdminObjectivesRoute
@@ -1065,6 +1085,7 @@ interface AdminRouteRouteChildren {
 }
 
 const AdminRouteRouteChildren: AdminRouteRouteChildren = {
+  AdminBugReportsRoute: AdminBugReportsRoute,
   AdminCombatSimulatorRoute: AdminCombatSimulatorRoute,
   AdminGuildsRoute: AdminGuildsRoute,
   AdminObjectivesRoute: AdminObjectivesRoute,

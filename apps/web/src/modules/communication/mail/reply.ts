@@ -10,5 +10,5 @@ export const replySubject = (subject: string): string => {
 
 /** A reply goes to the other side of the letter: its sender from the inbox, its recipient from the sent box. */
 export const replyRecipientName = (mail: CommunicationGetMailDataResponse, box: CommunicationMailBox): string => {
-  return box === 'sent' ? mail.recipient.name : mail.sender.name
+  return box === 'sent' ? mail.recipient.name : mail.sender?.name ?? ''
 }

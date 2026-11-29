@@ -31,6 +31,10 @@ const getVisibleMail = async ({
   if (mail.recipient_id !== reporter_id || !mail.delivered) {
     throw new Error(CommunicationError.MAIL_NOT_OWNER)
   }
+  // Letters from the game (slice 063) have no author to report.
+  if (mail.sender_id === null) {
+    throw new Error(CommunicationError.REPORT_INVALID)
+  }
   return {
     author_id: mail.sender_id,
     content: CommunicationService.mailAbuseContent(mail)

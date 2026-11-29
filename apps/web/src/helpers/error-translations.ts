@@ -28,6 +28,7 @@ import {
   GuildError,
   RouteError,
   TerraformError,
+  BugReportError,
 } from '@eoneom/api-client'
 
 const FALLBACK_MESSAGE = 'Une erreur est survenue'
@@ -65,6 +66,7 @@ const ErrorTranslations: Record<string, string> = {
   [BuildingError.QUEUE_FULL]: 'La file de construction est pleine',
   [BuildingError.QUEUE_ITEM_NOT_FOUND]: 'Élément de file de construction introuvable',
   [BuildingError.MAX_LEVEL_REACHED]: 'Ce bâtiment a atteint son niveau maximum',
+  [BuildingError.RELIQUARY_UNDISCOVERED]: 'Ce bâtiment n\'est pas disponible',
 
   [ExchangeError.TRADING_POST_REQUIRED]: 'Il faut un comptoir d\'échange dans cette ville pour passer un ordre',
   [ExchangeError.ORDER_LIMIT_REACHED]: 'Cette ville a atteint sa limite d\'ordres ouverts (niveau du comptoir d\'échange)',
@@ -233,7 +235,18 @@ const ErrorTranslations: Record<string, string> = {
   [GuildError.TROOP_RESTRICTED]: 'La caravane blindée ne sert qu’aux transports et aux livraisons',
   [GuildError.INVALID_SUPPORT_TARGET]: 'Soutien possible vers vos villes ou celles de votre faction seulement',
   [GuildError.SUPPORT_ARMY]: 'Un soutien n’emmène aucune unité de combat',
-  [CommunicationError.REPORT_INVALID]: 'Une annonce ne peut pas être signalée',
+  [CommunicationError.REPORT_INVALID]: 'Ce message ne peut pas être signalé',
+  [CommunicationError.REPLY_INVALID]: 'On ne peut pas répondre à une lettre de l\'équipe d\'Eoneom',
+
+  // Slice 063: bug reports.
+  [BugReportError.DESCRIPTION_TOO_SHORT]: 'Décrivez le problème en 10 caractères au moins',
+  [BugReportError.DESCRIPTION_TOO_LONG]: 'La description ne doit pas dépasser 2 000 caractères',
+  [BugReportError.NOT_FOUND]: 'Rapport de bug introuvable',
+  [BugReportError.ALREADY_CLOSED]: 'Ce rapport est déjà clôturé',
+  [BugReportError.ALREADY_OPEN]: 'Ce rapport est déjà ouvert',
+  [BugReportError.OUTCOME_INVALID]: 'Choisissez une issue',
+  [BugReportError.NOTE_TOO_LONG]: 'La note ne doit pas dépasser 1 000 caractères',
+  [BugReportError.SYSTEM_PLAYER]: 'Ce commandant ne peut pas envoyer de rapport',
   [RelicError.NOT_FOUND]: 'Relique introuvable',
   [RelicError.UNKNOWN_RELIC]: 'Relique inconnue',
   [RelicError.CHAIN_NOT_COMPLETED]: 'Le récit de cette relique n\'est pas complet',

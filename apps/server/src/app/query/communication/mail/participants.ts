@@ -11,7 +11,7 @@ export const getMailParticipants = async (
     ...new Set(mails.flatMap(mail => [
       mail.sender_id,
       mail.recipient_id
-    ])) 
+    ]).filter((player_id): player_id is string => player_id !== null))
   ]
   const players = await repository.player.listByIds(ids)
   return new Map(players.map(player => [

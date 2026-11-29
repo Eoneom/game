@@ -1,8 +1,20 @@
+/** A failed API call (slice 063): a `nok` answer with its `error_code`, or a request that did not complete. */
+export interface ApiCallFailure {
+  method: string
+  /** Path without query string. */
+  path: string
+  error_code: string | null
+  /** Network or parse error message when there is no `error_code`. */
+  message?: string
+}
+
 export class Fetcher {
   private base_url: string
+  private on_error?: (failure: ApiCallFailure) => void
 
-  constructor({ base_url }: { base_url: string}) {
+  constructor({ base_url, on_error }: { base_url: string, on_error?: (failure: ApiCallFailure) => void }) {
     this.base_url = base_url
+    this.on_error = on_error
   }
 
   public async get<T>(
@@ -90,7 +102,37 @@ export class Fetcher {
       headers,
       body: JSON.stringify(body),
       ...(cache ? { cache } : {})
-    }).then(data => data.json())
+    }).then(data => data.json()).then(
+      (json: T) => {
+        const answer = json as { status?: unknown, error_code?: unknown } | null
+        if (this.on_error && answer?.status === 'nok') {
+          this.notifyError({
+            method,
+            path,
+            error_code: typeof answer.error_code === 'string' ? answer.error_code : null,
+          })
+        }
+        return json
+      },
+      (err: unknown) => {
+        this.notifyError({
+          method,
+          path,
+          error_code: null,
+          message: err instanceof Error ? err.message : String(err),
+        })
+        throw err
+      }
+    )
+  }
+
+  /** The listener never breaks the call it observes. */
+  private notifyError(failure: ApiCallFailure): void {
+    try {
+      this.on_error?.(failure)
+    } catch {
+      // ignored
+    }
   }
 
   private getUrl(path: string, searchParams?: Record<string, string | number>) {

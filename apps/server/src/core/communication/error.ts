@@ -15,4 +15,6 @@ export enum CommunicationError {
   BLOCK_INVALID = 'communication:block-invalid',
   /** System announcements (slice 053) cannot be reported. */
   REPORT_INVALID = 'communication:report-invalid',
+  /** Letters from the game (slice 063) cannot be replied to. */
+  REPLY_INVALID = 'communication:reply-invalid',
 }

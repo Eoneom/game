@@ -1,6 +1,7 @@
 import React from 'react'
 import {
   AbuseReportKind,
+  GAME_LETTER_SENDER_NAME,
   type CommunicationGetMailDataResponse,
   type CommunicationMailBox,
 } from '@eoneom/api-client'
@@ -28,13 +29,14 @@ export const MailDetails: React.FC<Props> = ({ mail, box, onReply, onDeleted }) 
       <header className="space-y-1">
         <h2 className="m-0 break-words text-heading text-amber">{mail.subject}</h2>
         <p className="m-0 text-meta text-amber-dim">
-          De <strong><PlayerLink id={mail.sender.id} name={mail.sender.name} /></strong>
+          De <strong>{mail.sender ? <PlayerLink id={mail.sender.id} name={mail.sender.name} /> : GAME_LETTER_SENDER_NAME}</strong>
           {' '}à <strong><PlayerLink id={mail.recipient.id} name={mail.recipient.name} /></strong> · {formatDate(mail.sent_at)}
         </p>
       </header>
       <p className="m-0 max-w-[72ch] whitespace-pre-wrap break-words text-body text-ink">{mail.body}</p>
       <div className="flex flex-wrap gap-2">
-        <Button onClick={onReply}>Répondre</Button>
+        {/* Letters from the game (slice 063) cannot be replied to or reported. */}
+        {!mail.from_game && <Button onClick={onReply}>Répondre</Button>}
         {box === 'inbox' && (
           <Button variant="ghost" disabled={markUnread.isPending} onClick={() => markUnread.mutate(mail.id)}>
             Marquer non lu
@@ -49,7 +51,7 @@ export const MailDetails: React.FC<Props> = ({ mail, box, onReply, onDeleted }) 
         >
           Supprimer
         </Button>
-        {box === 'inbox' && (
+        {box === 'inbox' && !mail.from_game && (
           <Button
             variant="ghost"
             disabled={reportAbuse.isPending}

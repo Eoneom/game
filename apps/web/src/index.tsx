@@ -8,8 +8,12 @@ import { router } from './router'
 import { queryClient } from '#helpers/query-client'
 import { AuthProvider } from '#auth/context'
 import { LocationProvider } from '#location/context'
+import { startClientErrorBuffer } from '#communication/bug-report/error-buffer'
 
 import './index.css'
+
+// Slice 063: the last client errors of the session, attached to bug reports.
+startClientErrorBuffer()
 
 const root = ReactDOM.createRoot(
   document.getElementById('root') as HTMLElement

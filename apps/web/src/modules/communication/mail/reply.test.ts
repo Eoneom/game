@@ -20,6 +20,7 @@ describe('replyRecipientName', () => {
     subject: 's',
     body: 'b',
     sender: { id: 'a', name: 'Alice', faction_code: FactionCode.THE_CONFEDERATION },
+    from_game: false,
     recipient: { id: 'b', name: 'Bob', faction_code: FactionCode.THE_ASH_LITURGY },
     sent_at: 1,
     was_read: true,

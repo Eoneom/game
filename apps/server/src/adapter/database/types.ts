@@ -40,6 +40,19 @@ export interface AbuseReport {
   reporter_id: string;
 }
 
+export interface BugReport {
+  closed_at: Timestamp | null;
+  closed_by: string | null;
+  context: Json;
+  created_at: Timestamp;
+  description: string;
+  id: Generated<string>;
+  note: string | null;
+  outcome: string | null;
+  player_id: string;
+  status: string;
+}
+
 export interface Alliance {
   created_at: Timestamp;
   description: Generated<string>;
@@ -278,7 +291,7 @@ export interface Mail {
   in_reply_to: string | null;
   read_at: Timestamp | null;
   recipient_id: string;
-  sender_id: string;
+  sender_id: string | null;
   sent_at: Timestamp;
   subject: string;
 }
@@ -968,6 +981,7 @@ export interface DB {
   auth: Auth;
   battle: Battle;
   battle_round: BattleRound;
+  bug_report: BugReport;
   building: Building;
   building_upgrade_queue: BuildingUpgradeQueue;
   cell: Cell;

@@ -2,9 +2,11 @@ import React from 'react'
 import { Link } from '@tanstack/react-router'
 
 import { useLogout } from '#auth/hooks'
+import { useAdminOpenBugReportCount } from '#admin/bug-reports/hooks'
 
 export const AdminShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { mutate: logout } = useLogout()
+  const openBugReports = useAdminOpenBugReportCount()
 
   const RouterLink = Link as React.ComponentType<{
     to: string
@@ -65,6 +67,12 @@ export const AdminShell: React.FC<{ children: React.ReactNode }> = ({ children }
             className="rounded-sm border border-rust/50 px-2 py-1 text-meta text-amber-dim transition hover:border-amber/40 hover:text-amber"
           >
             Monde
+          </RouterLink>
+          <RouterLink
+            to="/admin/bug-reports"
+            className="rounded-sm border border-rust/50 px-2 py-1 text-meta text-amber-dim transition hover:border-amber/40 hover:text-amber"
+          >
+            Rapports de bug{openBugReports ? <span className="ml-1 rounded-sm bg-danger-deep/70 px-1 text-ink" title="Rapports ouverts">{openBugReports}</span> : null}
           </RouterLink>
           <RouterLink
             to="/inbox/report"

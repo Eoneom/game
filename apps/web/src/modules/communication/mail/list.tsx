@@ -1,6 +1,6 @@
 import React from 'react'
 import classNames from 'classnames'
-import type { CommunicationMailBox, CommunicationMailItem } from '@eoneom/api-client'
+import { GAME_LETTER_SENDER_NAME, type CommunicationMailBox, type CommunicationMailItem } from '@eoneom/api-client'
 
 import { formatDate } from '#helpers/transform'
 import { Button } from '#ui/button'
@@ -95,7 +95,7 @@ export const MailList: React.FC<Props> = ({
           >
             <div className="flex justify-between gap-2 text-meta">
               <span className="uppercase tracking-wider text-label">
-                {box === 'inbox' ? `De ${mail.sender.name}` : `À ${mail.recipient.name}`}
+                {box === 'inbox' ? `De ${mail.sender?.name ?? GAME_LETTER_SENDER_NAME}` : `À ${mail.recipient.name}`}
               </span>
               <time dateTime={new Date(mail.sent_at).toISOString()}>{formatDate(mail.sent_at)}</time>
             </div>

@@ -87,6 +87,8 @@ import { ResourceRouteRepository } from '#app/port/repository/resource-route'
 import { PostgresResourceRouteRepository } from '#adapter/database/repository/resource-route'
 import { TerraformRepository } from '#app/port/repository/terraform'
 import { PostgresTerraformRepository } from '#adapter/database/repository/terraform'
+import { BugReportRepository } from '#app/port/repository/bug-report'
+import { PostgresBugReportRepository } from '#adapter/database/repository/bug-report'
 import {
   Kysely,
   sql
@@ -135,6 +137,7 @@ export class PostgresRepository implements Repository {
   guild: GuildRepository
   resource_route: ResourceRouteRepository
   terraform: TerraformRepository
+  bug_report: BugReportRepository
 
   private db: Kysely<DB>
 
@@ -185,6 +188,7 @@ export class PostgresRepository implements Repository {
     this.guild = new PostgresGuildRepository()
     this.resource_route = new PostgresResourceRouteRepository()
     this.terraform = new PostgresTerraformRepository()
+    this.bug_report = new PostgresBugReportRepository()
   }
 
   async connect(): Promise<void> {

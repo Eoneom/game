@@ -191,6 +191,19 @@ describe('sendCommunicationMail', () => {
     await expect(send({ in_reply_to: 'foreign' })).rejects.toThrow(CommunicationError.MAIL_NOT_OWNER)
   })
 
+  it('rejects a reply to a letter from the game (slice 063)', async () => {
+    mailGetById.mockResolvedValue(MailEntity.createFromGame({
+      id: 'game',
+      recipient_id: sender.id,
+      subject: 'Votre rapport de bug : Corrigé',
+      body: 'b',
+      sent_at: 1
+    }))
+
+    await expect(send({ in_reply_to: 'game' })).rejects.toThrow(CommunicationError.REPLY_INVALID)
+    expect(mailCreate).not.toHaveBeenCalled()
+  })
+
   it('allows one letter per 10 seconds per sender', async () => {
     await send()
     clock += 9_999

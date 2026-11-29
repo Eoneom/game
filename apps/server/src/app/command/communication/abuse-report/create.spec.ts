@@ -95,6 +95,22 @@ describe('createCommunicationAbuseReport', () => {
     })
   })
 
+  it('rejects a letter from the game (slice 063)', async () => {
+    vi.spyOn(Factory.getRepository().mail, 'getById').mockResolvedValue(MailEntity.createFromGame({
+      id: 'game',
+      recipient_id: reporter.id,
+      subject: 'Votre rapport de bug : Corrigé',
+      body: 'b',
+      sent_at: 1
+    }))
+    await expect(createCommunicationAbuseReport({
+      reporter_id: reporter.id,
+      kind: AbuseReportKind.MAIL,
+      message_id: 'game'
+    })).rejects.toThrow(CommunicationError.REPORT_INVALID)
+    expect(createIfAbsent).not.toHaveBeenCalled()
+  })
+
   it('rejects a letter the reporter only sent', async () => {
     await expect(createCommunicationAbuseReport({
       reporter_id: 'author',

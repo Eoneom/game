@@ -95,6 +95,7 @@ describe('links to profiles (slice 054)', () => {
           subject: 'Salut',
           body: 'Corps',
           sender: { id: 's1', name: 'Alice', faction_code: FactionCode.THE_CONFEDERATION },
+          from_game: false,
           recipient: { id: 'r1', name: 'Bob', faction_code: FactionCode.THE_CONFEDERATION },
           sent_at: 0,
           was_read: true,
@@ -107,6 +108,31 @@ describe('links to profiles (slice 054)', () => {
     )
     expect(href('Alice')).toBe('/player/s1')
     expect(href('Bob')).toBe('/player/r1')
+  })
+
+  it('shows a letter from the game without sender link, reply or report (slice 063)', () => {
+    render(
+      <MailDetails
+        mail={{
+          id: 'm2',
+          subject: 'Votre rapport de bug : Corrigé',
+          body: 'Corps',
+          sender: null,
+          from_game: true,
+          recipient: { id: 'r1', name: 'Bob', faction_code: FactionCode.THE_CONFEDERATION },
+          sent_at: 0,
+          was_read: true,
+          in_reply_to: null,
+        }}
+        box="inbox"
+        onReply={vi.fn()}
+        onDeleted={vi.fn()}
+      />
+    )
+    expect(screen.getByText("L'équipe d'Eoneom")).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Répondre' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Signaler' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Supprimer' })).toBeInTheDocument()
   })
 
   it('links blocked players', () => {
