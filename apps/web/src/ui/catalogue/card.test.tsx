@@ -8,7 +8,7 @@ import { CatalogueCard, CatalogueCardProps } from '#ui/catalogue/card'
 const props = (overrides: Partial<CatalogueCardProps> = {}): CatalogueCardProps => ({
   code: 'command_center',
   name: 'Centre de commandement',
-  image: '/buildings/research_lab.png',
+  image: '/buildings/research_lab.webp',
   amount: { kind: 'level', value: 4 },
   cost: { target_label: '▸ niv. 5', plastic: 12480, mushroom: 9300, plasma: 0, duration: 840 },
   stock: { plastic: 20000, mushroom: 5000, plasma: 0, water: 0 },

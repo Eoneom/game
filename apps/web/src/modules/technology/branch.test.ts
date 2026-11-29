@@ -66,7 +66,7 @@ describe('technology catalogue', () => {
   it('has a French name and an image for every code', () => {
     for (const code of Object.values(TechnologyCode)) {
       expect(TechnologyTranslations[code].name).toBeTruthy()
-      expect(technologyImageSrc(code)).toMatch(/\.png$/)
+      expect(technologyImageSrc(code)).toMatch(/\.webp$/)
     }
     expect(TechnologyTranslations[TechnologyCode.STORAGE_COMPRESSION].name).toBe('Compression')
   })

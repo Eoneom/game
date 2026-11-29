@@ -29,10 +29,10 @@ describe('L\'Ordre du Bastion (slice 037)', () => {
   })
 
   it('has dedicated artwork for the Bastion roster and defenses', () => {
-    expect(troopImageSrc(TroopCode.GRENADIER)).toBe('/troops/grenadier.png')
-    expect(troopImageSrc(TroopCode.SIEGE_TANK)).toBe('/troops/siege_tank.png')
-    expect(defenseImageSrc(DefenseCode.FIELD_ARTILLERY)).toMatch(/\.png$/)
-    expect(defenseImageSrc(DefenseCode.BARBED_WIRE)).toMatch(/\.png$/)
+    expect(troopImageSrc(TroopCode.GRENADIER)).toBe('/troops/grenadier.webp')
+    expect(troopImageSrc(TroopCode.SIEGE_TANK)).toBe('/troops/siege_tank.webp')
+    expect(defenseImageSrc(DefenseCode.FIELD_ARTILLERY)).toMatch(/\.webp$/)
+    expect(defenseImageSrc(DefenseCode.BARBED_WIRE)).toMatch(/\.webp$/)
   })
 
   it('formats the field artillery per-round attack profile', () => {

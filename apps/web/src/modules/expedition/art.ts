@@ -1,5 +1,5 @@
 /**
- * Art of the sites: `/sites/<type>.png` (briefs of slice 051 §2, art pipeline apps/web/scripts/art).
+ * Art of the sites: `/sites/<type>.webp` (briefs of slice 051 §2, art pipeline apps/web/scripts/art).
  * An unknown type falls back to the shared « Piste » picture.
  */
 export const SITE_ART_TYPES: ReadonlySet<string> = new Set([
@@ -15,4 +15,4 @@ export const SITE_ART_TYPES: ReadonlySet<string> = new Set([
   'dig',
 ])
 
-export const siteArtSrc = (type: string): string => (SITE_ART_TYPES.has(type) ? `/sites/${type}.png` : '/sites/trace.png')
+export const siteArtSrc = (type: string): string => (SITE_ART_TYPES.has(type) ? `/sites/${type}.webp` : '/sites/trace.webp')

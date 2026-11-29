@@ -7,6 +7,7 @@ import { IconMushroom } from '#ui/icon/mushroom'
 import { IconPlasma } from '#ui/icon/plasma'
 import { IconPlastic } from '#ui/icon/plastic'
 import { IconWater } from '#ui/icon/water'
+import { artImageProps } from '#ui/art-image'
 import { CatalogueBadge } from '#ui/catalogue/badge'
 import { CatalogueCardState, CatalogueResources, isDimmedCardState } from '#ui/catalogue/state'
 import type { GuildExclusiveInfo } from '@eoneom/api-client'
@@ -135,7 +136,7 @@ export const CatalogueCard = React.forwardRef<HTMLDivElement, CatalogueCardProps
     >
       <div className="flex gap-3">
         <img
-          src={image}
+          {...artImageProps(image, 72)}
           alt=""
           className={classNames(
             'h-18 w-18 shrink-0 rounded-sm border border-rust/50 bg-chrome object-cover',

@@ -6,15 +6,20 @@
  *   yarn workspace @eoneom/web art generate <selector...> [--variants 1] [--model flash|pro] [--provider nanobanana|google]
  *                                            [--extra "..."] [--no-references] [--dry-run]
  *   yarn workspace @eoneom/web art pick <asset-id> <variant>
+ *   yarn workspace @eoneom/web art optimise [selector...]                 (re-encodes the picked variants, default `all`)
  *
  * Selectors: an asset id (`troops/grenadier`), a folder (`troops/`), a kind (`defense`), a faction (`bastion`), a batch of manifest.mts (`base`), `missing` (no picture in public/),
  * `todo` (never generated) or `all`.
  * Variants land in `apps/web/.art/<asset-id>/<n>.png` (git-ignored) next to the prompt that produced them;
- * `pick` crops, resizes to 1024², palette-quantises (≤ 800 KB) and writes `apps/web/public/<asset-id>.png`.
+ * `pick` records the chosen variant in `.art/<asset-id>/picked.json`, crops it square and writes the web pictures
+ * (spec 047 « Optimisation »): `apps/web/public/<asset-id>.webp` at 512² and `<asset-id>-256.webp` at 256², WebP
+ * quality 80 (stepping down if one would pass 150 KB). The largest display is 128 CSS px, so 512 px covers 4× screens;
+ * the web picks the file through `srcset` (src/ui/art-image.ts). `optimise` re-encodes from the recorded variants,
+ * for instance after changing these settings; it also drops a leftover `public/<asset-id>.png`.
  * Needs NANOBANANA_API_KEY or GEMINI_API_KEY in the shell environment (or `apps/web/.env`).
  */
 import { existsSync } from 'node:fs'
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { parseArgs } from 'node:util'
 import sharp from 'sharp'
@@ -24,20 +29,19 @@ import { createProvider, defaultProviderCode, MODEL_CODES, requireEnv, type Mode
 const WEB_ROOT = join(import.meta.dirname, '..', '..')
 const PUBLIC_DIR = join(WEB_ROOT, 'public')
 const STAGING_DIR = join(WEB_ROOT, '.art')
-const FINAL_SIZE = 1024
-const MAX_BYTES = 800 * 1024
 const CONCURRENCY = 4
-/** Tried in order until the PNG fits MAX_BYTES (pngquant-like settings of spec 047, then fewer colours). */
-const QUANTISE_ATTEMPTS = [
-  { quality: 90, colours: 256, dither: 1 },
-  { quality: 80, colours: 256, dither: 1 },
-  { quality: 80, colours: 192, dither: 0.8 },
-  { quality: 70, colours: 128, dither: 0.6 },
-  { quality: 60, colours: 96, dither: 0.5 },
-]
+/** The web pictures of one asset: the full one (detail panels, 128 CSS px) and the small one (thumbnails ≤ 80 px). */
+const WEB_SIZES = [
+  { suffix: '', size: 512 },
+  { suffix: '-256', size: 256 },
+] as const
+const MAX_BYTES = 150 * 1024
+/** Tried in order until the WebP fits MAX_BYTES. */
+const WEBP_QUALITIES = [ 80, 72, 64 ]
 
-const publicPath = (id: string): string => join(PUBLIC_DIR, `${id}.png`)
+const publicPath = (id: string, suffix = ''): string => join(PUBLIC_DIR, `${id}${suffix}.webp`)
 const stagingDir = (id: string): string => join(STAGING_DIR, id)
+const pickedPath = (id: string): string => join(stagingDir(id), 'picked.json')
 
 const stagedVariants = async (id: string): Promise<number[]> => {
   const dir = stagingDir(id)
@@ -181,36 +185,72 @@ const generate = async (args: string[]): Promise<void> => {
   }
 }
 
-const pick = async (args: string[]): Promise<void> => {
-  const [id, variant] = args
-  const asset = ASSETS.find(candidate => candidate.id === id)
-  if (!asset || !variant) {
-    throw new Error('Usage: art pick <asset-id> <variant>')
-  }
+/** Crops a staged variant square and writes its web pictures (WEB_SIZES); drops a leftover palette PNG of public/. */
+const writeWebPictures = async (id: string, variant: number): Promise<string> => {
   const source = join(stagingDir(id), `${variant}.png`)
   if (!existsSync(source)) {
     throw new Error(`No staged variant ${source}.`)
   }
-
   const { width = 0, height = 0 } = await sharp(source).metadata()
   const side = Math.min(width, height)
-  const square = await sharp(source)
-    .extract({ left: Math.floor((width - side) / 2), top: Math.floor((height - side) / 2), width: side, height: side })
-    .resize(FINAL_SIZE, FINAL_SIZE)
-    .toBuffer()
+  const square = { left: Math.floor((width - side) / 2), top: Math.floor((height - side) / 2), width: side, height: side }
 
-  const destination = publicPath(id)
-  for (const attempt of QUANTISE_ATTEMPTS) {
-    const output = await sharp(square).png({ palette: true, effort: 10, compressionLevel: 9, ...attempt }).toBuffer()
-    if (output.length <= MAX_BYTES) {
-      await mkdir(dirname(destination), { recursive: true })
-      await writeFile(destination, output)
-      console.log(`✔ ${destination} (${Math.round(output.length / 1024)} KB, ${attempt.colours} colours, quality ${attempt.quality})`)
-      console.log(`Next: drop the placeholder entry of "${id}" in src/modules/*/image.ts (or expedition/art.ts) and tick its row in the spec.`)
-      return
+  const written: string[] = []
+  for (const { suffix, size } of WEB_SIZES) {
+    const resized = await sharp(source).extract(square).resize(size, size, { kernel: 'lanczos3' }).toBuffer()
+    let output: Buffer | undefined
+    let quality = 0
+    for (quality of WEBP_QUALITIES) {
+      output = await sharp(resized).webp({ quality, effort: 6, smartSubsample: true }).toBuffer()
+      if (output.length <= MAX_BYTES) {
+        break
+      }
     }
+    if (!output || output.length > MAX_BYTES) {
+      throw new Error(`${id} #${variant} stays above ${MAX_BYTES / 1024} KB at ${size} px even at quality ${quality}; nothing written. Pick a less noisy variant.`)
+    }
+    const destination = publicPath(id, suffix)
+    await mkdir(dirname(destination), { recursive: true })
+    await writeFile(destination, output)
+    written.push(`${size} px ${Math.round(output.length / 1024)} KB q${quality}`)
   }
-  throw new Error(`Variant ${variant} stays above ${MAX_BYTES / 1024} KB even with 96 colours; nothing written. Pick a less noisy variant.`)
+  await rm(join(PUBLIC_DIR, `${id}.png`), { force: true })
+  return `${id} #${variant} → ${written.join(', ')}`
+}
+
+const pick = async (args: string[]): Promise<void> => {
+  const [id, variant] = args
+  const asset = ASSETS.find(candidate => candidate.id === id)
+  if (!asset || !variant || !Number.isInteger(Number(variant))) {
+    throw new Error('Usage: art pick <asset-id> <variant>')
+  }
+  console.log(`✔ ${await writeWebPictures(id, Number(variant))}`)
+  await writeFile(pickedPath(id), JSON.stringify({ variant: Number(variant), pickedAt: new Date().toISOString() }, null, 2))
+  console.log(`Next: drop the placeholder entry of "${id}" in src/modules/*/image.ts (or expedition/art.ts) and tick its row in the spec.`)
+}
+
+/** Re-encodes the web pictures of every selected asset from the variant recorded by `pick`. */
+const optimise = async (selectors: string[]): Promise<void> => {
+  const assets = selectAssets(selectors.length > 0 ? selectors : ['all'])
+  const unpicked = assets.filter(asset => !existsSync(pickedPath(asset.id)))
+  const tasks = assets.filter(asset => !unpicked.includes(asset)).map(asset => async (): Promise<boolean> => {
+    try {
+      const { variant } = JSON.parse(await readFile(pickedPath(asset.id), 'utf8')) as { variant: number }
+      console.log(`✔ ${await writeWebPictures(asset.id, variant)}`)
+      return true
+    } catch (error) {
+      console.error(`✘ ${asset.id}: ${error instanceof Error ? error.message : String(error)}`)
+      return false
+    }
+  })
+  const ok = (await runPool(tasks, CONCURRENCY)).filter(Boolean).length
+  if (unpicked.length > 0) {
+    console.log(`\n· never picked (no .art/<id>/picked.json): ${unpicked.map(asset => asset.id).join(', ')}`)
+  }
+  console.log(`\n${ok}/${tasks.length} re-encoded into ${PUBLIC_DIR}.`)
+  if (ok < tasks.length) {
+    process.exitCode = 1
+  }
 }
 
 /** Writes every selected prompt to `apps/web/.art/prompts.md` for review (no API call). */
@@ -240,6 +280,8 @@ const main = async (): Promise<void> => {
       return generate(args)
     case 'pick':
       return pick(args)
+    case 'optimise':
+      return optimise(args)
     default:
       console.log((await readFile(new URL(import.meta.url), 'utf8')).split('*/')[0])
       process.exitCode = command ? 1 : 0

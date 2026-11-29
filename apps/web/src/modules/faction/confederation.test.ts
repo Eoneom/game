@@ -27,8 +27,8 @@ describe('La Confédération identity (slice 039)', () => {
   it('names the faction defenses and maps placeholder artwork', () => {
     expect(DefenseTranslations[DefenseCode.RAILGUN].name).toBe('Canon électromagnétique')
     expect(DefenseTranslations[DefenseCode.HOLO_DECOY].name).toBe('Leurres holographiques')
-    expect(defenseImageSrc(DefenseCode.RAILGUN)).toMatch(/\.png$/)
-    expect(defenseImageSrc(DefenseCode.HOLO_DECOY)).toMatch(/\.png$/)
+    expect(defenseImageSrc(DefenseCode.RAILGUN)).toMatch(/\.webp$/)
+    expect(defenseImageSrc(DefenseCode.HOLO_DECOY)).toMatch(/\.webp$/)
   })
 
   it('adds the decoy absorption and railgun doubling lines to battle reports', () => {

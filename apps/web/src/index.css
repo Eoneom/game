@@ -74,9 +74,9 @@
   --text-display--font-weight: 700;
 
   /* Decorative layers only, never behind text (040). */
-  --background-image-tex-metal: url('/ui/tex-metal-panel.png');
-  --background-image-tex-rust: url('/ui/tex-rust-noise.png');
-  --background-image-tex-panel-rivet: url('/ui/tex-panel-rivet.png');
+  --background-image-tex-metal: url('/ui/tex-metal-panel.webp');
+  --background-image-tex-rust: url('/ui/tex-rust-noise.webp');
+  --background-image-tex-panel-rivet: url('/ui/tex-panel-rivet.webp');
   --animate-neon-pulse: neon-pulse 2.8s ease-in-out infinite;
   --animate-boot-sweep: boot-sweep 0.9s ease-out 1;
   --animate-panel-in: panel-in 0.2s ease-out;

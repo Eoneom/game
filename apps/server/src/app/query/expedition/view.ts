@@ -6,7 +6,7 @@ import { ExpeditionError } from '#core/expedition/error'
 import type { SiteEventRecord } from '#core/expedition/record'
 
 /** Art of a site event: the site type picture (slice 047 conventions; placeholders on the web until drawn). */
-const siteImage = (type: string) => `/sites/${type}.png`
+const siteImage = (type: string) => `/sites/${type}.webp`
 
 /**
  * The owner's view of a site event (slice 049): the scene, the choices with their availability against the arrival

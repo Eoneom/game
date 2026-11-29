@@ -29,6 +29,7 @@ import { RelicReportDetails, battleRelicLines } from '#communication/report/reli
 import { CaravanReportDetails, WorldEventReportDetails } from '#communication/report/world-event-details'
 import { GuildReportDetails } from '#communication/report/guild-details'
 import { TerraformReportDetails } from '#terraform/report-details'
+import { artImageProps } from '#ui/art-image'
 import {
   ExchangeResourceLabels,
   ExchangeSideLabels,
@@ -147,7 +148,7 @@ export const ReportDetails: React.FC<Props> = ({ report }) => {
           {report.troops.map(troop => (
             <li key={troop.code} className="flex items-center gap-2">
               <img
-                src={troopImageSrc(troop.code)}
+                {...artImageProps(troopImageSrc(troop.code), 32)}
                 alt={TroopTranslations[troop.code].name}
                 className="h-8 w-8"
               />
@@ -202,7 +203,7 @@ export const ReportDetails: React.FC<Props> = ({ report }) => {
           {report.troops.map(troop => (
             <li key={troop.code} className="flex items-center gap-2">
               <img
-                src={troopImageSrc(troop.code)}
+                {...artImageProps(troopImageSrc(troop.code), 32)}
                 alt={TroopTranslations[troop.code].name}
                 className="h-8 w-8"
               />
@@ -264,7 +265,7 @@ export const ReportDetails: React.FC<Props> = ({ report }) => {
           {report.troops.map(troop => (
             <li key={troop.code} className="flex items-center gap-2">
               <img
-                src={troopImageSrc(troop.code)}
+                {...artImageProps(troopImageSrc(troop.code), 32)}
                 alt={TroopTranslations[troop.code].name}
                 className="h-8 w-8"
               />
@@ -283,7 +284,7 @@ export const ReportDetails: React.FC<Props> = ({ report }) => {
               {destroyed_defenses.map(defense => (
                 <li key={defense.code} className="flex items-center gap-2">
                   <img
-                    src={defenseImageSrc(defense.code)}
+                    {...artImageProps(defenseImageSrc(defense.code), 32)}
                     alt={DefenseTranslations[defense.code].name}
                     className="h-8 w-8"
                   />

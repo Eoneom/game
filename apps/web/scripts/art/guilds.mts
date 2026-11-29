@@ -1,7 +1,7 @@
 /**
  * Art briefs of the guild exclusives (slice 056): one picture per playable faction, since each faction dresses
  * the same exclusive its own way (apps/server/src/content/guilds/{confederation,symbiosis,bastion}.ts).
- * Pictures land in `apps/web/public/guilds/<faction_code>/<exclusive code>.png`.
+ * Pictures land in `apps/web/public/guilds/<faction_code>/<exclusive code>.webp` (and `-256.webp`).
  */
 import type { ArtAsset, KindCode } from './manifest.mts'
 

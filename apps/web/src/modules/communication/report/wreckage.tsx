@@ -19,6 +19,7 @@ import { useOptionalLocation } from '#location/context'
 import { formatLocationLabel, useLocationDirectory } from '#movement/location-label'
 import { MovementOrigin, movementListPath, movementSendPath } from '#movement/navigation'
 import { ReportTypeLabels } from '#communication/report/translations'
+import { artImageProps } from '#ui/art-image'
 import {
   Wreckage,
   formatAmount,
@@ -151,7 +152,7 @@ export const CollectReportDetails: React.FC<{ report: Report }> = ({ report }) =
       <ul>
         {report.troops.map(troop => (
           <li key={troop.code} className="flex items-center gap-2">
-            <img src={troopImageSrc(troop.code)} alt={TroopTranslations[troop.code].name} className="h-8 w-8" />
+            <img {...artImageProps(troopImageSrc(troop.code), 32)} alt={TroopTranslations[troop.code].name} className="h-8 w-8" />
             {TroopTranslations[troop.code].name} × {troop.count}
           </li>
         ))}

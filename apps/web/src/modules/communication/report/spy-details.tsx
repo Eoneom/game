@@ -22,6 +22,7 @@ import {
 import { spyWreckageLine } from '#communication/report/wreckage'
 import { improvementLine } from '#terraform/format'
 import { PlayerLink } from '#player/link'
+import { artImageProps } from '#ui/art-image'
 
 const SpyIntel: React.FC<{ spy: ReportSpyMetadata }> = ({ spy }) => (
   <>
@@ -32,7 +33,7 @@ const SpyIntel: React.FC<{ spy: ReportSpyMetadata }> = ({ spy }) => (
           <ul>
             {spy.troops.map(troop => (
               <li key={troop.code} className="flex items-center gap-2">
-                <img src={troopImageSrc(troop.code)} alt={TroopTranslations[troop.code].name} className="h-8 w-8" />
+                <img {...artImageProps(troopImageSrc(troop.code), 32)} alt={TroopTranslations[troop.code].name} className="h-8 w-8" />
                 {TroopTranslations[troop.code].name} × {troop.count}
               </li>
             ))}
@@ -47,7 +48,7 @@ const SpyIntel: React.FC<{ spy: ReportSpyMetadata }> = ({ spy }) => (
           <ul>
             {spy.defenses.map(defense => (
               <li key={defense.code} className="flex items-center gap-2">
-                <img src={defenseImageSrc(defense.code)} alt={DefenseTranslations[defense.code].name} className="h-8 w-8" />
+                <img {...artImageProps(defenseImageSrc(defense.code), 32)} alt={DefenseTranslations[defense.code].name} className="h-8 w-8" />
                 {DefenseTranslations[defense.code].name} × {defense.count}
               </li>
             ))}

@@ -10,7 +10,7 @@ import { CatalogueGroup, CatalogueGrid } from '#ui/catalogue/grid'
 const card = (code: string, overrides: Partial<CatalogueCardData> = {}): CatalogueCardData => ({
   code,
   name: `Carte ${code}`,
-  image: `/${code}.png`,
+  image: `/${code}.webp`,
   amount: { kind: 'level', value: 1 },
   state: { kind: 'available', catalogue: 'building' },
   ...overrides,

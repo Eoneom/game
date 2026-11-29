@@ -39,7 +39,7 @@ describe('typography tokens on shared components (040)', () => {
       <CatalogueCard
         code="mine"
         name="Mine"
-        image="/mine.png"
+        image="/mine.webp"
         amount={{ kind: 'level', value: 2 }}
         state={{ kind: 'queue_full' }}
         selected={false}

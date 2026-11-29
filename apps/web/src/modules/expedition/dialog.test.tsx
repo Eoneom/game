@@ -26,7 +26,7 @@ const pending = (overrides: Partial<ExpeditionEventView> = {}): ExpeditionEventV
   movement_id: 'm1',
   arrived_at: 0,
   expires_at: 1_000_000 + (5 * 60 + 12) * 60 * 1000,
-  event: { title: 'La porte qui respire', text: 'La porte souffle.', image: '/sites/bunker.png' },
+  event: { title: 'La porte qui respire', text: 'La porte souffle.', image: '/sites/bunker.webp' },
   choices: [
     { id: 'bold', stance: 'bold', label: 'Forcer la porte blindée', hint: 'Risqué', available: false, requirement_text: 'Il faut au moins 1 unité de combat' },
     { id: 'careful', stance: 'careful', label: 'Passer par la gaine d\'aération', hint: 'Lent', available: true, requirement_text: null },

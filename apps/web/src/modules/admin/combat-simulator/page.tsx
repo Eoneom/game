@@ -23,6 +23,7 @@ import { TechnologyTranslations } from '#technology/translations'
 import { troopImageSrc } from '#troop/image'
 import { TroopTranslations } from '#troop/translations'
 import { EntityThumb } from '#ui/entity-thumb'
+import { artImageProps } from '#ui/art-image'
 import {
   COMBAT_STRATEGY_OPTIONS,
   CombatSimulatorFaction,
@@ -94,7 +95,7 @@ const TroopLossList: React.FC<{
         return (
           <li key={visual.key} className="flex items-center gap-1">
             <img
-              src={visual.src}
+              {...artImageProps(visual.src, 24)}
               alt={visual.name}
               className="h-6 w-6 shrink-0 rounded-sm border border-rust/50 object-cover"
               loading="lazy"
@@ -283,7 +284,7 @@ const DefenseStackEditor: React.FC<{
       {Object.values(DefenseCode).map(code => (
         <label key={code} className="flex items-center gap-2 text-meta">
           <img
-            src={defenseImageSrc(code)}
+            {...artImageProps(defenseImageSrc(code), 32)}
             alt=""
             className="h-8 w-8 shrink-0 rounded-sm border border-rust/50 object-cover"
           />

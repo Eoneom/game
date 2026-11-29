@@ -179,7 +179,7 @@ describe('catalogue cards of guild exclusives (slice 056)', () => {
       <CatalogueCard
         code="army.barracks"
         name="Caserne d’élite"
-        image="/x.png"
+        image="/x.webp"
         amount={{ kind: 'level', value: 2 }}
         state={{ kind: 'none' }}
         guild={{ guild_code: GuildCode.ARMY, guild_name: 'Légion Franche', name: 'Caserne d’élite', description: '', dormant: true }}

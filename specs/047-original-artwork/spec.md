@@ -1,6 +1,6 @@
 # Slice 047 — Original artwork for every placeholder
 
-**Status**: Implemented. Every catalogue entry has its own picture, checked by `apps/web/src/helpers/artwork.test.ts`; the scope grew to a full, consistent redraw (167 pictures). See [Implementation notes](#implementation-notes).
+**Status**: Implemented. Every catalogue entry has its own picture, checked by `apps/web/src/helpers/artwork.test.ts`; the scope grew to a full, consistent redraw (167 pictures). See [Implementation notes](#implementation-notes). Since the alpha the pictures ship as WebP (512 px + 256 px), see [Optimisation](#optimisation); the `.png` paths below are the original delivery.
 
 ## Summary
 
@@ -19,7 +19,7 @@ No gameplay, server or API change.
 | **Scope** | Every code that resolves to another code's picture today: **44 assets** (list in [Asset checklist](#asset-checklist)). |
 | **Uniqueness** | **No two cards share a picture**, within a catalogue and across the four catalogues (technology, building, troop, defense). Enforced by a test. |
 | **Paths** | `apps/web/public/<family>/<code>.png` with the wire code in snake_case: `/technologies/`, `/buildings/`, `/troops/` (existing) and **`/defenses/` (new folder)**. |
-| **Format** | PNG, **1024 × 1024**, palette-quantised with `pngquant` (like the Ash Liturgy portraits), target ≤ 800 KB per file. |
+| **Format** | PNG, **1024 × 1024**, palette-quantised with `pngquant` (like the Ash Liturgy portraits), target ≤ 800 KB per file. *Superseded by [Optimisation](#optimisation): WebP, 512² and 256², ≤ 150 KB.* |
 | **Style** | Painterly post-collapse sci-fi, consistent with the existing art of each family; faction flavour: **Confédération** clean organo-synthetic, **Symbiose** organic / mycelium, **Bastion** pre-collapse military, **Liturgie des cendres** as existing. |
 | **Placeholders** | Each placeholder entry is deleted in the same commit as its image; the placeholder maps disappear when empty. |
 | **Delivery** | One commit per batch (family), like `ed4eb81`: Symbiose troops, Bastion troops, defenses, buildings, technologies. |
@@ -82,6 +82,8 @@ The images were generated outside the repository (agent sessions; commit author 
 | **Singularité** | As existing (cold grey metal, cyan optics, 024); no new asset. | `troops/seeker.png` |
 
 ### Production steps (per asset)
+
+*As first delivered; the pipeline now does steps 2 to 4 with `art pick`, see [Optimisation](#optimisation).*
 
 1. Generate from the brief below + the two style references.
 2. Crop / resize to **1024 × 1024**, subject centred.
@@ -236,12 +238,39 @@ Each batch updates the checklist rows of this spec and the « Artwork » follow-
 
 **Delivery**: one commit instead of one per family. Cost: about 1 730 credits on nanobanana.io (Nano Banana 2.1 at 10 credits per 1K picture).
 
+## Optimisation
+
+Before the alpha, the 173 PNGs of `apps/web/public` weighed **105 MB** (about 600 KB each), for pictures never shown larger than 128 CSS px. They now ship as WebP:
+
+| | Decision |
+| --- | --- |
+| **Displayed sizes** | `EntityThumb` `lg` 128 px (details panels, site drawer, expedition dialog, relic copies), `xl` 80 px (journal relics, simulator), catalogue card 72 px, `md` 56 px (queues), `sm` 40 px (movement rows), 32 px and 24 px plain `<img>` (reports, spy, wreckage, simulator). The map draws no catalogue picture. |
+| **Files** | `<family>/<code>.webp` at **512 × 512** (covers 128 px up to 4× screens) and `<family>/<code>-256.webp` at **256 × 256** (thumbnails), same for `guilds/<faction>/<code>`. WebP quality 80, `smartSubsample`, effort 6, Lanczos downscale; ≤ 150 KB enforced (quality steps down to 72 then 64 if needed, never reached so far). |
+| **Choosing the file** | `apps/web/src/ui/art-image.ts` `artImageProps(src, displayPx)`: `srcset="<code>-256.webp 256w, <code>.webp 512w"` and `sizes="<displayPx>px"`, used by `EntityThumb`, the catalogue card and every plain `<img>`. The resolvers (`image.ts`, `guild/art.ts`, `expedition/art.ts`) return the 512 px path. |
+| **Source** | Re-encoded from the full-resolution staged variants in `apps/web/.art/<id>/<n>.png` (git-ignored), not from the palette PNGs, so no quantisation banding carries over; the chosen variant is recorded in `.art/<id>/picked.json` (for the existing pictures it was recovered by matching each palette PNG to its closest staged variant). |
+| **Pipeline** | `art pick <id> <n>` writes both WebP files and `picked.json`; `art optimise [selector...]` re-encodes from the recorded variants (default `all`, about 5 s for the 168 pictures). |
+| **UI textures** | `ui/tex-metal-panel` and `ui/tex-rust-noise` (256² tiles) WebP quality 90, `ui/tex-panel-rivet` lossless WebP. `logo192.png`, `logo512.png` and `favicon.ico` stay as they are (manifest and touch icons). |
+| **Server** | The expedition event view (`apps/server/src/app/query/expedition/view.ts`) sends `/sites/<type>.webp`. |
+| **Test** | `apps/web/src/helpers/artwork.test.ts`: own path, both files on disk, unique content, 512² and 256² WebP ≤ 150 KB. |
+
+| Family | Files | Before (PNG) | After (512 + 256 WebP) |
+| --- | --- | --- | --- |
+| Troops | 45 | 26.8 MB | 1.5 MB + 0.5 MB |
+| Guild exclusives | 66 | 41.8 MB | 2.4 MB + 0.8 MB |
+| Buildings | 15 | 9.6 MB | 0.6 MB + 0.2 MB |
+| Technologies | 15 | 9.5 MB | 0.6 MB + 0.2 MB |
+| Defenses | 11 | 7.0 MB | 0.4 MB + 0.1 MB |
+| Sites | 10 | 5.9 MB | 0.4 MB + 0.1 MB |
+| Relics | 6 | 3.6 MB | 0.2 MB + 0.05 MB |
+| UI textures | 3 | 181 KB | 12 KB |
+| **Total** | 171 | **104.3 MB** | **8.0 MB** (≈ 37 KB per 512 px picture, 12 KB per 256 px one, largest 55 KB) |
+
 ## Out of scope
 
 - Re-drawing art that already has its own file (including the 1536 × 1024 `solar_panel` and `photovoltaic_optimization`).
 - Faction-specific variants of common buildings, technologies or defenses (one picture per code).
 - Map markers, faction emblems, avatars, UI textures (`public/ui/`), signup faction illustrations.
-- WebP / AVIF or responsive `srcset` (could follow if catalogue pages load too slowly).
+- AVIF (WebP and `srcset` came with [Optimisation](#optimisation)).
 
 ## Assumptions (confirm on review)
 

@@ -31,7 +31,7 @@ describe('defense catalogue', () => {
     for (const code of Object.values(DefenseCode)) {
       expect(DefenseTranslations[code].name).toBeTruthy()
       expect(DefenseTranslations[code].effect).toBeTruthy()
-      expect(defenseImageSrc(code)).toMatch(/\.png$/)
+      expect(defenseImageSrc(code)).toMatch(/\.webp$/)
     }
     expect(DefenseTranslations[DefenseCode.RAMPART].name).toBe('Rempart')
     expect(DefenseTranslations[DefenseCode.TURRET].name).toBe('Tourelle')
@@ -42,7 +42,7 @@ describe('defense catalogue', () => {
 
   it('names the Enceinte, keeps it out of the building list and the level cap', () => {
     expect(BuildingTranslations[BuildingCode.CITY_WALL].name).toBe('Enceinte')
-    expect(buildingImageSrc(BuildingCode.CITY_WALL)).toMatch(/\.png$/)
+    expect(buildingImageSrc(BuildingCode.CITY_WALL)).toMatch(/\.webp$/)
     expect(isBuildingListed({ code: BuildingCode.CITY_WALL })).toBe(false)
     expect(isBuildingListed({ code: BuildingCode.CLONING_FACTORY })).toBe(true)
     expect(isLevelCappedBuilding(BuildingCode.CITY_WALL)).toBe(false)

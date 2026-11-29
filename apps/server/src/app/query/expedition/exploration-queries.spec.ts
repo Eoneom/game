@@ -131,7 +131,7 @@ describe('exploration queries (slice 049)', () => {
       status: 'pending',
       event: {
         title: 'La porte',
-        image: '/sites/bunker.png',
+        image: '/sites/bunker.webp',
       },
       default_choice_id: 'careful',
       result: null,

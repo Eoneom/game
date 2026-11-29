@@ -25,9 +25,9 @@ describe('La Symbiose (slice 036)', () => {
   })
 
   it('has dedicated artwork for the Symbiose roster', () => {
-    expect(troopImageSrc(TroopCode.ROOT_WARDEN)).toBe('/troops/root_warden.png')
-    expect(troopImageSrc(TroopCode.LEGIONNAIRE)).toBe('/troops/legionnaire.png')
-    expect(troopImageSrc(TroopCode.CINDER_TITAN)).toBe('/troops/cinder_titan.png')
+    expect(troopImageSrc(TroopCode.ROOT_WARDEN)).toBe('/troops/root_warden.webp')
+    expect(troopImageSrc(TroopCode.LEGIONNAIRE)).toBe('/troops/legionnaire.webp')
+    expect(troopImageSrc(TroopCode.CINDER_TITAN)).toBe('/troops/cinder_titan.webp')
   })
 
   it('formats the mycelium regrowth line of the defender report', () => {

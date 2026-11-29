@@ -147,7 +147,7 @@ describe('typography guard (040)', () => {
   it('honours the texture allowlist', () => {
     const css = [
       '@theme {',
-      "  --background-image-tex-rust: url('/ui/tex-rust-noise.png');",
+      "  --background-image-tex-rust: url('/ui/tex-rust-noise.webp');",
       '}',
       '@layer base {',
       '  body {',

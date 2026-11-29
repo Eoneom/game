@@ -2,7 +2,7 @@ import { FactionCode, GUILD_CODES } from '@eoneom/api-client'
 
 /**
  * Guild exclusives (slice 056) are dressed by each playable faction its own way, so their pictures live in
- * `/guilds/<faction>/<code>.png` (3 factions × 22 exclusives, briefs in apps/web/scripts/art/guilds.mts). As for
+ * `/guilds/<faction>/<code>.webp` (3 factions × 22 exclusives, briefs in apps/web/scripts/art/guilds.mts). As for
  * their names, the viewer's faction decides; it comes from the guild overview (`useGuildOverview`) and is
  * remembered between visits. Until it is known, or for a non-playable faction, the Confédération dressing shows.
  */
@@ -37,5 +37,5 @@ export const isGuildExclusiveCode = (code: string): boolean => code.includes('.'
 export const guildExclusiveArtSrc = (code: string): string | undefined => {
   if (!isGuildExclusiveCode(code)) return undefined
   const faction = viewer_faction && GUILD_ART_FACTIONS.includes(viewer_faction) ? viewer_faction : DEFAULT_FACTION
-  return `/guilds/${faction}/${code}.png`
+  return `/guilds/${faction}/${code}.webp`
 }

@@ -1,5 +1,7 @@
 import React from 'react'
 
+import { artImageProps } from '#ui/art-image'
+
 interface Props {
   src: string
   alt: string
@@ -9,6 +11,7 @@ interface Props {
 }
 
 export const EntityThumb: React.FC<Props> = ({ src, alt, size = 'lg', className }) => {
+  const displayPx = size === 'lg' ? 128 : size === 'xl' ? 80 : size === 'sm' ? 40 : 56
   const sizeClass = size === 'lg'
     ? 'h-32 w-32'
     : size === 'xl'
@@ -26,7 +29,7 @@ export const EntityThumb: React.FC<Props> = ({ src, alt, size = 'lg', className 
       ].filter(Boolean).join(' ')}
     >
       <img
-        src={src}
+        {...artImageProps(src, displayPx)}
         alt={alt}
         className="h-full w-full object-cover"
         loading="lazy"

@@ -4,7 +4,7 @@
  * Sources: specs/051-lore-and-story-content/spec.md §1 (lore bible: the Collapse, the two layers of ruins,
  * factions), specs/036, 037, 039, 025 (faction identities), specs/047-original-artwork/spec.md (art direction,
  * asset checklist), specs/040 (rusty-bunker UI palette).
- * Asset ids are the picture path under `apps/web/public/`, without `.png`.
+ * Asset ids are the picture path under `apps/web/public/`, without `.webp` (spec 047 « Optimisation »).
  * Prompts never contain in-game names (they could end up painted as text).
  */
 import { GUILD_ASSETS } from './guilds.mts'
@@ -30,27 +30,27 @@ const RUSTY_BUNKER = 'Rusty-bunker palette: rust, amber, weathered chrome, sodiu
 export const KINDS = {
   technology: {
     composition: `Technology card: the picture shows a technology at work (a device, a bench, a process) inside a survivors' workshop, laboratory or test yard built in the ruins, lit by work lamps. Not a portrait: a worker may appear, small, seen from the side or from behind, for scale. ${RUSTY_BUNKER} A few cyan screen glows at most.`,
-    references: ['technologies/architecture.png', 'technologies/outpost_logistics.png', 'technologies/photovoltaic_optimization.png'],
+    references: ['technologies/architecture.webp', 'technologies/outpost_logistics.webp', 'technologies/photovoltaic_optimization.webp'],
   },
   building: {
     composition: `Building card: the exterior of one building of a survivors' city, seen in three-quarter view from slightly above like a diorama, the whole structure inside the frame, standing on cracked ground among the ruins of our era. Its function must be obvious at a glance, even as a small thumbnail: wide-open doors, large windows, an open side or a busy yard plainly show what it produces, stores or does (its goods, machines and workers), so it could never be mistaken for another building. Built from salvaged concrete, steel sheets, shipping containers and pipes; signs of life: lit windows, workers, smoke, cables. ${RUSTY_BUNKER}`,
-    references: ['buildings/central_inductor.png', 'buildings/research_lab.png', 'buildings/solar_panel.png'],
+    references: ['buildings/central_inductor.webp', 'buildings/research_lab.webp', 'buildings/solar_panel.webp'],
   },
   defense: {
     composition: `Defense card: one defensive work on the edge of a survivors' city, seen in three-quarter view from slightly above, the patched rooftops of the city and the ruined skyline of old glass towers behind it. ${RUSTY_BUNKER}`,
-    references: ['buildings/central_inductor.png', 'buildings/solar_panel.png', 'buildings/research_lab.png'],
+    references: ['buildings/central_inductor.webp', 'buildings/solar_panel.webp', 'buildings/research_lab.webp'],
   },
   portrait: {
     composition: 'Unit card: a person shown from the waist up or three-quarter length, turned slightly to the side, in the setting of their faction; a creature, vehicle or swarm is shown whole and in action, filling the frame.',
-    references: ['troops/explorer.png', 'troops/legionnaire.png', 'troops/settler.png'],
+    references: ['troops/explorer.webp', 'troops/legionnaire.webp', 'troops/settler.webp'],
   },
   site: {
     composition: `Exploration site card: one abandoned place in the wasteland outside the cities, seen in three-quarter view from slightly above, the whole place inside the frame; ruins of our era, dust, heat haze, nobody around (at most one tiny scout for scale). ${RUSTY_BUNKER}`,
-    references: ['buildings/central_inductor.png', 'technologies/outpost_logistics.png', 'buildings/solar_panel.png'],
+    references: ['buildings/central_inductor.webp', 'technologies/outpost_logistics.webp', 'buildings/solar_panel.webp'],
   },
   relic: {
     composition: 'Relic card: a single legendary object from the old world resting on dark cloth or stone, dramatic side light, still-life composition, the object filling the centre of the frame, a warm dark-brown background.',
-    references: ['technologies/replication_catalyst.png', 'technologies/architecture.png', 'technologies/photovoltaic_optimization.png'],
+    references: ['technologies/replication_catalyst.webp', 'technologies/architecture.webp', 'technologies/photovoltaic_optimization.webp'],
   },
 } satisfies Record<string, Kind>
 
@@ -65,23 +65,23 @@ export interface Faction {
 export const FACTIONS = {
   confederation: {
     look: 'Faction: heirs of a civilian cooperative that ran the evacuation convoys of the Collapse years. Their technology is grown from living polymer: smooth sand-white composite shells, organic-looking biopolymer joints, thin teal bioluminescent veins, warm desert-orange accents. Tidy, maintained, clean lines, far less rust than anyone else. Setting: wind-swept sand and ruins under a dark burnt-orange dusk.',
-    references: ['troops/explorer.png', 'troops/legionnaire.png', 'troops/settler.png'],
+    references: ['troops/explorer.webp', 'troops/legionnaire.webp', 'troops/settler.webp'],
   },
   symbiosis: {
     look: 'Faction: descendants of the field workers of a soil-restoration programme and of the refugees who learned to live with an engineered fungus made to capture carbon and digest plastic, which escaped its fields during the heat years. Bodies, clothes and gear are fused with mycelium: white filaments, caps, gills, shelf fungi, drifting spores; old agronomist coveralls and respirators half-swallowed by growth; plastic waste dissolving into white threads. Palette: damp ochre, bone white, moss green, faint bioluminescent cyan-green. Setting: shaded, humid ruins overgrown with fungus, spore haze in shafts of light. Patient, calm and alive: strange, but never horror or rot.',
-    references: ['troops/farmer.png', 'troops/settler.png', 'troops/explorer.png'],
+    references: ['troops/farmer.webp', 'troops/settler.webp', 'troops/explorer.webp'],
   },
   bastion: {
     look: 'Faction: heirs of the army regiment that guarded the data-centre campuses under an emergency lockdown doctrine during the Collapse years. Restored military hardware of our own decades, nothing from the world wars (modern rounded ballistic helmets, plate carriers, armoured trucks, modern main battle tanks, artillery) patched with riveted plates and kept running for sixty years; olive drab, gunmetal, khaki canvas, sandbags, concrete barriers; no markings, numbers or insignia at all. Disciplined, heavy, slow and unyielding. Setting: fortified ruins and old campus perimeter fences under a dark, smoky sky, fires on the horizon.',
-    references: ['troops/legionnaire.png', 'troops/light_transporter.png', 'troops/explorer.png'],
+    references: ['troops/legionnaire.webp', 'troops/light_transporter.webp', 'troops/explorer.webp'],
   },
   ash: {
     look: 'Faction: a cult born from the survivors of the great fires of the Collapse, who hold ash sacred and call plasma "cold fire". Ritual objects cut from scrap and plasma-cell casings, bells, censers, ash-grey cloth, bone; charcoal and ember-red palette, smoke. Solemn, unsettling and violent; blood and ritual wounds are allowed.',
-    references: ['troops/ash_emissary.png', 'troops/pyre_pilgrim.png', 'troops/penitent_horde.png'],
+    references: ['troops/ash_emissary.webp', 'troops/pyre_pilgrim.webp', 'troops/penitent_horde.webp'],
   },
   singularity: {
     look: 'Faction: machine minds descended from the artificial intelligence that ran the power grid and the cooling during the Collapse years, and from its copies; survivors call them the Echoes. Their bodies are assembled from the hardware of the old data-centre campuses: server blades, cooling fans, fibre-optic cables, rack frames, armour plates of cold grey and gunmetal, thin cyan optics as the only light. Clean, dark, well-kept metal with almost no rust. Unlike the rest of the world, this faction is cold: blue-grey light and steel tones replace the warm sepia and amber. Precise, silent, inhuman, never cute. Setting: dark ruined towers and dead data-centre halls under a stormy blue-grey sky, ash in the wind.',
-    references: ['troops/seeker.png', 'troops/war_machine.png', 'troops/prime_unit.png'],
+    references: ['troops/seeker.webp', 'troops/war_machine.webp', 'troops/prime_unit.webp'],
   },
 } satisfies Record<string, Faction>
 
@@ -113,7 +113,7 @@ export const BATCHES: Record<string, string[]> = {
 }
 
 export const assetReferences =(asset: ArtAsset): string[] => {
-  const notSelf = (path: string): boolean => path !== `${asset.id}.png`
+  const notSelf = (path: string): boolean => path !== `${asset.id}.webp`
   const kindReferences = KINDS[asset.kind].references.filter(notSelf)
   if (!asset.faction) {
     return kindReferences.slice(0, 2)
