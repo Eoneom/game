@@ -12,6 +12,7 @@ import { useListIncomingMovements } from '#troop/hooks'
 import { useMyAlliance } from '#alliance/hooks'
 import { useObjectiveOverview } from '#objective/hooks'
 import { useJournal } from '#expedition/hooks'
+import { useJournalAppearance } from '#journal/appearance'
 import { activeEvents, useWorldEvents } from '#world-event/hooks'
 import { useGuildOverview } from '#guild/hooks'
 import { useUnseenCount } from '#ui/shell/completion'
@@ -98,6 +99,7 @@ const Separator: React.FC = () => <li aria-hidden className="mx-auto my-1 h-px w
 /**
  * Dock (slice 057 §5): the vertical icon bar on the left, grouped colony / empire / admin, badges from the queries and
  * WebSocket events that fed the 041 menu, labels on hover and focus. Outposts show Ville, Troupes and Déplacements only.
+ * The Journal entry appears with the first fragment or world entry (slice 059).
  */
 export const Dock: React.FC<{ active: DockEntryKey | null }> = ({ active }) => {
   const { mutate: logout } = useLogout()
@@ -110,6 +112,7 @@ export const Dock: React.FC<{ active: DockEntryKey | null }> = ({ active }) => {
   const { data: myAlliance } = useMyAlliance()
   const { data: objectives } = useObjectiveOverview()
   const { data: journal } = useJournal()
+  useJournalAppearance(journal?.visible)
   const { data: worldEvents } = useWorldEvents()
   const { data: guild } = useGuildOverview()
   const unseenBuildings = useUnseenCount('buildings')
@@ -154,7 +157,7 @@ export const Dock: React.FC<{ active: DockEntryKey | null }> = ({ active }) => {
         <DockButton entry="objectives" to="/objectives" label="Objectifs" current={active === 'objectives'} badge={{ count: objectives?.claimable_count ?? 0, label: 'à récupérer' }} />
         <DockButton entry="events" to="/events" label="Événements" current={active === 'events'} dot={eventActive ? 'événement en cours' : null} />
         <DockButton entry="reports" to="/inbox/report" label="Rapports et courrier" current={active === 'reports'} badge={{ count: unreadReports + unreadMail, label: 'non lus' }} />
-        <DockButton entry="journal" to="/journal" label="Journal" current={active === 'journal'} badge={{ count: journal?.unread_count ?? 0, label: 'fragments non lus' }} />
+        {journal?.visible ? <DockButton entry="journal" to="/journal" label="Journal" current={active === 'journal'} badge={{ count: journal.unread_count, label: 'fragments non lus' }} /> : null}
         <DockButton entry="alliance" to="/alliance" label="Alliance" current={active === 'alliance'} />
         <DockButton entry="guilds" to="/guilds" label="Guildes" current={active === 'guilds'} badge={{ count: guild?.taken_jobs ?? 0, label: 'commandes à livrer' }} />
         <DockButton entry="ranking" to="/ranking" label="Classements" current={active === 'ranking'} />

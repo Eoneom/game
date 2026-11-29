@@ -2,6 +2,7 @@ import {
   AppEvent,
   type ExpeditionEventPendingEventPayload,
   type JournalFragmentAddedEventPayload,
+  type JournalDataResponse,
 } from '@eoneom/api-client'
 
 import { wsClient } from '#helpers/websocket'
@@ -12,6 +13,7 @@ import { reportKeys } from '#communication/report/hooks'
 import { mapKeys } from '#map/hooks'
 import { pushRadio } from '#ui/radio/store'
 import { burstOnDock } from '#ui/shell/completion'
+import { announceJournal } from '#journal/appearance'
 
 /** « Vos troupes attendent vos ordres — Bunker effondré (42, 57) » */
 export const pendingToastText = (event: ExpeditionEventPendingEventPayload): string =>
@@ -19,6 +21,9 @@ export const pendingToastText = (event: ExpeditionEventPendingEventPayload): str
 
 /** « Nouveau fragment : “Inventaire du niveau −3” » */
 export const fragmentToastText = (event: JournalFragmentAddedEventPayload): string => `Nouveau fragment : “${event.title}”`
+
+/** A fragment added while the cached Journal is still hidden is the player's first (slice 059). */
+export const isFirstFragment = (journal: Pick<JournalDataResponse, 'visible'> | undefined): boolean => journal?.visible === false
 
 /** Slice 049: radio messages (slice 057) and cache refreshes for expeditions, the Journal and sites. */
 export function registerExpeditionWsListeners(): void {
@@ -48,7 +53,13 @@ export function registerExpeditionWsListeners(): void {
   })
 
   wsClient.on<JournalFragmentAddedEventPayload>(AppEvent.JournalFragmentAdded, event => {
+    // Slice 059: the first fragment makes the Journal appear (carnet message and dock burst) instead of « Nouveau fragment ».
+    const first = isFirstFragment(queryClient.getQueryData<JournalDataResponse>(expeditionKeys.journal))
     queryClient.invalidateQueries({ queryKey: expeditionKeys.journal })
+    if (first) {
+      announceJournal()
+      return
+    }
     pushRadio({
       id: `fragment-${event.fragment_id}`,
       channel: 'monde',

@@ -9,6 +9,7 @@ import { wsClient } from '#helpers/websocket'
 import { queryClient } from '#helpers/query-client'
 import { reportKeys } from '#communication/report/hooks'
 import { troopKeys } from '#troop/hooks'
+import { expeditionKeys } from '#expedition/hooks'
 import { invalidateWorldEvents, worldEventKeys } from '#world-event/hooks'
 import { HORDE_TIER_LABELS, WORLD_EVENT_NAMES, formatPercent } from '#world-event/translations'
 import { pushRadio } from '#ui/radio/store'
@@ -48,6 +49,8 @@ export function registerWorldEventWsListeners(): void {
     void queryClient.invalidateQueries({ queryKey: [ 'world', 'sites' ] })
     void queryClient.invalidateQueries({ queryKey: [ 'world', 'wreckage' ] })
     void queryClient.invalidateQueries({ queryKey: reportKeys.unreadCount })
+    // A story event may unlock a « Chroniques du monde » entry, which can make the Journal appear (slice 059).
+    void queryClient.invalidateQueries({ queryKey: expeditionKeys.journal, exact: true })
     const text = updatedToastText(event)
     if (text) pushRadio({ id: `world-event-${event.world_event_id}-${event.status}`, channel: 'monde', text, link: { to: '/events' } })
   })

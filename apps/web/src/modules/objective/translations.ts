@@ -278,6 +278,8 @@ export const OBJECTIVE_COPY = {
   noTask: 'Aucune tâche pour l\'instant.',
   storyEmpty: 'Explorez les sites d\'intérêt pour découvrir des histoires.',
   storyHidden: '???',
+  /** Lore story quests (slice 059 §5): the found count, never the target. */
+  loreFound: (count: number) => `${count.toLocaleString('fr-FR')} fragment${count > 1 ? 's' : ''} trouvé${count > 1 ? 's' : ''}`,
   privateBadge: 'Visible par vous seul',
   titleLabel: 'Titre affiché',
   noTitle: 'aucun',

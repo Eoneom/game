@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { radioError } from '#ui/radio/store'
-import type { Coordinates, GenericResponse, WorldSite } from '@eoneom/api-client'
+import type { Coordinates, GenericResponse, JournalDataResponse, WorldSite } from '@eoneom/api-client'
 
 import { client } from '#helpers/api'
 import { isError } from '#helpers/assertion'
@@ -117,5 +117,20 @@ export const useJournalFragment = (fragmentId: string | undefined) => {
     enabled: !!token && !!fragmentId,
     retry: false,
     staleTime: Infinity,
+  })
+}
+
+/** `POST /journal/opened` (slice 059): the opening page « Le carnet » was shown; the cached Journal is marked opened. */
+export const useMarkJournalOpened = () => {
+  const { token } = useAuth()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async () => {
+      if (!token) throw new Error('no token')
+      return unwrap(await client.journal.opened(token))
+    },
+    onSuccess: () => {
+      queryClient.setQueryData<JournalDataResponse>(expeditionKeys.journal, journal => journal ? { ...journal, opened: true } : journal)
+    },
   })
 }

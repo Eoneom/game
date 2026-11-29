@@ -27,6 +27,9 @@ const storyChains = (quests: ObjectiveView[]): StoryChain[] => {
   }))
 }
 
+/** Lore story quests count fragments toward a target that would reveal an arc's size (slice 059 §5). */
+const isLoreQuest = (step: Pick<ObjectiveView, 'chain_code'>): boolean => Boolean(step.chain_code?.startsWith('lore_'))
+
 const StoryStep: React.FC<{ step: ObjectiveView, cityId: string | null }> = ({ step, cityId }) => {
   const claim = useClaimObjective()
   const title = step.story?.title ?? step.code
@@ -42,7 +45,9 @@ const StoryStep: React.FC<{ step: ObjectiveView, cityId: string | null }> = ({ s
     <li className="surface-panel-inset space-y-2 p-3">
       <h4 className="m-0 text-body font-semibold text-amber">{title}</h4>
       {step.story?.text ? <p className="m-0 text-body text-ink">{step.story.text}</p> : null}
-      <ObjectiveProgress progress={step.progress} label={`Progression : ${title}`} />
+      {isLoreQuest(step)
+        ? <p className="m-0 text-meta text-label">{OBJECTIVE_COPY.loreFound(step.progress.current)}</p>
+        : <ObjectiveProgress progress={step.progress} label={`Progression : ${title}`} />}
       <RewardLine reward={step.reward} />
       {step.status === 'completed' ? (
         <ClaimControl

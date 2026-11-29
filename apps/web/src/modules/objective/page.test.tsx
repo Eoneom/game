@@ -195,6 +195,22 @@ describe('ObjectivesPage (slice 052)', () => {
     expect(within(chain).getByText('???')).toBeInTheDocument()
   })
 
+  it('shows lore quests with the found count, without target or bar; chain quests keep their bar (slice 059)', () => {
+    overview = panel({
+      story: [
+        objective({ id: 's1', kind: 'story', code: 'lore_before_02', chain_code: 'lore_before', progress: { current: 5, target: 8 }, position: { index: 2, total: 2 }, story: { title: 'Tout ce qu\'ils avaient', text: '', chain_title: 'Le monde d\'avant' } }),
+        objective({ id: 's2', kind: 'story', code: 'chain_mother_compass_01', chain_code: 'chain_mother_compass', progress: { current: 0, target: 1 }, position: { index: 1, total: 4 }, story: { title: 'Le convoi perdu', text: '', chain_title: 'La Boussole-Mère' } }),
+      ],
+    })
+    renderPage('story')
+    const lore = screen.getByRole('region', { name: 'Le monde d\'avant' })
+    expect(within(lore).getByText('5 fragments trouvés')).toBeInTheDocument()
+    expect(within(lore).queryByRole('progressbar')).not.toBeInTheDocument()
+    expect(lore).not.toHaveTextContent('/ 8')
+    const chain = screen.getByRole('region', { name: 'La Boussole-Mère' })
+    expect(within(chain).getByRole('progressbar')).toBeInTheDocument()
+  })
+
   it('shows every achievement with private ones labelled, and the unlocked titles', async () => {
     achievements = {
       title_code: null,

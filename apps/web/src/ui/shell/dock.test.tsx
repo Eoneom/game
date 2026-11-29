@@ -7,6 +7,7 @@ const state = vi.hoisted(() => ({
   admin: false,
   incoming: [] as unknown[],
   events: [] as unknown[],
+  journal: { visible: true, unread_count: 0 } as { visible: boolean, unread_count: number } | undefined,
 }))
 
 vi.mock('@tanstack/react-router', () => ({
@@ -23,7 +24,8 @@ vi.mock('#admin/system-player-observability/hooks', () => ({ useObservabilitySes
 vi.mock('#troop/hooks', () => ({ useListIncomingMovements: () => ({ data: state.incoming }) }))
 vi.mock('#alliance/hooks', () => ({ useMyAlliance: () => ({ data: { viewer_player_id: 'me' } }) }))
 vi.mock('#objective/hooks', () => ({ useObjectiveOverview: () => ({ data: { claimable_count: 2 } }) }))
-vi.mock('#expedition/hooks', () => ({ useJournal: () => ({ data: { unread_count: 0 } }) }))
+vi.mock('#expedition/hooks', () => ({ useJournal: () => ({ data: state.journal }) }))
+vi.mock('#journal/appearance', () => ({ useJournalAppearance: vi.fn() }))
 vi.mock('#world-event/hooks', () => ({
   useWorldEvents: () => ({ data: { current: state.events } }),
   activeEvents: (events: { status: string }[] = []) => events.filter(event => event.status === 'active'),
@@ -41,6 +43,7 @@ describe('dock (slice 057)', () => {
     state.admin = false
     state.incoming = []
     state.events = []
+    state.journal = { visible: true, unread_count: 0 }
     resetUnseen()
     window.matchMedia = vi.fn().mockReturnValue({ matches: true }) as unknown as typeof window.matchMedia
   })
@@ -90,5 +93,16 @@ describe('dock (slice 057)', () => {
       notifyCompletion('technologies')
     })
     expect(screen.getByRole('link', { name: 'Technologies, 1 terminés non vus' })).toBeInTheDocument()
+  })
+
+  it('hides the Journal entry until the Journal is visible (slice 059)', () => {
+    state.journal = { visible: false, unread_count: 0 }
+    const { unmount } = render(<Dock active={null} />)
+    expect(labels()).not.toContain('Journal')
+    expect(screen.queryByRole('link', { name: /Journal/ })).not.toBeInTheDocument()
+    unmount()
+    state.journal = { visible: true, unread_count: 2 }
+    render(<Dock active={null} />)
+    expect(screen.getByRole('link', { name: 'Journal, 2 fragments non lus' })).toHaveAttribute('href', '/journal')
   })
 })
