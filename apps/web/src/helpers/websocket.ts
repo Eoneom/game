@@ -1,4 +1,9 @@
+import { webSocketUrl } from '#helpers/server-url'
+
 type WsEventHandler<T = unknown> = (payload: T) => void
+
+/** Game socket path; the token goes in the first message, never in the URL (slice 062). */
+export const GAME_WS_PATH = '/ws'
 
 /** Close code the server sends for a missing or unknown token: reconnecting would fail the same way. */
 const UNAUTHORIZED_CLOSE_CODE = 4001
@@ -48,11 +53,13 @@ class WsClient {
   private open(): void {
     const token = this.token
     if (!token) return
-    const socket = new WebSocket(`ws://localhost:3000?token=${token}`)
+    const socket = new WebSocket(webSocketUrl(GAME_WS_PATH))
     this.ws = socket
 
     socket.onopen = () => {
-      if (this.ws === socket) this.reconnectAttempts = 0
+      if (this.ws !== socket) return
+      this.reconnectAttempts = 0
+      socket.send(JSON.stringify({ type: 'auth', token }))
     }
 
     socket.onmessage = (event) => {

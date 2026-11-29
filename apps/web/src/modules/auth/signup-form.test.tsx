@@ -23,6 +23,9 @@ describe('AuthSignupForm', () => {
 
     expect(screen.getByPlaceholderText('Nom')).toBeInTheDocument()
     expect(screen.getByPlaceholderText('Ville')).toBeInTheDocument()
+    expect(screen.getByLabelText('Mot de passe')).toHaveAttribute('type', 'password')
+    expect(screen.getByLabelText('Mot de passe')).toHaveAttribute('autocomplete', 'new-password')
+    expect(screen.getByLabelText('Confirmer le mot de passe')).toHaveAttribute('type', 'password')
     expect(screen.getByRole('radio', { name: 'La confédération' })).toBeChecked()
     expect(screen.getByRole('radio', { name: 'La Symbiose' })).not.toBeChecked()
     expect(screen.getByText('Armées nombreuses, +10 % champignons, −10 % plastique')).toBeInTheDocument()

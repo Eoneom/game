@@ -1,3 +1,5 @@
+import { webSocketUrl } from '#helpers/server-url'
+
 type WsEventHandler<T = unknown> = (payload: T) => void
 
 const ADMIN_OBSERVABILITY_WS_PATH = '/admin/observability/ws'
@@ -11,9 +13,13 @@ class AdminObservabilityWsClient {
       this.ws.close()
     }
 
-    this.ws = new WebSocket(
-      `ws://localhost:3000${ADMIN_OBSERVABILITY_WS_PATH}?token=${token}`
-    )
+    const socket = new WebSocket(webSocketUrl(ADMIN_OBSERVABILITY_WS_PATH))
+    this.ws = socket
+
+    // The token goes in the first message, never in the URL (slice 062).
+    socket.onopen = () => {
+      socket.send(JSON.stringify({ type: 'auth', token }))
+    }
 
     this.ws.onmessage = (event) => {
       try {

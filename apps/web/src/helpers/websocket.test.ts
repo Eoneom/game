@@ -8,6 +8,7 @@ type MockWsInstance = {
   onerror: (() => void) | null
   onclose: ((event?: { code?: number }) => void) | null
   close: Mock
+  send: Mock
 }
 
 let mockWsInstance: MockWsInstance
@@ -21,6 +22,7 @@ beforeEach(() => {
       onerror: null,
       onclose: null,
       close: vi.fn(),
+      send: vi.fn(),
     }
     return mockWsInstance
   }) as unknown as typeof WebSocket
@@ -34,10 +36,19 @@ afterEach(() => {
 
 describe('WsClient', () => {
   describe('connect', () => {
-    it('opens a WebSocket to the correct URL', () => {
+    it('opens the game WebSocket path without the token in the URL', () => {
       wsClient.connect('my-token')
 
-      expect(global.WebSocket).toHaveBeenCalledWith('ws://localhost:3000?token=my-token')
+      expect(global.WebSocket).toHaveBeenCalledWith('ws://localhost:3000/ws')
+    })
+
+    it('sends the token as the first message once open (slice 062)', () => {
+      wsClient.connect('my-token')
+      expect(mockWsInstance.send).not.toHaveBeenCalled()
+
+      mockWsInstance.onopen?.()
+
+      expect(mockWsInstance.send).toHaveBeenCalledWith(JSON.stringify({ type: 'auth', token: 'my-token' }))
     })
 
     it('closes an existing connection before opening a new one', () => {

@@ -2,6 +2,7 @@ import React from 'react'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClientProvider, QueryClient } from '@tanstack/react-query'
+import { describe, expect, it } from 'vitest'
 import { AuthProvider } from '#auth/context'
 
 import { AuthUnauthenticated } from './unauthenticated'

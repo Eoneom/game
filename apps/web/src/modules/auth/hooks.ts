@@ -54,8 +54,17 @@ const connectRealtime = (token: string): void => {
   wsClient.connect(token)
 }
 
-const doLogin = async (playerName: string): Promise<string> => {
-  const res = await client.player.login({ player_name: playerName })
+const doLogin = async ({
+  playerName,
+  password,
+}: {
+  playerName: string
+  password: string
+}): Promise<string> => {
+  const res = await client.player.login({
+    player_name: playerName,
+    password,
+  })
   if (isError(res)) {
     throw new Error(res.error_code)
   }
@@ -69,15 +78,18 @@ const doSignup = async ({
   playerName,
   cityName,
   factionCode,
+  password,
 }: {
   playerName: string
   cityName: string
   factionCode: FactionCode
+  password: string
 }): Promise<void> => {
   const res = await client.player.signup({
     player_name: playerName,
     city_name: cityName,
     faction_code: factionCode,
+    password,
   })
   if (isError(res)) {
     throw new Error(res.error_code)
@@ -101,8 +113,8 @@ export const useLogin = () => {
   const { setToken } = useAuth()
 
   return useMutation({
-    mutationFn: async (playerName: string) => {
-      return doLogin(playerName)
+    mutationFn: async (credentials: { playerName: string, password: string }) => {
+      return doLogin(credentials)
     },
     onSuccess: async (token) => {
       await startSession({
@@ -124,17 +136,23 @@ export const useSignup = () => {
       playerName,
       cityName,
       factionCode,
+      password,
     }: {
       playerName: string
       cityName: string
       factionCode: FactionCode
+      password: string
     }) => {
       await doSignup({
         playerName,
         cityName,
-        factionCode 
+        factionCode,
+        password,
       })
-      return doLogin(playerName)
+      return doLogin({
+        playerName,
+        password,
+      })
     },
     onSuccess: async (token) => {
       await startSession({

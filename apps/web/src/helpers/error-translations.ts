@@ -35,7 +35,10 @@ const FALLBACK_MESSAGE = 'Une erreur est survenue'
 const ErrorTranslations: Record<string, string> = {
   [AdminError.FORBIDDEN]: 'Accès réservé aux opérateurs',
 
-  [AuthError.NOT_FOUND]: 'Authentification introuvable',
+  [AuthError.NOT_FOUND]: 'Session expirée : reconnectez-vous',
+  [AuthError.INVALID_CREDENTIALS]: 'Nom ou mot de passe incorrect',
+  [AuthError.PASSWORD_TOO_SHORT]: 'Le mot de passe doit contenir au moins 8 caractères',
+  [AuthError.PASSWORD_TOO_LONG]: 'Le mot de passe ne peut pas dépasser 128 caractères',
 
   [AllianceError.NOT_FOUND]: 'Alliance introuvable',
   [AllianceError.NOT_MEMBER]: 'Ce joueur n\'est pas membre de l\'alliance',
@@ -317,6 +320,12 @@ const ErrorTranslations: Record<string, string> = {
   [RequestError.WAS_READ_NOT_FOUND]: 'Paramètre manquant',
   [RequestError.TOKEN_NOT_FOUND]: 'Authentification requise',
   [RequestError.PLAYER_ID_NOT_IN_CONTEXT]: 'Authentification requise',
+  [RequestError.PASSWORD_NOT_FOUND]: 'Le mot de passe est requis',
+  [RequestError.RATE_LIMITED]: 'Trop de requêtes : patientez quelques minutes avant de réessayer',
+  [RequestError.TOO_LARGE]: 'Requête trop volumineuse',
+  [RequestError.INVALID_JSON]: 'Requête invalide',
+  [RequestError.ROUTE_NOT_FOUND]: 'Action inconnue du serveur',
+  [RequestError.INTERNAL]: 'Erreur interne du serveur, réessayez plus tard',
 }
 
 export const translateError = (code: string): string => {

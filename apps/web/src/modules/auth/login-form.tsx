@@ -10,6 +10,7 @@ interface Props {
 
 export const AuthLoginForm: React.FC<Props> = ({ onGoToSignup }) => {
   const [playerName, setPlayerName] = useState('')
+  const [password, setPassword] = useState('')
   const { mutate: login } = useLogin()
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -21,7 +22,12 @@ export const AuthLoginForm: React.FC<Props> = ({ onGoToSignup }) => {
       return
     }
 
-    login(playerName)
+    if (!password) {
+      radioError('Le mot de passe est requis pour se connecter')
+      return
+    }
+
+    login({ playerName, password })
   }
 
   return (
@@ -31,7 +37,7 @@ export const AuthLoginForm: React.FC<Props> = ({ onGoToSignup }) => {
     >
       <h1 className="m-0 text-center text-display tracking-[0.2em] text-amber">EONEOM</h1>
       <p className="m-0 text-center text-body text-amber-dim">
-        Entrez votre nom de commandant pour rejoindre la colonie.
+        Entrez votre nom de commandant et votre mot de passe pour rejoindre la colonie.
       </p>
       <label className="flex flex-col gap-1 text-meta text-label">
         Nom
@@ -41,6 +47,17 @@ export const AuthLoginForm: React.FC<Props> = ({ onGoToSignup }) => {
           value={playerName}
           onChange={event => setPlayerName(event.target.value)}
           autoComplete="username"
+          className="field-input text-body normal-case tracking-normal"
+        />
+      </label>
+      <label className="flex flex-col gap-1 text-meta text-label">
+        Mot de passe
+        <input
+          type="password"
+          placeholder="Mot de passe"
+          value={password}
+          onChange={event => setPassword(event.target.value)}
+          autoComplete="current-password"
           className="field-input text-body normal-case tracking-normal"
         />
       </label>

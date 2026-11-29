@@ -1,7 +1,12 @@
 import React, { FormEvent, useState } from 'react'
 import { radioError } from '#ui/radio/store'
 import classNames from 'classnames'
-import { FactionCode, playableFactionCodes } from '@eoneom/api-client'
+import {
+  FactionCode,
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  playableFactionCodes,
+} from '@eoneom/api-client'
 
 import { useSignup } from '#auth/hooks'
 import { FactionTranslations } from '#faction/translations'
@@ -14,6 +19,8 @@ interface Props {
 export const AuthSignupForm: React.FC<Props> = ({ onGoToLogin }) => {
   const [playerName, setPlayerName] = useState('')
   const [cityName, setCityName] = useState('')
+  const [password, setPassword] = useState('')
+  const [passwordConfirmation, setPasswordConfirmation] = useState('')
   const [factionCode, setFactionCode] = useState<FactionCode>(FactionCode.THE_CONFEDERATION)
   const { mutate: signup } = useSignup()
 
@@ -23,6 +30,22 @@ export const AuthSignupForm: React.FC<Props> = ({ onGoToLogin }) => {
 
     if (!playerName) {
       radioError('Le nom est requis pour s\'inscrire')
+      return
+    }
+
+    const passwordLength = [...password].length
+    if (passwordLength < PASSWORD_MIN_LENGTH) {
+      radioError(`Le mot de passe doit contenir au moins ${PASSWORD_MIN_LENGTH} caractères`)
+      return
+    }
+
+    if (passwordLength > PASSWORD_MAX_LENGTH) {
+      radioError(`Le mot de passe ne peut pas dépasser ${PASSWORD_MAX_LENGTH} caractères`)
+      return
+    }
+
+    if (password !== passwordConfirmation) {
+      radioError('Les deux mots de passe ne correspondent pas')
       return
     }
 
@@ -40,6 +63,7 @@ export const AuthSignupForm: React.FC<Props> = ({ onGoToLogin }) => {
       playerName,
       cityName,
       factionCode,
+      password,
     })
   }
 
@@ -63,6 +87,33 @@ export const AuthSignupForm: React.FC<Props> = ({ onGoToLogin }) => {
           className="field-input text-body normal-case tracking-normal"
         />
       </label>
+      <label className="flex flex-col gap-1 text-meta text-label">
+        Mot de passe
+        <input
+          type="password"
+          placeholder="Mot de passe"
+          value={password}
+          onChange={event => setPassword(event.target.value)}
+          autoComplete="new-password"
+          minLength={PASSWORD_MIN_LENGTH}
+          maxLength={PASSWORD_MAX_LENGTH}
+          className="field-input text-body normal-case tracking-normal"
+        />
+      </label>
+      <label className="flex flex-col gap-1 text-meta text-label">
+        Confirmer le mot de passe
+        <input
+          type="password"
+          placeholder="Confirmer le mot de passe"
+          value={passwordConfirmation}
+          onChange={event => setPasswordConfirmation(event.target.value)}
+          autoComplete="new-password"
+          className="field-input text-body normal-case tracking-normal"
+        />
+      </label>
+      <p className="m-0 text-meta text-amber-dim">
+        {`${PASSWORD_MIN_LENGTH} caractères minimum. Aucun e-mail n'est demandé : notez-le bien, il ne pourra pas être récupéré automatiquement.`}
+      </p>
       <label className="flex flex-col gap-1 text-meta text-label">
         Ville
         <input
