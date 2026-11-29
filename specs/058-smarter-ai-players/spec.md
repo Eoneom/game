@@ -304,7 +304,7 @@ Second city: day 4 for both (the fallback city target turns 2 at day 3.5). 3 018
 
 ## Early-game rebalance (playable factions)
 
-Gatherers now unlock at cloning factory 2 and carriers at 3 for the three playable factions ([`009`](../009-troops-stationary/spec.md)); Alpha's and Harrow's units keep 3 and 5 (system factions are not part of that change), so their goals behave as above. Nothing in the planner hard-codes those levels: `unlock_gatherers`, the hauler chain of `staff_outposts` and `gatherers_unlocked` / `carriers_unlocked` all read `TroopRequirement` through `requirementChain` / `isTroopUnlocked`, so an AI put in a playable faction later follows the new levels. `outpost_logistics` now also needs cloning factory 2: its `core_economy` research chain adds those levels when missing (in practice the AI has them long before).
+Gatherers now unlock at cloning factory 2 and carriers at 3 for every faction, Alpha's and Harrow's included ([`009`](../009-troops-stationary/spec.md)), so the AIs staff and empty their outposts earlier than in the runs above. Nothing in the planner hard-codes those levels: `unlock_gatherers`, the hauler chain of `staff_outposts` and `gatherers_unlocked` / `carriers_unlocked` all read `TroopRequirement` through `requirementChain` / `isTroopUnlocked`, so an AI put in a playable faction later follows the new levels. `outpost_logistics` now also needs cloning factory 2: its `core_economy` research chain adds those levels when missing (in practice the AI has them long before).
 
 ## Follow-ups
 

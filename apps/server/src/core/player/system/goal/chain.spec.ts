@@ -46,7 +46,6 @@ describe('requirement chains (slice 058 §1)', () => {
       `[t:${TechnologyCode.ARCHITECTURE}] 2`,
       `[b:${BuildingCode.CLONING_FACTORY}] 1`,
       `[b:${BuildingCode.CLONING_FACTORY}] 2`,
-      `[b:${BuildingCode.CLONING_FACTORY}] 3`,
     ])
   })
 
@@ -116,7 +115,9 @@ describe('requirement chains (slice 058 §1)', () => {
       code: BuildingCode.RECYCLING_PLANT,
       level: 5,
     }, levels), true)
-    assert.strictEqual(isTroopUnlocked(TroopCode.HARVESTER, levels), false)
+    // Gatherers open at cloning factory 2, carriers at 3.
+    assert.strictEqual(isTroopUnlocked(TroopCode.HARVESTER, levels), true)
+    assert.strictEqual(isTroopUnlocked(TroopCode.HAULER, levels), false)
     assert.strictEqual(isTroopUnlocked(TroopCode.SEEKER, levels), true)
   })
 })

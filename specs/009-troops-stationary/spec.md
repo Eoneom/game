@@ -52,7 +52,7 @@ Every `TroopCode` has a `combat_role` (`core/troop/constant/characteristic.ts`);
 
 Other roles: **scout** (`explorer`, `seeker`, `ash_emissary`, `drifting_spore`, `sentinel`), **carrier** (`light_transporter`, `hauler`, `bone_cart`, `mycelial_porter`, `supply_truck`), **civilian** (settlers and gatherers, incl. `pyre_pilgrim`, `spore_acolyte`, `scrap_lector`, `seed_bearer`, `symbiont_grower`, `decomposer`, `field_engineer`, `quartermaster`, `scrapper`). Role decides battle pools and whether a stack may join an attack ([`010`](../010-troop-movement-combat/spec.md)).
 
-**Civilian unlocks** (`cloning_factory` level in `TroopRequirement`, no technology): for the playable factions, scouts **1**, gatherers (`cultivator`, `salvager`) **2**, carriers **3**, founders **9**, so the outpost loop opens one level at a time ([`011`](../011-outposts/spec.md), Guide in [`052`](../052-quests-and-achievements/spec.md)). The system factions keep gatherers at 3 and carriers at 5; guild units have their own rows ([`056`](../056-guilds/spec.md)).
+**Civilian unlocks** (`cloning_factory` level in `TroopRequirement`, no technology): for every faction, playable and system-controlled, scouts **1**, gatherers (`cultivator`, `salvager`) **2**, carriers **3**, founders **9**, so the outpost loop opens one level at a time ([`011`](../011-outposts/spec.md), Guide in [`052`](../052-quests-and-achievements/spec.md)). Guild units have their own rows ([`056`](../056-guilds/spec.md)).
 
 ## Garrison defense strategy (024)
 

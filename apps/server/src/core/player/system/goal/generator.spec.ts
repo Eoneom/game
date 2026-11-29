@@ -66,7 +66,6 @@ describe('goal generator (slice 058)', () => {
       `[t:${TechnologyCode.ARCHITECTURE}] 2`,
       `[b:${BuildingCode.CLONING_FACTORY}] 1`,
       `[b:${BuildingCode.CLONING_FACTORY}] 2`,
-      `[b:${BuildingCode.CLONING_FACTORY}] 3`,
     ])
     // Research lab 2 and architecture 1 can start together; the cloning factory waits for architecture 2.
     assert.deepStrictEqual(unlock.steps.map(step => step.step.kind).sort(), [

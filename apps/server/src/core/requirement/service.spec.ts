@@ -58,17 +58,17 @@ describe('RequirementService early outpost loop', () => {
     }
   })
 
-  it('keeps the system factions at gatherers 3 and carriers 5', () => {
+  it('gives the system factions the same gatherer (2) and carrier (3) levels', () => {
     for (const code of [
       TroopCode.HARVESTER,
       TroopCode.RECLAIMER,
       TroopCode.SPORE_ACOLYTE,
       TroopCode.SCRAP_LECTOR,
     ]) {
-      assert.strictEqual(cloningFactoryLevel(code), 3, code)
+      assert.strictEqual(cloningFactoryLevel(code), 2, code)
     }
-    assert.strictEqual(cloningFactoryLevel(TroopCode.HAULER), 5)
-    assert.strictEqual(cloningFactoryLevel(TroopCode.BONE_CART), 5)
+    assert.strictEqual(cloningFactoryLevel(TroopCode.HAULER), 3)
+    assert.strictEqual(cloningFactoryLevel(TroopCode.BONE_CART), 3)
   })
 
   it('requires research lab 3 and cloning factory 2 for outpost logistics, whatever its level', () => {
