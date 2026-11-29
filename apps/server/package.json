@@ -14,6 +14,7 @@
     "db:reset": "tsx scripts/db-reset.ts",
     "db:codegen": "kysely-codegen --dialect postgres --env-file .env --out-file ./src/adapter/database/types.ts --exclude-pattern \"kysely_*|pgboss.*\"",
     "world:preview": "tsx scripts/world-preview.ts",
+    "ai:simulate": "tsx scripts/ai-simulate.ts",
     "lint": "eslint ./src",
     "lint:fix": "eslint --fix ./src",
     "test": "vitest run",

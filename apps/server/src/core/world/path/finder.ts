@@ -155,6 +155,64 @@ export class PathFinder {
     return labels
   }
 
+  /**
+   * Dijkstra from `origin` bounded by `max_distance` (slice 058): the path distance of every passable cell within it,
+   * keyed `x,y`, origin included at 0. Same step rule and costs as `find`.
+   */
+  reach({
+    origin,
+    max_distance,
+  }: {
+    origin: Coordinates
+    max_distance: number
+  }): Map<string, number> {
+    const reached = new Map<string, number>()
+    const start = this.indexOf(origin)
+    if (start < 0) {
+      return reached
+    }
+    const size = this.size
+    this.generation += 1
+    const generation = this.generation
+    const heap = this.heap
+    heap.clear()
+    this.stamp[start] = generation
+    this.score[start] = 0
+    heap.push(start, 0)
+    while (heap.size > 0) {
+      const index = heap.pop()
+      if (this.closed[index] === generation) {
+        continue
+      }
+      this.closed[index] = generation
+      const score = this.score[index]
+      const x = index % size
+      const y = Math.floor(index / size)
+      reached.set(`${x + 1},${y + 1}`, Math.round(score))
+      for (let direction = 0; direction < 8; direction += 1) {
+        const nx = x + DX[direction]
+        const ny = y + DY[direction]
+        if (nx < 0 || ny < 0 || nx >= size || ny >= size) {
+          continue
+        }
+        const next = ny * size + nx
+        if (this.closed[next] === generation || !this.canStep(index, direction, next)) {
+          continue
+        }
+        const tentative = score + this.cost[next] * (direction % 2 === 1 ? DIAGONAL_FACTOR : 1)
+        if (tentative > max_distance) {
+          continue
+        }
+        if (this.stamp[next] !== generation || tentative < this.score[next]) {
+          this.stamp[next] = generation
+          this.score[next] = tentative
+          heap.push(next, tentative)
+        }
+      }
+    }
+    return reached
+  }
+
   /** The fastest path, or `null` when the destination is impassable or cut off from the origin. */
   find({
     origin,

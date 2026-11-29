@@ -1,6 +1,6 @@
 import { Factory } from '#adapter/factory'
 import { tickSystemPlayers } from '#command/player/system/tick'
-import { SYSTEM_PLAYER_TICK_INTERVAL_MS } from '#app/scheduling/intervals'
+import { systemPlayerTickIntervalMs } from '#app/scheduling/intervals'
 import { now } from '#shared/time'
 
 export type ForceSystemPlayerTickResult = {
@@ -27,6 +27,6 @@ export async function forceSystemPlayerTick(): Promise<ForceSystemPlayerTickResu
     tick_index,
     system_player_count: players.length,
     next_tick_index: next_pending?.tick_index ?? tick_index + 1,
-    next_execute_at: next_pending?.execute_at ?? tick_at + SYSTEM_PLAYER_TICK_INTERVAL_MS,
+    next_execute_at: next_pending?.execute_at ?? tick_at + systemPlayerTickIntervalMs(),
   }
 }

@@ -141,6 +141,17 @@ export class PostgresBattleRepository implements BattleRepository {
     return Number(result.count)
   }
 
+  async countInProgressByTarget({ target_id }: { target_id: string }): Promise<number> {
+    const result = await this.db
+      .selectFrom('battle')
+      .select(({ fn }) => fn.countAll<number>().as('count'))
+      .where('target_id', '=', target_id)
+      .where('status', '=', 'in_progress')
+      .executeTakeFirstOrThrow()
+
+    return Number(result.count)
+  }
+
   async listFinishedBefore({
     before,
     after_battle_id,

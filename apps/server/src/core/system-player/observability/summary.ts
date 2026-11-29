@@ -10,13 +10,19 @@ const CATEGORY_LABEL: Record<SystemTickCategory, string> = {
   upgrade: 'Amélioration de bâtiment',
   research: 'Recherche technologique',
   recruit: 'Recrutement de troupes',
+  defense: 'Construction de défenses',
   explore: 'Mouvement de troupes (exploration)',
-  base: 'Mouvement de troupes (avant-poste)',
-  settle: 'Fondation de colonie',
-  'make-permanent': 'Avant-poste rendu permanent',
+  base: 'Mouvement de troupes (installation)',
+  make_permanent: 'Avant-poste rendu permanent',
+  settle: 'Fondation de ville',
+  abandon: 'Avant-poste abandonné',
   transport: 'Transport de ressources',
-  'deploy-outpost': 'Déploiement vers avant-poste',
+  spy: 'Espionnage',
   attack: 'Attaque',
+  collect: 'Récupération d\'épave',
+  order: 'Ordre de Bourse',
+  cancel_order: 'Ordre de Bourse annulé',
+  caravan: 'Vente à la caravane',
 }
 
 function formatCoordinates(payload: Record<string, unknown>): string | null {
@@ -51,7 +57,7 @@ function formatSingleActionDetails(
   } else if (typeof payload.city_id === 'string') {
     details.push(`colonie ${payload.city_id}`)
   }
-  if (typeof payload.outpost_id === 'string' && (category === 'make-permanent' || category === 'deploy-outpost')) {
+  if (typeof payload.outpost_id === 'string' && (category === 'make_permanent' || category === 'abandon')) {
     details.push(`avant-poste ${payload.outpost_id}`)
   }
   if (isMovementCategoryWithTroops(category)) {

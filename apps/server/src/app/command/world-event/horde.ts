@@ -1,6 +1,6 @@
 import { Factory } from '#adapter/factory'
 import { runCommand } from '#command/run'
-import { pickAttackerStrategyForDefender } from '#app/command/player/system/combat-policy'
+import { pickAttackerStrategyForDefender } from '#core/player/system/goal/battle'
 import { notifyIncomingAttack } from '#app/command/troop/movement/create'
 import {
   announce,

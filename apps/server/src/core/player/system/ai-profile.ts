@@ -1,4 +1,6 @@
 import { FactionCode } from '#core/faction/constant/code'
+import { ExchangeResource } from '#core/exchange/value/resource'
+import { AiGoalCode } from '#core/player/system/goal/type'
 
 const ALPHA_SYSTEM_PLAYER_NAME = 'Alpha'
 const HARROW_SYSTEM_PLAYER_NAME = 'Harrow'
@@ -8,48 +10,101 @@ export enum SystemAiProfileId {
   ASH_LITURGY_AGGRESSIVE = 'ash_liturgy_aggressive',
 }
 
+/** Personality of an AI empire (slice 058 §8): goal priorities and traits. */
 export type SystemAiProfile = {
   id: SystemAiProfileId
-  attack_utility_ready: number
-  attack_utility_under_threat: number
-  ignore_empire_under_threat_for_attack: boolean
+  /** Higher first; `defend` always comes first while a threat lasts. */
+  priorities: Record<AiGoalCode, number>
+  /** City target relative to the top human (§7): 0 for Alpha, −1 for Harrow. */
+  city_target_offset: number
+  /** Building level sum target as a share of the top human's (§7). */
+  building_pacing_ratio: number
+  /** Army power target as a share of the top human's after the first 3 days (§7). */
+  army_pacing_ratio: number
+  /** Share of each city's defense capacity filled without threats (§5). */
+  defense_base_ratio: number
+  /** Attempts conquest when a target city would make a good site (§6). */
+  may_capture: boolean
+  /** Target bonus on players of a playable faction (025). */
   human_target_score_bonus: number
-  use_failed_attack_memory: boolean
-  max_scout_troops: number
-  max_founder_troops: number
-  make_permanent_utility_multiplier: number
+  /** Sends its army along the « Nuit des cendres » waves (053). */
+  joins_ash_night: boolean
+  /** Game hours between two raids of the same target. */
+  raid_cooldown_hours: number
   /** Research Arsenal technologies ahead of Économie (slice 027). */
   research_arsenal_first: boolean
-  /** Share of each city's defense capacity filled with ramparts and turrets (slice 029). */
-  defense_fill_ratio: number
+  /** Water per lot when the book has no trade yet. */
+  default_prices: Record<ExchangeResource, number>
+}
+
+const DEFAULT_PRICES: Record<ExchangeResource, number> = {
+  [ExchangeResource.PLASTIC]: 10,
+  [ExchangeResource.MUSHROOM]: 10,
+  [ExchangeResource.PLASMA]: 5,
 }
 
 const SINGULARITY_DEFAULT_PROFILE: SystemAiProfile = {
   id: SystemAiProfileId.SINGULARITY_DEFAULT,
-  attack_utility_ready: 55,
-  attack_utility_under_threat: 0,
-  ignore_empire_under_threat_for_attack: false,
+  // Rival empire: economy, cities, outposts, army.
+  priorities: {
+    [AiGoalCode.DEFEND]: 1000,
+    [AiGoalCode.PRUNE_OUTPOSTS]: 95,
+    [AiGoalCode.UNLOCK_GATHERERS]: 92,
+    [AiGoalCode.STAFF_OUTPOSTS]: 90,
+    [AiGoalCode.CORE_ECONOMY]: 85,
+    [AiGoalCode.GROW_CITY]: 82,
+    [AiGoalCode.FOUND_CITY]: 80,
+    [AiGoalCode.EXPAND_OUTPOSTS]: 75,
+    [AiGoalCode.PLASMA_AND_WATER]: 65,
+    [AiGoalCode.STRIKE_BACK]: 62,
+    [AiGoalCode.ARMY]: 60,
+    [AiGoalCode.FORTIFY]: 55,
+    [AiGoalCode.COLLECT_WRECKAGE]: 50,
+    [AiGoalCode.RAID]: 40,
+    [AiGoalCode.TRADE]: 35,
+  },
+  city_target_offset: 0,
+  building_pacing_ratio: 0.9,
+  army_pacing_ratio: 1,
+  defense_base_ratio: 0.5,
+  may_capture: true,
   human_target_score_bonus: 0,
-  use_failed_attack_memory: true,
-  max_scout_troops: 2,
-  max_founder_troops: 1,
-  make_permanent_utility_multiplier: 1,
+  joins_ash_night: false,
+  raid_cooldown_hours: 12,
   research_arsenal_first: false,
-  defense_fill_ratio: 0.5,
+  default_prices: DEFAULT_PRICES,
 }
 
 const ASH_LITURGY_AGGRESSIVE_PROFILE: SystemAiProfile = {
   id: SystemAiProfileId.ASH_LITURGY_AGGRESSIVE,
-  attack_utility_ready: 120,
-  attack_utility_under_threat: 110,
-  ignore_empire_under_threat_for_attack: true,
+  // Raider: army, raids, outposts, economy.
+  priorities: {
+    [AiGoalCode.DEFEND]: 1000,
+    [AiGoalCode.PRUNE_OUTPOSTS]: 95,
+    [AiGoalCode.STRIKE_BACK]: 90,
+    [AiGoalCode.UNLOCK_GATHERERS]: 88,
+    [AiGoalCode.ARMY]: 86,
+    [AiGoalCode.RAID]: 84,
+    [AiGoalCode.STAFF_OUTPOSTS]: 82,
+    [AiGoalCode.COLLECT_WRECKAGE]: 78,
+    [AiGoalCode.EXPAND_OUTPOSTS]: 76,
+    [AiGoalCode.CORE_ECONOMY]: 74,
+    [AiGoalCode.GROW_CITY]: 70,
+    [AiGoalCode.FOUND_CITY]: 66,
+    [AiGoalCode.FORTIFY]: 50,
+    [AiGoalCode.PLASMA_AND_WATER]: 45,
+    [AiGoalCode.TRADE]: 40,
+  },
+  city_target_offset: -1,
+  building_pacing_ratio: 0.7,
+  army_pacing_ratio: 1.2,
+  defense_base_ratio: 0.25,
+  may_capture: false,
   human_target_score_bonus: 500,
-  use_failed_attack_memory: false,
-  max_scout_troops: 4,
-  max_founder_troops: 2,
-  make_permanent_utility_multiplier: 0.45,
+  joins_ash_night: true,
+  raid_cooldown_hours: 4,
   research_arsenal_first: true,
-  defense_fill_ratio: 0.25,
+  default_prices: DEFAULT_PRICES,
 }
 
 const PROFILES: Record<SystemAiProfileId, SystemAiProfile> = {
@@ -71,21 +126,14 @@ export function getSystemAiProfile(profile_id: SystemAiProfileId): SystemAiProfi
   return PROFILES[profile_id]
 }
 
-export function resolveSystemAiProfileId({
+export function resolveSystemAiProfile({
   player_name,
   faction_code,
 }: {
   player_name: string
   faction_code: FactionCode
-}): SystemAiProfileId {
-  return PROFILE_BY_PLAYER_NAME[player_name]
-    ?? PROFILE_BY_FACTION[faction_code]
-    ?? SystemAiProfileId.SINGULARITY_DEFAULT
-}
-
-export function resolveSystemAiProfile(args: {
-  player_name: string
-  faction_code: FactionCode
 }): SystemAiProfile {
-  return getSystemAiProfile(resolveSystemAiProfileId(args))
+  return getSystemAiProfile(PROFILE_BY_PLAYER_NAME[player_name]
+    ?? PROFILE_BY_FACTION[faction_code]
+    ?? SystemAiProfileId.SINGULARITY_DEFAULT)
 }

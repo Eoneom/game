@@ -118,6 +118,7 @@ import { outpostListHandler } from '#web/handler/outpost/list'
 import { outpostGetHandler } from '#web/handler/outpost/get'
 import { outpostSetPermanentHandler } from '#web/handler/outpost/set-permanent'
 import { outpostSetCombatStrategyHandler } from '#web/handler/outpost/set-combat-strategy'
+import { outpostAbandonHandler } from '#web/handler/outpost/abandon'
 import { citySetCombatStrategyHandler } from '#web/handler/city/set-combat-strategy'
 import { communicationGetReportHandler } from '#web/handler/communication/report/get'
 import { communicationCountUnreadReportHandler } from '#web/handler/communication/report/count-unread'
@@ -305,6 +306,7 @@ export const router = (): Router => {
   r.get('/outpost/:outpost_id/activity', authMiddleware, outpostActivityHandler)
   r.put('/outpost/permanent', authMiddleware, outpostSetPermanentHandler)
   r.put('/outpost/:outpost_id/combat-strategy', authMiddleware, outpostSetCombatStrategyHandler)
+  r.post('/outpost/:outpost_id/abandon', authMiddleware, outpostAbandonHandler)
 
   r.get('/world/cells', authMiddleware, worldGetCellsHandler)
   r.get('/world/terrain', authMiddleware, worldTerrainHandler)

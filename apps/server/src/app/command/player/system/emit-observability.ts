@@ -1,7 +1,7 @@
 import { Factory } from '#adapter/factory'
 import { AppEvent } from '#core/events'
 import type { SystemPlayerTickAttempt } from '#core/system-player/observability/attempt'
-import type { SystemPlayerTickCommittedAction } from '#command/player/system/policy'
+import type { SystemPlayerTickCommittedAction } from '#command/player/system/tick'
 import {
   formatSystemPlayerErrorSummary,
   formatSystemPlayerIdleSummary,

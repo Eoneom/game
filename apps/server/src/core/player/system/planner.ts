@@ -1,284 +1,261 @@
+import { SYSTEM_MAX_ACTIONS_PER_TICK } from '#core/player/system/constants'
+import { canAfford } from '#core/player/system/goal/generator'
+import { gameHoursMs } from '#core/player/system/goal/roster'
 import {
-  SYSTEM_EXPANSION_STARVED_MAX_BASE_PREPENDS,
-  SYSTEM_MAX_ACTIONS_PER_TICK,
-  SYSTEM_MAX_CITY_FOUNDING_BASE_PREPENDS,
-  SYSTEM_MAX_OUTPOST_DEPLOY_PREPENDS,
-  SYSTEM_MAX_CITY_WAREHOUSE_UPGRADE_PREPENDS,
-  SYSTEM_MAX_OUTPOST_TRANSPORT_PREPENDS,
-  SYSTEM_MAX_SETTLE_PREPENDS,
-} from '#core/player/system/constants'
-import {
-  SYSTEM_TICK_ECONOMY_CATEGORIES,
-  SYSTEM_TICK_EXPANSION_CATEGORIES,
-  type SystemTickCategory,
-} from '#core/player/system/tick-category'
-import type { SystemEmpireSnapshot } from '#core/player/system/empire-snapshot'
-import { rerankIntentsByUtility } from '#core/player/system/intent-utility'
-import { prioritizeScarceMovementIntents } from '#core/player/system/movement-budget'
+  AiGoalCode,
+  type AiCandidateStep,
+  type AiGoalPlan,
+  type AiPlan,
+  type AiPlannedStep,
+  type AiQueue,
+  type AiSkippedStep,
+  type AiState,
+  type AiTroops,
+} from '#core/player/system/goal/type'
+import type { TroopCode } from '#core/troop/constant/code'
+import type { Resource } from '#shared/resource'
 
-export type SystemPlayerActionIntent = {
-  category: SystemTickCategory
+/** A blocked step whose resources come within this many game hours is waited for (reserve), not skipped. */
+const SYSTEM_RESERVE_WAIT_HOURS = 1
+
+type Reserve = {
+  city_id: string
+  resources: Resource
+  /** Priority of the goal that holds it; `Infinity` for a `saving` goal. */
   priority: number
-  reason?: string
+  goal: AiGoalCode
 }
 
-export function categoriesForTick(
-  tick_index: number,
-  {
-    economy_first = false,
-    expansion_categories = SYSTEM_TICK_EXPANSION_CATEGORIES,
-  }: {
-    economy_first?: boolean
-    expansion_categories?: readonly SystemTickCategory[]
-  } = {},
-): SystemTickCategory[] {
-  const ring: SystemTickCategory[] = economy_first
-    ? [
-      ...SYSTEM_TICK_ECONOMY_CATEGORIES,
-      ...expansion_categories,
-    ]
-    : [
-      ...expansion_categories,
-      ...SYSTEM_TICK_ECONOMY_CATEGORIES,
-    ]
-  const count = ring.length
-  const start = ((tick_index % count) + count) % count
-  return [
-    ...ring.slice(start),
-    ...ring.slice(0, start),
-  ]
-}
-
-export function prioritizeResearchBeforeUpgrade(
-  categories: SystemTickCategory[],
-): SystemTickCategory[] {
-  const upgrade_index = categories.indexOf('upgrade')
-  const research_index = categories.indexOf('research')
-  if (upgrade_index === -1 || research_index === -1 || research_index <= upgrade_index) {
-    return categories
+const queueKey = (queue: AiQueue): string => {
+  switch (queue.kind) {
+  case 'building':
+  case 'recruit':
+  case 'defense':
+  case 'bourse':
+    return `${queue.kind}:${queue.city_id}`
+  default:
+    return queue.kind
   }
-
-  const prioritized = [ ...categories ]
-  prioritized[upgrade_index] = 'research'
-  prioritized[research_index] = 'upgrade'
-  return prioritized
 }
 
-export function deprioritizeExploreInPlan(
-  categories: SystemTickCategory[],
-): SystemTickCategory[] {
-  const explore_index = categories.indexOf('explore')
-  if (explore_index === -1) {
-    return categories
-  }
-  const without_explore = categories.filter(category => category !== 'explore')
-  const last_expansion_index = without_explore.findLastIndex(
-    category => category === 'base'
-      || category === 'settle'
-      || category === 'make-permanent',
-  )
-  const insert_at = last_expansion_index === -1 ? 0 : last_expansion_index + 1
-  return [
-    ...without_explore.slice(0, insert_at),
-    'explore',
-    ...without_explore.slice(insert_at),
-  ]
-}
+/** Queues a goal may use many times in one plan; the others take one step per goal. */
+const isSharedQueue = (queue: AiQueue): boolean => queue.kind === 'movement' || queue.kind === 'instant'
 
-function dedupeCategoriesKeepingFirst(
-  categories: SystemTickCategory[],
-): SystemTickCategory[] {
-  const seen = new Set<SystemTickCategory>()
-  const deduped: SystemTickCategory[] = []
-  for (const category of categories) {
-    if (seen.has(category)) {
+const subtract = (left: Resource, right: Resource): Resource => ({
+  plastic: left.plastic - right.plastic,
+  mushroom: left.mushroom - right.mushroom,
+  plasma: left.plasma - right.plasma,
+  water: left.water - right.water,
+})
+
+/** Game hours until `stock` covers `cost` at `production` (per real second); `Infinity` when it never does. */
+function hoursToAfford(stock: Resource, cost: Resource, production: Resource): number {
+  let seconds = 0
+  for (const resource of [
+    'plastic',
+    'mushroom',
+    'plasma',
+    'water',
+  ] as const) {
+    const missing = cost[resource] - stock[resource]
+    if (missing <= 0) {
       continue
     }
-    seen.add(category)
-    deduped.push(category)
+    if (production[resource] <= 0) {
+      return Infinity
+    }
+    seconds = Math.max(seconds, missing / production[resource])
   }
-  return deduped
+  return seconds * 1000 / gameHoursMs(1)
 }
 
-export function planSystemPlayerActions(
-  snapshot: SystemEmpireSnapshot,
-  tick_index: number,
-): SystemPlayerActionIntent[] {
-  const expansion_starved = snapshot.expansion_starved
-  let categories = categoriesForTick(tick_index, {
-    economy_first: snapshot.economy_first && !expansion_starved,
-    expansion_categories: snapshot.expansion_categories,
-  })
-  if (snapshot.production_ready_for_research) {
-    categories = prioritizeResearchBeforeUpgrade(categories)
+function initialCapacities(state: AiState): Map<string, number> {
+  const capacities = new Map<string, number>()
+  for (const city of state.cities) {
+    capacities.set(`building:${city.id}`, city.building_slots)
+    capacities.set(`recruit:${city.id}`, city.recruit_slots)
+    capacities.set(`defense:${city.id}`, city.defense.building ? 0 : 1)
+    capacities.set(`bourse:${city.id}`, 1)
   }
-  if (snapshot.defer_explore) {
-    categories = deprioritizeExploreInPlan(categories)
+  capacities.set('research', state.research_slots)
+  capacities.set('movement', Math.max(0, state.movement_limit - state.movement_used))
+  capacities.set('instant', Infinity)
+  return capacities
+}
+
+function initialGarrisons(state: AiState): Map<string, AiTroops> {
+  const garrisons = new Map<string, AiTroops>()
+  for (const city of state.cities) {
+    garrisons.set(city.cell.id, { ...city.garrison })
   }
-
-  const intents: SystemPlayerActionIntent[] = []
-  const seen_categories = new Set<SystemTickCategory>()
-
-  if (snapshot.settle_ready_temp_count > 0) {
-    const settle_attempts = Math.min(
-      snapshot.settle_ready_temp_count,
-      SYSTEM_MAX_SETTLE_PREPENDS,
-      SYSTEM_MAX_ACTIONS_PER_TICK - intents.length,
-    )
-    for (let index = 0; index < settle_attempts; index += 1) {
-      intents.push({
-        category: 'settle',
-        priority: intents.length,
-        reason: 'found_city_candidate',
-      })
-    }
-    seen_categories.add('settle')
+  for (const outpost of state.outposts) {
+    garrisons.set(outpost.cell.id, { ...outpost.troops })
   }
+  return garrisons
+}
 
-  if (
-    snapshot.temporary_outpost_count > 0
-    && snapshot.settle_ready_temp_count === 0
-  ) {
-    const remaining_budget = SYSTEM_MAX_ACTIONS_PER_TICK - intents.length
-    const commit_attempts = Math.min(
-      snapshot.temporary_outpost_count,
-      remaining_budget,
-    )
-    for (let index = 0; index < commit_attempts; index += 1) {
-      intents.push({
-        category: 'make-permanent',
-        priority: intents.length,
-        reason: 'commit_temp_outpost',
-      })
-    }
-    seen_categories.add('make-permanent')
+function hasTroops(garrison: AiTroops | undefined, troops: { code: TroopCode, count: number }[]): boolean {
+  return troops.every(troop => troop.count <= 0 || (garrison?.[troop.code] ?? 0) >= troop.count)
+}
+
+function stepIdentity(candidate: AiCandidateStep): string | null {
+  const step = candidate.step
+  switch (step.kind) {
+  case 'upgrade':
+    return `upgrade:${step.city_id}:${step.building}:${step.level}`
+  case 'research':
+    return `research:${step.technology}:${step.level}`
+  case 'make_permanent':
+  case 'settle':
+  case 'abandon':
+    return `outpost:${step.outpost_id}`
+  case 'cancel_order':
+    return `cancel:${step.order_id}`
+  case 'base':
+    // A gatherer and a hauler may both head for the same outpost.
+    return `base:${step.destination.x},${step.destination.y}:${step.troops.map(troop => troop.code).join('+')}`
+  case 'explore':
+  case 'spy':
+  case 'attack':
+  case 'collect':
+    return `${step.kind}:${step.destination.x},${step.destination.y}`
+  default:
+    return null
   }
+}
 
-  if (
-    !snapshot.outpost_limit_reached
-    && snapshot.can_found_city
-    && snapshot.settle_ready_temp_count === 0
-    && snapshot.temporary_outpost_count === 0
-  ) {
-    const remaining_budget = SYSTEM_MAX_ACTIONS_PER_TICK - intents.length
-    const founding_base_attempts = Math.min(
-      SYSTEM_MAX_CITY_FOUNDING_BASE_PREPENDS,
-      remaining_budget,
-    )
-    for (let index = 0; index < founding_base_attempts; index += 1) {
-      intents.push({
-        category: 'base',
-        priority: intents.length,
-        reason: 'city_founding',
-      })
-    }
-    seen_categories.add('base')
-  }
+/**
+ * Places the goals' steps (slice 058 §1): goals by priority (`defend` first), at most one step per goal on each
+ * building, research, recruitment, defense and Bourse queue, any number on movements and instant actions while slots
+ * last. Each placed step spends from its city's budget and takes its troops out of the garrison. A step the budget
+ * cannot pay is skipped; when its resources come within an hour (or its goal is `saving`), its cost is reserved
+ * against lower goals — except `defend` and the income steps of `core_economy`.
+ */
+export function planSystemPlayerSteps(
+  state: AiState,
+  goals: readonly AiGoalPlan[],
+  max_steps = SYSTEM_MAX_ACTIONS_PER_TICK,
+): AiPlan {
+  const budgets = new Map(state.cities.map(city => [
+    city.id,
+    { ...city.stock },
+  ]))
+  const production = new Map(state.cities.map(city => [
+    city.id,
+    city.production,
+  ]))
+  const capacities = initialCapacities(state)
+  const garrisons = initialGarrisons(state)
+  const reserves: Reserve[] = goals
+    .filter(goal => goal.status === 'saving' && goal.reserve)
+    .map(goal => ({
+      city_id: goal.reserve?.city_id ?? '',
+      resources: goal.reserve?.resources as Resource,
+      priority: Infinity,
+      goal: goal.code,
+    }))
+  const placed = new Set<string>()
+  const steps: AiPlannedStep[] = []
+  const skipped: AiSkippedStep[] = []
+  const ordered = [ ...goals ]
+    .filter(goal => goal.status !== 'done')
+    .sort((left, right) => right.priority - left.priority)
 
-  if (expansion_starved && !snapshot.outpost_limit_reached) {
-    const remaining_budget = SYSTEM_MAX_ACTIONS_PER_TICK - intents.length
-    const base_attempts = Math.min(
-      SYSTEM_EXPANSION_STARVED_MAX_BASE_PREPENDS,
-      remaining_budget,
-    )
-    for (let index = 0; index < base_attempts; index += 1) {
-      intents.push({
-        category: 'base',
-        priority: intents.length,
-        reason: 'expansion_starved',
-      })
-    }
-    seen_categories.add('base')
-  }
-
-  if (snapshot.needs_outpost_logistics) {
-    const remaining_budget = SYSTEM_MAX_ACTIONS_PER_TICK - intents.length
-    const deploy_attempts = Math.min(
-      SYSTEM_MAX_OUTPOST_DEPLOY_PREPENDS,
-      remaining_budget,
-    )
-    const logistics_reason = snapshot.outpost_logistics_needs_gatherer_count > 0
-      ? 'outpost_logistics_needs_gatherer'
-      : snapshot.outpost_logistics_needs_haul_count > 0
-        ? 'outpost_logistics_needs_haul'
-        : 'outpost_logistics'
-    for (let index = 0; index < deploy_attempts; index += 1) {
-      intents.push({
-        category: 'deploy-outpost',
-        priority: intents.length,
-        reason: logistics_reason,
-      })
-    }
-    seen_categories.add('deploy-outpost')
-  }
-
-  if (snapshot.outpost_transport_pressure_count > 0) {
-    const remaining_budget = SYSTEM_MAX_ACTIONS_PER_TICK - intents.length
-    const transport_attempts = Math.min(
-      snapshot.outpost_transport_pressure_count,
-      SYSTEM_MAX_OUTPOST_TRANSPORT_PREPENDS,
-      remaining_budget,
-    )
-    for (let index = 0; index < transport_attempts; index += 1) {
-      intents.push({
-        category: 'transport',
-        priority: intents.length,
-        reason: 'outpost_transport_pressure',
-      })
-    }
-    seen_categories.add('transport')
-  }
-
-  if (snapshot.city_warehouse_under_pressure) {
-    const remaining_budget = SYSTEM_MAX_ACTIONS_PER_TICK - intents.length
-    const upgrade_attempts = Math.min(
-      SYSTEM_MAX_CITY_WAREHOUSE_UPGRADE_PREPENDS,
-      remaining_budget,
-    )
-    for (let index = 0; index < upgrade_attempts; index += 1) {
-      intents.push({
-        category: 'upgrade',
-        priority: intents.length,
-        reason: 'city_warehouse_pressure',
-      })
-    }
-    seen_categories.add('upgrade')
-  }
-
-  for (const category of dedupeCategoriesKeepingFirst(categories)) {
-    if (
-      category === 'make-permanent'
-      && snapshot.settle_ready_temp_count > 0
-    ) {
-      continue
-    }
-    if (category === 'base' && snapshot.outpost_limit_reached) {
-      continue
-    }
-    if (seen_categories.has(category)) {
-      continue
-    }
-    seen_categories.add(category)
-    intents.push({
-      category,
-      priority: intents.length,
-      ...(snapshot.defer_explore && category === 'explore'
-        ? {
-          reason: snapshot.frontier_queue_length > 0
-            ? 'defer_explore_for_frontier'
-            : 'defer_explore_for_basing',
+  for (const goal of ordered) {
+    const used_queues = new Set<string>()
+    const exempt = goal.code === AiGoalCode.DEFEND
+    for (const candidate of goal.steps) {
+      if (steps.length >= max_steps) {
+        break
+      }
+      const queue_key = queueKey(candidate.queue)
+      if (!isSharedQueue(candidate.queue) && used_queues.has(queue_key)) {
+        continue
+      }
+      const identity = stepIdentity(candidate)
+      if (identity && placed.has(identity)) {
+        continue
+      }
+      if ((capacities.get(queue_key) ?? 0) <= 0) {
+        skipped.push({
+          goal: goal.code,
+          label: candidate.label,
+          reason: queue_key === 'movement' ? 'plus de mouvement disponible' : 'file pleine',
+        })
+        used_queues.add(queue_key)
+        continue
+      }
+      if (candidate.uses_troops && !hasTroops(garrisons.get(candidate.uses_troops.cell_id), candidate.uses_troops.troops)) {
+        skipped.push({
+          goal: goal.code,
+          label: candidate.label,
+          reason: 'troupes indisponibles',
+        })
+        continue
+      }
+      const city_id = candidate.pay_city_id
+      if (candidate.cost && city_id) {
+        const budget = budgets.get(city_id)
+        if (!budget) {
+          continue
         }
-        : {}),
-    })
+        const may_ignore_reserves = exempt || (goal.code === AiGoalCode.CORE_ECONOMY && candidate.raises_income)
+        const held = may_ignore_reserves
+          ? null
+          : reserves
+            .filter(reserve => reserve.city_id === city_id && reserve.goal !== goal.code && reserve.priority > goal.priority)
+            .reduce<Resource | null>((sum, reserve) => sum ? {
+              plastic: sum.plastic + reserve.resources.plastic,
+              mushroom: sum.mushroom + reserve.resources.mushroom,
+              plasma: sum.plasma + reserve.resources.plasma,
+              water: sum.water + reserve.resources.water,
+            } : { ...reserve.resources }, null)
+        const available = held ? subtract(budget, held) : budget
+        if (!canAfford(available, candidate.cost)) {
+          const reason = canAfford(budget, candidate.cost) ? 'réserve d\'un objectif prioritaire' : 'ressources insuffisantes'
+          skipped.push({
+            goal: goal.code,
+            label: candidate.label,
+            reason,
+          })
+          if (!isSharedQueue(candidate.queue)) {
+            used_queues.add(queue_key)
+          }
+          const wait = hoursToAfford(budget, candidate.cost, production.get(city_id) ?? candidate.cost)
+          if (goal.status !== 'saving' && wait <= SYSTEM_RESERVE_WAIT_HOURS && !exempt) {
+            reserves.push({
+              city_id,
+              resources: candidate.cost,
+              priority: goal.priority,
+              goal: goal.code,
+            })
+          }
+          continue
+        }
+        budgets.set(city_id, subtract(budget, candidate.cost))
+      }
+      if (candidate.uses_troops) {
+        const garrison = { ...garrisons.get(candidate.uses_troops.cell_id) }
+        for (const troop of candidate.uses_troops.troops) {
+          garrison[troop.code] = (garrison[troop.code] ?? 0) - troop.count
+        }
+        garrisons.set(candidate.uses_troops.cell_id, garrison)
+      }
+      capacities.set(queue_key, (capacities.get(queue_key) ?? 0) - 1)
+      used_queues.add(queue_key)
+      if (identity) {
+        placed.add(identity)
+      }
+      steps.push({
+        ...candidate,
+        goal: goal.code,
+      })
+    }
   }
 
-  if (snapshot.empire_under_threat && !seen_categories.has('recruit')) {
-    intents.push({
-      category: 'recruit',
-      priority: intents.length,
-      reason: 'defend_recruit',
-    })
+  return {
+    goals: [ ...goals ].sort((left, right) => right.priority - left.priority),
+    steps,
+    skipped,
   }
-
-  return prioritizeScarceMovementIntents(rerankIntentsByUtility(intents, snapshot), snapshot)
 }

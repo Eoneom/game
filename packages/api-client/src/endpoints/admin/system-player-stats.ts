@@ -78,6 +78,66 @@ export type AdminSystemPlayerOngoingMovement = {
   troops: AdminSystemPlayerTroopCount[]
 }
 
+/** One goal of the AI planner (slice 058 §9); labels carry `[b:code]`, `[t:code]`, `[u:code]`, `[d:code]`, `[r:code]` tokens. */
+export type AdminSystemPlayerGoal = {
+  code: string
+  priority: number
+  /** `active`, `saving`, `blocked` or `done`. */
+  status: string
+  reason: string
+  next_step: string | null
+  chain: { label: string, met: boolean, missing?: string }[]
+}
+
+export type AdminSystemPlayerPacing = {
+  reference: {
+    player_id: string
+    name: string
+    score: number
+    cities: number
+    building_levels: number
+    army_power: number
+  } | null
+  targets: {
+    cities: number
+    outposts: number
+    building_levels: number
+    army_power: number
+  }
+  current: {
+    cities: number
+    outposts: number
+    building_levels: number
+    army_power: number
+  }
+  computed_at: number
+}
+
+export type AdminSystemPlayerDecision = {
+  at: number
+  goal: string
+  label: string
+  result: 'success' | 'skipped'
+  reason?: string
+}
+
+/** Goals, pacing, last decisions and memory of an AI empire (slice 058 §9). */
+export type AdminSystemPlayerBrain = {
+  goals: AdminSystemPlayerGoal[]
+  pacing: AdminSystemPlayerPacing | null
+  decisions: AdminSystemPlayerDecision[]
+  reserved_city_site: Coordinates | null
+  threats: {
+    attacker_name: string | null
+    target: Coordinates
+    strength: number
+    seen_at: number
+    is_horde: boolean
+  }[]
+  attackers: { name: string, attacks: number, last_at: number, captured: boolean }[]
+  abandoned: { coordinates: Coordinates, reason: string, at: number }[]
+}
+
 export type AdminSystemPlayerStatsSnapshot = {
   player_id: string
   player_name: string
@@ -89,6 +149,8 @@ export type AdminSystemPlayerStatsSnapshot = {
   /** Movements owned by the player against the command-center cap (slice 028). */
   movement_used: number
   movement_limit: number
+  /** Absent before the first AI tick. */
+  brain?: AdminSystemPlayerBrain
   updated_at: number
 }
 

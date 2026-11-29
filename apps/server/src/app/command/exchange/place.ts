@@ -69,10 +69,6 @@ export async function placeExchangeOrder(params: PlaceExchangeOrderParams): Prom
     const repository = Factory.getRepository()
     const placed_at = now()
 
-    // System players never trade (slice 035): they are refused like a city without a trading post.
-    if (player.system_controlled) {
-      throw new Error(ExchangeError.TRADING_POST_REQUIRED)
-    }
     if (!isId(params.city_id)) {
       throw new Error(CityError.NOT_FOUND)
     }

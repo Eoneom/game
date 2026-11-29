@@ -1,283 +1,318 @@
 import assert from 'assert'
 import {
-  categoriesForTick,
-  deprioritizeExploreInPlan,
-  planSystemPlayerActions,
-  prioritizeResearchBeforeUpgrade,
-} from './planner'
-import { SYSTEM_TICK_CATEGORIES } from './tick-category'
+  testAiCity,
+  testAiState,
+} from '#app/test-support/ai-state'
+import { BuildingCode } from '#core/building/constant/code'
+import { planSystemPlayerSteps } from '#core/player/system/planner'
 import {
-  defaultSystemEmpireSnapshotFields,
-  type SystemEmpireSnapshot,
-} from './empire-snapshot'
+  AiGoalCode,
+  type AiCandidateStep,
+  type AiGoalPlan,
+} from '#core/player/system/goal/type'
+import { TroopCode } from '#core/troop/constant/code'
 
-function baseSnapshot(overrides: Partial<SystemEmpireSnapshot> = {}): SystemEmpireSnapshot {
-  return {
-    player_id: 'player-1',
-    temporary_outpost_count: 0,
-    permanent_outpost_count: 2,
-    expansion_categories: [
-      'base',
-      'settle',
-      'make-permanent',
-      'explore',
-    ],
-    economy_first: false,
-    production_ready_for_research: false,
-    defer_explore: false,
-    expansion_starved: false,
-    combat_army_ready: false,
-    needs_outpost_logistics: false,
-    outpost_transport_pressure_count: 0,
-    city_warehouse_under_pressure: false,
-    can_found_city: true,
-    settle_ready_temp_count: 0,
-    ...defaultSystemEmpireSnapshotFields(),
-    ...overrides,
-  }
-}
-
-describe('planSystemPlayerActions', () => {
-  it('rotates expansion-first from tick index', () => {
-    const plan = planSystemPlayerActions(baseSnapshot({
-      expansion_starved: false,
-      permanent_outpost_count: 2,
-      can_found_city: false,
-    }), 1)
-    const settle_index = plan.findIndex(intent => intent.category === 'settle')
-    const explore_index = plan.findIndex(intent => intent.category === 'explore')
-    assert.ok(settle_index >= 0)
-    assert.ok(explore_index > settle_index)
-  })
-
-  it('uses economy-first when snapshot requests it', () => {
-    const plan = planSystemPlayerActions(baseSnapshot({
-      economy_first: true,
-      expansion_starved: false,
-      can_found_city: false,
-    }), 0)
-    const upgrade_index = plan.findIndex(intent => intent.category === 'upgrade')
-    const explore_index = plan.findIndex(intent => intent.category === 'explore')
-    assert.ok(upgrade_index >= 0)
-    assert.ok(upgrade_index < explore_index)
-  })
-
-  it('swaps research before upgrade when production is ready', () => {
-    const plan = planSystemPlayerActions(baseSnapshot({
-      production_ready_for_research: true,
-    }), 0)
-    const upgrade_index = plan.findIndex(intent => intent.category === 'upgrade')
-    const research_index = plan.findIndex(intent => intent.category === 'research')
-    assert.ok(research_index < upgrade_index)
-  })
-
-  it('moves explore after other expansion intents when deferring', () => {
-    const plan = planSystemPlayerActions(baseSnapshot({ defer_explore: true }), 0)
-    const explore_index = plan.findIndex(intent => intent.category === 'explore')
-    const base_index = plan.findIndex(intent => intent.category === 'base')
-    assert.ok(explore_index > base_index)
-    assert.strictEqual(plan[explore_index].reason, 'defer_explore_for_basing')
-  })
-
-  it('prepends settle only (no make-permanent) while founder temps await city', () => {
-    const plan = planSystemPlayerActions(baseSnapshot({
-      temporary_outpost_count: 2,
-      settle_ready_temp_count: 2,
-      expansion_starved: false,
-      expansion_categories: [
-        'settle',
-        'make-permanent',
-        'base',
-        'explore',
-      ],
-    }), 0)
-    assert.strictEqual(plan[0].category, 'settle')
-    assert.strictEqual(plan[0].reason, 'found_city_candidate')
-    assert.strictEqual(plan[1].category, 'settle')
-    assert.ok(!plan.some(intent => intent.category === 'make-permanent'))
-  })
-
-  it('omits base intents when the outpost count limit is reached', () => {
-    const plan = planSystemPlayerActions(baseSnapshot({
-      outpost_limit_reached: true,
-      expansion_starved: true,
-      defer_explore: true,
-      can_found_city: true,
-      temporary_outpost_count: 0,
-      settle_ready_temp_count: 0,
-      economy_first: false,
-    }), 0)
-    assert.ok(!plan.some(intent => intent.category === 'base'))
-    assert.strictEqual(plan[0].category, 'settle')
-  })
-
-  it('prepends city-founding base when under cap and no temps', () => {
-    const plan = planSystemPlayerActions(baseSnapshot({
-      can_found_city: true,
-      temporary_outpost_count: 0,
-      settle_ready_temp_count: 0,
-      permanent_outpost_count: 5,
-      expansion_starved: false,
-      economy_first: true,
-    }), 0)
-    assert.strictEqual(plan[0].category, 'base')
-    assert.strictEqual(plan[0].reason, 'city_founding')
-    assert.strictEqual(plan[1].category, 'base')
-    assert.ok(plan.some(intent => intent.category === 'upgrade'))
-  })
-
-  it('prepends base intents when expansion-starved and overrides economy-first', () => {
-    const plan = planSystemPlayerActions(baseSnapshot({
-      economy_first: true,
-      expansion_starved: true,
-      can_found_city: false,
-    }), 0)
-    assert.deepStrictEqual(
-      plan.slice(0, 2).map(intent => ({
-        category: intent.category,
-        reason: intent.reason,
-      })),
-      [
-        {
-          category: 'base',
-          reason: 'expansion_starved',
-        },
-        {
-          category: 'base',
-          reason: 'expansion_starved',
-        },
-      ],
-    )
-    assert.ok(plan.some(intent => intent.category === 'settle'))
-  })
-
-  it('does not prepend base when empire has enough permanent outposts and explore is not deferred', () => {
-    const plan = planSystemPlayerActions(baseSnapshot({
-      permanent_outpost_count: 2,
-      expansion_starved: false,
-      economy_first: true,
-      can_found_city: false,
-    }), 0)
-    const upgrade_index = plan.findIndex(intent => intent.category === 'upgrade')
-    const base_starved_index = plan.findIndex(intent => intent.reason === 'expansion_starved')
-    assert.ok(upgrade_index >= 0)
-    assert.ok(base_starved_index === -1 || upgrade_index < base_starved_index)
-  })
-
-  it('prepends one make-permanent per temp outpost up to max actions per tick', () => {
-    const plan = planSystemPlayerActions(baseSnapshot({
-      temporary_outpost_count: 5,
-      expansion_starved: false,
-      economy_first: true,
-    }), 0)
-    assert.deepStrictEqual(
-      plan.slice(0, 5).map(intent => intent.category),
-      [
-        'make-permanent',
-        'make-permanent',
-        'make-permanent',
-        'make-permanent',
-        'make-permanent',
-      ],
-    )
-    assert.ok(plan.slice(0, 5).every(intent => intent.reason === 'commit_temp_outpost'))
-    assert.ok(plan.some(intent => intent.category === 'upgrade'))
-  })
-
-  it('prepends deploy-outpost intents when outpost logistics are needed', () => {
-    const plan = planSystemPlayerActions(baseSnapshot({
-      needs_outpost_logistics: true,
-      expansion_starved: false,
-      can_found_city: false,
-    }), 0)
-    assert.strictEqual(plan[0].category, 'deploy-outpost')
-    assert.strictEqual(plan[0].reason, 'outpost_logistics')
-    assert.strictEqual(plan[1].category, 'deploy-outpost')
-    assert.match(plan[1].reason ?? '', /^outpost_logistics/)
-    assert.ok(plan.some(intent => intent.category === 'base'))
-  })
-
-  it('prepends upgrade intents when the main city warehouse is under pressure', () => {
-    const plan = planSystemPlayerActions(baseSnapshot({
-      city_warehouse_under_pressure: true,
-      expansion_starved: false,
-      can_found_city: false,
-    }), 0)
-    assert.strictEqual(plan[0].category, 'upgrade')
-    assert.strictEqual(plan[0].reason, 'city_warehouse_pressure')
-    assert.strictEqual(plan[1].category, 'upgrade')
-    assert.strictEqual(plan[1].reason, 'city_warehouse_pressure')
-  })
-
-  it('prepends transport intents when permanent outpost stock is pressured', () => {
-    const plan = planSystemPlayerActions(baseSnapshot({
-      outpost_transport_pressure_count: 4,
-      expansion_starved: false,
-      can_found_city: false,
-    }), 0)
-    assert.deepStrictEqual(
-      plan.slice(0, 4).map(intent => ({
-        category: intent.category,
-        reason: intent.reason,
-      })),
-      [
-        {
-          category: 'transport',
-          reason: 'outpost_transport_pressure',
-        },
-        {
-          category: 'transport',
-          reason: 'outpost_transport_pressure',
-        },
-        {
-          category: 'transport',
-          reason: 'outpost_transport_pressure',
-        },
-        {
-          category: 'transport',
-          reason: 'outpost_transport_pressure',
-        },
-      ],
-    )
-    assert.ok(!plan.some((intent, index) => index >= 4 && intent.category === 'transport'))
-    assert.ok(plan.some(intent => intent.category === 'base'))
-  })
+const upgrade = (building: BuildingCode, level: number, cost = 1000, raises_income = false): AiCandidateStep => ({
+  step: {
+    kind: 'upgrade',
+    city_id: 'city-capital',
+    building,
+    level,
+  },
+  queue: {
+    kind: 'building',
+    city_id: 'city-capital',
+  },
+  pay_city_id: 'city-capital',
+  cost: {
+    plastic: cost,
+    mushroom: 0,
+    plasma: 0,
+    water: 0,
+  },
+  raises_income,
+  label: `${building} ${level}`,
 })
 
-describe('categoriesForTick', () => {
-  it('completes a full rotation over tick indices', () => {
-    assert.deepStrictEqual(categoriesForTick(10), [ ...SYSTEM_TICK_CATEGORIES ])
-  })
+const goal = (code: AiGoalCode, priority: number, steps: AiCandidateStep[], fields: Partial<AiGoalPlan> = {}): AiGoalPlan => ({
+  code,
+  priority,
+  status: 'active',
+  reason: '',
+  chain: [],
+  steps,
+  ...fields,
 })
 
-describe('prioritizeResearchBeforeUpgrade', () => {
-  it('swaps when research follows upgrade', () => {
-    assert.deepStrictEqual(
-      prioritizeResearchBeforeUpgrade([
-        'upgrade',
-        'research',
+describe('planSystemPlayerSteps (slice 058 planner)', () => {
+  it('takes one step per goal on a city building queue, the highest priority first', () => {
+    const state = testAiState()
+    const plan = planSystemPlayerSteps(state, [
+      goal(AiGoalCode.ARMY, 10, [
+        upgrade(BuildingCode.CLONING_FACTORY, 3),
+        upgrade(BuildingCode.CLONING_FACTORY, 4),
       ]),
-      [
-        'research',
-        'upgrade',
-      ],
-    )
-  })
-})
+      goal(AiGoalCode.CORE_ECONOMY, 50, [ upgrade(BuildingCode.RECYCLING_PLANT, 11) ]),
+    ])
 
-describe('deprioritizeExploreInPlan', () => {
-  it('places explore after the expansion block', () => {
-    const ordered = deprioritizeExploreInPlan([
-      'explore',
-      'base',
-      'settle',
-      'upgrade',
+    assert.deepStrictEqual(plan.steps.map(step => step.label), [
+      'recycling_plant 11',
+      'cloning_factory 3',
     ])
-    assert.deepStrictEqual(ordered.slice(0, 3), [
-      'base',
-      'settle',
-      'explore',
+    assert.deepStrictEqual(plan.steps.map(step => step.goal), [
+      AiGoalCode.CORE_ECONOMY,
+      AiGoalCode.ARMY,
     ])
-    assert.strictEqual(ordered[3], 'upgrade')
+  })
+
+  it('stops when the queue has no slot left', () => {
+    const state = testAiState({ cities: [ testAiCity({ building_slots: 1 }) ] })
+    const plan = planSystemPlayerSteps(state, [
+      goal(AiGoalCode.CORE_ECONOMY, 50, [ upgrade(BuildingCode.RECYCLING_PLANT, 11) ]),
+      goal(AiGoalCode.ARMY, 10, [ upgrade(BuildingCode.CLONING_FACTORY, 3) ]),
+    ])
+
+    assert.strictEqual(plan.steps.length, 1)
+    assert.deepStrictEqual(plan.skipped.map(entry => entry.reason), [ 'file pleine' ])
+  })
+
+  it('keeps a saving goal\'s reserve from other goals, except the income steps of the core economy and defend', () => {
+    const state = testAiState({
+      cities: [
+        testAiCity({
+          stock: {
+            plastic: 10_000,
+            mushroom: 10_000,
+            plasma: 0,
+            water: 0,
+          } 
+        }) 
+      ] 
+    })
+    const saving = goal(AiGoalCode.FOUND_CITY, 80, [], {
+      status: 'saving',
+      reserve: {
+        city_id: 'city-capital',
+        resources: {
+          plastic: 8_000,
+          mushroom: 0,
+          plasma: 0,
+          water: 0,
+        },
+      },
+    })
+    const plan = planSystemPlayerSteps(state, [
+      saving,
+      goal(AiGoalCode.ARMY, 90, [ upgrade(BuildingCode.CLONING_FACTORY, 3, 5_000) ]),
+      goal(AiGoalCode.CORE_ECONOMY, 85, [ upgrade(BuildingCode.RECYCLING_PLANT, 11, 5_000, true) ]),
+    ])
+
+    assert.deepStrictEqual(plan.steps.map(step => step.goal), [ AiGoalCode.CORE_ECONOMY ])
+    assert.deepStrictEqual(plan.skipped.map(entry => entry.reason), [ 'réserve d\'un objectif prioritaire' ])
+  })
+
+  it('places defend first and lets it spend below any reserve', () => {
+    const state = testAiState({
+      cities: [
+        testAiCity({
+          stock: {
+            plastic: 5_000,
+            mushroom: 5_000,
+            plasma: 0,
+            water: 0,
+          } 
+        }) 
+      ] 
+    })
+    const plan = planSystemPlayerSteps(state, [
+      goal(AiGoalCode.FOUND_CITY, 80, [], {
+        status: 'saving',
+        reserve: {
+          city_id: 'city-capital',
+          resources: {
+            plastic: 5_000,
+            mushroom: 0,
+            plasma: 0,
+            water: 0,
+          },
+        },
+      }),
+      goal(AiGoalCode.DEFEND, 1000, [
+        {
+          step: {
+            kind: 'defense',
+            city_id: 'city-capital',
+            defense: 'rampart' as never,
+            count: 2,
+          },
+          queue: {
+            kind: 'defense',
+            city_id: 'city-capital',
+          },
+          pay_city_id: 'city-capital',
+          cost: {
+            plastic: 1_600,
+            mushroom: 800,
+            plasma: 0,
+            water: 0,
+          },
+          label: 'remparts',
+        },
+      ]),
+    ])
+
+    assert.deepStrictEqual(plan.steps.map(step => step.goal), [ AiGoalCode.DEFEND ])
+  })
+
+  it('reserves a blocked step that comes within the hour against lower goals', () => {
+    const state = testAiState({
+      cities: [
+        testAiCity({
+          stock: {
+            plastic: 10_000,
+            mushroom: 0,
+            plasma: 0,
+            water: 0,
+          },
+          production: {
+            plastic: 1_000,
+            mushroom: 0,
+            plasma: 0,
+            water: 0,
+          },
+        }) 
+      ] 
+    })
+    const plan = planSystemPlayerSteps(state, [
+      goal(AiGoalCode.UNLOCK_GATHERERS, 90, [ upgrade(BuildingCode.CLONING_FACTORY, 3, 12_000) ]),
+      goal(AiGoalCode.ARMY, 10, [ upgrade(BuildingCode.COMMAND_CENTER, 1, 3_000) ]),
+    ])
+
+    assert.strictEqual(plan.steps.length, 0)
+    assert.deepStrictEqual(plan.skipped.map(entry => entry.reason), [
+      'ressources insuffisantes',
+      'réserve d\'un objectif prioritaire',
+    ])
+  })
+
+  it('takes the troops of a movement out of the garrison: a second claim with the same gatherer is skipped', () => {
+    const city = testAiCity({ garrison: { [TroopCode.HARVESTER]: 1 } })
+    const claim = (x: number): AiCandidateStep => ({
+      step: {
+        kind: 'base',
+        purpose: 'claim',
+        origin: {
+          x: 50,
+          y: 50,
+        },
+        destination: {
+          x,
+          y: 50,
+        },
+        troops: [
+          {
+            code: TroopCode.HARVESTER,
+            count: 1,
+          },
+        ],
+      },
+      queue: { kind: 'movement' },
+      uses_troops: {
+        cell_id: city.cell.id,
+        troops: [
+          {
+            code: TroopCode.HARVESTER,
+            count: 1,
+          },
+        ],
+      },
+      label: `claim ${x}`,
+    })
+    const plan = planSystemPlayerSteps(testAiState({ cities: [ city ] }), [
+      goal(AiGoalCode.EXPAND_OUTPOSTS, 75, [
+        claim(55),
+        claim(45),
+      ]) 
+    ])
+
+    assert.deepStrictEqual(plan.steps.map(step => step.label), [ 'claim 55' ])
+    assert.deepStrictEqual(plan.skipped.map(entry => entry.reason), [ 'troupes indisponibles' ])
+  })
+
+  it('sends a gatherer and a hauler to the same outpost in one plan', () => {
+    const city = testAiCity({
+      garrison: {
+        [TroopCode.HARVESTER]: 1,
+        [TroopCode.HAULER]: 1,
+      } 
+    })
+    const staff = (code: TroopCode): AiCandidateStep => ({
+      step: {
+        kind: 'base',
+        purpose: 'staff',
+        origin: {
+          x: 50,
+          y: 50,
+        },
+        destination: {
+          x: 54,
+          y: 50,
+        },
+        troops: [
+          {
+            code,
+            count: 1,
+          },
+        ],
+      },
+      queue: { kind: 'movement' },
+      label: code,
+    })
+    const plan = planSystemPlayerSteps(testAiState({ cities: [ city ] }), [
+      goal(AiGoalCode.STAFF_OUTPOSTS, 90, [
+        staff(TroopCode.HARVESTER),
+        staff(TroopCode.HAULER),
+      ]) 
+    ])
+
+    assert.strictEqual(plan.steps.length, 2)
+  })
+
+  it('respects the movement cap', () => {
+    const city = testAiCity({ garrison: { [TroopCode.SEEKER]: 5 } })
+    const explore = (x: number): AiCandidateStep => ({
+      step: {
+        kind: 'explore',
+        origin: {
+          x: 50,
+          y: 50,
+        },
+        destination: {
+          x,
+          y: 50,
+        },
+        troops: [
+          {
+            code: TroopCode.SEEKER,
+            count: 1,
+          },
+        ],
+      },
+      queue: { kind: 'movement' },
+      label: `explore ${x}`,
+    })
+    const plan = planSystemPlayerSteps(testAiState({
+      cities: [ city ],
+      movement_used: 4,
+      movement_limit: 5,
+    }), [
+      goal(AiGoalCode.EXPAND_OUTPOSTS, 75, [
+        explore(60),
+        explore(61),
+      ]) 
+    ])
+
+    assert.strictEqual(plan.steps.length, 1)
+    assert.deepStrictEqual(plan.skipped.map(entry => entry.reason), [ 'plus de mouvement disponible' ])
   })
 })

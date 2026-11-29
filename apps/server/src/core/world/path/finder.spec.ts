@@ -210,3 +210,24 @@ describe('PathFinder (slice 055 §4)', () => {
     expect(times[Math.floor(times.length * 0.95)]).toBeLessThan(30)
   }, 60_000)
 })
+
+describe('PathFinder.reach (slice 058 AI radius)', () => {
+  it('gives the path distance of every passable cell within the budget, walls and costs included', () => {
+    const finder = world(set => {
+      set(6, 5, Terrain.LAKE)
+      set(5, 6, Terrain.MOUNTAIN)
+    })
+    const reached = finder.reach({
+      origin: at(5, 5),
+      max_distance: 2 * 2500,
+    })
+
+    expect(reached.get('5,5')).toBe(0)
+    expect(reached.get('4,5')).toBe(2500)
+    expect(reached.get('6,6')).toBe(Math.round(2500 * 1.414))
+    // The lake is never reached; the mountain costs 3 steps, over the budget.
+    expect(reached.has('6,5')).toBe(false)
+    expect(reached.has('5,6')).toBe(false)
+    expect(reached.has('8,5')).toBe(false)
+  })
+})

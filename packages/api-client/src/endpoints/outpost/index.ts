@@ -1,5 +1,9 @@
 import { Fetcher } from '../../fetcher'
 import {
+  OutpostAbandonRequest,
+  OutpostAbandonResponse
+} from './abandon'
+import {
   OutpostGetRequest,
   OutpostGetResponse
 } from './get'
@@ -36,6 +40,10 @@ export class OutpostEndpoint {
       token,
       body: { combat_strategy }
     })
+  }
+
+  abandon(token: string, { outpost_id }: OutpostAbandonRequest): Promise<OutpostAbandonResponse> {
+    return this.fetcher.post(`/outpost/${outpost_id}/abandon`, { token })
   }
 
   setPermanent(token: string, body: OutpostSetPermanentRequest): Promise<OutpostSetPermanentResponse> {

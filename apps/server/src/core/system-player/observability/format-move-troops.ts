@@ -8,8 +8,10 @@ const MOVEMENT_CATEGORIES_WITH_TROOPS = new Set<SystemTickCategory>([
   'explore',
   'base',
   'transport',
-  'deploy-outpost',
+  'spy',
   'attack',
+  'collect',
+  'caravan',
 ])
 
 const RESOURCE_LABEL = {

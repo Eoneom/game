@@ -27,7 +27,7 @@ describe('placeExchangeOrder (slice 035)', () => {
   })
 
   describe('checks', () => {
-    it('requires a trading post in an own city of a human player', async () => {
+    it('requires a trading post in an own city', async () => {
       const player = world.addPlayer()
       const city = world.addCity({
         player,
@@ -38,12 +38,6 @@ describe('placeExchangeOrder (slice 035)', () => {
       const other = world.addPlayer()
       const other_city = world.addCity({
         player: other,
-        stock: { plastic: 1000 },
-        carriers: 1
-      })
-      const system = world.addPlayer({ system_controlled: true })
-      const system_city = world.addCity({
-        player: system,
         stock: { plastic: 1000 },
         carriers: 1
       })
@@ -64,11 +58,26 @@ describe('placeExchangeOrder (slice 035)', () => {
         city_id: other_city.id,
         ...order
       }), new RegExp(ExchangeError.TRADING_POST_REQUIRED))
-      await assert.rejects(() => placeExchangeOrder({
+    })
+
+    it('lets system players trade like humans (slice 058)', async () => {
+      const system = world.addPlayer({ system_controlled: true })
+      const system_city = world.addCity({
+        player: system,
+        stock: { plastic: 1000 },
+        carriers: 1
+      })
+
+      const placed = await placeExchangeOrder({
         player_id: system.id,
         city_id: system_city.id,
-        ...order
-      }), new RegExp(ExchangeError.TRADING_POST_REQUIRED))
+        side: ExchangeSide.SELL,
+        resource: ExchangeResource.PLASTIC,
+        lots: 1,
+        price: 5
+      })
+
+      assert.strictEqual(placed.status, ExchangeOrderStatus.OPEN)
     })
 
     it('limits the open orders of a city to its trading post level', async () => {

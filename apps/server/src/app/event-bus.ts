@@ -313,6 +313,7 @@ export type SystemPlayerTickObservabilityOutcome = 'success' | 'partial' | 'idle
 
 export type SystemPlayerTickCommittedActionPayload = {
   category: SystemTickCategory
+  goal?: string
   payload: Record<string, unknown>
 }
 

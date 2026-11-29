@@ -14,9 +14,13 @@ import { DefenseService } from '#core/defense/service'
 import { now } from '#shared/time'
 import type { Resource, WarehouseCapacity } from '#shared/resource'
 import type {
+  AdminSystemPlayerBrain,
   AdminSystemPlayerOngoingMovement,
+  AdminSystemPlayerPacing,
   AdminSystemPlayerStatsSnapshot,
 } from '@eoneom/api-client/src/endpoints/admin/system-player-stats'
+import type { SystemPlayerMemory } from '#core/player/system/memory'
+import { armyPower } from '#core/player/system/goal/pacing'
 import { listSystemControlledPlayersForObservability } from '#app/query/admin/observability-access'
 
 function resourceFromStock(stock: ResourceStockEntity): Resource {
@@ -298,6 +302,61 @@ async function outpostSummary({
   }
 }
 
+
+/** The AI planner's memory as the admin page shows it (slice 058 §9). */
+function brainOf({
+  memory,
+  current,
+}: {
+  memory: SystemPlayerMemory
+  current: AdminSystemPlayerPacing['current']
+}): AdminSystemPlayerBrain {
+  return {
+    goals: memory.goals,
+    pacing: memory.pacing
+      ? {
+        reference: memory.pacing.reference,
+        targets: {
+          cities: memory.pacing.cities,
+          outposts: memory.pacing.outposts,
+          building_levels: memory.pacing.building_levels,
+          army_power: memory.pacing.army_power,
+        },
+        current,
+        computed_at: memory.pacing.computed_at,
+      }
+      : null,
+    decisions: memory.decisions,
+    reserved_city_site: memory.reserved_city_site
+      ? {
+        x: memory.reserved_city_site.x,
+        y: memory.reserved_city_site.y,
+      }
+      : null,
+    threats: memory.threats.slice(0, 20).map(threat => ({
+      attacker_name: threat.attacker_name,
+      target: threat.target,
+      strength: threat.strength,
+      seen_at: threat.seen_at,
+      is_horde: threat.is_horde,
+    })),
+    attackers: memory.attackers.map(attacker => ({
+      name: attacker.name,
+      attacks: attacker.attacks,
+      last_at: attacker.last_at,
+      captured: attacker.captured,
+    })),
+    abandoned: memory.abandoned.map(entry => ({
+      coordinates: {
+        x: entry.x,
+        y: entry.y,
+      },
+      reason: entry.reason,
+      at: entry.at,
+    })),
+  }
+}
+
 export async function collectSystemPlayerStatsSnapshot({
   player_id,
   player_name,
@@ -323,6 +382,7 @@ export async function collectSystemPlayerStatsSnapshot({
     ongoing_movements,
     buildings_by_city,
     movement_capacity,
+    memory,
   ] = await Promise.all([
     Promise.all(cities.map(city => citySummary({ city, player_id }))),
     Promise.all(outposts.map(outpost => outpostSummary({ outpost, player_id }))),
@@ -340,6 +400,7 @@ export async function collectSystemPlayerStatsSnapshot({
       }
     })),
     AppService.getMovementCapacity({ player_id }),
+    repository.system_player_memory.get(player_id),
   ])
 
   const outposts_sorted_by_coordinates = [ ...outpost_summaries ].sort((left, right) => {
@@ -362,6 +423,23 @@ export async function collectSystemPlayerStatsSnapshot({
     buildings_by_city,
     movement_used: movement_capacity.used,
     movement_limit: movement_capacity.limit,
+    ...(memory.goals.length > 0
+      ? {
+        brain: brainOf({
+          memory,
+          current: {
+            cities: cities.length,
+            outposts: outposts.length,
+            building_levels: buildings_by_city.reduce((sum, city) => sum + city.buildings.reduce((total, building) => total + building.level, 0), 0),
+            army_power: armyPower([
+              ...city_summaries.flatMap(city => city.troops),
+              ...outpost_summaries.flatMap(outpost => outpost.troops),
+              ...ongoing_movements.flatMap(movement => movement.troops),
+            ]),
+          },
+        }),
+      }
+      : {}),
     updated_at: now(),
   }
 }

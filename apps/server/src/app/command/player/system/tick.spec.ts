@@ -1,107 +1,53 @@
-import type { MockInstance } from 'vitest'
-import { tickSystemPlayers } from './tick'
-import { actForSystemPlayer, SYSTEM_MAX_ACTIONS_PER_TICK } from '#command/player/system/policy'
+import assert from 'assert'
+import {
+  runSystemPlayerTick,
+  tickSystemPlayers,
+} from './tick'
+import * as aiState from '#app/query/player/system/ai-state'
+import * as execute from '#command/player/system/execute'
 import * as observabilityEmit from '#command/player/system/emit-observability'
 import * as statsEmit from '#command/player/system/emit-stats'
 import * as statsQuery from '#app/query/admin/system-player-stats'
-import * as empireSnapshot from '#app/query/player/system/empire-snapshot'
+import {
+  testAiCity,
+  testAiState,
+} from '#app/test-support/ai-state'
 import { Factory } from '#adapter/factory'
-import { JobQueue } from '#app/port/job-queue'
-import { Repository } from '#app/port/repository/generic'
-import { PlayerEntity } from '#core/player/entity'
+import type { JobQueue } from '#app/port/job-queue'
+import type { Repository } from '#app/port/repository/generic'
+import { BuildingCode } from '#core/building/constant/code'
 import { FactionCode } from '#core/faction/constant/code'
-import { SYSTEM_PLAYER_TICK_INTERVAL_MS } from '#app/scheduling/intervals'
-import { id } from '#shared/identification'
+import { PlayerEntity } from '#core/player/entity'
+import type { SystemPlayerMemory } from '#core/player/system/memory'
 import * as time from '#shared/time'
-import assert from 'assert'
 
-vi.mock('#command/player/system/policy', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('./policy')>()
-  return {
-    ...actual,
-    actForSystemPlayer: vi.fn(),
-  }
-})
+const ranking = {
+  scores: new Map<string, number>(),
+  created_at: new Map<string, number | null>(),
+  top: null,
+}
 
-describe('tickSystemPlayers', () => {
+describe('AI tick (slice 058)', () => {
   const player = PlayerEntity.create({
-    id: id(),
+    id: 'alpha',
     name: 'Alpha',
     faction_code: FactionCode.THE_TECHNOLOGICAL_SINGULARITY,
-    system_controlled: true
+    system_controlled: true,
   })
-  const tick_at = 1_700_000_000_000
-
-  const default_snapshot = {
-    player_id: player.id,
-    temporary_outpost_count: 0,
-    permanent_outpost_count: 0,
-    expansion_categories: [
-      'base',
-      'settle',
-      'make-permanent',
-      'explore',
-    ] as const,
-    economy_first: false,
-    production_ready_for_research: false,
-    defer_explore: false,
-    expansion_starved: true,
-    combat_army_ready: false,
-    needs_outpost_logistics: false,
-    outpost_transport_pressure_count: 0,
-    city_warehouse_under_pressure: false,
-    can_found_city: true,
-    settle_ready_temp_count: 0,
-    outpost_limit_reached: false,
-    frontier_queue_length: 0,
-    frontier_top_score: null,
-    intel: {
-      nearest_threat_distance: null,
-      visible_enemy_combat_stacks: 0,
-      opponent_settlement_count: 0,
-      settlements: [],
-      threats: [],
-    },
-    empire_under_threat: false,
-    visible_enemy_combat_stacks: 0,
-    outpost_logistics_needs_gatherer_count: 0,
-    outpost_logistics_needs_haul_count: 0,
-    memory: {
-      failed_base_cells: [],
-      failed_attack_targets: [],
-      movement_saturated_ticks: 0,
-    },
-    movement_used: 0,
-    movement_limit: 5,
-  }
-
-  let listSystemControlled: MockInstance
-  let scheduleSystemPlayerTick: MockInstance
+  let saved: SystemPlayerMemory[]
+  let scheduleSystemPlayerTick: ReturnType<typeof vi.fn>
 
   beforeEach(() => {
-    vi.clearAllMocks()
-    vi.spyOn(empireSnapshot, 'collectSystemEmpireSnapshot').mockResolvedValue(default_snapshot)
-    listSystemControlled = vi.fn().mockResolvedValue([ player ])
-    scheduleSystemPlayerTick = vi.fn().mockResolvedValue('job-id')
-    vi.mocked(actForSystemPlayer).mockResolvedValue({
-      outcome: 'success',
-      category: 'upgrade',
-      payload: { building_code: 'mushroom_farm' },
-      committed_actions: [
-        {
-          category: 'upgrade',
-          payload: { building_code: 'mushroom_farm' },
-        },
-      ],
-      attempts: [
-        {
-          category: 'upgrade',
-          result: 'success',
-        },
-      ],
-    })
-
-    vi.spyOn(Factory, 'getRepository').mockReturnValue({ player: { listSystemControlled } } as unknown as Repository)
+    saved = []
+    scheduleSystemPlayerTick = vi.fn().mockResolvedValue('job')
+    vi.spyOn(Factory, 'getRepository').mockReturnValue({
+      player: { listSystemControlled: vi.fn().mockResolvedValue([ player ]) },
+      system_player_memory: {
+        upsert: vi.fn(async (_player_id: string, memory: SystemPlayerMemory) => {
+          saved.push(memory)
+        }),
+      },
+    } as unknown as Repository)
     vi.spyOn(Factory, 'getJobQueue').mockReturnValue({ scheduleSystemPlayerTick } as unknown as JobQueue)
     vi.spyOn(Factory, 'getTickLogger').mockReturnValue({
       info: vi.fn(),
@@ -109,156 +55,85 @@ describe('tickSystemPlayers', () => {
       error: vi.fn(),
       debug: vi.fn(),
     } as never)
-    vi.spyOn(time, 'now').mockReturnValue(tick_at)
+    vi.spyOn(time, 'now').mockReturnValue(1_000_000_000)
+    vi.spyOn(aiState, 'loadHumanRanking').mockResolvedValue(ranking)
+    vi.spyOn(statsQuery, 'collectSystemPlayerStatsSnapshot').mockResolvedValue({} as never)
+    vi.spyOn(statsEmit, 'emitSystemPlayerStatsUpdated').mockImplementation(() => undefined)
   })
 
   afterEach(() => {
     vi.restoreAllMocks()
   })
 
-  it('emits observability event after a successful action', async () => {
-    const emit = vi.spyOn(observabilityEmit, 'emitSystemPlayerTickObservability').mockImplementation(() => {})
-    vi.spyOn(statsQuery, 'collectSystemPlayerStatsSnapshot').mockResolvedValue({
+  it('runs the planned steps, records refusals as skipped and keeps goals and decisions in memory', async () => {
+    // A capital with cloning factory 2: the founder chain wants cloning factory 3, the economy a producer.
+    vi.spyOn(aiState, 'collectAiState').mockResolvedValue(testAiState())
+    const run = vi.spyOn(execute, 'executeSystemStep')
+      .mockRejectedValueOnce(new Error('city:not-enough-resources'))
+      .mockResolvedValue({ ok: true })
+
+    const result = await runSystemPlayerTick({
       player_id: player.id,
-      player_name: player.name,
-      cities: [],
-      outposts: [],
-      technologies: [],
-      buildings_by_city: [],
-      ongoing_movements: [],
-      movement_used: 0,
-      movement_limit: 5,
-      updated_at: tick_at,
+      ranking,
+      tick_interval_ms: 60_000,
+      max_actions: 3,
     })
-    const stats_emit = vi.spyOn(statsEmit, 'emitSystemPlayerStatsUpdated').mockImplementation(() => {})
 
-    await tickSystemPlayers({ tick_index: 4 })
-
-    assert.strictEqual(emit.mock.calls.length, 1)
-    assert.strictEqual(emit.mock.calls[0][0].player_id, player.id)
-    assert.strictEqual(emit.mock.calls[0][0].outcome, 'success')
-    assert.strictEqual(emit.mock.calls[0][0].committed_actions?.[0]?.category, 'upgrade')
-    assert.strictEqual(stats_emit.mock.calls.length, 1)
+    assert.ok(run.mock.calls.length >= 2)
+    assert.strictEqual(result.attempts[0].result, 'skipped')
+    assert.strictEqual(result.attempts[0].reason, 'city:not-enough-resources')
+    assert.ok(result.committed_actions.length > 0 && result.committed_actions.length <= 3)
+    assert.ok(result.committed_actions.every(action => typeof action.goal === 'string'))
+    assert.ok(saved.length > 0)
+    assert.ok(saved[0].goals.length > 0)
+    assert.ok(saved[0].decisions.some(decision => decision.reason === 'city:not-enough-resources'))
   })
 
-  it('passes snapshot, replan collector, and multi-action limit to actForSystemPlayer', async () => {
-    vi.spyOn(observabilityEmit, 'emitSystemPlayerTickObservability').mockImplementation(() => {})
-    vi.spyOn(statsEmit, 'emitSystemPlayerStatsUpdated').mockImplementation(() => {})
-    vi.spyOn(statsQuery, 'collectSystemPlayerStatsSnapshot').mockResolvedValue({
+  it('stops replanning once a round commits nothing', async () => {
+    vi.spyOn(aiState, 'collectAiState').mockResolvedValue(testAiState({
+      cities: [
+        testAiCity({
+          levels: { [BuildingCode.CLONING_FACTORY]: 2 },
+          building_slots: 0,
+          recruit_slots: 0,
+        }) 
+      ] 
+    }))
+    const run = vi.spyOn(execute, 'executeSystemStep').mockRejectedValue(new Error('building:queue-full'))
+
+    const result = await runSystemPlayerTick({
       player_id: player.id,
-      player_name: player.name,
-      cities: [],
-      outposts: [],
-      technologies: [],
-      buildings_by_city: [],
-      ongoing_movements: [],
-      updated_at: tick_at,
+      ranking,
+      tick_interval_ms: 60_000,
     })
 
-    await tickSystemPlayers({ tick_index: 4 })
-
-    assert.strictEqual(vi.mocked(actForSystemPlayer).mock.calls.length, 1)
-    assert.strictEqual(
-      vi.mocked(actForSystemPlayer).mock.calls[0][0].max_actions,
-      SYSTEM_MAX_ACTIONS_PER_TICK,
-    )
-    assert.deepStrictEqual(
-      vi.mocked(actForSystemPlayer).mock.calls[0][0].snapshot,
-      default_snapshot,
-    )
-    const collect_snapshot = vi.mocked(actForSystemPlayer).mock.calls[0][0].collect_snapshot
-    assert.ok(collect_snapshot)
-    assert.strictEqual(typeof collect_snapshot, 'function')
+    assert.strictEqual(result.committed_actions.length, 0)
+    assert.strictEqual(saved.length, 1)
+    assert.strictEqual(vi.mocked(aiState.collectAiState).mock.calls.length, 1)
+    void run
   })
 
-  it('emits observability with idle outcome and skipped attempts', async () => {
-    const skipped_attempts = [
-      {
-        category: 'upgrade' as const,
-        result: 'skipped' as const,
-      },
-    ]
-    vi.mocked(actForSystemPlayer).mockResolvedValue({
-      outcome: 'idle',
-      attempts: skipped_attempts,
-    })
-    const emit = vi.spyOn(observabilityEmit, 'emitSystemPlayerTickObservability').mockImplementation(() => {})
-    const stats_emit = vi.spyOn(statsEmit, 'emitSystemPlayerStatsUpdated').mockImplementation(() => {})
+  it('reports an unexpected error as a tick error and still schedules the next tick', async () => {
+    vi.spyOn(aiState, 'collectAiState').mockResolvedValue(testAiState())
+    vi.spyOn(execute, 'executeSystemStep').mockRejectedValue(new TypeError('boom'))
+    const emit = vi.spyOn(observabilityEmit, 'emitSystemPlayerTickObservability').mockImplementation(() => undefined)
 
-    await tickSystemPlayers({ tick_index: 0 })
+    await tickSystemPlayers({ tick_index: 7 })
 
-    assert.strictEqual(emit.mock.calls.length, 1)
-    assert.strictEqual(emit.mock.calls[0][0].outcome, 'idle')
-    assert.deepStrictEqual(emit.mock.calls[0][0].attempts, skipped_attempts)
-    assert.strictEqual(stats_emit.mock.calls.length, 0)
-  })
-
-  it('acts for each system-controlled player and reschedules the next tick', async () => {
-    vi.spyOn(observabilityEmit, 'emitSystemPlayerTickObservability').mockImplementation(() => {})
-    vi.spyOn(statsEmit, 'emitSystemPlayerStatsUpdated').mockImplementation(() => {})
-    vi.spyOn(statsQuery, 'collectSystemPlayerStatsSnapshot').mockResolvedValue({
-      player_id: player.id,
-      player_name: player.name,
-      cities: [],
-      outposts: [],
-      technologies: [],
-      buildings_by_city: [],
-      ongoing_movements: [],
-      updated_at: tick_at,
-    })
-    await tickSystemPlayers({ tick_index: 4 })
-
-    assert.strictEqual(vi.mocked(actForSystemPlayer).mock.calls.length, 1)
-    assert.strictEqual(vi.mocked(actForSystemPlayer).mock.calls[0][0].player_id, player.id)
-    assert.strictEqual(vi.mocked(actForSystemPlayer).mock.calls[0][0].tick_index, 4)
-    assert.deepStrictEqual(scheduleSystemPlayerTick.mock.calls[0][0], {
-      execute_at: tick_at + SYSTEM_PLAYER_TICK_INTERVAL_MS,
-      tick_index: 5
-    })
-  })
-
-  it('counts consecutive ticks at the movement cap in memory and passes them to the planner', async () => {
-    const upsert = vi.fn().mockResolvedValue(undefined)
-    vi.spyOn(Factory, 'getRepository').mockReturnValue({
-      player: { listSystemControlled },
-      system_player_memory: { upsert },
-    } as unknown as Repository)
-    vi.spyOn(empireSnapshot, 'collectSystemEmpireSnapshot').mockResolvedValue({
-      ...default_snapshot,
-      movement_used: 4,
-      movement_limit: 5,
-      memory: {
-        ...default_snapshot.memory,
-        movement_saturated_ticks: 2,
-      },
-    })
-    vi.mocked(actForSystemPlayer).mockResolvedValue({
-      outcome: 'idle',
-      attempts: [],
-    })
-    vi.spyOn(observabilityEmit, 'emitSystemPlayerTickObservability').mockReturnValue(undefined)
-
-    await tickSystemPlayers({ tick_index: 4 })
-
-    assert.strictEqual(upsert.mock.calls.length, 1)
-    assert.strictEqual(upsert.mock.calls[0][0], player.id)
-    assert.strictEqual(upsert.mock.calls[0][1].movement_saturated_ticks, 3)
-    const { snapshot } = vi.mocked(actForSystemPlayer).mock.calls[0][0]
-    assert.strictEqual(snapshot?.memory.movement_saturated_ticks, 3)
-  })
-
-  it('emits error observability and reschedules when a player command fails', async () => {
-    vi.mocked(actForSystemPlayer).mockRejectedValue(new Error('command failed'))
-    const emit = vi.spyOn(observabilityEmit, 'emitSystemPlayerTickObservability').mockImplementation(() => {})
-
-    await tickSystemPlayers({ tick_index: 0 })
-
-    assert.strictEqual(emit.mock.calls.length, 1)
     assert.strictEqual(emit.mock.calls[0][0].outcome, 'error')
     assert.strictEqual(scheduleSystemPlayerTick.mock.calls.length, 1)
-    assert.deepStrictEqual(scheduleSystemPlayerTick.mock.calls[0][0], {
-      execute_at: tick_at + SYSTEM_PLAYER_TICK_INTERVAL_MS,
-      tick_index: 1
-    })
+    assert.strictEqual(scheduleSystemPlayerTick.mock.calls[0][0].tick_index, 8)
+  })
+
+  it('emits the committed actions with their goal', async () => {
+    vi.spyOn(aiState, 'collectAiState').mockResolvedValue(testAiState())
+    vi.spyOn(execute, 'executeSystemStep').mockResolvedValue({})
+    const emit = vi.spyOn(observabilityEmit, 'emitSystemPlayerTickObservability').mockImplementation(() => undefined)
+
+    await tickSystemPlayers({ tick_index: 0 })
+
+    const event = emit.mock.calls[0][0]
+    assert.ok(event.outcome === 'success' || event.outcome === 'partial')
+    assert.ok(event.committed_actions?.every(action => action.goal))
   })
 })

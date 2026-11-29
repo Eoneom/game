@@ -16,12 +16,17 @@ export type AdminSystemPlayerObservabilityResponse =
 export type SystemPlayerTickAttempt = {
   category: string
   result: 'skipped' | 'success'
+  /** Goal the step served (slice 058). */
+  goal?: string
+  /** Why a skipped attempt failed. */
+  reason?: string
 }
 
 export type SystemPlayerTickObservabilityOutcome = 'success' | 'partial' | 'idle' | 'error'
 
 export type SystemPlayerTickCommittedAction = {
   category: string
+  goal?: string
   payload: Record<string, unknown>
 }
 
