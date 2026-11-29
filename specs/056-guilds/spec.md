@@ -350,6 +350,10 @@ None blocking. Two observations: transports cannot deliver into another player's
 
 The header emblem became the HUD guild badge: glyph, « Élan +N % » and the time to the next fade at 04:00 Paris. The « Guildes » dock icon counts the taken jobs to deliver; a delivered job bursts on it. Job notifications are « GUILDE » radio messages.
 
+## Terraforming ([`060`](../060-terraforming/spec.md))
+
+A free Bâtisseurs « Ingénieur de chantier » can ride with an outpost improvement convoy (`engineer: true`, checked with `assertUsable`): the work on site takes half the time; the engineer comes home with the carriers. No board service for terraforming yet.
+
 ## Evidence index
 
 | Area | Path |

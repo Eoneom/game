@@ -251,3 +251,27 @@ _Avoid_: floor, minimum, buffer
 **Assigned carriers** (FR « transporteurs affectés »):
 Carriers reserved for a Route: they stay in the origin garrison and defend it, but no other movement, Order or Route can use them.
 _Avoid_: dedicated troops, locked carriers
+
+**Terraforming** (FR « terraformation »):
+Permanently raising a cell's resource coefficients (plastic, mushroom, water, solar) through Projects in a city or Outpost improvements; the Terrain itself never changes. See [`specs/060`](specs/060-terraforming/spec.md).
+_Avoid_: reclamation, landscaping, terrain change
+
+**Base coefficient** (FR « coefficient du terrain »):
+A cell's coefficient as generated from its Terrain (slice 055), before any Improvement.
+_Avoid_: raw coefficient, natural value
+
+**Improvement** (FR « aménagement »):
+The bonus a cell carries for one resource, in hundredths, kept with the cell whoever settles on it; effective coefficient = `min(3.5, base + bonus)`.
+_Avoid_: upgrade, buff, enhancement
+
+**Project** (FR « chantier de terraformation »):
+One run of a Tier on a city track of the Station de terraformation: fixed gain, fixed cost, 24 h; repeatable, one at a time per city.
+_Avoid_: job (a job is a Guild board entry), task (a task is an Objective), construction
+
+**Tier** (FR « Petit chantier », « Chantier », « Grand chantier »):
+One of the three repeatable runs of a track, unlocked at station levels 1, 4 and 8; a better Tier gains faster for a higher cost per point.
+_Avoid_: level, grade, rank
+
+**Outpost improvement** (FR « aménagement d'avant-poste »):
+A run on a permanent outpost's plastic or mushroom, whose materials travel from a city in a `terraform` convoy; the work starts on arrival.
+_Avoid_: outpost project, outpost upgrade

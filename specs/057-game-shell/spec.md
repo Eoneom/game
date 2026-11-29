@@ -233,6 +233,10 @@ The « Journal » dock entry is hidden until the Journal is visible (first fragm
 
 New detail kind `route` (`route:<id>`, `route:new`, `route:new:<kind>:<id>`, `route:edit:<id>`), drawn by the movements panel in the detail panel. Radio: ALERTE « Convoi perdu sur la route … » (« Voir le rapport » when a battle report exists, otherwise the route), INFO for the other pauses by the game, and INFO « Livraison de [TAG] Joueur : … » to the ally on a delivery (`modules/route/ws-listener.ts`). « Créer une route » sits in the movements card of the city dashboard and of a permanent outpost's dashboard.
 
+## Terraforming ([`060`](../060-terraforming/spec.md))
+
+The Station de terraformation's detail panel lists the four tracks with their three tiers and the running project (`modules/terraform/city-panel.tsx`); the city dashboard gets a « Terraformation » card once the city has a station or a project, the outpost dashboard an « Aménagements » card (convoy form, running order). Radio: CHANTIER « Terraformation terminée : … » and ALERTE when a capture cancels a run (`modules/terraform/ws-listener.ts`); terraform convoys show as « Aménagement » with their own token glyph.
+
 ## Evidence index
 
 | Area | Paths |

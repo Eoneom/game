@@ -582,6 +582,10 @@ Layer « Événements » (`events` in `layers`, on by default): storm regions ha
 
 The map is the world behind every panel (`modules/map/world.tsx` wraps `MapPage` with the current location): `x`, `y`, `zoom`, `layers` are root route search params kept across panels (`retainSearchParams`), and the map routes render the bare world. The toolbar is a floating strip at the top-left (layers behind « Calques », « Mes emplacements » moved to the HUD switcher); legend and minimap stack at the bottom-left. The drawer became the detail panel driven by `detail=cell:x:y`, `movement:<id>`, `incoming:<id>`, `send:x:y[:action]` and `targets` (`drawer/index.tsx` deleted). Jumps centre their target in the part of the world the panels leave visible (`viewport.centerForVisibleArea`). Movements are tokens travelling along their path (`map/token.ts`, `layers/movements.tsx`, redrawn every animation frame or once per second under reduced motion), with the path ahead dashed; the straight arrows, `arrowOffsets`, `arrowSegments` and the selected or hovered full route are gone.
 
+## Terraforming ([`060`](../060-terraforming/spec.md))
+
+`GET /world/exploration` sends **effective** coefficients and, for a terraformed cell, its bonuses `[plastic, mushroom, solar, water]` as a 7th tuple element (read fresh; the world cache keeps the base values). The hover card and the cell detail add « Aménagé : Champignon +0,2, Eau +0,3 »; improved explored cells get a leaf-and-gear mark (`layers/terraform.tsx`) drawn in the scene layer (still four Konva layers). The « Bonus de terrain » scale gains two bins: ×2,0 – ×2,75 and ≥ ×2,75 (seven bins, ramps of seven colours). The movements legend adds « Aménagement ».
+
 ## Evidence index
 
 | Area | Paths |

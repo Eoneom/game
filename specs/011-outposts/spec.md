@@ -53,6 +53,10 @@ Boot: `ensureOutpostResourcesGatherScheduled` in `index.ts`. Gather success emit
 
 Outposts and temporary camps cannot stand on sea, lakes or peaks (`outpost:terrain-not-allowed`, checked when the `base` movement is created and again on arrival); cities cannot be founded on those terrains nor on mountains and drowned cities (`city:terrain-not-livable`). The map cell menu greys out the actions with the reason.
 
+## Terraforming ([`060`](../060-terraforming/spec.md))
+
+A permanent outpost can be improved for **plastic and mushroom** only (`deep_drill`, `mycelium_beds`): `POST /outpost/:outpost_id/terraform` sends the run's materials from an own city in a `terraform` movement (carriers picked from that city's free garrison, biggest first; tier gated by its station level); the work starts on arrival (`terraform_work`, one per outpost), a draw on the outpost pauses it (`POST …/terraform/resume`), a capture cancels it, `DELETE` stops it (materials lost). Improvements belong to the cell: a later outpost or city on it keeps them. Gathering reads the effective coefficients through the cell repository. Temporary outposts answer `terraform:outpost-temporary`.
+
 ## Evidence index
 
 | Area | Paths |

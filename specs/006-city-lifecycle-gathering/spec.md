@@ -65,6 +65,10 @@ Boot: `index.ts` calls `ensureCityResourcesGatherScheduled`. Worker registration
 
 Cell coefficients come from the terrain table with feature modifiers and a ± 0.1 noise (055 §6); the water purifier now reads the cell's `water_coefficient` (it was always 1). Spawns pick a random livable cell (no sea, lake, peak, mountain nor drowned city) with no city.
 
+## Terraforming ([`060`](../060-terraforming/spec.md))
+
+The cell repository returns **effective** coefficients (`min(3.5, base + bonus)`, bonus from `cell_improvement`), so gathering, energy and the production breakdown read the improved values without change; `CellEntity` keeps `base_resource_coefficient`, `base_solar_coefficient` and `improvement`. New building `terraforming_station` (« Station de terraformation », family Spécial, max level 10, `central_inductor` 5 + `architecture` 6, plasma from level 1, no energy) with its project queue (`terraform_project`, one per city, `POST` / `DELETE /city/:city_id/terraform`); a captured city loses its running project, the cell keeps its bonus. Migration `00034_terraforming` adds level-0 station rows; system players never build it. The water purifier now really reads the cell's (effective) water coefficient: `BuildingService.getEarningsBySecond` still used 1 although the 055 note above said otherwise; `GET /city/:id` adds `water` to `cell_resource_coefficient`.
+
 ## Evidence index
 
 | Area | Paths |

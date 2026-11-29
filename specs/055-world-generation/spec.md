@@ -348,6 +348,10 @@ The slice ships a script `yarn workspace @eoneom/server db:reset` that drops and
 
 « Tracer une route » (Convoyeurs, Relais level 3, once per week) lays the `road` feature along the fastest path of up to 10 cells: `world.road_revision` is part of the `/world/terrain` key and ETag (`seed:generator_version:road_revision`), `WorldCellCache` reloads with the path finder, and `world:roads-updated` makes clients refetch the terrain.
 
+## Terraforming ([`060`](../060-terraforming/spec.md))
+
+Terrain coefficients never change: terraforming stores a bonus per resource in `cell_improvement` (numeric, hundredths) and the cell repository returns `min(3.5, base + bonus)` (plasma stays 1). `toRow` writes the base values only; the world cache and the path finder are unaffected; the exploration query overlays the fresh improvements on the cached base.
+
 ## Evidence index
 
 | Area | Path |
