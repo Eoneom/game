@@ -31,10 +31,14 @@ const summary = (ctx: MapCellContext) => mapCellActions(ctx).actions.map(action 
 ])
 
 describe('map cell menu gating (slice 044)', () => {
-  it('offers only exploration on an unexplored cell', () => {
+  it('offers only exploration on an unexplored empty cell', () => {
     expect(summary(context({ explored: false }))).toEqual([ [ 'Explorer', MovementAction.EXPLORE, null ] ])
-    // Even with a settlement on it: the server needs the cell explored first.
-    expect(summary(context({ explored: false, city: { id: 'c', relation: 'enemy' } }))).toEqual([ [ 'Explorer', MovementAction.EXPLORE, null ] ])
+  })
+
+  it('attacks and spies a settlement seen on an unexplored cell (the server needs no exploration for those)', () => {
+    const hostile = [ [ 'Attaquer', MovementAction.ATTACK, null ], [ 'Espionner', MovementAction.SPY, null ] ]
+    expect(summary(context({ explored: false, espionageLevel: 1, city: { id: 'c', relation: 'enemy' } }))).toEqual(hostile)
+    expect(summary(context({ explored: false, espionageLevel: 1, city: { id: 'c', relation: 'system' } }))).toEqual(hostile)
   })
 
   it('settles an empty explored cell, disabled at the outpost cap; never offers an attack there', () => {

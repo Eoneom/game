@@ -15,13 +15,14 @@ const cell = (x: number, y: number, explored = true) => ({ coordinates: { x, y }
 
 const cells: WorldGetCellsDataResponse = {
   viewer,
-  cells: [ cell(1, 1), cell(2, 2), cell(3, 3), cell(4, 4), cell(5, 5), cell(6, 6), cell(7, 7), cell(8, 8, false), cell(9, 9) ],
+  cells: [ cell(1, 1), cell(2, 2), cell(3, 3), cell(4, 4), cell(5, 5), cell(6, 6), cell(7, 7), cell(8, 8, false), cell(9, 9), cell(10, 10, false) ],
   settlements: {
     cities: [
       { id: 'c1', name: 'Alpha', player_id: 'me', faction_code: viewer.faction_code, alliance_tag: 'VEIL', coordinates: { x: 1, y: 1 } },
       { id: 'c2', name: 'Bastion', player_id: 'ally', faction_code: viewer.faction_code, alliance_tag: 'VEIL', coordinates: { x: 2, y: 2 } },
       { id: 'c3', name: 'Voisin', player_id: 'stranger', faction_code: viewer.faction_code, alliance_tag: null, coordinates: { x: 3, y: 3 } },
       { id: 'c4', name: 'Brasier', player_id: 'enemy', faction_code: FactionCode.THE_ASH_LITURGY, alliance_tag: 'ABC', coordinates: { x: 4, y: 4 } },
+      { id: 'c5', name: 'Cendre', player_id: 'system', faction_code: FactionCode.THE_ASH_LITURGY, alliance_tag: null, coordinates: { x: 10, y: 10 } },
     ],
     outposts: [
       { id: 'o1', player_id: 'me', faction_code: viewer.faction_code, alliance_tag: null, type: OutpostType.PERMANENT, coordinates: { x: 5, y: 5 } },
@@ -66,6 +67,8 @@ describe('destination resolution (slice 045)', () => {
     expect(kindAt(3, 3)).toBe('friendly')
     expect(kindAt(4, 4)).toBe('enemy_city')
     expect(kindAt(7, 7)).toBe('enemy_outpost')
+    // A city seen on an unexplored cell can still be attacked or spied.
+    expect(kindAt(10, 10)).toBe('enemy_city')
   })
 
   it('treats an ally\'s city as friendly without alliance data', () => {

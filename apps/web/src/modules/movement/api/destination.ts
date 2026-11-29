@@ -43,11 +43,11 @@ export const resolveDestinationInfo = ({
   const cell = cells.cells.find(at(coordinates))
   const sites = (cells.sites ?? []).filter(at(coordinates))
   const site = sites.find(candidate => candidate.kind !== 'public') ?? sites[0]
-  if (!cell?.explored) return site ? { kind: 'unexplored', site } : { kind: 'unexplored' }
-
   const city = cells.settlements.cities.find(at(coordinates))
   const outpost = cells.settlements.outposts.find(at(coordinates))
   const marker = city ?? outpost
+  // Settlements show on unexplored cells too, and the server accepts attacks and spies there.
+  if (!cell?.explored && !marker) return site ? { kind: 'unexplored', site } : { kind: 'unexplored' }
   if (!marker) return site ? { kind: 'empty', site } : { kind: 'empty' }
 
   const settlement = {

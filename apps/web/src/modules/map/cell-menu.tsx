@@ -97,7 +97,8 @@ export const mapCellActions = (context: MapCellContext): { actions: MapCellActio
   let actions: MapCellAction[] = []
   let notice: string | undefined
 
-  if (!context.explored) {
+  // A settlement is visible on the map even where the cell is unexplored: its actions apply there too.
+  if (!context.explored && !settlement) {
     actions = [ send(MovementAction.EXPLORE, 'Explorer') ]
   } else if (!settlement) {
     const outposts = context.outpostCapacity
