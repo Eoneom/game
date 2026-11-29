@@ -2,10 +2,11 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { BuildingCode, DefenseCode, FactionCode, RELIC_CODES, TechnologyCode, TroopCode } from '@eoneom/api-client'
+import { BuildingCode, DefenseCode, FactionCode, RELIC_CODES, TechnologyCode, TroopCode, playableFactionCodes } from '@eoneom/api-client'
 
 import { buildingImageSrc } from '#building/image'
 import { defenseImageSrc } from '#defense/image'
+import { factionArtSrc } from '#faction/art'
 import { SITE_ART_TYPES, siteArtSrc } from '#expedition/art'
 import { GUILD_ART_FACTIONS, isGuildExclusiveCode, setGuildArtFaction } from '#guild/art'
 import { relicImageSrc } from '#relic/image'
@@ -103,6 +104,27 @@ describe('catalogue artwork (slice 047)', () => {
   it('keeps every picture a square WebP of 512 px (256 px for the small one), at most 150 KB', () => {
     const wrong = all.flatMap(({ src }) => SIZES.flatMap(([ variant, size ]) => {
       const file = fileOf(variant(src))
+      const { width, height } = webpSize(file)
+      const bytes = statSync(file).size
+      return width === size && height === size && bytes <= MAX_BYTES ? [] : [ `${variant(src)}: ${width}×${height}, ${Math.round(bytes / 1024)} KB` ]
+    }))
+    expect(wrong).toEqual([])
+  })
+})
+
+/**
+ * Signup faction pictures (slices 002, 062): generated apart from the catalogues (`art generate factions/`). Checked
+ * once the first one is on disk, so the suite stays green until they are delivered, then every playable faction
+ * needs both files at the 047 sizes.
+ */
+describe('faction artwork (signup)', () => {
+  const srcs = playableFactionCodes().map(code => factionArtSrc(code))
+  const delivered = srcs.some(src => existsSync(fileOf(src)))
+
+  it.runIf(delivered)('has both WebP files of every playable faction, square, 512 and 256 px, at most 150 KB', () => {
+    const wrong = srcs.flatMap(src => SIZES.flatMap(([ variant, size ]) => {
+      const file = fileOf(variant(src))
+      if (!existsSync(file)) return [ `${variant(src)}: missing` ]
       const { width, height } = webpSize(file)
       const bytes = statSync(file).size
       return width === size && height === size && bytes <= MAX_BYTES ? [] : [ `${variant(src)}: ${width}×${height}, ${Math.round(bytes / 1024)} KB` ]

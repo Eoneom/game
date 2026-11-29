@@ -10,6 +10,7 @@ import {
 } from '@eoneom/api-client'
 
 import { BuildingTranslations } from '#building/translations'
+import { isBuildingKnown, useRelicClue } from '#relic/discovery'
 import { useListCities } from '#city/hooks'
 import { useLocation } from '#location/context'
 import { Button } from '#ui/button'
@@ -160,7 +161,8 @@ const RaiseForm: React.FC<{ available_at: number | null, now: number }> = ({ ava
   const [ code, setCode ] = useState<BuildingCode>(BuildingCode.RECYCLING_PLANT)
   const raise = useRaiseBuilding()
   const city = cityId || defaultCity
-  const codes = Object.values(BuildingCode).filter(entry => !GUILD_BUILDINGS[entry])
+  const relicClue = useRelicClue()
+  const codes = Object.values(BuildingCode).filter(entry => !GUILD_BUILDINGS[entry] && isBuildingKnown(entry, relicClue))
   if (available_at && available_at > now) {
     return <p className="m-0 text-meta text-label">Atelier occupé encore {formatDelay(available_at - now)}.</p>
   }

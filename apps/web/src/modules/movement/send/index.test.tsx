@@ -157,6 +157,9 @@ describe('MovementSendWizard (slice 045)', () => {
 
     expect(screen.getByRole('button', { name: 'Envoyer' })).toBeDisabled()
     expect(screen.getByText(/Limite de mouvements simultanés atteinte/)).toHaveAttribute('data-blocking', 'true')
+    // Page layout, step 3: the summary carries the movement cap; the side « Récapitulatif » is gone.
+    expect(screen.getByRole('meter', { name: 'Mouvements simultanés' })).toHaveTextContent('5 / 5')
+    expect(screen.queryByRole('region', { name: 'Récapitulatif' })).not.toBeInTheDocument()
   })
 
   it('sends the URL state, remembers the target and hands the new movement to onSent', async () => {
@@ -238,10 +241,15 @@ describe('MovementSendWizard (slice 045)', () => {
     // Reserved carriers stay home: 3 − 1.
     expect(screen.getByRole('button', { name: 'Tout' })).toBeInTheDocument()
 
+    // Drawer layout: the recap sits below the steps 1 and 2.
+    expect(screen.getByRole('region', { name: 'Récapitulatif' })).toHaveTextContent('20 unités')
     await userEvent.click(screen.getByRole('button', { name: 'Suivant' }))
     expect(screen.getByRole('button', { name: 'Envoyer' })).toBeInTheDocument()
-    // Drawer layout: the recap sits below the steps.
-    expect(screen.getByRole('region', { name: 'Récapitulatif' })).toHaveTextContent('20 unités')
+    // Step 3 is the summary: no side recap, but nothing it showed is lost (troops, order line, movement cap).
+    expect(screen.queryByRole('region', { name: 'Récapitulatif' })).not.toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Troupes envoyées' })).toHaveTextContent('20 unités')
+    expect(screen.getByText(/^Attaquer — .* depuis Alpha \(12\.7\)$/)).toBeInTheDocument()
+    expect(screen.getByRole('meter', { name: 'Mouvements simultanés' })).toHaveTextContent('1 / 5')
 
     await userEvent.click(within(screen.getByRole('list', { name: 'Étapes' })).getByRole('button', { name: '1 Destination' }))
     expect(screen.getByRole('spinbutton', { name: 'X' })).toHaveValue(ENEMY.x)

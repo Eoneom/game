@@ -11,7 +11,8 @@ import { Cost } from '#cost/index'
 import { hasEnoughResources } from '#city/helper'
 import { useGetCity } from '#city/hooks'
 import { Button } from '#ui/button'
-import { EntityThumb } from '#ui/entity-thumb'
+import { EntityHero } from '#ui/entity-hero'
+import { LoreText } from '#ui/lore-text'
 import { LayoutDetailsContent } from '#ui/layout/details/content'
 import { LayoutDetailsAction } from '#ui/layout/details/action'
 
@@ -45,12 +46,10 @@ export const DefenseDetails: React.FC<Props> = ({ cityId, defense }) => {
 
   return <>
     <LayoutDetailsContent>
-      <div className="flex gap-4">
-        <EntityThumb src={defenseImageSrc(defense.code)} alt={name} />
-        <div className="min-w-0 flex-1 space-y-2">
-          <h2>{name}</h2>
-          <p>{effect}</p>
-        </div>
+      <EntityHero src={defenseImageSrc(defense.code)} alt={name} />
+      <div className="space-y-2">
+        <h2>{name}</h2>
+        <p>{effect}</p>
       </div>
     </LayoutDetailsContent>
 
@@ -108,7 +107,7 @@ export const DefenseDetails: React.FC<Props> = ({ cityId, defense }) => {
       <p className="m-0 text-body text-amber-dim">
         Dans la ville : <span className="font-mono text-amber">{defense.count}</span>
       </p>
-      <p className="description">{description}</p>
+      <LoreText>{description}</LoreText>
     </LayoutDetailsContent>
   </>
 }

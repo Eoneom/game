@@ -186,10 +186,11 @@ describe('http app', () => {
       writeFileSync(path.join(dir, 'index.html'), '<!doctype html><title>Eoneom</title>')
       writeFileSync(path.join(dir, 'assets', 'index-abc123.js'), 'console.log(1)')
       writeFileSync(path.join(dir, 'buildings', 'farm.webp'), 'img')
+      writeFileSync(path.join(dir, 'version.json'), '{"id":"abc123"}')
       return dir
     }
 
-    it('serves hashed assets for a year, pictures for a day and index.html uncached', async () => {
+    it('serves hashed assets for a year, pictures for a day, index.html uncached and version.json never stored', async () => {
       dist_dir = makeDist()
       process.env.WEB_DIST_DIR = dist_dir
       await withServer(async (baseUrl) => {
@@ -200,6 +201,11 @@ describe('http app', () => {
         const picture = await fetch(`${baseUrl}/buildings/farm.webp`)
         expect(picture.status).toBe(200)
         expect(picture.headers.get('cache-control')).toBe('public, max-age=86400')
+
+        const version = await fetch(`${baseUrl}/version.json`)
+        expect(version.status).toBe(200)
+        expect(version.headers.get('cache-control')).toBe('no-store')
+        expect(await version.json()).toEqual({ id: 'abc123' })
 
         const index = await fetch(`${baseUrl}/`)
         expect(index.status).toBe(200)

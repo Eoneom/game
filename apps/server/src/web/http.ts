@@ -87,6 +87,9 @@ const securityHeaders = (origins: string[]) => {
   })
 }
 
+/** Written by the web build next to `index.html` (`{ "id": "<commit sha or build time>" }`). */
+const WEB_VERSION_FILE = 'version.json'
+
 const hasFileExtension = (request_path: string): boolean => {
   const last_segment = request_path.split('/').pop() ?? ''
   return last_segment.includes('.')
@@ -94,7 +97,8 @@ const hasFileExtension = (request_path: string): boolean => {
 
 /**
  * Serves the built web app (slice 062, `WEB_DIST_DIR`): hashed `/assets` cached for a year, other files (pictures) for a
- * day, `index.html` never cached, and every other GET that is not an API or WebSocket path answered with `index.html`
+ * day, `index.html` never cached, `version.json` (the build id the open tabs poll for « Nouvelle version disponible »)
+ * never stored, and every other GET that is not an API or WebSocket path answered with `index.html`
  * (client-side routes).
  */
 const serveWebApp = (app: Express, dist_dir: string, logger: AppLogger): void => {
@@ -122,6 +126,8 @@ const serveWebApp = (app: Express, dist_dir: string, logger: AppLogger): void =>
     setHeaders: (res, file_path) => {
       if (file_path.endsWith('.html')) {
         res.setHeader('Cache-Control', 'no-cache')
+      } else if (path.basename(file_path) === WEB_VERSION_FILE) {
+        res.setHeader('Cache-Control', 'no-store')
       }
     },
   }))

@@ -14,6 +14,7 @@ import { formatCellDistance, formatRoute, formatUnitCount, totalUnits } from '#m
 import { MovementSendCargo, SendableAction } from '#movement/send/search'
 import { MovementSendSpyPreview } from '#movement/send/spy'
 import { MovementCreateWarning } from '#movement/send/warning'
+import { MovementCapacityReadout } from '#movement/capacity'
 
 type Troops = { code: TroopCode; count: number }[]
 type Estimate = TroopMovementEstimateDataResponse
@@ -56,6 +57,8 @@ interface Props {
   /** « Vendre à la caravane » (slice 053): water earned if every lot sells. */
   caravanRevenue?: number | null
   warnings: React.ComponentProps<typeof MovementCreateWarning>
+  /** Simultaneous movements `used / limit` (slice 045), shown here since the side recap is hidden on this step. */
+  capacity?: { used: number; limit: number }
   limitReached: boolean
   sending: boolean
   onSend: () => void
@@ -81,6 +84,7 @@ export const MovementSendStepSummary: React.FC<Props> = ({
   wreckageNote = null,
   caravanRevenue = null,
   warnings,
+  capacity,
   limitReached,
   sending,
   onSend,
@@ -146,6 +150,8 @@ export const MovementSendStepSummary: React.FC<Props> = ({
       {action === MovementAction.SPY && (
         <MovementSendSpyPreview espionageLevel={espionageLevel} scoutCount={totalUnits(troops)} />
       )}
+
+      {capacity && <MovementCapacityReadout used={capacity.used} limit={capacity.limit} />}
 
       <MovementCreateWarning {...warnings} />
 

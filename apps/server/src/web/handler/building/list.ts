@@ -9,6 +9,7 @@ import { getPlayerIdFromContext } from '#web/helpers'
 import { BuildingListQuery } from '#query/building/list'
 import { buildingListResponseMapper } from '#web/handler/building/list.mapper'
 import { withGuildInfo } from '#web/handler/guild/exclusive-info'
+import { withRelicDiscovery } from '#web/handler/building/discovery'
 
 export const buildingListHandler = async (
   req: Request,
@@ -36,10 +37,14 @@ export const buildingListHandler = async (
       data: {
         ...data,
         // Slice 056: guild badge and dormancy of the exclusives.
-        buildings: await withGuildInfo({
+        buildings: await withRelicDiscovery({
           player_id,
-          kind: 'building',
-          entries: data.buildings,
+          entries: await withGuildInfo({
+            player_id,
+            kind: 'building',
+            entries: data.buildings,
+          }),
+          upgrade_queue: data.upgrade_queue,
         }),
       }
     })

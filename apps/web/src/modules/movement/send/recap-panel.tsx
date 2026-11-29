@@ -33,7 +33,7 @@ const Row: React.FC<{ label: string; children: React.ReactNode }> = ({ label, ch
   </div>
 )
 
-/** Live « Récapitulatif » of the send wizard, visible at every step (slice 045). */
+/** Live « Récapitulatif » of the send wizard beside steps 1 and 2 (slice 045); step 3 is the summary itself. */
 export const MovementSendRecapPanel: React.FC<Props> = ({
   originLabel,
   destination,

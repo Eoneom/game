@@ -24,6 +24,7 @@ let board: GuildBoardDataResponse | undefined
 
 vi.mock('@tanstack/react-router', () => ({ Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a> }))
 vi.mock('#location/context', () => ({ useLocation: () => ({ cityId: 'c1', outpostId: null }) }))
+vi.mock('#relic/discovery', async importOriginal => ({ ...await importOriginal<typeof import('#relic/discovery')>(), useRelicClue: () => false }))
 vi.mock('#city/hooks', () => ({ useListCities: () => ({ data: { cities: [ { id: 'c1', name: 'Aube', coordinates: { x: 40, y: 55 } } ] } }) }))
 vi.mock('#guild/hooks', () => ({
   useGuildOverview: () => ({ data: overview, isError: false, refetch: vi.fn() }),

@@ -20,7 +20,7 @@ import { MapCellAction } from '#map/cell-menu'
 import { IntelSummary, NO_REPORT } from '#map/drawer/targets'
 import { formatWreckageAmounts, wreckageSeenLine } from '#map/wreckage'
 import { PlayerLink } from '#player/link'
-import { EntityThumb } from '#ui/entity-thumb'
+import { EntityHero } from '#ui/entity-hero'
 import { siteArtSrc } from '#expedition/art'
 import { SITE_KIND_LABELS, siteLines } from '#expedition/translations'
 import { improvementLine } from '#terraform/format'
@@ -99,8 +99,8 @@ export const MapDrawerCell: React.FC<Props> = ({
 
       {site && (
         <div className="details-block space-y-2">
+          <EntityHero src={siteArtSrc(site.type)} alt="" />
           <div className="flex gap-3">
-            <EntityThumb src={siteArtSrc(site.type)} alt="" size="lg" />
             <div className="min-w-0 flex-1 space-y-1">
               <p className="m-0 text-caption uppercase tracking-wider text-label">{SITE_KIND_LABELS[site.kind]}</p>
               <p className="m-0 text-title text-ink">{site.name}</p>

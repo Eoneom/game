@@ -12,6 +12,7 @@ import {
 } from '@eoneom/api-client'
 
 import { BuildingTranslations } from '#building/translations'
+import { isBuildingKnown, useRelicClue } from '#relic/discovery'
 import { DefenseTranslations } from '#defense/translations'
 import { TechnologyTranslations } from '#technology/translations'
 import { Button } from '#ui/button'
@@ -89,6 +90,7 @@ export const GuildJobForm: React.FC<{ guild: GuildCatalogueEntry }> = ({ guild }
   const [ to, setTo ] = useState<GuildConvertible>('mushroom')
   const [ resources, setResources ] = useState({ plastic: 0, mushroom: 0, plasma: 0 })
   const [ building, setBuilding ] = useState<BuildingCode>(BuildingCode.RECYCLING_PLANT)
+  const relicClue = useRelicClue()
   const [ technology, setTechnology ] = useState<TechnologyCode>(TechnologyCode.ARCHITECTURE)
   const [ defense, setDefense ] = useState<DefenseCode>(DefenseCode.RAMPART)
   const definition = guild.services.find(entry => entry.code === service) ?? guild.services[0]
@@ -180,7 +182,7 @@ export const GuildJobForm: React.FC<{ guild: GuildCatalogueEntry }> = ({ guild }
         {fields.includes('building') ? (
           <span className="inline-block w-56">
             <select aria-label="Bâtiment" className="field-input" value={building} onChange={event => setBuilding(event.target.value as BuildingCode)}>
-              {Object.values(BuildingCode).filter(code => !GUILD_BUILDINGS[code]).map(code => <option key={code} value={code}>{BuildingTranslations[code].name}</option>)}
+              {Object.values(BuildingCode).filter(code => !GUILD_BUILDINGS[code] && isBuildingKnown(code, relicClue)).map(code => <option key={code} value={code}>{BuildingTranslations[code].name}</option>)}
             </select>
           </span>
         ) : null}

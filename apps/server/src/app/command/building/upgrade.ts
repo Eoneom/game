@@ -1,5 +1,6 @@
 import { Factory } from '#adapter/factory'
 import { runCommand } from '#command/run'
+import { assertBuildingDiscovered } from '#app/command/building/discovery'
 import {
   processBuildingUpgradeQueue,
   startBuildingUpgrade
@@ -38,6 +39,10 @@ async function enqueueBuildingUpgrade({
   if (!isBelowMaxLevel(building.code, building.level + 1)) {
     throw new Error(BuildingError.MAX_LEVEL_REACHED)
   }
+  await assertBuildingDiscovered({
+    player_id,
+    building,
+  })
 
   // Slice 056: dormant guild buildings cannot be upgraded; the Bâtisseurs get one more waiting slot.
   const guild = Factory.getGuildPort()

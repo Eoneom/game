@@ -36,6 +36,11 @@ describe('building_family (043)', () => {
     ])
   })
 
+  it('lists the Reliquaire only once discovered or built (slice 050 « Discovery »)', () => {
+    expect(isBuildingListed({ code: BuildingCode.RELIQUARY, undiscovered: true })).toBe(false)
+    expect(isBuildingListed({ code: BuildingCode.RELIQUARY })).toBe(true)
+  })
+
   it('has French labels for every family', () => {
     expect(BuildingFamilyLabels).toEqual({
       [BuildingFamily.PRODUCTION]: 'Production',

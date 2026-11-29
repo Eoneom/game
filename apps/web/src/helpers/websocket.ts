@@ -16,6 +16,9 @@ class WsClient {
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null
   private reconnectAttempts = 0
   private handlers: Map<string, Array<WsEventHandler>> = new Map()
+  /** A socket already opened for the current token: the next open is a reconnection. */
+  private opened = false
+  private reconnectListeners = new Set<() => void>()
 
   /**
    * Opens the realtime connection for this token. Calling it again with the same token while a socket is open or
@@ -25,6 +28,7 @@ class WsClient {
     if (this.ws && this.token === token) return
     this.token = token
     this.reconnectAttempts = 0
+    this.opened = false
     this.clearReconnect()
     this.closeSocket()
     this.open()
@@ -34,6 +38,17 @@ class WsClient {
     this.token = null
     this.clearReconnect()
     this.closeSocket()
+  }
+
+  /**
+   * Called each time the socket opens again after a drop (a deploy restarts the server), not on the first open of a
+   * token. Returns a function that removes the listener.
+   */
+  onReconnect(listener: () => void): () => void {
+    this.reconnectListeners.add(listener)
+    return () => {
+      this.reconnectListeners.delete(listener)
+    }
   }
 
   /** Returns a function that removes the handler (for component-scoped listeners). */
@@ -60,6 +75,8 @@ class WsClient {
       if (this.ws !== socket) return
       this.reconnectAttempts = 0
       socket.send(JSON.stringify({ type: 'auth', token }))
+      if (this.opened) this.reconnectListeners.forEach(listener => listener())
+      this.opened = true
     }
 
     socket.onmessage = (event) => {

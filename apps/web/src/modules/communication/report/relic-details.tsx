@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router'
 import type { ReportBattleRelic, ReportRelicMetadata } from '@eoneom/api-client'
 
 import { Report } from '#types'
-import { EntityThumb } from '#ui/entity-thumb'
+import { EntityHero } from '#ui/entity-hero'
 import { LayoutDetailsContent } from '#ui/layout/details/content'
 import { ReportTypeLabels } from '#communication/report/translations'
 import { relicImageSrc } from '#relic/image'
@@ -81,8 +81,8 @@ export const relicReportLines = (relic: ReportRelicMetadata): string[] => {
 /** `relic` report (slice 050). */
 export const RelicReportDetails: React.FC<{ report: Report, relic: ReportRelicMetadata }> = ({ report, relic }) => (
   <LayoutDetailsContent>
+    <EntityHero src={relicImageSrc(relic.relic.code)} alt="" />
     <div className="flex gap-4">
-      <EntityThumb src={relicImageSrc(relic.relic.code)} alt="" size="xl" />
       <div className="min-w-0 flex-1 space-y-2">
         <h1>{ReportTypeLabels[report.type]} — {relic.relic.name}</h1>
         <p className="details-meta">Exemplaire {relic.copy_index}/3</p>

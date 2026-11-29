@@ -12,7 +12,8 @@ import { useRequirement } from '#requirement/hook'
 import { useGetCity } from '#city/hooks'
 import { useListCityTroops } from '#troop/hooks'
 import { Troop, TroopItem } from '#types'
-import { EntityThumb } from '#ui/entity-thumb'
+import { EntityHero } from '#ui/entity-hero'
+import { LoreText } from '#ui/lore-text'
 
 type TroopWithRecruitment = TroopItem & { ongoing_recruitment: NonNullable<TroopItem['ongoing_recruitment']> }
 
@@ -76,12 +77,10 @@ export const TroopDetails: React.FC<Props> = (props) => {
 
   return <>
     <LayoutDetailsContent>
-      <div className="flex gap-4">
-        <EntityThumb src={troopImageSrc(troop.code)} alt={name} />
-        <div className="min-w-0 flex-1 space-y-2">
-          <h2>{name}</h2>
-          <p>{effect}</p>
-        </div>
+      <EntityHero src={troopImageSrc(troop.code)} alt={name} />
+      <div className="space-y-2">
+        <h2>{name}</h2>
+        <p>{effect}</p>
       </div>
     </LayoutDetailsContent>
 
@@ -93,7 +92,7 @@ export const TroopDetails: React.FC<Props> = (props) => {
           Stationnées ici : <span className="font-mono text-amber">{troop.count}</span>
         </p>
       ) : null}
-      <p className='description'>{description}</p>
+      <LoreText>{description}</LoreText>
     </LayoutDetailsContent>
   </>
 }

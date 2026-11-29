@@ -129,6 +129,19 @@ describe('catalogue pages (043)', () => {
     expect(screen.getByRole('option', { name: "Comptoir d'échange" })).toHaveTextContent('Requiert : Laboratoire de recherche niv. 2')
   })
 
+  it('hides an undiscovered Reliquaire from the list and from a detail URL (slice 050 « Discovery »)', () => {
+    const reliquary = { id: 'b6', code: BuildingCode.RELIQUARY, level: 0, upgrade_cost: cost(100), requirement: noRequirement }
+    queryClient.setQueryData(buildingKeys.list('c1'), { buildings: [ ...buildings, { ...reliquary, undiscovered: true } ], upgrade_queue: [] })
+    const { unmount } = renderWithCache(<BuildingPage cityId="c1" selectedCode={BuildingCode.RELIQUARY} onSelect={() => undefined} />)
+    expect(screen.queryByRole('option', { name: 'Reliquaire' })).not.toBeInTheDocument()
+    expect(screen.getByText('Sélectionnez un bâtiment pour afficher ses détails.')).toBeInTheDocument()
+    unmount()
+
+    queryClient.setQueryData(buildingKeys.list('c1'), { buildings: [ ...buildings, reliquary ], upgrade_queue: [] })
+    renderWithCache(<BuildingPage cityId="c1" selectedCode={null} onSelect={() => undefined} />)
+    expect(screen.getByRole('option', { name: 'Reliquaire' })).toBeInTheDocument()
+  })
+
   it('shows the selected building with the action block right under the header', () => {
     queryClient.setQueryData(buildingKeys.detail('c1', BuildingCode.TRADING_POST), {
       code: BuildingCode.TRADING_POST,

@@ -6,9 +6,9 @@ import type {
 } from '@eoneom/api-client/src/endpoints/journal/shared'
 import {
   LORE_ARCS,
-  isChainId,
   type ArcId,
 } from '#core/journal/constant/arc'
+import { relicClueOf } from '#app/query/journal/relic-clue'
 import { JournalError } from '#core/journal/error'
 import { JournalService } from '#core/journal/service'
 import type { JournalFragmentRecord } from '#core/journal/type'
@@ -156,9 +156,8 @@ export async function getJournalOverview({ player_id }: { player_id: string }): 
   return {
     visible: true,
     opened,
-    relics_tab: JournalService.hasRelicClue({
-      owns_relic_hint: owned.some(fragment => Boolean(content.fragments.get(fragment.fragment_id)?.relic_hint)),
-      owns_chain_fragment: owned.some(fragment => isChainId(fragment.arc)),
+    relics_tab: relicClueOf({
+      owned,
       relic_copies: copies.length,
     }),
     arcs,

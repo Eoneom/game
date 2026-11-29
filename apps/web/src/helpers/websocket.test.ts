@@ -127,6 +127,27 @@ describe('WsClient', () => {
       expect(second.close).toHaveBeenCalledTimes(1)
     })
 
+    it('tells reconnect listeners when the socket opens again, not on the first open', () => {
+      vi.useFakeTimers()
+      const listener = vi.fn()
+      const stop = wsClient.onReconnect(listener)
+      wsClient.connect('token')
+      mockWsInstance.onopen?.()
+      expect(listener).not.toHaveBeenCalled()
+
+      mockWsInstance.onclose?.({ code: 1006 })
+      vi.advanceTimersByTime(1_000)
+      mockWsInstance.onopen?.()
+      expect(listener).toHaveBeenCalledTimes(1)
+
+      stop()
+      mockWsInstance.onclose?.({ code: 1006 })
+      vi.advanceTimersByTime(1_000)
+      mockWsInstance.onopen?.()
+      expect(listener).toHaveBeenCalledTimes(1)
+      vi.useRealTimers()
+    })
+
     it('reconnects with a growing delay after the server closes the socket', () => {
       vi.useFakeTimers()
       wsClient.connect('token')

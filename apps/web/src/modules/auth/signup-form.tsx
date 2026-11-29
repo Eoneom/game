@@ -9,11 +9,44 @@ import {
 } from '@eoneom/api-client'
 
 import { useSignup } from '#auth/hooks'
+import { factionArtSrc } from '#faction/art'
 import { FactionTranslations } from '#faction/translations'
+import { artImageProps } from '#ui/art-image'
 import { Button } from '#ui/button'
 
 interface Props {
   onGoToLogin: () => void
+}
+
+/** Displayed width of the faction picture in the form, for `sizes` (the form is 28 rem wide at most). */
+const FACTION_PICTURE_PX = 400
+
+/**
+ * The chosen faction's picture (slices 002, 062): a 2:1 banner above the faction list, crossfaded when the choice
+ * changes. A picture that fails to load (not generated yet) is left out rather than shown broken.
+ */
+const FactionPicture: React.FC<{ code: FactionCode }> = ({ code }) => {
+  const [ failed, setFailed ] = useState<ReadonlySet<FactionCode>>(new Set())
+  if (failed.has(code)) return null
+  const name = FactionTranslations[code].name
+  return (
+    <figure className="faction-picture relative m-0 overflow-hidden rounded-sm border border-rust/70 bg-chrome shadow-[inset_0_0_0_1px_rgba(154,90,50,0.35)]">
+      <img
+        key={code}
+        {...artImageProps(factionArtSrc(code), FACTION_PICTURE_PX)}
+        alt={`Illustration : ${name}`}
+        className="block aspect-[2/1] w-full object-cover animate-panel-fade motion-reduce:animate-none"
+        decoding="async"
+        onError={() => setFailed(previous => new Set(previous).add(code))}
+      />
+      <figcaption
+        aria-hidden
+        className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-chrome via-chrome/70 to-transparent px-3 pb-2 pt-8 text-heading uppercase tracking-wider text-amber"
+      >
+        {name}
+      </figcaption>
+    </figure>
+  )
 }
 
 export const AuthSignupForm: React.FC<Props> = ({ onGoToLogin }) => {
@@ -127,6 +160,7 @@ export const AuthSignupForm: React.FC<Props> = ({ onGoToLogin }) => {
       </label>
       <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
         <legend className="px-0 text-meta text-label">Faction</legend>
+        <FactionPicture code={factionCode} />
         {playableFactionCodes().map(code => {
           const translation = FactionTranslations[code]
           return (

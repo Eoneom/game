@@ -66,6 +66,9 @@ jobs:
         with:
           context: .
           push: true
+          # The web build id (« Nouvelle version disponible »): open tabs compare it with /version.json.
+          build-args: |
+            VITE_BUILD_ID=${{ env.SHA }}
           tags: |
             ${{ env.IMAGE }}:${{ env.SHA }}
             ${{ env.IMAGE }}:latest

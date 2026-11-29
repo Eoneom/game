@@ -1,5 +1,6 @@
 import { Factory } from '#adapter/factory'
 import { AppService } from '#app/service'
+import { assertBuildingDiscovered } from '#app/command/building/discovery'
 import { BuildingCode } from '#core/building/constant/code'
 import { isBelowMaxLevel } from '#core/building/constant/max-level'
 import { BuildingError } from '#core/building/error'
@@ -14,6 +15,7 @@ import { now } from '#shared/time'
 
 const SKIPPABLE_START_ERRORS = new Set<string>([
   BuildingError.MAX_LEVEL_REACHED,
+  BuildingError.RELIQUARY_UNDISCOVERED,
   GuildError.DORMANT,
   CityError.NOT_ENOUGH_SPACE,
   CityError.NOT_ENOUGH_RESOURCES,
@@ -92,6 +94,10 @@ export async function startBuildingUpgrade({
   if (!isBelowMaxLevel(building.code, building.level)) {
     throw new Error(BuildingError.MAX_LEVEL_REACHED)
   }
+  await assertBuildingDiscovered({
+    player_id,
+    building,
+  })
 
   RequirementService.checkBuildingRequirement({
     building_code: building.code,

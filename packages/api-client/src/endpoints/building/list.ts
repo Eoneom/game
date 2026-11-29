@@ -21,6 +21,8 @@ type BuildingListEntryBase = {
   requirement: Requirement
   /** Slice 056: guild exclusives only. */
   guild?: GuildExclusiveInfo
+  /** Slice 050 « Discovery »: the Reliquaire at level 0 while the player has no relic clue (slice 059); not listed, cannot be started. */
+  undiscovered?: true
 }
 
 export type BuildingListEntry =

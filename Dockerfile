@@ -15,6 +15,11 @@ COPY packages/api-client/package.json packages/api-client/
 FROM base AS build
 RUN yarn install --immutable
 COPY . .
+# The deployed commit (build arg from the deploy workflow) becomes the web build id: open tabs compare it with
+# /version.json to offer « Recharger » after a deploy. Without it the build time is used. Declared after the
+# install so a new commit does not invalidate the dependency layer.
+ARG VITE_BUILD_ID=""
+ENV VITE_BUILD_ID=$VITE_BUILD_ID
 RUN yarn build
 
 # The server's runtime dependencies only. The api-client is bundled into the server build, so the

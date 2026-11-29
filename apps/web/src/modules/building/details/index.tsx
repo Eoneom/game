@@ -13,7 +13,8 @@ import { BuildingDetailsUpgrade } from '#building/details/upgrade'
 import { BuildingDetailsWarning } from '#building/details/warning'
 import { isLevelCappedBuilding } from '#building/layer'
 import { useGetCity } from '#city/hooks'
-import { EntityThumb } from '#ui/entity-thumb'
+import { EntityHero } from '#ui/entity-hero'
+import { LoreText } from '#ui/lore-text'
 import { BuildingCode, isCommandCenterBuilding, isConsumingBuilding, isProductionBuilding, isReliquaryBuilding } from '@eoneom/api-client'
 import { RelicPanel } from '#relic/panel'
 import { TerraformStationPanel } from '#terraform/city-panel'
@@ -34,12 +35,10 @@ export const BuildingDetails: React.FC<Props> = ({ cityId, building }) => {
 
   return <>
     <LayoutDetailsContent>
-      <div className="flex gap-4">
-        <EntityThumb src={buildingImageSrc(building.code)} alt="" />
-        <div className="min-w-0 flex-1 space-y-2">
-          <h2>{name}</h2>
-          <p>{effect}</p>
-        </div>
+      <EntityHero src={buildingImageSrc(building.code)} alt="" />
+      <div className="space-y-2">
+        <h2>{name}</h2>
+        <p>{effect}</p>
       </div>
     </LayoutDetailsContent>
 
@@ -58,7 +57,7 @@ export const BuildingDetails: React.FC<Props> = ({ cityId, building }) => {
     <LayoutDetailsContent>
       <BuildingDetailsMetadata building={building} />
       <BuildingDetailsSection>
-        <p className="description">{description}</p>
+        <LoreText>{description}</LoreText>
       </BuildingDetailsSection>
     </LayoutDetailsContent>
 

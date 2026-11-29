@@ -48,6 +48,10 @@ export const KINDS = {
     composition: `Exploration site card: one abandoned place in the wasteland outside the cities, seen in three-quarter view from slightly above, the whole place inside the frame; ruins of our era, dust, heat haze, nobody around (at most one tiny scout for scale). ${RUSTY_BUNKER}`,
     references: ['buildings/central_inductor.webp', 'technologies/outpost_logistics.webp', 'buildings/solar_panel.webp'],
   },
+  faction: {
+    composition: 'Faction picture of the signup screen: a wide establishing scene that sets the mood of one faction, its people at home in their own setting at dusk: a few figures (never a close portrait; faces small, in shadow or turned away) before their settlement, convoy or fortifications, the place itself telling who they are. The picture is shown both as a square and cropped to a wide 2:1 banner: keep the figures and every key shape inside the middle half of the height; the top quarter (sky) and the bottom quarter (ground) may be cut away.',
+    references: ['sites/convoy.webp', 'buildings/mushroom_farm.webp', 'technologies/outpost_logistics.webp'],
+  },
   relic: {
     composition: 'Relic card: a single legendary object from the old world resting on dark cloth or stone, dramatic side light, still-life composition, the object filling the centre of the frame, a warm dark-brown background.',
     references: ['technologies/replication_catalyst.webp', 'technologies/architecture.webp', 'technologies/photovoltaic_optimization.webp'],
@@ -266,6 +270,11 @@ export const ASSETS: ArtAsset[] = [
   { id: 'relics/first_ash_censer', kind: 'relic', faction: 'ash', brief: 'A blackened censer cut from the casing of a plasma cell, ember glow inside, a trail of ash and smoke; it never cools.' },
   { id: 'relics/ostrel_prism', kind: 'relic', brief: 'A clear crystal lens grown for months in a plasma furnace, held in a precise laboratory mount, a faint violet-blue plasma halo around it.' },
   { id: 'relics/varga_eye', kind: 'relic', brief: 'The sealed core of an old artificial intelligence: a fist-sized sphere of polished black glass and clean brushed steel, no rust, with a closed shutter ring like an eyelid and a blank serial plate, no light at all; dormant and ominous.' },
+
+  // Factions (signup screen, slices 002 and 062): `public/factions/<faction_code>.webp`, one per playable faction.
+  { id: 'factions/the_confederation', kind: 'faction', faction: 'confederation', brief: 'Heirs of the evacuation convoys, always on the move: at dusk a column of sand-white polymer cargo buggies and walkers, drivers with scarves over their faces, leaves a tidy rebuilt town of patched towers and salvaged solar panels; a founder carrying an enormous backpack and a scout on a ridge with binoculars lead the way across the sand towards the site of a new city. Orderly, hopeful, rebuilding city after city with what the ruins leave.' },
+  { id: 'factions/the_symbiosis', kind: 'faction', faction: 'symbiosis', brief: 'Colonists fused with mycelium who never quite die but grow back: in the shaded ruins of an old underground car park turned grow-field, figures in agronomist coveralls and respirators half-swallowed by white filaments tend clusters of huge pale mushrooms; plastic waste dissolves into white threads at their feet; behind them their city rises out of the ruins like a forest of shelf fungi, spore haze in shafts of light. Many, patient, calm and alive.' },
+  { id: 'factions/the_bastion_order', kind: 'faction', faction: 'bastion', brief: 'The last heirs of an army that never yields a wall: a fortified city behind concrete barriers, sandbags and old campus perimeter fences; a column of restored modern tanks and armoured trucks with mismatched riveted plates rolls out of the gate while soldiers in rounded helmets and plate carriers hold the wall beside dug-in heavy guns; searchlights cut the smoke, fires on the horizon. Heavy, slow, disciplined, unbreakable.' },
 
   // ── Guild exclusives (slice 056), one picture per faction: guilds.mts ──────────
   ...GUILD_ASSETS,

@@ -2,6 +2,7 @@ import path from 'path'
 import { fileURLToPath } from 'url'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
+import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
 
 const __filename = fileURLToPath(import.meta.url)
@@ -12,8 +13,26 @@ const clientSrc = path.join(repoRoot, 'packages', 'api-client', 'src')
 const serverCore = path.join(repoRoot, 'apps', 'server', 'src', 'core')
 const webSrc = path.join(__dirname, 'src')
 
+/**
+ * Build id (« Nouvelle version disponible », slice 062): the deployed commit (`VITE_BUILD_ID`, a Docker build arg in
+ * the deploy workflow), else the build time. Embedded in the bundle and written to `dist/version.json`, which open tabs
+ * poll; a different id means a new version was deployed.
+ */
+const buildId = process.env.VITE_BUILD_ID || new Date().toISOString()
+
+const versionFile = (id: string): Plugin => ({
+  name: 'eoneom-version-file',
+  apply: 'build',
+  generateBundle() {
+    this.emitFile({ type: 'asset', fileName: 'version.json', source: `${JSON.stringify({ id })}\n` })
+  },
+})
+
 export default defineConfig({
-  plugins: [ react(), tailwindcss() ],
+  plugins: [ react(), tailwindcss(), versionFile(buildId) ],
+  define: {
+    __EONEOM_BUILD_ID__: JSON.stringify(buildId),
+  },
   resolve: {
     alias: {
       '#alliance': path.resolve(webSrc, 'modules/alliance'),

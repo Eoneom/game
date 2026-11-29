@@ -5,7 +5,8 @@ import { BuildingList } from '#building/list'
 import { BuildingDetails } from '#building/details'
 import { LayoutPage } from '#ui/layout/page'
 import { LayoutDetailsEmpty } from '#ui/layout/details/empty'
-import { useGetBuilding } from '#building/hooks'
+import { useGetBuilding, useListBuildings } from '#building/hooks'
+import { isBuildingListed } from '#building/layer'
 import { Building } from '#types'
 
 interface Props {
@@ -15,7 +16,11 @@ interface Props {
   onSelect: (code: BuildingCode) => void
 }
 
-export const BuildingPage: React.FC<Props> = ({ cityId, selectedCode, onSelect }) => {
+export const BuildingPage: React.FC<Props> = ({ cityId, selectedCode: requestedCode, onSelect }) => {
+  // A building the list hides (another guild's, an undiscovered Reliquaire) does not open from a URL either.
+  const { data: list } = useListBuildings(cityId)
+  const requested = list?.buildings.find(entry => entry.code === requestedCode)
+  const selectedCode = requested && !isBuildingListed(requested) ? null : requestedCode
   const { data: building, isFetching } = useGetBuilding(cityId, selectedCode)
 
   const details = building ? (

@@ -64,6 +64,7 @@ vi.mock('#ui/header/resources/panel', () => ({
 import { Hud } from '#ui/shell/hud'
 import { ResourcePanelProvider } from '#ui/header/resources/context'
 import { formatHourlyRate, tickedStock } from '#ui/shell/hud-resources'
+import { reportDeployedVersion, resetVersionCheck } from '#ui/version/check'
 
 const renderHud = () => render(<ResourcePanelProvider><Hud /></ResourcePanelProvider>)
 
@@ -79,6 +80,20 @@ describe('HUD (slice 057)', () => {
   afterEach(() => {
     vi.useRealTimers()
     navigate.mockReset()
+  })
+
+  it('sits above the dock (z-40) so the location list and the resource panel are not covered', () => {
+    renderHud()
+    expect(screen.getByRole('banner')).toHaveClass('z-50')
+  })
+
+  it('shows « Nouvelle version disponible » once a newer build is deployed (slice 062)', () => {
+    renderHud()
+    expect(screen.queryByText('Nouvelle version disponible')).not.toBeInTheDocument()
+    act(() => reportDeployedVersion('a-newer-build', 'this-build'))
+    expect(screen.getByRole('banner')).toHaveTextContent('Nouvelle version disponible')
+    expect(screen.getByRole('button', { name: 'Recharger' })).toBeInTheDocument()
+    act(() => resetVersionCheck())
   })
 
   it('ticks the stock from the rate and caps it at the warehouse', () => {

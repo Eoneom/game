@@ -7,7 +7,8 @@ import { LayoutDetailsContent } from '#ui/layout/details/content'
 import { LayoutDetailsAction } from '#ui/layout/details/action'
 import { Cost } from '#cost/index'
 import { TechnologyDetailsResearch } from '#technology/details/research'
-import { EntityThumb } from '#ui/entity-thumb'
+import { EntityHero } from '#ui/entity-hero'
+import { LoreText } from '#ui/lore-text'
 
 interface Props {
   cityId: string
@@ -19,12 +20,10 @@ export const TechnologyDetails: React.FC<Props> = ({ cityId, technology }) => {
 
   return <>
     <LayoutDetailsContent>
-      <div className="flex gap-4">
-        <EntityThumb src={technologyImageSrc(technology.code)} alt="" />
-        <div className="min-w-0 flex-1 space-y-2">
-          <h2>{name}</h2>
-          <p>{effect}</p>
-        </div>
+      <EntityHero src={technologyImageSrc(technology.code)} alt="" />
+      <div className="space-y-2">
+        <h2>{name}</h2>
+        <p>{effect}</p>
       </div>
     </LayoutDetailsContent>
 
@@ -35,7 +34,7 @@ export const TechnologyDetails: React.FC<Props> = ({ cityId, technology }) => {
     </LayoutDetailsAction>
 
     <LayoutDetailsContent>
-      <p className='description'>{description}</p>
+      <LoreText>{description}</LoreText>
     </LayoutDetailsContent>
   </>
 }

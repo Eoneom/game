@@ -16,6 +16,7 @@ import { Hud } from '#ui/shell/hud'
 import { MAIN_PANEL_WIDE_WIDTH, MAIN_PANEL_WIDTH, MainPanel, useWidePanels } from '#ui/shell/panel'
 import { screenOf } from '#ui/shell/screens'
 import { PlayerDetail } from '#ui/shell/player-detail'
+import { useVersionCheck } from '#ui/version/check'
 
 /** Below this width the detail panel overlays the main panel (assumption 1). */
 const NARROW_QUERY = '(max-width: 1439.98px)'
@@ -67,6 +68,8 @@ export const WorldLayout: React.FC = () => {
   const [ detailSlot, setDetailSlot ] = useState<HTMLElement | null>(null)
   const [ detailCount, setDetailCount ] = useState(0)
   const detail = readDetail(detailParam)
+  // « Nouvelle version disponible » (slice 062): the HUD shows it once a newer build is deployed.
+  useVersionCheck()
 
   const registerDetail = useCallback(() => {
     setDetailCount(count => count + 1)

@@ -55,7 +55,7 @@ interface MovementSendWizardProps {
   onCancel: () => void
   /** Route only: send from another own location (troops and cargo are dropped, they belong to the old one). */
   onOriginChange?: (origin: MovementOrigin, state: MovementSendState) => void
-  /** Drawer: the recap renders below the steps instead of in the right details panel. */
+  /** Drawer: the recap renders below the steps instead of in the right details panel (steps 1 and 2 only). */
   layout?: 'page' | 'drawer'
   /** Map drawer: the planned path of the estimate (turn points), drawn on the map; `null` when there is none (slice 055). */
   onRouteChange?: (path: [number, number][] | null) => void
@@ -373,6 +373,7 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
               }
               : null,
           }}
+          capacity={capacity}
           limitReached={limitReached || Boolean(action === MovementAction.EXPLORE && site?.kind === 'public' && site.visited_by_me)}
           sending={createMovement.isPending}
           onSend={send}
@@ -390,7 +391,8 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
     </div>
   )
 
-  const recap = (
+  // Step 3 is the full summary (order line, troops, cargo, strategy, arrival, movement cap): no side recap there.
+  const recap = step === 'recap' ? null : (
     <MovementSendRecapPanel
       originLabel={originLabel}
       destination={destination}
@@ -409,7 +411,7 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
     return (
       <div className="space-y-4">
         {content}
-        <div className="border-t border-rust/40 pt-3">{recap}</div>
+        {recap && <div className="border-t border-rust/40 pt-3">{recap}</div>}
       </div>
     )
   }
