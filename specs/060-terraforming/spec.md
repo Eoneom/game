@@ -9,7 +9,7 @@ Since [`055`](../055-world-generation/spec.md), a cell's resource coefficients (
 Cities and outposts do not work the same, so terraforming differs:
 
 - **City — projects**: a new building, the **Station de terraformation**, unlocks four **project tracks**, one per resource. Each track offers **three repeatable projects** with a fixed gain and a fixed cost: the better tier improves faster but costs much more per point.
-- **Outpost — improvements by convoy**: an outpost has no buildings. The player orders an **improvement** on the outpost; a **convoy carries the materials** from a city, and the work runs on site once it arrives. An outpost specialises in **one improvement**, with the same three repeatable tiers.
+- **Outpost — improvements by convoy**: an outpost has no buildings. The player orders an **improvement** on the outpost; a **convoy carries the materials** from a city, and the work runs on site once it arrives. An outpost can improve only what it gathers, **plastic and mushroom**, with the same three repeatable tiers.
 
 Improvements **belong to the cell**: an abandoned or captured settlement keeps them for the next owner, and an outpost turned into a city keeps them. They are **permanent** (no decay). The terrain itself never changes.
 
@@ -22,8 +22,8 @@ Outcome of an interview with the player (2026-11-29).
 | Topic | Decision |
 | --- | --- |
 | City | **Projects per resource**: a new building unlocks one project track per resource. |
-| Repeatable tiers | Each track (and each outpost specialty) has **three projects that can be run any number of times** for a **fixed gain** at a **fixed cost**, all with the **same duration**; a better tier gives a bigger gain per run (faster improvement) at a much higher cost per point (player decision, 2026-11-29). |
-| Outpost | **Improvements by convoy**: materials sent from a city build one improvement on the outpost. **Same costs, gains and durations as cities** (no cheaper route through an outpost that is later settled). |
+| Repeatable tiers | Each track (city or outpost) has **three projects that can be run any number of times** for a **fixed gain** at a **fixed cost**, all with the **same duration**; a better tier gives a bigger gain per run (faster improvement) at a much higher cost per point (player decision, 2026-11-29). |
+| Outpost | **Improvements by convoy**: materials sent from a city improve the outpost cell, for **plastic and mushroom only** (what outposts gather; no water or plasma gathering on outposts, player decision 2026-11-29). No single specialty: both can be maxed. **Same costs, gains and durations as cities** (no cheaper route through an outpost that is later settled). |
 | Ownership | **Belongs to the cell**: kept when the settlement is abandoned, captured, or turned from outpost into city. |
 | Upkeep | **None**: improvements are permanent. |
 | Cost | **Really costly, with plasma**: plasma is the main cost of every run, with large plastic and mushroom costs and long durations. |
@@ -92,21 +92,19 @@ The building's detail panel (057) lists the four tracks with the cell's current 
 
 ### Choosing the improvement
 
-On a permanent outpost (011), the outpost panel offers four improvement types; the first order **fixes the outpost's specialty** (only that type can be run afterwards; changing needs the outpost to be abandoned and resettled — the existing bonus stays on the cell).
+On a permanent outpost (011), the outpost panel offers the two improvement types of what outposts gather; either can be run at any time, so both can be raised to the cap. Water and solar are **city-only** tracks: outposts do not gather them, and plasma is never terraformed (its coefficient stays 1, 026 / 055).
 
 | Type (code) | Resource | FR name |
 | --- | --- | --- |
-| `irrigation` | water | Irrigation |
 | `mycelium_beds` | mushroom | Lits de mycélium |
 | `deep_drill` | plastic | Foreuse profonde |
-| `solar_array` | solar | Réseau solaire |
 
 - The same **three repeatable tiers** as cities, each with a fixed gain and cost and the same work time ([table below](#the-convoy)).
 - One improvement order at a time per outpost.
 
 ### The convoy
 
-1. The player picks the **source city** and confirms: the run's materials (plastic, mushroom, plasma, water for `irrigation`) are taken from that city and loaded on **carriers** from its garrison (enough capacity is required, `terraform:not-enough-carriers`).
+1. The player picks the **source city** and confirms: the run's materials (plastic, mushroom, plasma) are taken from that city and loaded on **carriers** from its garrison (enough capacity is required, `terraform:not-enough-carriers`).
 2. A **`terraform` movement** travels along the path (055) to the outpost; it can be intercepted like a transport (its cargo is loot for the attacker; the order is cancelled).
 3. On arrival the materials are spent, the **work starts** on site and the carriers return home.
 4. When the work ends, the cell's improvement rises by the tier's gain (`terraform:finished` event, report).
@@ -117,14 +115,14 @@ On a permanent outpost (011), the outpost panel offers four improvement types; t
 | `standard` | Aménagement | +0.10 | 120 000 | 120 000 | 60 000 | 4 |
 | `large` | Grand aménagement | +0.20 | 480 000 | 480 000 | 240 000 | 8 |
 
-**Costs, gains and duration are the same as in cities** (player decision, 2026-11-29): otherwise terraforming an outpost and settling it into a city would be a cheaper route than terraforming a city. Every tier takes **24 h** of work on site (scaled), like city projects; station levels 9–10 of the source city shorten it the same way. Outposts differ by logistics and risk, not price: each run needs a convoy that can be intercepted and looted, the outpost has a single specialty, and it is more exposed than a city. `irrigation` adds water equal to half the plasma amount. The carried weight follows the transport weights (035), so the large tier needs many carriers; one convoy carries one run.
+**Costs, gains and duration are the same as in cities** (player decision, 2026-11-29): otherwise terraforming an outpost and settling it into a city would be a cheaper route than terraforming a city. Every tier takes **24 h** of work on site (scaled), like city projects; station levels 9–10 of the source city shorten it the same way. Outposts differ by logistics and risk, not price: each run needs a convoy that can be intercepted and looted, only plastic and mushroom can be improved, and an outpost is more exposed than a city. The carried weight follows the transport weights (035), so the large tier needs many carriers; one convoy carries one run.
 
 - A battle lost on the outpost during the work **pauses** it; capture or abandon of the outpost cancels it (materials lost). The cell keeps the bonus of finished runs.
 - A **Bâtisseurs** engineer ([`056`](../056-guilds/spec.md)) sent with the convoy halves the work time (assumption 6).
 
 ### Outpost UI
 
-The outpost panel shows the specialty, the cell's base and improved coefficient, the three tiers with cost and effect (greyed when the chosen source city's station is too low), and « Envoyer le convoi » (source city, carriers needed, travel time). The convoy appears in movements (045) with its own action label « Aménagement ».
+The outpost panel shows, for plastic and mushroom, the cell's base and improved coefficient, the three tiers with cost and effect (greyed when the chosen source city's station is too low), and « Envoyer le convoi » (source city, carriers needed, travel time). The convoy appears in movements (045) with its own action label « Aménagement ».
 
 ## 4. Map and information
 
@@ -141,8 +139,8 @@ The outpost panel shows the specialty, the cell's base and improved coefficient,
 | `GET` | `/city/:city_id/terraform` | Tracks with the cell bonus, the three tiers (gain, cost, duration, station requirement), running project. |
 | `POST` | `/city/:city_id/terraform` | `{ track, tier }`. Errors: `terraform:station-level`, `terraform:busy`, `terraform:cap-reached`, `city:not-enough-resources`. |
 | `DELETE` | `/city/:city_id/terraform` | Cancels the running project (80 % refund). |
-| `GET` | `/outpost/:outpost_id/terraform` | Specialty, cell bonus, the three tiers, running order. |
-| `POST` | `/outpost/:outpost_id/terraform` | `{ type, tier, city_id }` (type only on the first order). Errors: `terraform:specialty-fixed`, `terraform:station-level` (source city), `terraform:busy`, `terraform:not-enough-carriers`, `terraform:cap-reached`, `terraform:outpost-temporary`. |
+| `GET` | `/outpost/:outpost_id/terraform` | Plastic and mushroom bonuses, the three tiers, running order. |
+| `POST` | `/outpost/:outpost_id/terraform` | `{ type, tier, city_id }` (`type` is `deep_drill` or `mycelium_beds`). Errors: `terraform:invalid-type`, `terraform:station-level` (source city), `terraform:busy`, `terraform:not-enough-carriers`, `terraform:cap-reached`, `terraform:outpost-temporary`. |
 
 WebSocket: `terraform:started`, `terraform:finished` (city and outpost). Reports: `terraform` (finished, convoy intercepted, work cancelled).
 
@@ -151,7 +149,7 @@ WebSocket: `terraform:started`, `terraform:finished` (city and outpost). Reports
 Migration (next free number):
 
 - `cell_improvement` (`cell_id`, `resource`, `bonus` numeric(3,2), `updated_at`), unique (`cell_id`, `resource`).
-- `terraform_project` (`id`, `city_id`, `track`, `tier`, `started_at`, `finish_at`) for running city projects; `outpost.terraform_specialty` (text, nullable); `terraform_work` (`id`, `outpost_id`, `tier`, `movement_id`, `started_at`, `finish_at`, `status`).
+- `terraform_project` (`id`, `city_id`, `track`, `tier`, `started_at`, `finish_at`) for running city projects; `terraform_work` (`id`, `outpost_id`, `type`, `tier`, `movement_id`, `started_at`, `finish_at`, `status`).
 - The cell repository returns cells with **effective** coefficients (base + improvement, capped at 3.5) and exposes the base and the bonus separately, so the many readers of `resource_coefficient` and `solar_coefficient` stay unchanged. The 044 terrain cache is not affected (coefficients are not in `/world/terrain`).
 - Jobs: `terraform.project-finish`, `terraform.work-finish`.
 
@@ -163,7 +161,7 @@ Migration (next free number):
 | Effective values | City production, energy, outpost gathering, breakdown, overlay and exploration all read the effective coefficient. |
 | Ownership | Improvements survive abandon, capture and outpost-to-city settle; next owner benefits. |
 | City projects | Station requirements; tier gates (1 / 4 / 8); a tier repeated keeps the same cost and gain; same 24 h duration for every tier, −5 % per station level above 8; one project per city; aquifer water; cancel refund. |
-| Outpost | Specialty fixed by the first order; tier gated by the source city's station; costs, gains and 24 h work time identical to cities; carriers required by weight; interception loots the cargo and cancels; work starts on arrival; pause on lost battle; cancel on capture or abandon; Bâtisseurs engineer halves work time. |
+| Outpost | Only plastic and mushroom types, both can be run and maxed; water and solar refused; tier gated by the source city's station; costs, gains and 24 h work time identical to cities; carriers required by weight; interception loots the cargo and cancels; work starts on arrival; pause on lost battle; cancel on capture or abandon; Bâtisseurs engineer halves work time. |
 | Map | Hover card text; mark on explored improved cells; spy report lines. |
 
 ## Out of scope
@@ -171,6 +169,7 @@ Migration (next free number):
 - Changing a cell's terrain type.
 - Decay or upkeep.
 - Terraforming cells with no settlement.
+- Water or plasma gathering on outposts, and plasma terraforming (plasma stays 1 on every cell).
 - AI use (to be added to [`058`](../058-smarter-ai-players/spec.md) when it is implemented).
 - Bâtisseurs board service for terraforming (follow-up).
 
@@ -189,7 +188,7 @@ Migration (next free number):
 2. **Terrain never changes**; only coefficients (default).
 3. **Map mark and hover card** for improved cells (default).
 4. City: **three repeatable tiers** per track (+0.05 / +0.10 / +0.20 per run, 24 h each), unlocked at station levels **1 / 4 / 8**; levels 9–10 shorten projects by 5 % each; station needs inductor 5 and architecture 6.
-5. Outpost: **one specialty**, the same three repeatable tiers with **the same costs and 24 h duration as cities**, gated by the **source city's station level**; one run per `terraform` convoy, which can be intercepted.
+5. Outpost: **plastic and mushroom only** (no single specialty), the same three repeatable tiers with **the same costs and 24 h duration as cities**, gated by the **source city's station level**; one run per `terraform` convoy, which can be intercepted.
 6. A **Bâtisseurs** engineer in the convoy halves the work time.
 7. Cost tables of §2 and §3: each tier doubles the cost per point of the tier below (plasma-heavy); durations scaled by `GAME_TIME_SCALE`.
 8. Cancelling a city project refunds **80 %**; outpost materials are lost on cancel.
