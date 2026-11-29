@@ -167,7 +167,7 @@ Typical full-stack local setup: Postgres running and migrated, then `yarn dev` (
 
 ### Production deployment
 
-The game runs at https://eoneom.kroustille.com from one Docker image (root [`Dockerfile`](Dockerfile)) with its own Postgres and nightly backups ([`deploy/docker-compose.yml`](deploy/docker-compose.yml)). Every CI run that passes on `main` deploys it ([`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)). One-time setup, logs, backups, world reset and rollback: [docs/deploy.md](docs/deploy.md).
+The game runs at https://eoneom.kroustille.com from one Docker image (root [`Dockerfile`](Dockerfile)) with its own Postgres and nightly backups ([`deploy/docker-compose.yml`](deploy/docker-compose.yml)). Every push to `main` runs CI, then deploys it if CI passes ([`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)). One-time setup, logs, backups, world reset and rollback: [docs/deploy.md](docs/deploy.md).
 
 ## Interact with the server
 

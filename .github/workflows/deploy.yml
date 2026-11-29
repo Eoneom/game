@@ -1,9 +1,9 @@
 # Builds the game's Docker image, pushes it to GitHub's container registry, then deploys it on the
-# VPS with Docker Compose. Runs after every CI run that passed on a push to main, or by hand from
-# the Actions tab (main only).
+# VPS with Docker Compose. Runs on every push to main, or by hand from the Actions tab (main only):
+# CI runs first (the ci.yml workflow, called here) and nothing is built or deployed unless it passes.
 #
-# The repository is public: a deploy only ever starts from main of this repository, never from a
-# pull request or a fork, and it builds exactly the commit CI tested.
+# The repository is public: pushes to main only come from people with write access, and pull
+# requests (including forks) never trigger this workflow.
 #
 # Repository settings used (see docs/deploy.md):
 # - environment production       holds the secrets below, limited to the main branch
@@ -16,10 +16,13 @@
 name: Build and deploy
 
 on:
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
+  push:
     branches: [main]
+    # Changes that do not affect the running game neither test nor redeploy it.
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "specs/**"
   workflow_dispatch:
 
 concurrency:
@@ -29,18 +32,19 @@ concurrency:
 env:
   IMAGE: ghcr.io/eoneom/game
   SITE_URL: https://eoneom.kroustille.com
-  # The commit CI tested; for a manual run, the head of main.
-  SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+  SHA: ${{ github.sha }}
 
 jobs:
+  ci:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+    secrets:
+      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+
   build:
-    # `branches: [main]` alone also matches a fork's branch named main: check the run came from a
-    # push to this repository (CI only runs on pushes to main and on pull requests).
-    if: >-
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
-      (github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.event == 'push' &&
-       github.event.workflow_run.head_repository.full_name == github.repository)
+    needs: ci
     runs-on: ubuntu-latest
     permissions:
       contents: read

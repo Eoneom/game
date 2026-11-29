@@ -1,10 +1,13 @@
 name: CI
 
+# Tests and builds. Runs on pull requests; on main, the deploy workflow calls it before deploying.
 on:
-  push:
-    branches: [main]
   pull_request:
     branches: [main]
+  workflow_call:
+    secrets:
+      CODECOV_TOKEN:
+        required: false
 
 permissions:
   contents: read
