@@ -137,6 +137,7 @@ describe('troopGetMovementHandler', () => {
         action: MovementAction.EXPLORE,
         kind: MovementKind.OUTGOING,
         battle_id: null,
+        route_id: null,
         combat_strategy: null,
         origin: {
           x: 0,

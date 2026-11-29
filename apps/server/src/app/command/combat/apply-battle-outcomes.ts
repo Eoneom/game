@@ -667,6 +667,19 @@ export async function applyBattleOutcomes({
     }
     await Promise.all(promises)
 
+    // Slice 061: carriers lost at a route origin leave their routes; a captured settlement takes its routes along.
+    await Factory.getResourceRoutePort().onSettlementBattle({
+      cell_id: destination_cell.id,
+      defender_player_id: battle.defender_player_id,
+      captured: !captures_location || !battle.target_id
+        ? null
+        : {
+          kind: battle.target_kind === BattleTargetKind.CITY ? 'city' : 'outpost',
+          id: battle.target_id,
+        },
+      at: finished_at,
+    })
+
     const return_movement_id = has_trip
       ? await createCarriersReturnTrip({
         attack_movement: movement,

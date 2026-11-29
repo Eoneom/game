@@ -18,6 +18,7 @@ import { RelicEndpoint } from './endpoints/relic'
 import { AdminEndpoint } from './endpoints/admin'
 import { WorldEventEndpoint } from './endpoints/world-event'
 import { GuildEndpoint } from './endpoints/guild'
+import { ResourceRouteEndpoint } from './endpoints/route'
 import { Fetcher } from './fetcher'
 export { TechnologyCode } from '@server-core/technology/constant/code'
 export { BuildingCode } from '@server-core/building/constant/code'
@@ -124,6 +125,27 @@ export { JournalError } from '@server-core/journal/error'
 export { RelicError } from '@server-core/relic/error'
 export { WorldEventError } from '@server-core/world-event/error'
 export { GuildError } from '@server-core/guild/error'
+export { RouteError } from '@server-core/route/error'
+export {
+  ROUTE_INTERVAL_MAX_MS,
+  ROUTE_INTERVAL_MIN_MS,
+  ROUTE_NAME_MAX_LENGTH,
+  ROUTE_ORIGIN_FILL_MAX,
+  ROUTE_ORIGIN_FILL_MIN,
+  ROUTE_RESOURCES,
+} from '@server-core/route/constant'
+export type {
+  RouteAmounts,
+  RouteCargo,
+  RouteEndpoint,
+  RouteEndpointKind,
+  RoutePauseReason,
+  RouteResource,
+  RouteRule,
+  RouteSkipReason,
+  RouteState,
+  RouteTripOutcome,
+} from '@server-core/route/type'
 export {
   GuildCode,
   GuildServiceCode,
@@ -201,6 +223,7 @@ export class Client {
   public admin: AdminEndpoint
   public worldEvent: WorldEventEndpoint
   public guild: GuildEndpoint
+  public route: ResourceRouteEndpoint
 
   constructor({ base_url }: { base_url: string }) {
     this.fetcher = new Fetcher({ base_url })
@@ -225,5 +248,6 @@ export class Client {
     this.admin = new AdminEndpoint({ fetcher: this.fetcher })
     this.worldEvent = new WorldEventEndpoint({ fetcher: this.fetcher })
     this.guild = new GuildEndpoint({ fetcher: this.fetcher })
+    this.route = new ResourceRouteEndpoint({ fetcher: this.fetcher })
   }
 }

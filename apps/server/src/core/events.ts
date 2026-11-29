@@ -64,4 +64,8 @@ export enum AppEvent {
   GuildBoardUpdated = 'guild:board-updated',
   /** « Tracer une route » laid a road: every connected player refetches the terrain. */
   WorldRoadsUpdated = 'world:roads-updated',
+  /** Slice 061: a route of the player changed (state, departure, skip, arrival). */
+  RouteUpdated = 'route:updated',
+  /** Slice 061: an ally's route trip unloaded in one of the player's cities. */
+  RouteDelivered = 'route:delivered',
 }

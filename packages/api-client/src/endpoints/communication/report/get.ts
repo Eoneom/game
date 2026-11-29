@@ -40,6 +40,12 @@ export interface CommunicationGetReportDataResponse {
     attacker_name: string
     defender_name: string
   }
+  /** `delivery` reports: whose resource route unloaded in the city (slice 061); `sender_name` is `[TAG] Name`. */
+  delivery?: {
+    sender_player_id: string
+    sender_name: string
+    route_name: string
+  }
   /** `reinforcement` reports: who stationed the troops in the city (slice 033). */
   reinforcement?: {
     owner_player_id: string

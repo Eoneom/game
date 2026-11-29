@@ -124,6 +124,8 @@ import { nextGuildFadeAt } from '#app/command/guild/schedule'
   // Slice 056: guild board sweep now, boost fade at the next 04:00 Europe/Paris.
   await jobQueue.ensureGuildTickScheduled({ execute_at: now() })
   await jobQueue.ensureGuildBoostFadeScheduled({ execute_at: nextGuildFadeAt(now()) })
+  // Slice 061: resource route departures, checked now then every 5 game minutes.
+  await jobQueue.ensureRouteCheckScheduled({ execute_at: now() })
 
   await jobQueue.ensureSystemPlayerTickScheduled({
     execute_at: now(),

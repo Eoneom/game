@@ -36,6 +36,8 @@ export interface TroopListMovementDataResponse {
     arrive_at: number
     /** Set while an arrived attack is in battle. */
     battle_id: string | null
+    /** The resource route of a trip or of its carriers' return trip (slice 061). */
+    route_id: string | null
     resources: Resource
     troops: {
       code: TroopCode

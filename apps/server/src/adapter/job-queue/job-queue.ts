@@ -142,6 +142,12 @@ import {
   scheduleGuildBoostFade,
   scheduleGuildTick,
 } from '#adapter/job-queue/guild/jobs'
+import {
+  ROUTE_CHECK_QUEUE,
+  ensureRouteCheckScheduled,
+  getPendingRouteCheck,
+  scheduleRouteCheck,
+} from '#adapter/job-queue/route/check'
 
 export class JobQueue implements JobQueuePort {
   private readonly ctx: JobQueueContext
@@ -193,6 +199,7 @@ export class JobQueue implements JobQueuePort {
     await this.ctx.boss.createQueue(WORLD_EVENT_HORDE_WAVE_QUEUE, { policy: 'stately' })
     await this.ctx.boss.createQueue(GUILD_TICK_QUEUE, { policy: 'stately' })
     await this.ctx.boss.createQueue(GUILD_BOOST_FADE_QUEUE, { policy: 'stately' })
+    await this.ctx.boss.createQueue(ROUTE_CHECK_QUEUE, { policy: 'stately' })
     for (const queue of Object.values(RELIC_JOB_QUEUES)) {
       await this.ctx.boss.createQueue(queue)
     }
@@ -454,6 +461,18 @@ export class JobQueue implements JobQueuePort {
 
   async ensureGuildBoostFadeScheduled(args: { execute_at: number }): Promise<string | null> {
     return ensureGuildBoostFadeScheduled(this.ctx, args)
+  }
+
+  async scheduleRouteCheck(args: { execute_at: number }): Promise<string | null> {
+    return scheduleRouteCheck(this.ctx, args)
+  }
+
+  async ensureRouteCheckScheduled(args: { execute_at: number }): Promise<string | null> {
+    return ensureRouteCheckScheduled(this.ctx, args)
+  }
+
+  async getPendingRouteCheck(): Promise<number | null> {
+    return getPendingRouteCheck(this.ctx)
   }
 
   async scheduleWorldEventTick(args: { execute_at: number }): Promise<string | null> {

@@ -141,6 +141,11 @@ export async function citySettle({
       cell_id: cell.id,
       at: now(),
     })
+    // Slice 061: the outpost's resource routes follow the new city.
+    await Factory.getResourceRoutePort().onOutpostSettled({
+      outpost_id: outpost.id,
+      city_id: city.id,
+    })
 
     await Factory.getObjectiveRecorder().count({
       player_id,

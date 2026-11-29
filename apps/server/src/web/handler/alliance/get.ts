@@ -7,6 +7,7 @@ import { AllianceGetResponse } from '@eoneom/api-client/src/endpoints/alliance/g
 import { AllianceMineResponse } from '@eoneom/api-client/src/endpoints/alliance/mine'
 import { AllianceSearchResponse } from '@eoneom/api-client/src/endpoints/alliance/search'
 import { getPlayerIdFromContext } from '#web/helpers'
+import { Factory } from '#adapter/factory'
 import { allianceDetailsMapper } from '#web/handler/alliance/mapper'
 import { AllianceGetQuery } from '#query/alliance/get'
 import { AllianceMineQuery } from '#query/alliance/mine'
@@ -19,9 +20,16 @@ export const allianceMineHandler = async (
 ) => {
   try {
     const player_id = getPlayerIdFromContext(res)
-    const {
-      alliance, cooldown_until
-    } = await new AllianceMineQuery().run({ player_id })
+    const [
+      {
+        alliance, cooldown_until
+      },
+      route_refused_player_ids,
+    ] = await Promise.all([
+      new AllianceMineQuery().run({ player_id }),
+      // Slice 061: the players whose resource routes the viewer refuses.
+      Factory.getRepository().resource_route.listRefusals(player_id),
+    ])
 
     return res.json({
       status: 'ok',
@@ -35,6 +43,7 @@ export const allianceMineHandler = async (
           : null,
         cooldown_until,
         viewer_player_id: player_id,
+        route_refused_player_ids,
       }
     })
   } catch (err) {

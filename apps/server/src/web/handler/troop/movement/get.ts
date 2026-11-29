@@ -53,6 +53,7 @@ const response_mapper = ({
     action: movement.action,
     kind: movement.getKind(),
     battle_id,
+    route_id: movement.route_id,
     combat_strategy: movement.combat_strategy,
     origin: {
       x: movement.origin.x,

@@ -266,6 +266,12 @@ export interface JobQueue {
   scheduleGuildBoostFade(args: { execute_at: number }): Promise<string | null>
   ensureGuildBoostFadeScheduled(args: { execute_at: number }): Promise<string | null>
 
+  /** Resource route departures (slice 061, queue `route.check`), self-rescheduling; ensured at boot. */
+  scheduleRouteCheck(args: { execute_at: number }): Promise<string | null>
+  ensureRouteCheckScheduled(args: { execute_at: number }): Promise<string | null>
+  /** Time of the next `route.check`, `null` when none is planned. */
+  getPendingRouteCheck(): Promise<number | null>
+
   /** World event scheduler (slice 053, queue `world-event.tick`), self-rescheduling; ensured at boot. */
   scheduleWorldEventTick(args: { execute_at: number }): Promise<string | null>
 

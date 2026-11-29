@@ -78,6 +78,11 @@ import {
   runGuildBoostFade,
   runGuildTick,
 } from '#app/command/guild/schedule'
+import {
+  ROUTE_CHECK_QUEUE,
+  type RouteCheckJobData,
+} from '#adapter/job-queue/route/check'
+import { runRouteCheck } from '#app/command/route/check'
 import { transitionWorldEvent } from '#app/command/world-event/lifecycle'
 import { spawnHordeWave } from '#app/command/world-event/horde'
 import { Factory } from '#adapter/factory'
@@ -530,6 +535,17 @@ export const registerJobWorkers = async (jobQueue: JobQueue = Factory.getJobQueu
       for (const job of jobs) {
         logger.info('processing guild boost fade', { job_id: job.id })
         await runGuildBoostFade({ at: Math.max(Date.now(), job.startAfter.getTime()) })
+      }
+    }
+  )
+
+  // Slice 061: resource route departures; reschedules itself.
+  await queue.work<RouteCheckJobData, void, { includeMetadata: true }>(
+    ROUTE_CHECK_QUEUE,
+    { includeMetadata: true },
+    async (jobs) => {
+      for (const job of jobs) {
+        await runRouteCheck({ at: Math.max(Date.now(), job.startAfter.getTime()) })
       }
     }
   )

@@ -41,6 +41,8 @@ export interface TroopListQueryResponse {
   recruit_queue_limit: number
   /** Carriers held by the player's open exchange orders of the city (slice 035); empty for outposts. */
   exchange_reservations: CarrierReservation[]
+  /** Carriers assigned to the player's resource routes leaving from here while home (slice 061). */
+  route_reservations: CarrierReservation[]
 }
 
 export class TroopListQuery extends GenericQuery<TroopListQueryRequest, TroopListQueryResponse> {
@@ -64,7 +66,8 @@ export class TroopListQuery extends GenericQuery<TroopListQueryRequest, TroopLis
       pending_recruit,
       recruit_queue,
       command_center_level,
-      exchange_reservations
+      exchange_reservations,
+      route_reservations,
     ] = await Promise.all([
       this.repository.troop.listInCell({
         cell_id: cell.id,
@@ -95,7 +98,11 @@ export class TroopListQuery extends GenericQuery<TroopListQueryRequest, TroopLis
           cell_id: cell.id,
           player_id
         })
-        : Promise.resolve([])
+        : Promise.resolve([]),
+      Factory.getResourceRoutePort().reservedCarriers({
+        cell_id: cell.id,
+        player_id,
+      }),
     ])
 
     const costs = troops.reduce((acc, troop) => {
@@ -132,7 +139,8 @@ export class TroopListQuery extends GenericQuery<TroopListQueryRequest, TroopLis
         : null,
       recruit_queue,
       recruit_queue_limit: BuildingService.getRecruitQueueLimit({ command_center_level }),
-      exchange_reservations
+      exchange_reservations,
+      route_reservations,
     }
   }
 

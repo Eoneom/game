@@ -31,6 +31,8 @@ type MovementEntityProps = BaseEntity & {
   world_event_id?: string | null
   /** The cells the movement crosses (slice 055 §4), compressed by `encodePath`; `null` on older movements. */
   path?: string | null
+  /** A trip of a resource route and its carriers' return trip (slice 061); `null` once the route is deleted. */
+  route_id?: string | null
 }
 
 export class MovementEntity extends BaseEntity {
@@ -49,6 +51,7 @@ export class MovementEntity extends BaseEntity {
   readonly concealed: boolean
   readonly world_event_id: string | null
   readonly path: string | null
+  readonly route_id: string | null
 
   private constructor({
     id,
@@ -72,6 +75,7 @@ export class MovementEntity extends BaseEntity {
     concealed = false,
     world_event_id = null,
     path = null,
+    route_id = null,
   }: MovementEntityProps) {
     super({ id })
 
@@ -90,6 +94,7 @@ export class MovementEntity extends BaseEntity {
     this.concealed = concealed
     this.world_event_id = world_event_id
     this.path = path
+    this.route_id = route_id
   }
 
   static create(props: MovementEntityProps): MovementEntity {

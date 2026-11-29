@@ -16,6 +16,8 @@ export interface TroopListDataResponse {
     count: number
     /** Carriers held by open exchange orders of the city ("réservés pour la bourse", slice 035); 0 elsewhere. */
     exchange_reserved: number
+    /** Carriers assigned to resource routes leaving from here while home (« dont N sur une route », slice 061). */
+    route_reserved: number
     ongoing_recruitment?: {
       finish_at: number
       remaining_count: number

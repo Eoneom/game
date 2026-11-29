@@ -580,6 +580,19 @@ export function setupWebSocketServer(
       (player_id) => game_connection_factions.get(player_id) === faction_code
     ))
   })
+  // Slice 061: resource routes, to their owner; deliveries to the ally who received the cargo.
+  eventBus.on(AppEvent.RouteUpdated, ({
+    player_id, ...payload
+  }) => sendToPlayer(player_id, {
+    type: AppEvent.RouteUpdated,
+    ...payload,
+  }))
+  eventBus.on(AppEvent.RouteDelivered, ({
+    player_id, ...payload
+  }) => sendToPlayer(player_id, {
+    type: AppEvent.RouteDelivered,
+    ...payload,
+  }))
   eventBus.on(AppEvent.WorldRoadsUpdated, ({ road_revision }) => sendToGamePlayers({
     type: AppEvent.WorldRoadsUpdated,
     road_revision,

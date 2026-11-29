@@ -290,6 +290,7 @@ export interface Movement {
   site_id: string | null;
   site_stance: string | null;
   path: string | null;
+  route_id: string | null;
   started_at: Generated<Timestamp>;
   water: Generated<number>;
   world_event_id: string | null;
@@ -671,6 +672,12 @@ export interface ReportRelic {
   report_id: string;
 }
 
+export interface ReportDelivery {
+  report_id: string;
+  route_name: string;
+  sender_player_id: string;
+}
+
 export interface ReportGuild {
   job_id: string | null;
   metadata_json: Json;
@@ -715,6 +722,42 @@ export interface ReportTroop {
   count: number;
   id: Generated<string>;
   report_id: string;
+}
+
+export interface Route {
+  cargo_json: Json;
+  created_at: Generated<Timestamp>;
+  destination_id: string;
+  destination_kind: string;
+  id: Generated<string>;
+  last_departure_at: Timestamp | null;
+  name: string;
+  on_trip: Generated<boolean>;
+  origin_id: string;
+  origin_kind: string;
+  pause_reason: string | null;
+  player_id: string;
+  rule_json: Json;
+  state: string;
+}
+
+export interface RouteCarrier {
+  count: number;
+  route_id: string;
+  troop_code: string;
+}
+
+export interface RouteLog {
+  at: Timestamp;
+  detail_json: Json;
+  id: Generated<string>;
+  kind: string;
+  route_id: string;
+}
+
+export interface AllianceRouteRefusal {
+  player_id: string;
+  refused_player_id: string;
 }
 
 export interface ResourceStock {
@@ -877,6 +920,7 @@ export interface DB {
   alliance_application: AllianceApplication;
   alliance_invitation: AllianceInvitation;
   alliance_member: AllianceMember;
+  alliance_route_refusal: AllianceRouteRefusal;
   auth: Auth;
   battle: Battle;
   battle_round: BattleRound;
@@ -928,6 +972,7 @@ export interface DB {
   relic_world_trigger: RelicWorldTrigger;
   report_expedition: ReportExpedition;
   report_caravan: ReportCaravan;
+  report_delivery: ReportDelivery;
   report_guild: ReportGuild;
   report_relic: ReportRelic;
   report_reinforcement: ReportReinforcement;
@@ -936,6 +981,9 @@ export interface DB {
   report_world_event: ReportWorldEvent;
   report_troop: ReportTroop;
   resource_stock: ResourceStock;
+  route: Route;
+  route_carrier: RouteCarrier;
+  route_log: RouteLog;
   site: Site;
   site_event: SiteEvent;
   site_visit: SiteVisit;

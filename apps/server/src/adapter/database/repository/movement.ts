@@ -116,6 +116,7 @@ export class PostgresMovementRepository
       concealed: row.concealed,
       world_event_id: row.world_event_id,
       path: row.path,
+      route_id: row.route_id,
     })
   }
 
@@ -142,6 +143,7 @@ export class PostgresMovementRepository
       concealed: entity.concealed,
       world_event_id: entity.world_event_id,
       path: entity.path,
+      route_id: entity.route_id,
     }
   }
 }

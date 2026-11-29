@@ -61,6 +61,12 @@ const queryResult = {
       troop_code: 'WARRIOR',
       count: 2
     }
+  ],
+  route_reservations: [
+    {
+      troop_code: 'WARRIOR',
+      count: 1
+    }
   ]
 }
 
@@ -120,6 +126,7 @@ describe('troopListCityHandler', () => {
             code: 'WARRIOR',
             count: 5,
             exchange_reserved: 2,
+            route_reserved: 1,
             ongoing_recruitment: undefined,
             cost: {
               plastic: 30,

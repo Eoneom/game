@@ -63,6 +63,12 @@ async function removeMember({
 }): Promise<{ remaining_ids: string[], returned: ReturnedReinforcement[] }> {
   await Factory.getRepository().alliance.removeMember(player_id)
   const remaining_ids = await listMemberIds(alliance_id)
+  // Slice 061: resource routes between them pause (« Plus allié »).
+  await Factory.getResourceRoutePort().onAllianceSplit({
+    departed_ids: [ player_id ],
+    remaining_ids,
+    at,
+  })
   const returned = await returnReinforcementsBetween({
     player_id,
     other_player_ids: remaining_ids,
@@ -158,6 +164,12 @@ export async function dissolveAlliance({ player_id }: { player_id: string }): Pr
     })
 
     const member_ids = await listMemberIds(membership.alliance_id)
+    // Slice 061: every resource route between members pauses (« Plus allié »).
+    await Factory.getResourceRoutePort().onAllianceSplit({
+      departed_ids: member_ids,
+      remaining_ids: member_ids,
+      at: now(),
+    })
     const returned = await returnReinforcementsAmong({
       player_ids: member_ids,
       at: now(),

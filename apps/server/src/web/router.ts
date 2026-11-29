@@ -60,6 +60,15 @@ import {
   guildTakeJobHandler,
 } from '#web/handler/guild'
 import {
+  allianceRouteRefusalsHandler,
+  routeCreateHandler,
+  routeDeleteHandler,
+  routeListHandler,
+  routePauseHandler,
+  routeResumeHandler,
+  routeUpdateHandler,
+} from '#web/handler/route'
+import {
   adminGuildClearStrikesHandler,
   adminGuildJobHandler,
   adminGuildResetCooldownHandler,
@@ -331,6 +340,14 @@ export const router = (): Router => {
   r.post('/guild/road', authMiddleware, guildRoadHandler)
   r.post('/guild/mapper', authMiddleware, guildMapperHandler)
 
+  // Slice 061: resource routes.
+  r.get('/route', authMiddleware, routeListHandler)
+  r.post('/route', authMiddleware, routeCreateHandler)
+  r.put('/route/:route_id', authMiddleware, routeUpdateHandler)
+  r.post('/route/:route_id/pause', authMiddleware, routePauseHandler)
+  r.post('/route/:route_id/resume', authMiddleware, routeResumeHandler)
+  r.delete('/route/:route_id', authMiddleware, routeDeleteHandler)
+
   r.get('/communication/report', authMiddleware, communicationListReportHandler)
   r.put('/communication/report/mark', authMiddleware, communicationMarkReportHandler)
   r.put('/communication/report/mark-all', authMiddleware, communicationMarkAllReportsHandler)
@@ -371,6 +388,7 @@ export const router = (): Router => {
   r.delete('/alliance/member/:player_id', authMiddleware, allianceKickHandler)
   r.put('/alliance/leader', authMiddleware, allianceTransferLeadershipHandler)
   r.post('/alliance/leave', authMiddleware, allianceLeaveHandler)
+  r.put('/alliance/route-refusals', authMiddleware, allianceRouteRefusalsHandler)
   r.get('/alliance/:alliance_id', authMiddleware, allianceGetHandler)
   r.post('/alliance/:alliance_id/application', authMiddleware, allianceApplyHandler)
 

@@ -348,6 +348,27 @@ type GuildBoardUpdatedPayload = {
   guild_code: string
 }
 
+/** Slice 061. */
+type RouteUpdatedPayload = {
+  player_id: string
+  route_id: string
+  event: string
+  pause_reason: string | null
+  skip_reason: string | null
+  /** Battle report of a lost convoy, when one exists. */
+  report_id: string | null
+}
+
+type RouteDeliveredPayload = {
+  /** The ally who received the cargo. */
+  player_id: string
+  report_id: string
+  sender_player_id: string
+  sender_name: string
+  sender_tag: string | null
+  resources: { plastic: number, mushroom: number, plasma: number, water: number }
+}
+
 type WorldRoadsUpdatedPayload = {
   road_revision: number
 }
@@ -357,6 +378,8 @@ export type AppEventMap = {
   [AppEvent.GuildJobUpdated]: GuildJobUpdatedPayload
   [AppEvent.GuildBoardUpdated]: GuildBoardUpdatedPayload
   [AppEvent.WorldRoadsUpdated]: WorldRoadsUpdatedPayload
+  [AppEvent.RouteUpdated]: RouteUpdatedPayload
+  [AppEvent.RouteDelivered]: RouteDeliveredPayload
   [AppEvent.CityResourcesGathered]: CityResourcesGatheredPayload
   [AppEvent.BuildingUpgradeFinished]: BuildingUpgradeFinishedPayload
   [AppEvent.BuildingQueueItemDropped]: BuildingQueueItemDroppedPayload

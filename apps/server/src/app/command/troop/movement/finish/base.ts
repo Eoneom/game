@@ -38,7 +38,8 @@ interface FinishBaseSave {
   delete_movement_id: string
   updated_troops: TroopEntity[]
   delete_troop_ids: string[]
-  report: ReportEntity
+  /** `null` for the carriers of a resource route coming home: the route history replaces it (slice 061). */
+  report: ReportEntity | null
   outpost?: OutpostEntity
   updated_stock?: ResourceStockEntity
   ensure_stock_cell_id?: string
@@ -283,11 +284,13 @@ async function attachCargoToSave({
 async function persistFinishBaseSave(finish_save: FinishBaseSave): Promise<void> {
   const repository = Factory.getRepository()
   const save_promises: Promise<unknown>[] = [
-    repository.report.create(finish_save.report),
     repository.movement.delete(finish_save.delete_movement_id),
     ...finish_save.updated_troops.map(troop => repository.troop.updateOne(troop, { upsert: true })),
     ...finish_save.delete_troop_ids.map(troop_id => repository.troop.delete(troop_id)),
   ]
+  if (finish_save.report) {
+    save_promises.unshift(repository.report.create(finish_save.report))
+  }
   if (finish_save.updated_stock) {
     save_promises.push(repository.resource_stock.updateOne(finish_save.updated_stock))
   }
@@ -334,7 +337,21 @@ export async function finishTroopBaseMovement({
       player_id,
     })
 
+    if (movement.route_id) {
+      finish_save = {
+        ...finish_save,
+        report: null,
+      }
+    }
+
     await persistFinishBaseSave(finish_save)
+    if (movement.route_id) {
+      // Slice 061: the route's carriers are home again.
+      await Factory.getResourceRoutePort().onTripHome({
+        movement,
+        arrived_at,
+      })
+    }
     if (finish_save.outpost) {
       // Sites on the new outpost's cell move away (slice 049).
       await relocateSitesOnCell({

@@ -42,6 +42,8 @@ import type { RoutePort } from '#app/port/route'
 import { TerrainRoutePort } from '#adapter/world/route'
 import type { GuildPort } from '#app/port/guild'
 import { EngineGuildPort } from '#adapter/guild/engine'
+import type { ResourceRoutePort } from '#app/port/resource-route'
+import { EngineResourceRoutePort } from '#adapter/resource-route/engine'
 import {
   RELIC_CONTENT,
   type RelicContent
@@ -71,6 +73,7 @@ export class Factory {
   private static relicContent: RelicContent
   private static route: RoutePort
   private static guild: GuildPort
+  private static resourceRoute: ResourceRoutePort
 
   static getRepository(): Repository {
     if (!this.repository) {
@@ -243,6 +246,19 @@ export class Factory {
 
   static setGuildPort(port: GuildPort): void {
     this.guild = port
+  }
+
+  /** Route reservations and the hooks of trips, battles and alliances (slice 061); tests bind a neutral one. */
+  static getResourceRoutePort(): ResourceRoutePort {
+    if (!this.resourceRoute) {
+      this.resourceRoute = new EngineResourceRoutePort()
+    }
+
+    return this.resourceRoute
+  }
+
+  static setResourceRoutePort(port: ResourceRoutePort): void {
+    this.resourceRoute = port
   }
 
   /** « Résurgence » surfacing sites for world events (slice 050 → 053). */

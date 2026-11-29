@@ -47,7 +47,8 @@ const queryResult = {
   pending_recruitment: null,
   recruit_queue: [],
   recruit_queue_limit: 0,
-  exchange_reservations: []
+  exchange_reservations: [],
+  route_reservations: []
 }
 
 describe('troopListOutpostHandler', () => {
@@ -106,6 +107,7 @@ describe('troopListOutpostHandler', () => {
             code: 'ARCHER',
             count: 3,
             exchange_reserved: 0,
+            route_reserved: 0,
             ongoing_recruitment: undefined,
             cost: {
               plastic: 30,

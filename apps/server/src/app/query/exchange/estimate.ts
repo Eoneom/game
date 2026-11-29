@@ -84,10 +84,23 @@ export class ExchangeEstimateQuery extends GenericQuery<ExchangeEstimateQueryReq
         cell_id: city.cell_id,
         player_id
       }),
-      this.repository.exchange.listReservedInCell({
-        cell_id: city.cell_id,
-        player_id
-      }),
+      // Exchange orders and resource routes (slice 061) hold carriers of the city.
+      Promise.all([
+        this.repository.exchange.listReservedInCell({
+          cell_id: city.cell_id,
+          player_id
+        }),
+        Factory.getResourceRoutePort().reservedCarriers({
+          cell_id: city.cell_id,
+          player_id,
+        }),
+      ]).then(([
+        exchange_reservations,
+        route_reservations,
+      ]) => [
+        ...exchange_reservations,
+        ...route_reservations,
+      ]),
       this.repository.exchange.countOpenByCity(city.id),
       // The Marchands' two extra open orders (slice 056).
       Promise.all([

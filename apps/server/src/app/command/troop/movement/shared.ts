@@ -7,6 +7,8 @@ import { TroopService } from '#core/troop/service'
 import { CellEntity } from '#core/world/cell/entity'
 import { Coordinates } from '#core/world/value/coordinates'
 import { planMovementRoute } from '#app/command/troop/movement/route'
+import { destinationProblem } from '#app/command/route/shared'
+import type { RouteTripOutcome } from '#core/route/type'
 import { Resource, WarehouseCapacity } from '#shared/resource'
 import { now } from '#shared/time'
 
@@ -81,6 +83,8 @@ export async function createReturnBaseTrip({
     // Listed under « Retours » (or « Convois » for exchange carriers) on the movements page (slice 045).
     is_return: true,
     path: route.path,
+    // The carriers of a resource route trip come home as part of the route (slice 061).
+    route_id: inbound_movement.route_id,
   })
 
   const base_troops = TroopService.assignToMovement({
@@ -133,5 +137,47 @@ export async function resolveOwnedDepositTarget({
   return {
     cell_id: destination_cell.id,
     warehouses_capacity,
+  }
+}
+
+/**
+ * Slice 061: where a resource route trip unloads when the destination is not the owner's own city or outpost: the city
+ * of a current ally who does not refuse the sender. Otherwise why it cannot (the cargo rides home).
+ */
+export async function resolveRouteDepositTarget({
+  movement,
+  destination_cell,
+}: {
+  movement: MovementEntity
+  destination_cell: CellEntity
+}): Promise<
+  | { kind: 'ally', cell_id: string, warehouses_capacity: WarehouseCapacity, owner_player_id: string }
+  | { kind: Exclude<RouteTripOutcome, 'delivered'> }
+> {
+  const city = await Factory.getRepository().city.searchByCell({ cell_id: destination_cell.id })
+  const problem = await destinationProblem({
+    player_id: movement.player_id,
+    destination: city
+      ? {
+        endpoint: {
+          kind: 'city',
+          id: city.id,
+        },
+        owner_player_id: city.player_id,
+        cell_id: destination_cell.id,
+        coordinates: destination_cell.coordinates,
+        label: city.name,
+        permanent: true,
+      }
+      : null,
+  })
+  if (problem || !city) {
+    return { kind: problem ?? 'destination_lost' }
+  }
+  return {
+    kind: 'ally',
+    cell_id: destination_cell.id,
+    warehouses_capacity: await AppService.getCityWarehousesCapacity({ city_id: city.id }),
+    owner_player_id: city.player_id,
   }
 }

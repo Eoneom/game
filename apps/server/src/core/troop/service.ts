@@ -274,6 +274,7 @@ export class TroopService {
     duration_multiplier = 1,
     arrive_at: fixed_arrive_at,
     path = null,
+    route_id = null,
   }: {
     troops: TroopCount[]
     start_at: number
@@ -302,6 +303,8 @@ export class TroopService {
     arrive_at?: number
     /** Compressed cells of the route whose cost is `distance` (slice 055 §4). */
     path?: string | null
+    /** Resource route trip or its return trip (slice 061). */
+    route_id?: string | null
   }): { movement: MovementEntity; arrive_at: number } {
     const duration = duration_ms ?? this.getMovementDuration({
       distance,
@@ -325,6 +328,7 @@ export class TroopService {
       is_return,
       started_at: start_at,
       path,
+      route_id,
     })
 
     return {

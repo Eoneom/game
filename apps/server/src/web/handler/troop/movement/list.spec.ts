@@ -157,6 +157,7 @@ describe('troopListMovementHandler', () => {
             departure_at: 1_743_999_900_000,
             arrive_at: 1_744_000_000_000,
             battle_id: null,
+            route_id: null,
             resources: {
               plastic: 0,
               mushroom: 0,

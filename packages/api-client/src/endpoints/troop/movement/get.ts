@@ -19,6 +19,8 @@ export interface TroopGetMovementDataResponse {
   combat_strategy: CombatStrategy | null
   /** Set while an arrived attack movement is in battle; `arrive_at` is then the battle start. */
   battle_id: string | null
+  /** The resource route of a trip or of its carriers' return trip (slice 061). */
+  route_id: string | null
   origin: Coordinates
   destination: Coordinates
   /** Turn points [x, y] of the route the movement follows, origin and destination included (slice 055); always sent. */

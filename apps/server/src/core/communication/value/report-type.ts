@@ -22,4 +22,6 @@ export enum ReportType {
   CARAVAN = 'caravan',
   /** A guild job taken, delivered, failed, cancelled or expired, or a boost faded to zero (slice 056). */
   GUILD = 'guild',
+  /** An ally's resource route trip unloaded in one of the player's cities (slice 061). */
+  DELIVERY = 'delivery',
 }

@@ -189,7 +189,8 @@ async function loadCityCarriers({
   const repository = Factory.getRepository()
   const [
     troops,
-    cell_reservations
+    exchange_reservations,
+    route_reservations,
   ] = await Promise.all([
     repository.troop.listInCell({
       cell_id,
@@ -199,10 +200,18 @@ async function loadCityCarriers({
       cell_id,
       player_id
     }),
+    // Carriers assigned to resource routes are never free for the exchange (slice 061).
+    Factory.getResourceRoutePort().reservedCarriers({
+      cell_id,
+      player_id,
+    }),
   ])
   return {
     troops,
-    cell_reservations
+    cell_reservations: [
+      ...exchange_reservations,
+      ...route_reservations,
+    ],
   }
 }
 

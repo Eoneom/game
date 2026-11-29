@@ -47,6 +47,8 @@ export interface CommunicationGetReportQueryResponse {
   world_event?: ReportWorldEventMetadata & { world_event_id: string }
   /** `caravan` report (slice 053). */
   caravan?: ReportCaravanMetadata
+  /** `delivery` report: an ally's resource route trip (slice 061). */
+  delivery?: { sender_player_id: string, sender_name: string, route_name: string }
 }
 
 export type ReportTradeView = ReportTradeMetadata & {
@@ -154,6 +156,21 @@ export class CommunicationGetReportQuery extends GenericQuery<CommunicationGetRe
           relic: relic.metadata,
         }
         : { report }
+    }
+
+    if (report.type === ReportType.DELIVERY) {
+      const delivery = await this.repository.resource_route.getDeliveryMetadata(report_id)
+      if (!delivery) {
+        return { report }
+      }
+      const names = await getPlayerDisplayNames([ delivery.sender_player_id ])
+      return {
+        report,
+        delivery: {
+          ...delivery,
+          sender_name: names.get(delivery.sender_player_id) ?? '',
+        },
+      }
     }
 
     if (report.type === ReportType.REINFORCEMENT) {

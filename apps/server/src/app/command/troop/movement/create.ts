@@ -55,6 +55,8 @@ export interface CreateTroopMovementParams {
   combat_strategy?: CombatStrategy
   /** Expedition default if the site event times out (slice 049); ignored without a site. */
   site_stance?: Stance
+  /** A trip of this resource route (slice 061): its assigned carriers may leave, the movement carries the route id. */
+  route_id?: string
 }
 
 export interface CreateTroopMovementResult {
@@ -78,6 +80,7 @@ export async function createTroopMovement({
   resources = EMPTY_RESOURCES,
   combat_strategy,
   site_stance,
+  route_id,
 }: CreateTroopMovementParams): Promise<CreateTroopMovementResult> {
   return runCommand('troop:move', async () => {
     const repository = Factory.getRepository()
@@ -221,7 +224,8 @@ export async function createTroopMovement({
 
     const [
       origin_troops,
-      exchange_reservations
+      exchange_reservations,
+      route_reservations,
     ] = await Promise.all([
       repository.troop.listInCell({
         cell_id: origin_cell.id,
@@ -231,13 +235,22 @@ export async function createTroopMovement({
         cell_id: origin_cell.id,
         player_id,
       }),
+      // Carriers assigned to resource routes (slice 061), except the route this trip belongs to.
+      Factory.getResourceRoutePort().reservedCarriers({
+        cell_id: origin_cell.id,
+        player_id,
+        except_route_id: route_id ?? null,
+      }),
     ])
 
-    // Carriers reserved by open exchange orders stay on the cell but cannot leave (slice 035).
+    // Carriers reserved by open exchange orders or routes stay on the cell but cannot leave (slice 035, 061).
     const have_enough_troops = TroopService.haveEnoughTroops({
       origin_troops: ExchangeService.availableTroops({
         troops: origin_troops,
-        reservations: exchange_reservations,
+        reservations: [
+          ...exchange_reservations,
+          ...route_reservations,
+        ],
       }),
       move_troops,
     })
@@ -308,6 +321,7 @@ export async function createTroopMovement({
         ? TroopService.getLocalCollectDuration()
         : undefined,
       path: route.path,
+      route_id: route_id ?? null,
     })
     const movement = expedition_site || concealed
       ? MovementEntity.create({

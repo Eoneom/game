@@ -39,6 +39,7 @@ import { RelicRepository } from '#app/port/repository/relic'
 import { WorldEventRepository } from '#app/port/repository/world-event'
 import { WorldRepository } from '#app/port/repository/world'
 import { GuildRepository } from '#app/port/repository/guild'
+import { ResourceRouteRepository } from '#app/port/repository/resource-route'
 
 export interface GenericRepository<Entity extends BaseEntity> {
   create(entity: Entity | Omit<Entity, 'id'>): Promise<string>
@@ -89,4 +90,6 @@ export interface Repository {
   world_event: WorldEventRepository
   world: WorldRepository
   guild: GuildRepository
+  /** Resource routes (slice 061). */
+  resource_route: ResourceRouteRepository
 }

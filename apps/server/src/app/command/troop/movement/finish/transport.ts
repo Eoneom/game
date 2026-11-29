@@ -1,7 +1,8 @@
 import { Factory } from '#adapter/factory'
 import {
   createReturnBaseTrip,
-  resolveOwnedDepositTarget
+  resolveOwnedDepositTarget,
+  resolveRouteDepositTarget,
 } from '#app/command/troop/movement/shared'
 import { runCommand } from '#command/run'
 import { ReportFactory } from '#core/communication/report/factory'
@@ -9,6 +10,7 @@ import { ReportType } from '#core/communication/value/report-type'
 import { MovementAction } from '#core/troop/constant/movement-action'
 import { TroopError } from '#core/troop/error'
 import { MovementEntity } from '#core/troop/movement/entity'
+import type { RouteTripOutcome } from '#core/route/type'
 import { Resource } from '#shared/resource'
 import assert from 'assert'
 
@@ -54,8 +56,8 @@ export async function finishTroopTransportMovement({
       water: 0,
     }
 
-    // Guild board deliveries and pickups (slice 056).
-    const guild_outcome = await Factory.getGuildPort().onTransportArrived({
+    // Guild board deliveries and pickups (slice 056); a resource route trip never serves a guild job (slice 061).
+    const guild_outcome = movement.route_id ? null : await Factory.getGuildPort().onTransportArrived({
       player_id,
       movement,
       troops,
@@ -68,10 +70,18 @@ export async function finishTroopTransportMovement({
       }
     }
 
-    const deposit_target = guild_outcome ? null : await resolveOwnedDepositTarget({
+    const owned_target = guild_outcome ? null : await resolveOwnedDepositTarget({
       destination_cell,
       player_id,
     })
+    // Slice 061: a route trip may unload in an ally's city instead (new deposit path).
+    const route_target = movement.route_id && !guild_outcome && !owned_target
+      ? await resolveRouteDepositTarget({
+        movement,
+        destination_cell,
+      })
+      : null
+    const deposit_target = owned_target ?? (route_target?.kind === 'ally' ? route_target : null)
 
     if (guild_outcome) {
       deposited = guild_outcome.deposited
@@ -109,7 +119,19 @@ export async function finishTroopTransportMovement({
       schedule: 'if_future',
     })
 
-    await repository.report.create(report)
+    if (movement.route_id) {
+      // No transport report for a route trip: the route history replaces it; an ally gets a delivery report.
+      const outcome: RouteTripOutcome = !route_target || route_target.kind === 'ally' ? 'delivered' : route_target.kind
+      await Factory.getResourceRoutePort().onTripArrived({
+        movement,
+        outcome,
+        deposited,
+        ally_player_id: route_target?.kind === 'ally' ? route_target.owner_player_id : null,
+        arrived_at,
+      })
+    } else {
+      await repository.report.create(report)
+    }
 
     // Outbound delivery only (the return trip is a `base` movement): what actually reached the stock.
     const recorder = Factory.getObjectiveRecorder()

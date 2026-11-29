@@ -8,7 +8,8 @@ export const troopListResponseMapper = ({
   pending_recruitment,
   recruit_queue,
   recruit_queue_limit,
-  exchange_reservations
+  exchange_reservations,
+  route_reservations,
 }: TroopListQueryResponse): TroopListDataResponse => {
   const response_troops: TroopListDataResponse['troops'] = troops.map(troop => {
     const cost = costs[troop.code]
@@ -18,6 +19,9 @@ export const troopListResponseMapper = ({
       code: troop.code,
       count: troop.count,
       exchange_reserved: exchange_reservations
+        .filter(reservation => reservation.troop_code === troop.code)
+        .reduce((total, reservation) => total + reservation.count, 0),
+      route_reserved: route_reservations
         .filter(reservation => reservation.troop_code === troop.code)
         .reduce((total, reservation) => total + reservation.count, 0),
       ongoing_recruitment: is_recruiting && pending_recruitment ? {

@@ -3,6 +3,7 @@ import type { ExchangeResource } from '@server-core/exchange/value/resource'
 import type { CommunicationChatMessage } from './endpoints/communication/chat/shared'
 import type { ObjectiveKind } from '@server-core/objective/type'
 import type { AchievementTier } from '@server-core/objective/constant/achievement'
+import type { RoutePauseReason, RouteSkipReason } from '@server-core/route/type'
 
 export { AppEvent } from '@server-core/events'
 
@@ -207,4 +208,23 @@ export type GuildBoardUpdatedEventPayload = {
 /** A road was laid by « Tracer une route »: refetch `/world/terrain` (slice 056). */
 export type WorldRoadsUpdatedEventPayload = {
   road_revision: number
+}
+
+/** A route of the player changed (slice 061): created, edited, left, skipped, paused, resumed, arrived, home, deleted. */
+export type RouteUpdatedEventPayload = {
+  route_id: string
+  event: 'created' | 'updated' | 'departed' | 'skipped' | 'paused' | 'resumed' | 'deleted' | 'arrived' | 'home'
+  pause_reason: RoutePauseReason | null
+  skip_reason: RouteSkipReason | null
+  /** Battle report of a lost convoy, when one exists. */
+  report_id: string | null
+}
+
+/** An ally's route trip unloaded in one of the player's cities (slice 061). */
+export type RouteDeliveredEventPayload = {
+  report_id: string
+  sender_player_id: string
+  sender_name: string
+  sender_tag: string | null
+  resources: { plastic: number, mushroom: number, plasma: number, water: number }
 }

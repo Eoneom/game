@@ -55,6 +55,7 @@ const response_mapper = ({ movements }: TroopMovementListQueryResponse): TroopLi
       departure_at: movement.started_at,
       arrive_at,
       battle_id,
+      route_id: movement.route_id,
       resources: {
         plastic: movement.resources.plastic,
         mushroom: movement.resources.mushroom,

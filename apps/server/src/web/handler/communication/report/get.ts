@@ -57,6 +57,7 @@ const response_mapper = ({
   world_event,
   caravan,
   guild,
+  delivery,
 }: CommunicationGetReportQueryResponse): CommunicationGetReportDataResponse => {
   const report_response: CommunicationGetReportDataResponse = {
     id: report.id,
@@ -92,6 +93,7 @@ const response_mapper = ({
     ...(world_event ? { world_event: world_event as CommunicationGetReportDataResponse['world_event'] } : {}),
     ...(caravan ? { caravan: caravan as CommunicationGetReportDataResponse['caravan'] } : {}),
     ...(guild ? { guild } : {}),
+    ...(delivery ? { delivery } : {}),
   }
 
   return report_response
