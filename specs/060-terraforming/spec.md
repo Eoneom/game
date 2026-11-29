@@ -23,7 +23,7 @@ Outcome of an interview with the player (2026-11-29).
 | --- | --- |
 | City | **Projects per resource**: a new building unlocks one project track per resource. |
 | Repeatable tiers | Each track (and each outpost specialty) has **three projects that can be run any number of times** for a **fixed gain** at a **fixed cost**, all with the **same duration**; a better tier gives a bigger gain per run (faster improvement) at a much higher cost per point (player decision, 2026-11-29). |
-| Outpost | **Improvements by convoy**: materials sent from a city build one improvement on the outpost. |
+| Outpost | **Improvements by convoy**: materials sent from a city build one improvement on the outpost. **Same costs, gains and durations as cities** (no cheaper route through an outpost that is later settled). |
 | Ownership | **Belongs to the cell**: kept when the settlement is abandoned, captured, or turned from outpost into city. |
 | Upkeep | **None**: improvements are permanent. |
 | Cost | **Really costly, with plasma**: plasma is the main cost of every run, with large plastic and mushroom costs and long durations. |
@@ -113,11 +113,11 @@ On a permanent outpost (011), the outpost panel offers four improvement types; t
 
 | Tier (code) | FR name | Gain per run | Plastic | Mushroom | Plasma | Unlocked by the source city's station level |
 | --- | --- | --- | --- | --- | --- | --- |
-| `small` | Petit aménagement | +0.05 | 20 000 | 20 000 | 10 000 | 1 |
-| `standard` | Aménagement | +0.10 | 80 000 | 80 000 | 40 000 | 4 |
-| `large` | Grand aménagement | +0.20 | 320 000 | 320 000 | 160 000 | 8 |
+| `small` | Petit aménagement | +0.05 | 30 000 | 30 000 | 15 000 | 1 |
+| `standard` | Aménagement | +0.10 | 120 000 | 120 000 | 60 000 | 4 |
+| `large` | Grand aménagement | +0.20 | 480 000 | 480 000 | 240 000 | 8 |
 
-Every tier takes the same work time on site: **18 h** (scaled). `irrigation` adds water equal to half the plasma amount. The carried weight follows the transport weights (035), so the large tier needs many carriers; one convoy carries one run.
+**Costs, gains and duration are the same as in cities** (player decision, 2026-11-29): otherwise terraforming an outpost and settling it into a city would be a cheaper route than terraforming a city. Every tier takes **24 h** of work on site (scaled), like city projects; station levels 9–10 of the source city shorten it the same way. Outposts differ by logistics and risk, not price: each run needs a convoy that can be intercepted and looted, the outpost has a single specialty, and it is more exposed than a city. `irrigation` adds water equal to half the plasma amount. The carried weight follows the transport weights (035), so the large tier needs many carriers; one convoy carries one run.
 
 - A battle lost on the outpost during the work **pauses** it; capture or abandon of the outpost cancels it (materials lost). The cell keeps the bonus of finished runs.
 - A **Bâtisseurs** engineer ([`056`](../056-guilds/spec.md)) sent with the convoy halves the work time (assumption 6).
@@ -163,7 +163,7 @@ Migration (next free number):
 | Effective values | City production, energy, outpost gathering, breakdown, overlay and exploration all read the effective coefficient. |
 | Ownership | Improvements survive abandon, capture and outpost-to-city settle; next owner benefits. |
 | City projects | Station requirements; tier gates (1 / 4 / 8); a tier repeated keeps the same cost and gain; same 24 h duration for every tier, −5 % per station level above 8; one project per city; aquifer water; cancel refund. |
-| Outpost | Specialty fixed by the first order; tier gated by the source city's station; fixed cost and gain per run; same 18 h work time; carriers required by weight; interception loots the cargo and cancels; work starts on arrival; pause on lost battle; cancel on capture or abandon; Bâtisseurs engineer halves work time. |
+| Outpost | Specialty fixed by the first order; tier gated by the source city's station; costs, gains and 24 h work time identical to cities; carriers required by weight; interception loots the cargo and cancels; work starts on arrival; pause on lost battle; cancel on capture or abandon; Bâtisseurs engineer halves work time. |
 | Map | Hover card text; mark on explored improved cells; spy report lines. |
 
 ## Out of scope
@@ -189,7 +189,7 @@ Migration (next free number):
 2. **Terrain never changes**; only coefficients (default).
 3. **Map mark and hover card** for improved cells (default).
 4. City: **three repeatable tiers** per track (+0.05 / +0.10 / +0.20 per run, 24 h each), unlocked at station levels **1 / 4 / 8**; levels 9–10 shorten projects by 5 % each; station needs inductor 5 and architecture 6.
-5. Outpost: **one specialty**, the same three repeatable tiers (18 h work), gated by the **source city's station level**; one run per `terraform` convoy, which can be intercepted.
+5. Outpost: **one specialty**, the same three repeatable tiers with **the same costs and 24 h duration as cities**, gated by the **source city's station level**; one run per `terraform` convoy, which can be intercepted.
 6. A **Bâtisseurs** engineer in the convoy halves the work time.
 7. Cost tables of §2 and §3: each tier doubles the cost per point of the tier below (plasma-heavy); durations scaled by `GAME_TIME_SCALE`.
 8. Cancelling a city project refunds **80 %**; outpost materials are lost on cancel.
