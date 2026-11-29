@@ -57,6 +57,10 @@ Outposts and temporary camps cannot stand on sea, lakes or peaks (`outpost:terra
 
 A permanent outpost can be improved for **plastic and mushroom** only (`deep_drill`, `mycelium_beds`): `POST /outpost/:outpost_id/terraform` sends the run's materials from an own city in a `terraform` movement (carriers picked from that city's free garrison, biggest first; tier gated by its station level); the work starts on arrival (`terraform_work`, one per outpost), a draw on the outpost pauses it (`POST …/terraform/resume`), a capture cancels it, `DELETE` stops it (materials lost). Improvements belong to the cell: a later outpost or city on it keeps them. Gathering reads the effective coefficients through the cell repository. Temporary outposts answer `terraform:outpost-temporary`.
 
+## Abandon ([`058`](../058-smarter-ai-players/spec.md))
+
+Every player may give up an outpost: `POST /outpost/:outpost_id/abandon` (`abandonOutpost`). The troops on it start home to the nearest own city (a `base` return trip, listed under « Retours »; without a city they are lost), the stock is lost (the cell stock restarts at zero), its resource routes end like those of a lost outpost (061), the row is deleted and the cell is free (`outpost:deleted` is emitted). Refused with `outpost:abandon-blocked` while a battle runs on it, own troops travel to it or an improvement (060) is under way there; `outpost:not-owner` for another player. The outpost dashboard's « Statut » card has « Abandonner l'avant-poste » behind a confirmation. The AI uses the same command (058 §2).
+
 ## Evidence index
 
 | Area | Paths |

@@ -45,6 +45,8 @@ Admin: second card on `/admin` observability; existing **POST /admin/system-play
 
 ## AI policy
 
+> **Superseded by slice [`058`](../058-smarter-ai-players/spec.md) §8** for the behaviour: Harrow is the **raider** personality of the goal planner — priorities army, raids, outposts, economy; city target one fewer than the top human and never a city capture; frequent loot raids on fair targets with the human target bonus (+500); 25 % base defense ratio; Arsenal research first; its army joins the « Nuit des cendres » against human outposts. The knobs below (attack utility, failed-attack memory, scout / founder caps, prepend order) belonged to the former priority lists. The hard gates are unchanged.
+
 - **Same planner architecture** as Alpha (`planSystemPlayerActions`, `actForSystemPlayer`, replan-after-commit).
 - **Separate policy profile** (constants module, e.g. `system/policy-ashen-covenant.ts` or profile id on player row) with Valentin-approved aggression:
 

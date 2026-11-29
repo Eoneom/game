@@ -132,6 +132,10 @@ Migration (next free number):
 - `alliance_route_refusal` (`player_id`, `refused_player_id`).
 - Job: `route.check` every 5 minutes (scaled).
 
+## Outpost abandon ([`058`](../058-smarter-ai-players/spec.md))
+
+Abandoning an outpost (058, `POST /outpost/:outpost_id/abandon`) ends its routes like a lost outpost: `onSettlementBattle` with the outpost as `captured` deletes the owner's routes leaving it and pauses the routes toward it (« Destination perdue »). The abandon is refused while own troops travel to the outpost, so no route trip is on its way there. System players do not set up routes.
+
 ## Testing
 
 | Area | Tests |

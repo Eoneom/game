@@ -161,6 +161,10 @@ World event admin (admin middleware): `GET /admin/world-event` (every event incl
 
 `/admin/guilds`: members per guild and faction, boosts, players under cooldown or strikes, open and taken jobs; reset cooldown, clear strikes, fail or refund a job.
 
+## AI goals ([`058`](../058-smarter-ai-players/spec.md))
+
+Each system player card of `/admin` starts with its planner state (`AdminSystemPlayerStatsSnapshot.brain`, read from `system_player_memory`): the goals with priority, status (Actif, Épargne, Bloqué, Atteint), reason and next step; the requirement chains of the top three open goals; the pacing (reference human or fixed reference, targets against current values); the memory (reserved city site, threats of 7 days, attackers, abandoned outposts) and the last 50 decisions with the goal they served and the reason of skipped attempts. Tick events carry the goal of each committed action and the refusal code of each skipped attempt; the categories are the planner's step kinds (`upgrade`, `research`, `recruit`, `defense`, `explore`, `base`, `make_permanent`, `settle`, `abandon`, `transport`, `spy`, `attack`, `collect`, `order`, `cancel_order`, `caravan`). « Forcer un tick IA » runs the same tick.
+
 ## Evidence index
 
 | Area | Paths |

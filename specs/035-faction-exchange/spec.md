@@ -157,7 +157,7 @@ Unused carriers stay reserved for the rest of the order. When an order is filled
 
 ## System players
 
-System players never trade, build trading posts or water purifiers in this slice. Their loot logic includes water automatically.
+System players never trade, build trading posts or water purifiers in this slice. Their loot logic includes water automatically. **Since slice [`058`](../058-smarter-ai-players/spec.md)** they trade on their faction's book through the same commands as humans (see [System players on the Bourse](#system-players-on-the-bourse-058)).
 
 ## Web UI
 
@@ -288,6 +288,10 @@ The Marchands hold two more open orders per city and their exchange convoys go 2
 ## Resource routes ([`061`](../061-resource-routes/spec.md))
 
 Carriers assigned to a route are a reservation like the carriers of an open order: the availability audit subtracts them (`ResourceRoutePort.reservedCarriers`, while the route's carriers are home) in `createTroopMovement`, order placement and fills (`loadCityCarriers`) and the order estimate, and the troop list shows them as `route_reserved` (« dont N sur une route »). Route trips may carry water to a city (never to an outpost: `route:water-to-outpost`). Exchange convoys are unchanged.
+
+## System players on the Bourse ([`058`](../058-smarter-ai-players/spec.md))
+
+The refusal of system players in `placeExchangeOrder` is removed: Alpha and Harrow need a trading post like anyone, and escrow, carrier reservations, convoys, cancel and expiry apply unchanged. Their planner builds a water purifier and a trading post, sells a surplus above 70 % of a warehouse that no goal needs within 6 game hours (a few lots at the best bid, else the last trade price or a profile default), buys a deficit that blocked its top goal for 2 game hours at up to 110 % of the last price, keeps at most 2 open orders per city and 30 % of a stock (or of the water) committed, and cancels orders older than 12 game hours. Each faction has only its AI until more players join, so an AI order may simply stay open and expire. The implementation notes above that say system players never trade describe the state before 058.
 
 ## Evidence index — part 1 (water)
 

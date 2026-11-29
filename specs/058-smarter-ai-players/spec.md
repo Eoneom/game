@@ -1,6 +1,6 @@
 # Slice 058 — Smarter AI players: goals, expansion, economy and war
 
-**Status**: Planned.
+**Status**: Implemented (2026-11-29). See [Implementation notes](#implementation-notes) for the choices made where the spec left room or met the game rules.
 
 ## Summary
 
@@ -48,7 +48,7 @@ Outcome of an interview with the player (2026-11-29).
 | Debug | **Goals on the admin AI page** with the requirement chain and skip reasons. |
 | Existing AI | **Reset the whole database** when this ships. |
 
-## Vocabulary (to add to `CONTEXT.md` on implementation)
+## Vocabulary (in `CONTEXT.md`)
 
 | Term | Meaning |
 | --- | --- |
@@ -233,7 +233,7 @@ The AI page (`/admin`) gains, per AI empire:
 
 ## 10. Persistence
 
-Migration `00032_ai_goals`:
+Migration `00035_ai_goals` (the next free number after 060's `00034_terraforming`):
 
 - `system_player_memory.memory_json` gains `goals`, `reserved_city_site`, `threats`, `attackers` and `abandoned` (JSON, no new table).
 - No change for humans except the outpost abandon command (no new column).
@@ -262,16 +262,72 @@ Deployment: **reset the database** with `yarn workspace @eoneom/server db:reset`
 - New AI empires (still Alpha and Harrow); adding more players to the factions is a separate change.
 - Diplomacy, alliances or chat for AI players.
 
-## Evidence index (expected paths)
+## Implementation notes
+
+**Pipeline.** `tickSystemPlayers` reads the human ranking once, then per AI: `collectAiState` (one read pass) → `generateGoalPlans` (goals, chains, candidate steps) → `refreshMemoryBeforePlan` → `planSystemPlayerSteps` → `executeSystemStep` for each placed step → `recordTickInMemory`. A round that commits something is followed by a fresh round (at most 2 replans), up to 25 committed steps. A refusal whose message is a domain code (`area:code`) is a skipped attempt with its reason; any other error is a tick error.
+
+**Goals and chains.** `requirementChain` expands a building, technology or troop target into one entry per missing level, requirements first, with the research lab offset of each technology level (014). A chain only proposes the next level of a building (`projected + 1`) whose requirements are met by the *current* levels, so the building queue can queue cloning factory 4 behind 3, and the next technology level likewise. Before an upgrade (and research, recruitment) the step is replaced by the warehouse it does not fit in (cost > 95 % of the projected capacity) or by the solar level its energy needs (projected consumption > supply).
+
+**Planner.** Goals are placed by priority (`defend` 1000). On each building, research, recruitment, defense and Bourse queue a goal places at most one step; movements and instant actions (make permanent, settle, abandon, cancel order) take as many as the slots allow. Budgets per city, troops per garrison and queue slots are consumed as steps are placed (a gatherer used by one claim is not offered to a second one). A step the budget cannot pay is skipped; its cost becomes a reserve against lower goals when it comes within one game hour of production, and `found_city` is `saving` while its next step lacks resources: its cost is reserved against every other goal except `defend` and the income steps (producers, warehouses, solar) of `core_economy`.
+
+**Deficits.** Two passes: the goals are built once with neutral weights, the costs of their first step per queue give the needs, `computeDeficits` compares them with stock + 6 game hours of city production (weight 0.2 → 3, 3 for a resource the top goal waits for), and the goals are built again with those weights (outpost scores, producers, city sites, Bourse needs).
+
+**Outposts.** Candidates are the known cells within 25 path steps (`PathFinder.reach` from each city, a bounded Dijkstra over the world kept in memory). Water and solar count in the score with the comfortable weight 0.2: outposts gather only plastic and mushroom, so no deficit can raise them. Claims are spread (no two chosen cells adjacent), carry the gatherer of the cell's best needed resource plus a hauler when the city keeps one, and become permanent on arrival. A claim's gatherer and staffing are recruited in the nearest city when none waits there; units already in recruitment count. Haulers away on a transport still count for their outpost. The score-based abandon also requires the empire to be at its outpost target (below it, claiming is enough) and the outpost to be 12 game hours old; captured outposts beyond reach are emptied, then abandoned.
+
+**Cities.** The founder chain and the escort progress while the site is still unexplored; scouts look for a site 6–20 steps away meanwhile. The site score uses the deficit weights (at least 1 for plastic and mushroom), × 1.2 with a water source within 2 cells, × 1.1 with a road. Settling uses the empire's own prefix (`Core II`, `Cinder II`; the former code named Harrow's second city « Core II »).
+
+**Pacing.** The reference is the human with the highest 034 global score, computed live from the ranking tables (not the hourly snapshot), with their city count, building level sum and army power (resource value of combat troops / 2 500). Without humans the fixed reference grows to 120 building levels and 40 combat units by day 7, and the city target becomes 2 from day 3.5 for **both** personalities (the « one fewer » of Harrow applies to a human reference, otherwise Harrow would never settle a second city in the simulation). With one fresh human the AIs stay small (1 city, 7 staffed outposts, no army) until that human grows: that is the rule of §7.
+
+**Attacks and the capture rule.** In this game a won battle on a city or a permanent outpost takes it (024 « Outcomes matrix »): there is no loot raid on a city. So raid targets are enemy outposts (fair targets, spy report younger than 6 h first, loot scored from the report, carriers added for it); a city is attacked only by Alpha's conquest rule (below its city target) or as a strike back at a captor. Harrow never attacks cities; during a « Nuit des cendres » its raid goal gains 50 priority, targets human outposts only and skips the spy wait. A captured outpost is emptied by its surviving carriers and abandoned when out of reach.
+
+**Defense.** Incoming attacks come from `TroopMovementIncomingQuery` (the AI's own Détection). Unknown compositions are estimated as the reported unit count (or 20) of the AI's first combat unit. Evacuations wait for the last three ticks before the attack (or 15 game minutes). Threat strength is the attackers' resource value; the defense fill ratio converts it at the rampart's value per point.
+
+**Bourse.** The trading post is built once the water purifier exists; the purifier and the central inductor follow the pacing (purifier from 40 target levels, inductor from 60). Each faction has only its AI for now, so orders stay open until renewal or expiry.
+
+**Tick interval.** One game minute, at least 2 s real (`systemPlayerTickIntervalMs`); before this slice the interval was 60 s real whatever the game scale, which left a scaled game with a few AI ticks per game day.
+
+**Observability.** Tick categories are the step kinds; each committed action and attempt carries its goal, each skipped attempt its reason. The admin stats snapshot carries `brain` (goals, chains, pacing, decisions, memory).
+
+**Simulation.** `apps/server/scripts/ai-simulate.ts` (`yarn workspace @eoneom/server ai:simulate`, requires `AI_SIM_DATABASE_URL` and refuses the `eoneom` database) migrates a scratch database, generates a world, creates Alpha and Harrow and plays on a virtual clock: every job runs at its time through the same handlers as the server, gathering runs before each AI tick. Run of 2026-11-29 with the final code (`WORLD_SEED=58`, `GAME_TIME_SCALE=20`, one AI tick per 5 game minutes, no human, 7 game days, 2 016 ticks, 588 s real):
+
+| Day 7 | Alpha | Harrow |
+| --- | --- | --- |
+| Cities / outposts | 2 / 11 (all permanent, 0 without gatherer) | 2 / 11 (all permanent, 0 without gatherer) |
+| Cloning factory / inductor / purifier | 9 / 4 / 3 | 9 / 4 / 3 |
+| Building levels / army power | 126 / 40 (targets 120 / 40) | 126 / 40 (targets 120 / 40) |
+| Troops | 40 combat, 11 haulers, 7 + 4 gatherers, 3 scouts | 40 combat, 11 haulers, 11 gatherers, 3 scouts |
+| Outpost terrain | hills 7, plain 4 | ruins 11 (plastic 1.6, the plastic deficit) |
+
+Second city: day 4 for both (the fallback city target turns 2 at day 3.5). 3 018 committed steps (upgrades 654, transports 2 034, research 49, recruitments 104, explores 99, claims 48, settles 2, defenses 6), 0 tick error, 0 job error. All checks pass. An earlier run with another spawn gave the same result (2 cities each by day 4, plain and hills outposts).
+
+**Scratch server.** Fresh database `eoneom_058_check` (migrations 00001–00035 on an empty base, world generated at boot), server on port 3100 at `GAME_TIME_SCALE=500` (2 s ticks ≈ 17 game minutes), one human signed up. With the fresh human as reference the AIs stayed small as §7 asks: 1 city, 7 permanent outposts each with its gatherer (plain and forest for Alpha, plain for Harrow), cloning factory 5, no army (the human had none). After raising that human to 77 building levels and 240 combat units in the scratch database, both followed within a few game days: Alpha 252 prime units (target 252), Harrow 303 penitent hordes (target 302), water purifier 1–2 and a trading post each, mushroom sell orders on their Bourse (renewed after 12 game hours: cancelled and replaced), the central inductor started by Alpha; building levels 91 and 64 against targets 69 and 54 (the chains of the army and the inductor go past the economy target). The admin endpoint returned each brain (goals, chains, pacing, 50 decisions). `POST /outpost/:id/abandon` on the human's camp sent its 3 legionnaires home and freed the cell; a second call answered `outpost:not-found`. Migration 00035 down then up ran cleanly on that database. No tick error in the server log.
+
+## Follow-ups
+
+- More players per faction (out of scope): until then AI Bourse orders have no counterpart.
+- Loot raids on cities need a raid mode in combat (win without capture) if the design wants them; today a won city battle is a capture.
+- The AI does not use resource routes (061), sites, expeditions, relics or guilds.
+- Pacing reads the ranking tables at every tick; with many humans a cached ranking (034 snapshot) would be cheaper.
+- `armyPower` and the fair-target score of another AI owner use the AI's own score; AIs rarely meet.
+- The simulation is a script, not part of `yarn server:test` (it needs Postgres and ~8 minutes).
+- Not done from §5: filling the shelter (028) before a lost battle, and sizing defenses on enemy armies seen within 15 steps through spy reports; threat-sized defenses use the attacks of the last 7 days only.
+- The AI keeps a few spare haulers (one at home for trades and transports, recruitment batches of up to 4).
+
+## Evidence index
 
 | Area | Path |
 | --- | --- |
-| Goals and chains | `apps/server/src/core/player/system/goal/*` |
+| Goals, chains, decisions | `apps/server/src/core/player/system/goal/{type,chain,generator,deficit,economy,outpost,city,army,defense,attack,battle,trade,pacing,roster,memory-update}.ts` |
 | Planner | `apps/server/src/core/player/system/planner.ts` (rewritten) |
-| Step executors | `apps/server/src/app/command/player/system/*` |
-| Abandon | `apps/server/src/app/command/outpost/abandon.ts`, web outpost dashboard |
-| Admin | `apps/web/src/modules/admin/system-player-observability/*` |
-| Migration | `apps/server/src/adapter/database/migrations/00032_ai_goals.ts` |
+| Profiles, memory, constants | `apps/server/src/core/player/system/{ai-profile,memory,constants,tick-category}.ts` |
+| State read | `apps/server/src/app/query/player/system/ai-state.ts`; `PathFinder.reach` in `apps/server/src/core/world/path/finder.ts` |
+| Tick and step executors | `apps/server/src/app/command/player/system/{tick,execute}.ts`; interval `apps/server/src/app/scheduling/intervals.ts` |
+| Abandon | `apps/server/src/app/command/outpost/abandon.ts`, `web/handler/outpost/abandon.ts`, `POST /outpost/:outpost_id/abandon`; `BattleRepository.countInProgressByTarget`; `packages/api-client/src/endpoints/outpost/abandon.ts`; web `apps/web/src/modules/outpost/{hooks.ts,dashboard/index.tsx}` |
+| Bourse | `apps/server/src/app/command/exchange/place.ts` (system refusal removed) |
+| Admin | `apps/server/src/app/query/admin/system-player-stats.ts` (`brain`), `packages/api-client/src/endpoints/admin/system-player-stats.ts`, `apps/web/src/modules/admin/system-player-observability/{brain-panel.tsx,labels.ts,format-event.ts}` |
+| Migration | `apps/server/src/adapter/database/migrations/00035_ai_goals.ts` |
+| Simulation | `apps/server/scripts/ai-simulate.ts` |
+| Tests | `apps/server/src/core/player/system/goal/{chain,generator,outpost,decisions,memory-update,battle}.spec.ts`, `core/player/system/{planner,memory,ai-profile}.spec.ts`, `app/command/player/system/tick.spec.ts`, `app/command/outpost/abandon.spec.ts`, `app/command/exchange/place.spec.ts`, `core/world/path/finder.spec.ts`; web `apps/web/src/modules/admin/system-player-observability/brain-panel.test.tsx`, `apps/web/src/modules/outpost/dashboard/index.test.tsx` |
 
 ## Assumptions (confirm on review)
 
@@ -284,4 +340,4 @@ Deployment: **reset the database** with `yarn workspace @eoneom/server db:reset`
 7. Abandon threshold: below **40 %** of the best candidate, or **48 h** without gatherer.
 8. Harrow joins Nuit des cendres waves with its own army during the event.
 9. The 016 fixed category ring and prepends are removed; existing scoring and executors are reused.
-10. Shipping resets the whole database (player decision); migration number **00032** follows 056's 00031.
+10. Shipping resets the whole database (player decision); migration number **00035** (00032–00034 were taken by 059, 061 and 060 meanwhile).

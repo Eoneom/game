@@ -275,3 +275,23 @@ _Avoid_: level, grade, rank
 **Outpost improvement** (FR « aménagement d'avant-poste »):
 A run on a permanent outpost's plastic or mushroom, whose materials travel from a city in a `terraform` convoy; the work starts on arrival.
 _Avoid_: outpost project, outpost upgrade
+
+**AI goal**:
+A target a System-controlled Player works toward (« Fonder une 2e ville », « Équiper les avant-postes »…), with a priority from its personality and a status (active, saving, blocked, done). See [`specs/058`](specs/058-smarter-ai-players/spec.md).
+_Avoid_: objective (an Objective is a quest of 052), task, intent
+
+**Requirement chain**:
+The ordered missing levels (buildings, technologies) that unlock an AI goal's target, computed from the requirement tables of 014; one level per step.
+_Avoid_: tech tree, path
+
+**Pacing target**:
+The size a System-controlled Player aims for (cities, outposts, building levels, army power), derived from the strongest human Player by ranking score, or a fixed early-game reference without humans.
+_Avoid_: difficulty, level cap
+
+**Deficit**:
+A resource the empire produces less of than its AI goals need over the next 6 game hours; its weight drives producers, warehouses and outpost placement.
+_Avoid_: shortage (fine in French copy), need
+
+**Abandon** (outpost; FR « Abandonner l'avant-poste »):
+Giving up an outpost: its troops go home to the nearest city, its stock is lost, the cell becomes free. Open to every Player.
+_Avoid_: delete, destroy, raze
