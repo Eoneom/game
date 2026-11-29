@@ -8,8 +8,10 @@ const MOVEMENT_CATEGORIES_WITH_TROOPS = new Set([
   'explore',
   'base',
   'transport',
-  'deploy-outpost',
+  'spy',
   'attack',
+  'collect',
+  'caravan',
 ])
 
 export function isMovementCategoryWithTroops(category: string): boolean {

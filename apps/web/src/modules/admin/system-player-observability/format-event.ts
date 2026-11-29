@@ -31,7 +31,7 @@ function formatSuccessSummary(event: SystemPlayerObservabilityEvent): string {
   }
 
   const payload = first_action.payload ?? {}
-  const head = `Joueur système ${event.player_name} — ${TICK_CATEGORY_LABEL[category]}`
+  const head = `Joueur système ${event.player_name} — ${TICK_CATEGORY_LABEL[category] ?? category}`
   const details: string[] = []
 
   if (typeof payload.building_code === 'string') {
@@ -53,7 +53,7 @@ function formatSuccessSummary(event: SystemPlayerObservabilityEvent): string {
   } else if (typeof payload.city_id === 'string') {
     details.push(`colonie ${payload.city_id}`)
   }
-  if (typeof payload.outpost_id === 'string' && (category === 'make-permanent' || category === 'deploy-outpost')) {
+  if (typeof payload.outpost_id === 'string' && (category === 'make_permanent' || category === 'abandon')) {
     details.push(`avant-poste ${payload.outpost_id}`)
   }
   if (isMovementCategoryWithTroops(category)) {
@@ -84,7 +84,7 @@ function formatSuccessSummary(event: SystemPlayerObservabilityEvent): string {
 function formatIdleSummary(event: SystemPlayerObservabilityEvent): string {
   const tried = event.attempts
     .filter(attempt => attempt.result !== 'skipped')
-    .map(attempt => TICK_CATEGORY_LABEL[attempt.category])
+    .map(attempt => TICK_CATEGORY_LABEL[attempt.category] ?? attempt.category)
   if (tried.length === 0) {
     return `Joueur système ${event.player_name} — Aucune action réussie`
   }
@@ -145,7 +145,7 @@ export function formatObservabilityAttemptLabel(
   category: ObservabilityTickCategory,
   result: 'success' | 'skipped',
 ): string {
-  const label = TICK_CATEGORY_LABEL[category]
+  const label = TICK_CATEGORY_LABEL[category] ?? category
   if (result === 'skipped') {
     return `${label} (ignoré)`
   }

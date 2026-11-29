@@ -29,6 +29,7 @@ import {
   translateTroopCode,
 } from './labels'
 import { OngoingMovementItem } from './ongoing-movement-item'
+import { SystemPlayerBrainPanel } from './brain-panel'
 import { DefenseTranslations } from '#defense/translations'
 
 type Props = {
@@ -292,6 +293,8 @@ export const SystemPlayerStatsPanel: React.FC<Props> = ({
             </header>
 
             <div className="space-y-3">
+              <SystemPlayerBrainPanel brain={snapshot.brain} />
+
               <section>
                 <h3 className="field-label m-0 mb-1 text-label">Technologies</h3>
                 <ul className="m-0 list-none space-y-0.5 p-0 text-meta text-amber">

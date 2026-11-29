@@ -1,4 +1,5 @@
 import React from 'react'
+import { useNavigate } from '@tanstack/react-router'
 import { OutpostType } from '@eoneom/api-client'
 
 import { formatCoordinates } from '#helpers/transform'
@@ -8,7 +9,7 @@ import { IncomingAlert } from '#location/dashboard/incoming-alert'
 import { ObjectivesStrip } from '#location/dashboard/objectives-strip'
 import { LocationMovementsCard } from '#location/dashboard/movements-card'
 import { OutpostProductionCard } from '#location/dashboard/production-card'
-import { useGetOutpost, useSetOutpostCombatStrategy, useSetOutpostPermanent } from '#outpost/hooks'
+import { useAbandonOutpost, useGetOutpost, useSetOutpostCombatStrategy, useSetOutpostPermanent } from '#outpost/hooks'
 import { OutpostSettle } from '#outpost/settle'
 import { GarrisonCombatStrategy } from '#troop/garrison-strategy'
 import { useListOutpostTroops } from '#troop/hooks'
@@ -20,6 +21,8 @@ const OutpostStatusCard: React.FC<{ outpostId: string }> = ({ outpostId }) => {
   const outpost = query.data?.id === outpostId ? query.data : undefined
   const setPermanent = useSetOutpostPermanent(outpostId)
   const settleCity = useSettleCity()
+  const navigate = useNavigate()
+  const abandon = useAbandonOutpost(outpostId, () => navigate({ to: '/' }))
   const permanent = outpost?.type === OutpostType.PERMANENT
 
   return (
@@ -41,6 +44,19 @@ const OutpostStatusCard: React.FC<{ outpostId: string }> = ({ outpostId }) => {
             <OutpostSettle outpostId={outpostId} onSettle={name => settleCity.mutate(name)} />
           </>
         )}
+        <div className="border-t border-edge pt-3">
+          <Button
+            variant="danger"
+            disabled={abandon.isPending}
+            onClick={() => {
+              if (window.confirm('Abandonner cet avant-poste ? Ses troupes rentrent à la ville la plus proche, son stock est perdu et la case redevient libre.')) {
+                abandon.mutate()
+              }
+            }}
+          >
+            Abandonner l'avant-poste
+          </Button>
+        </div>
       </div>
     </DashboardCard>
   )

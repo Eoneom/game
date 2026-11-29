@@ -108,6 +108,7 @@ const ErrorTranslations: Record<string, string> = {
   [OutpostError.NOT_OWNER]: 'Vous n\'êtes pas propriétaire de cet avant-poste',
   [OutpostError.LIMIT_REACHED]: 'Limite d\'avant-postes atteinte',
   [OutpostError.TERRAIN_NOT_ALLOWED]: 'Pas d\'avant-poste ni de camp sur la mer, un lac ou un sommet',
+  [OutpostError.ABANDON_BLOCKED]: 'Impossible d\'abandonner : un combat, des troupes en route ou un aménagement en cours',
 
   [FactionError.NOT_FOUND]: 'Faction introuvable',
   [FactionError.NOT_PLAYABLE]: 'Cette faction n\'est pas jouable',

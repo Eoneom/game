@@ -25,10 +25,13 @@ import { OutpostDashboard } from './index'
 const mockSettleCity = vi.fn()
 const mockSetPermanent = vi.fn()
 const mockSetCombatStrategy = vi.fn()
+const mockAbandon = vi.fn()
+const mockNavigate = vi.fn()
 
 vi.mock('#auth/context', () => ({ useAuth: () => ({ token: null }) }))
 vi.mock('#ui/header/resources/context', () => ({ useResourcePanel: () => ({ open: vi.fn() }) }))
 vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => mockNavigate,
   Link: ({ children, to, params, search, className }: {
     children: React.ReactNode
     to: string
@@ -44,6 +47,7 @@ vi.mock('#outpost/hooks', async () => ({
   ...(await vi.importActual<typeof import('#outpost/hooks')>('#outpost/hooks')),
   useSetOutpostPermanent: () => ({ mutate: mockSetPermanent }),
   useSetOutpostCombatStrategy: () => ({ mutate: mockSetCombatStrategy, isPending: false }),
+  useAbandonOutpost: () => ({ mutate: mockAbandon, isPending: false }),
 }))
 vi.mock('#city/hooks', async () => ({
   ...(await vi.importActual<typeof import('#city/hooks')>('#city/hooks')),
@@ -123,6 +127,7 @@ describe('OutpostDashboard', () => {
     mockSettleCity.mockReset()
     mockSetPermanent.mockReset()
     mockSetCombatStrategy.mockReset()
+    mockAbandon.mockReset()
   })
 
   it('renders the outpost cards only, without the city cards', () => {
@@ -196,5 +201,26 @@ describe('OutpostDashboard', () => {
 
     expect(screen.getByRole('status')).toHaveTextContent('1 attaque vers cet avant-poste')
     expect(screen.getByRole('region', { name: /Mouvements/ })).toHaveTextContent('Entrants 1')
+  })
+})
+
+describe('OutpostDashboard — abandon (slice 058)', () => {
+  beforeEach(() => {
+    queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    mockAbandon.mockReset()
+  })
+
+  it('abandons the outpost only after the confirmation', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
+    renderDashboard(outpost({ type: OutpostType.PERMANENT }))
+
+    const status = screen.getByRole('region', { name: 'Statut' })
+    const button = within(status).getByRole('button', { name: 'Abandonner l\'avant-poste' })
+    await userEvent.click(button)
+    expect(mockAbandon).not.toHaveBeenCalled()
+    await userEvent.click(button)
+    expect(confirm).toHaveBeenLastCalledWith(expect.stringContaining('son stock est perdu'))
+    expect(mockAbandon).toHaveBeenCalledTimes(1)
+    confirm.mockRestore()
   })
 })

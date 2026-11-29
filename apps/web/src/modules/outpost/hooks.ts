@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { radioError } from '#ui/radio/store'
+import { radioError, radioInfo } from '#ui/radio/store'
 import type { CombatStrategy } from '@eoneom/api-client'
 
 import { client } from '#helpers/api'
@@ -74,6 +74,28 @@ export const useSetOutpostCombatStrategy = (outpostId: string) => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: outpostKeys.detail(outpostId) })
+    },
+    onError: (err: Error) => radioError(translateError(err.message)),
+  })
+}
+
+/** « Abandonner l'avant-poste » (slice 058): troops go home, the stock is lost, the cell is free. */
+export const useAbandonOutpost = (outpostId: string, onAbandoned?: () => void) => {
+  const { token } = useAuth()
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async () => {
+      if (!token) throw new Error('no token')
+      const res = await client.outpost.abandon(token, { outpost_id: outpostId })
+      if (isError(res)) throw new Error(res.error_code)
+    },
+    onSuccess: () => {
+      queryClient.removeQueries({ queryKey: outpostKeys.detail(outpostId) })
+      queryClient.invalidateQueries({ queryKey: outpostKeys.all })
+      queryClient.invalidateQueries({ queryKey: ['movements'] })
+      radioInfo('Avant-poste abandonné : ses troupes rentrent à la ville la plus proche.')
+      onAbandoned?.()
     },
     onError: (err: Error) => radioError(translateError(err.message)),
   })
