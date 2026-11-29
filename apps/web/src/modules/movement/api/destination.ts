@@ -113,7 +113,9 @@ export const useDestinationInfo = (coordinates: Coordinates | null) => {
         max_x: coordinates.x,
         min_y: coordinates.y,
         max_y: coordinates.y,
-        detail: 'terrain',
+        // 'full': only it carries the viewer's exploration (« terrain » marks every cell unexplored), which decides
+        // between « Explorer » and « Établir un avant-poste », « Fouiller la case », « Récupérer »…
+        detail: 'full',
       })
       if (isError(res)) throw new Error(res.error_code)
       if (!res.data) throw new Error('no data')
