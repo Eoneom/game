@@ -1,6 +1,6 @@
 import React from 'react'
 
-/** Plasma: a containment ring on its pedestal, drawn like the water drop (outline over a translucent body, one highlight, a base). */
+/** Plasma: an atom, drawn like the water drop (a translucent glow, outlined orbits, one highlight). */
 export const IconPlasma: React.FC = () => {
   return (
     <svg
@@ -10,12 +10,15 @@ export const IconPlasma: React.FC = () => {
       aria-hidden="true"
       focusable="false"
     >
-      {/* Ring body */}
-      <ellipse fill="currentColor" opacity="0.35" cx="12" cy="10" rx="7.6" ry="5.6" />
-      {/* Ring outline */}
-      <ellipse fill="none" stroke="currentColor" strokeWidth="1.6" cx="12" cy="10" rx="7.6" ry="5.6" />
-      {/* Plasma core */}
-      <circle fill="currentColor" opacity="0.9" cx="12" cy="10" r="2.3" />
+      {/* Glow */}
+      <circle fill="currentColor" opacity="0.35" cx="12" cy="12" r="5.2" />
+      {/* Orbits */}
+      <g fill="none" stroke="currentColor" strokeWidth="1.4">
+        <ellipse cx="12" cy="12" rx="9.8" ry="4" transform="rotate(35 12 12)" />
+        <ellipse cx="12" cy="12" rx="9.8" ry="4" transform="rotate(-35 12 12)" />
+      </g>
+      {/* Nucleus */}
+      <circle fill="currentColor" opacity="0.9" cx="12" cy="12" r="2.6" />
       {/* Highlight */}
       <path
         fill="none"
@@ -23,16 +26,11 @@ export const IconPlasma: React.FC = () => {
         strokeWidth="1.2"
         strokeLinecap="round"
         opacity="0.85"
-        d="M6.9 8.6a5.9 3.9 0 0 1 3.5-2.4"
+        d="M8.3 10.6a4 4 0 0 1 2.1-2.4"
       />
-      {/* Neck */}
-      <path fill="none" stroke="currentColor" strokeWidth="1.6" d="M12 15.6v3.2" />
-      {/* Base */}
-      <path
-        fill="currentColor"
-        opacity="0.6"
-        d="M8 19h8c.6 0 1 .4 1 1v.5c0 .6-.4 1-1 1H8c-.6 0-1-.4-1-1V20c0-.6.4-1 1-1z"
-      />
+      {/* Electrons */}
+      <circle fill="currentColor" cx="17.8" cy="18.5" r="1.3" />
+      <circle fill="currentColor" cx="6.2" cy="5.5" r="1.3" />
     </svg>
   )
 }
