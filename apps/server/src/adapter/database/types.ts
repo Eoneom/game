@@ -471,6 +471,7 @@ export interface Player {
   guild_state_json: Generated<Json>;
   guild_strikes_json: Generated<Json>;
   id: Generated<string>;
+  journal_opened_at: Timestamp | null;
   military_value: Generated<Int8>;
   name: string;
   system_controlled: boolean;

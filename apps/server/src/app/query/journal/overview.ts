@@ -1,5 +1,4 @@
 import { Factory } from '#adapter/factory'
-import { loadStoryContext } from '#app/command/expedition/story'
 import { runCommand } from '#command/run'
 import type {
   JournalDataResponse,
@@ -7,6 +6,7 @@ import type {
 } from '@eoneom/api-client/src/endpoints/journal/shared'
 import {
   LORE_ARCS,
+  isChainId,
   type ArcId,
 } from '#core/journal/constant/arc'
 import { JournalError } from '#core/journal/error'
@@ -24,27 +24,47 @@ const LORE_ARC_TITLES: Record<string, string> = {
 type Arc = JournalDataResponse['arcs'][number]
 
 /**
- * `GET /journal` (slice 049): lore arcs, then chain arcs, then « Chroniques du monde » once an entry is unlocked.
- * Only owned fragments are listed: missing slots are counted, never named.
+ * `GET /journal` (slices 049, 059): the discovered arcs only — lore arcs, then chain arcs, each once the player owns
+ * one of its fragments, then « Chroniques du monde » once an entry is unlocked. Owned fragments only, no totals: the
+ * response never reveals how many arcs or fragments exist, nor the title of a missing one.
  */
 export async function getJournalOverview({ player_id }: { player_id: string }): Promise<JournalDataResponse> {
   const repository = Factory.getRepository()
   const content = Factory.getExplorationContent()
-  const player = await repository.player.get(player_id)
   const [
     owned,
     progress,
     world_entries,
-    story,
+    copies,
+    opened_at,
   ] = await Promise.all([
     repository.journal.listFragments({ player_id }),
     repository.journal.listChainProgress({ player_id }),
     repository.journal.listWorldEntries(),
-    loadStoryContext({
-      player_id,
-      faction_code: player.faction_code,
-    }),
+    repository.relic.listByPlayer({ player_id }),
+    repository.player.getJournalOpenedAt(player_id),
   ])
+  const unlocked_world = world_entries
+    .map(entry => ({
+      entry,
+      definition: content.world_entries.get(entry.entry_code),
+    }))
+    .filter(item => item.definition)
+  const opened = opened_at !== null
+  if (!JournalService.isVisible({
+    owned_fragments: owned.length,
+    unlocked_world_entries: unlocked_world.length,
+  })) {
+    return {
+      visible: false,
+      opened,
+      relics_tab: false,
+      arcs: [],
+      unread_count: 0,
+    }
+  }
+
+  const owned_ids = new Set(owned.map(fragment => fragment.fragment_id))
   const orderOf = (fragment_id: string) => content.fragments.get(fragment_id)?.order ?? 0
   const ownedIn = (arc: string): Arc['fragments'] => owned
     .filter(fragment => fragment.arc === arc)
@@ -56,40 +76,48 @@ export async function getJournalOverview({ player_id }: { player_id: string }): 
       unread: fragment.read_at === null,
     }))
     .sort((a, b) => a.order - b.order)
+  const isComplete = (arc: string) => JournalService.isArcComplete({
+    owned_ids,
+    arc_ids: content.source.fragments.filter(fragment => fragment.arc === arc).map(fragment => fragment.id),
+  })
 
-  const arcs: Arc[] = LORE_ARCS.map(arc => {
+  const arcs: Arc[] = []
+  for (const arc of LORE_ARCS) {
     const fragments = ownedIn(arc)
-    return {
+    if (fragments.length === 0) {
+      continue
+    }
+    arcs.push({
       id: arc,
       title: LORE_ARC_TITLES[arc],
       kind: 'lore',
-      locked: !JournalService.isArcUnlocked(arc, story) && fragments.length === 0,
-      owned: fragments.length,
-      total: content.source.fragments.filter(fragment => fragment.arc === arc).length,
+      complete: isComplete(arc),
+      found: fragments.length,
       chain: null,
       fragments,
-    }
-  })
+    })
+  }
 
   for (const chain of content.chains.values()) {
     const fragments = ownedIn(chain.id)
+    if (fragments.length === 0) {
+      continue
+    }
     const row = progress.find(candidate => candidate.chain_id === chain.id)
-    const open = row ? await repository.site.findPrivate({
+    const open = await repository.site.findPrivate({
       player_id,
       chain_id: chain.id,
-    }) : null
+    })
     arcs.push({
       id: chain.id,
       title: chain.title,
       kind: 'chain',
-      locked: !row,
-      owned: fragments.length,
-      total: chain.steps.length,
+      complete: isComplete(chain.id),
+      found: fragments.length,
       chain: {
         relic: chain.relic,
         acquisition: chain.acquisition,
-        step: row?.step ?? 0,
-        status: row?.status ?? 'not_started',
+        status: row?.status ?? 'in_progress',
         open_site: open
           ? {
             id: open.id,
@@ -102,35 +130,37 @@ export async function getJournalOverview({ player_id }: { player_id: string }): 
     })
   }
 
-  const unlocked_world = world_entries
-    .map(entry => ({
-      entry,
-      definition: content.world_entries.get(entry.entry_code),
-    }))
-    .filter(item => item.definition)
   if (unlocked_world.length > 0) {
     arcs.push({
       id: 'world',
       title: LORE_ARC_TITLES.world,
       kind: 'world',
-      locked: false,
-      owned: unlocked_world.length,
-      total: content.world_entries.size,
+      complete: unlocked_world.length >= content.world_entries.size,
+      found: unlocked_world.length,
       chain: null,
-      fragments: unlocked_world.map(({
-        entry,
-        definition,
-      }) => ({
-        id: entry.entry_code,
-        order: definition?.order ?? 0,
-        title: definition?.title ?? entry.entry_code,
-        acquired_at: entry.unlocked_at,
-        unread: false,
-      })),
+      fragments: unlocked_world
+        .map(({
+          entry,
+          definition,
+        }) => ({
+          id: entry.entry_code,
+          order: definition?.order ?? 0,
+          title: definition?.title ?? entry.entry_code,
+          acquired_at: entry.unlocked_at,
+          unread: false,
+        }))
+        .sort((a, b) => a.order - b.order),
     })
   }
 
   return {
+    visible: true,
+    opened,
+    relics_tab: JournalService.hasRelicClue({
+      owns_relic_hint: owned.some(fragment => Boolean(content.fragments.get(fragment.fragment_id)?.relic_hint)),
+      owns_chain_fragment: owned.some(fragment => isChainId(fragment.arc)),
+      relic_copies: copies.length,
+    }),
     arcs,
     unread_count: owned.filter(fragment => fragment.read_at === null).length,
   }

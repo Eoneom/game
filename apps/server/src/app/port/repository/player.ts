@@ -16,4 +16,8 @@ export type PlayerRepository = GenericRepository<PlayerEntity> & {
   /** Displayed Title (slice 052): the achievement code whose gold tier unlocked it, `null` when none. */
   getTitleCode(player_id: string): Promise<string | null>
   setTitleCode(args: { player_id: string, title_code: string | null }): Promise<void>
+  /** When the Journal opening page was shown (slice 059), `null` before. */
+  getJournalOpenedAt(player_id: string): Promise<number | null>
+  /** Sets `journal_opened_at` unless already set (the first time is kept). */
+  markJournalOpened(args: { player_id: string, at: number }): Promise<void>
 }

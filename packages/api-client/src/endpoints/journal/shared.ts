@@ -4,22 +4,29 @@ import { Coordinates } from '../shared/coordinates'
 
 export type { ArcId }
 
-/** The viewer's Journal (slice 049): arcs, owned fragments and chain progress. Never a title of a missing fragment. */
+/**
+ * The viewer's Journal (slices 049, 059): discovered arcs only, their owned fragments and chain progress. Never an
+ * undiscovered arc, a total or the title of a missing fragment: gaps are computed from `order`.
+ */
 export interface JournalDataResponse {
+  /** `false` until the first fragment or the first unlocked « Chroniques du monde » entry: no arcs, the Journal is hidden. */
+  visible: boolean
+  /** The opening page « Le carnet » was already shown. */
+  opened: boolean
+  /** A relic clue exists: a fragment with a relic hint, a chain fragment or a relic copy (« Reliques » tab). */
+  relics_tab: boolean
   arcs: {
     id: ArcId
     title: string
     kind: 'lore' | 'chain' | 'world'
-    /** `last_years` before its condition, chains not started. */
-    locked: boolean
-    owned: number
-    total: number
+    /** Every fragment of the arc is owned. */
+    complete: boolean
+    /** Owned fragments (no total). */
+    found: number
     chain: {
       relic: RelicCode
       acquisition: 'rebuild' | 'excavate'
-      /** Last owned step. */
-      step: number
-      status: 'not_started' | 'in_progress' | 'completed'
+      status: 'in_progress' | 'completed'
       open_site: { id: string, name: string, coordinates: Coordinates } | null
     } | null
     /** Owned fragments only, by `order`. */
@@ -29,6 +36,13 @@ export interface JournalDataResponse {
 }
 
 export type JournalResponse = GenericResponse<JournalDataResponse>
+
+/** `POST /journal/opened` (slice 059): the opening page was shown. Idempotent. */
+export interface JournalOpenedDataResponse {
+  opened_at: number
+}
+
+export type JournalOpenedResponse = GenericResponse<JournalOpenedDataResponse>
 
 export interface JournalFragmentDataResponse {
   id: string

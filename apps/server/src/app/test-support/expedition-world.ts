@@ -13,7 +13,9 @@ import { FactionCode } from '#core/faction/constant/code'
 import type {
   ChainProgressRecord,
   JournalFragmentRecord,
+  WorldJournalEntryRecord,
 } from '#core/journal/type'
+import type { RelicCopyRecord } from '#core/relic/type'
 import type { Site } from '#core/site/type'
 import { TroopCode } from '#core/troop/constant/code'
 import { MovementAction } from '#core/troop/constant/movement-action'
@@ -57,6 +59,12 @@ export class ExpeditionWorld {
   readonly site_events = new Map<string, SiteEventRecord>()
   readonly fragments: JournalFragmentRecord[] = []
   readonly chains: ChainProgressRecord[] = []
+  /** Unlocked « Chroniques du monde » entries (shared). */
+  readonly world_entries: WorldJournalEntryRecord[] = []
+  /** Relic copies of the player (slice 050). */
+  readonly relic_copies: RelicCopyRecord[] = []
+  /** When the Journal opening page was shown (slice 059). */
+  journal_opened_at: number | null = null
   readonly movements = new Map<string, MovementEntity>()
   readonly troops = new Map<string, TroopEntity>()
   readonly reports: { report: ReportEntity, metadata: ReportExpeditionMetadata | null }[] = []
@@ -222,7 +230,12 @@ export class ExpeditionWorld {
           id: player_id,
           system_controlled: this.system_controlled,
         }))),
+        getJournalOpenedAt: vi.fn(async () => this.journal_opened_at),
+        markJournalOpened: vi.fn(async ({ at }: { at: number }) => {
+          this.journal_opened_at ??= at
+        }),
       },
+      relic: { listByPlayer: vi.fn(async () => [ ...this.relic_copies ]) },
       city: {
         listAll: vi.fn(async () => []),
         list: vi.fn(async () => []),
@@ -364,8 +377,12 @@ export class ExpeditionWorld {
             this.chains.push(record)
           }
         }),
-        listWorldEntries: vi.fn(async () => []),
-        unlockWorldEntry: vi.fn(async () => undefined),
+        listWorldEntries: vi.fn(async () => [ ...this.world_entries ]),
+        unlockWorldEntry: vi.fn(async (record: WorldJournalEntryRecord) => {
+          if (!this.world_entries.some(entry => entry.entry_code === record.entry_code)) {
+            this.world_entries.push(record)
+          }
+        }),
       },
       // Story quests started by chain starts and lore arcs (slice 051 §7).
       player_objective: {

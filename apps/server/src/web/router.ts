@@ -86,6 +86,7 @@ import {
 } from '#web/handler/expedition'
 import {
   journalFragmentHandler,
+  journalOpenedHandler,
   journalOverviewHandler,
 } from '#web/handler/journal'
 import {
@@ -305,6 +306,7 @@ export const router = (): Router => {
   r.get('/world-event/:world_event_id/horde', authMiddleware, worldEventHordeHandler)
   r.get('/journal', authMiddleware, journalOverviewHandler)
   r.get('/journal/fragment/:fragment_id', authMiddleware, journalFragmentHandler)
+  r.post('/journal/opened', authMiddleware, journalOpenedHandler)
   r.get('/relic', authMiddleware, relicOverviewHandler)
   r.post('/relic/rebuild', authMiddleware, relicRebuildHandler)
   r.delete('/relic/rebuild/:city_id', authMiddleware, relicCancelRebuildHandler)

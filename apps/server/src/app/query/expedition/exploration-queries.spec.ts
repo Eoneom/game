@@ -1,10 +1,7 @@
 import { Factory } from '#adapter/factory'
 import { finishTroopExploreMovement } from '#app/command/troop/movement/finish/explore'
 import { getExpeditionEvent } from '#app/query/expedition/view'
-import {
-  getJournalOverview,
-  readJournalFragment,
-} from '#app/query/journal/overview'
+import { readJournalFragment } from '#app/query/journal/overview'
 import { listVisibleWorldSites } from '#app/query/world/sites'
 import { ExpeditionWorld } from '#app/test-support/expedition-world'
 import { fixtureExplorationContent } from '#app/test-support/exploration-content'
@@ -164,7 +161,7 @@ describe('exploration queries (slice 049)', () => {
     })).rejects.toThrow(ExpeditionError.EVENT_NOT_OWNER)
   })
 
-  it('locks last_years, counts owned fragments without naming missing ones, and marks a fragment read', async () => {
+  it('reads an owned fragment with its source and marks it read, never a missing one', async () => {
     Factory.setExplorationContent(EXPLORATION_CONTENT)
     world.fragments.push({
       player_id: world.player_id,
@@ -176,64 +173,6 @@ describe('exploration queries (slice 049)', () => {
       acquired_at: 500,
       read_at: null,
     })
-    const journal = await getJournalOverview({ player_id: world.player_id })
-    expect(journal.unread_count).toBe(1)
-    expect(journal.arcs.map(arc => [
-      arc.id,
-      arc.locked,
-      arc.owned,
-      arc.total,
-    ])).toEqual([
-      [
-        'before',
-        false,
-        1,
-        8,
-      ],
-      [
-        'last_years',
-        true,
-        0,
-        8,
-      ],
-      // Slice 051: the six chains, locked (« ??? ») until started.
-      ...[
-        [
-          'mother_compass',
-          6,
-        ],
-        [
-          'strain_heart',
-          6,
-        ],
-        [
-          'rampart_key',
-          7,
-        ],
-        [
-          'first_ash_censer',
-          6,
-        ],
-        [
-          'ostrel_prism',
-          6,
-        ],
-        [
-          'varga_eye',
-          7,
-        ],
-      ].map(([
-        id,
-        total,
-      ]) => [
-        id,
-        true,
-        0,
-        total,
-      ]),
-    ])
-    expect(JSON.stringify(journal)).not.toContain('Compagnon pense à tout')
-    expect(JSON.stringify(journal)).not.toContain('Bordereau')
 
     const fragment = await readJournalFragment({
       player_id: world.player_id,

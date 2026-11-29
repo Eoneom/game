@@ -131,6 +131,30 @@ export class PostgresPlayerRepository
       .execute()
   }
 
+  async getJournalOpenedAt(player_id: string): Promise<number | null> {
+    const row = await this.db
+      .selectFrom('player')
+      .select('journal_opened_at')
+      .where('id', '=', player_id)
+      .executeTakeFirst()
+    return fromTimestamp(row?.journal_opened_at ?? null)
+  }
+
+  async markJournalOpened({
+    player_id,
+    at
+  }: {
+    player_id: string
+    at: number
+  }): Promise<void> {
+    await this.db
+      .updateTable('player')
+      .set({ journal_opened_at: new Date(at) })
+      .where('id', '=', player_id)
+      .where('journal_opened_at', 'is', null)
+      .execute()
+  }
+
   async addMilitaryValue({
     player_id,
     value
