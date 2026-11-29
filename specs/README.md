@@ -61,6 +61,7 @@ Feature specs live under `specs/<slice>-<name>/spec.md`. Status reflects **imple
 | 058 | Smarter AI players: goals, expansion, economy and war | Planned | [spec](./058-smarter-ai-players/spec.md) |
 | 059 | Journal discovery: the mystery piece by piece | Planned | [spec](./059-journal-discovery/spec.md) |
 | 060 | Terraforming: restoring the land under cities and outposts | Planned | [spec](./060-terraforming/spec.md) |
+| 061 | Resource routes: recurring transports | Planned | [spec](./061-resource-routes/spec.md) |
 
 **Merged slices** (stubs point to canonical spec): **003** → [002](./003-player-registration-signup/spec.md); **020** → [021](./020-system-player-observability/spec.md); **023** → [008](./023-technology-research-queue/spec.md).
 
