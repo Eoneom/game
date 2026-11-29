@@ -16,6 +16,10 @@ _Avoid_: selectable, choosable
 A named commander who belongs to exactly one Faction.
 _Avoid_: user, account, character
 
+**Session**:
+A logged-in stay of a Player, opened by name and password and identified by a secret token; it ends on logout, after 30 days, or after 7 days without action. See [`specs/062`](specs/062-alpha-hardening/spec.md).
+_Avoid_: login (the action), auth, connection (the WebSocket)
+
 **System-controlled**:
 A Player that cannot log in and is driven by the server controller. Assigned at creation and never changed.
 _Avoid_: bot, NPC, AI, treating it as a separate type from Player

@@ -37,18 +37,21 @@ Clients should follow redirects or call the canonical URL directly.
 
 ## Rationale
 
-- Versioned path `/api/v1/health` matches the intended public HTTP API surface; game routes remain at legacy root paths until a later slice migrates them.
+- Versioned path `/api/v1/health` matches the intended public HTTP API surface. Since [`062`](../062-alpha-hardening/spec.md) every game route is under `/api` too.
 - `308` preserves method on redirect (safe for probes that might upgrade to non-GET later).
 - Public access allows orchestration health checks without credentials.
 
 ## Out of scope (later slices)
 
 - API key middleware (`requireApiKey`) on protected routes
-- Readiness vs liveness (DB, job queue, dependencies)
 - OpenAPI / client SDK types for health
 
 ## Acceptance
 
 - `GET /api/v1/health` returns `200` and `{ "status": "ok" }` without `Authorization` header.
-- `GET /health` and `GET /` return `308` with `Location: /api/v1/health`.
+- `GET /health` and `GET /` return `308` with `Location: /api/v1/health` (`/` only when the server does not serve the web app, slice 062).
+
+## Readiness ([`062`](../062-alpha-hardening/spec.md))
+
+`GET /api/v1/health/ready` checks the database (`select 1`) and the job queue (pg-boss started, schema reachable): `200 { "status": "ok", "checks": { "database": true, "job_queue": true } }`, or `503` with `status: "nok"` and the failing check `false`. `GET /api/v1/health` stays the liveness probe.
 - Server unit/integration tests cover the above.

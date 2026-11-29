@@ -38,7 +38,7 @@ Feature specs live under `specs/<slice>-<name>/spec.md`. Status reflects **imple
 | 035 | Faction exchange and water | Implemented | [spec](./035-faction-exchange/spec.md) |
 | 036 | Playable faction: La Symbiose | Implemented | [spec](./036-faction-symbiosis/spec.md) |
 | 037 | Playable faction: L'Ordre du Bastion | Implemented | [spec](./037-faction-bastion-order/spec.md) |
-| 038 | Security pass before public launch | Planned | [spec](./038-security-pass/spec.md) |
+| 038 | Security pass before public launch | Planned (passwords, sessions, WebSocket, HTTP hardening and health done by 062) | [spec](./038-security-pass/spec.md) |
 | 039 | Confederation identity: defenses and logistics bonus | Implemented | [spec](./039-confederation-identity/spec.md) |
 | 040 | Readability: typography and theme | Implemented | [spec](./040-readability-typography-theme/spec.md) |
 | 041 | App shell and navigation | Implemented | [spec](./041-app-shell-navigation/spec.md) |
@@ -62,6 +62,7 @@ Feature specs live under `specs/<slice>-<name>/spec.md`. Status reflects **imple
 | 059 | Journal discovery: the mystery piece by piece | Implemented | [spec](./059-journal-discovery/spec.md) |
 | 060 | Terraforming: restoring the land under cities and outposts | Implemented | [spec](./060-terraforming/spec.md) |
 | 061 | Resource routes: recurring transports | Implemented | [spec](./061-resource-routes/spec.md) |
+| 062 | Alpha hardening: passwords, sessions, one origin | Implemented | [spec](./062-alpha-hardening/spec.md) |
 
 **Merged slices** (stubs point to canonical spec): **003** → [002](./003-player-registration-signup/spec.md); **020** → [021](./020-system-player-observability/spec.md); **023** → [008](./023-technology-research-queue/spec.md).
 

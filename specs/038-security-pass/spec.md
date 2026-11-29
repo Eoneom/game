@@ -1,6 +1,20 @@
 # Slice 038 — Security pass before public launch
 
-**Status**: Planned.
+**Status**: Planned. Partly covered by [`062`](../062-alpha-hardening/spec.md) (alpha launch), see [Coverage by 062](#coverage-by-062).
+
+## Coverage by 062
+
+Slice [`062`](../062-alpha-hardening/spec.md) shipped a reduced version for the alpha, with different choices where noted:
+
+| Topic | Done in 062 | Still open here |
+| --- | --- | --- |
+| Authentication | Name + **password** (scrypt), enumeration-safe `auth:invalid-credentials`, operator CLI `admin:set-password` | Email magic links, codes, claim links, `ADMIN_EMAILS` (admins stay `ADMIN_PLAYER_NAMES`) |
+| Sessions | 256-bit token, SHA-256 hash stored, 30 days absolute / 7 days idle, daily purge, existing sessions deleted | **Cookies** (062 keeps the bearer token in `localStorage`), CSRF origin check, logout-all |
+| WebSocket | Token out of the URL (first `auth` message), `Origin` check `4003`, 4 KB limit, client messages ignored | Closing sockets on logout, ban and expiry |
+| HTTP | CORS `WEB_ORIGIN`, `helmet` + CSP `frame-ancestors none`, 32 KB body, known error codes only (`internal:error`), rate limits (login/signup 10 per 15 min per name and 30 per hour per IP; API 300 per minute per player or IP), `TRUST_PROXY` | **Input validation with a schema library** (`request:invalid`), shared rate-limit store |
+| Health | Liveness + readiness (`/api/v1/health/ready`) | — |
+| Moderation | — | Reports handling, mutes, bans |
+| Deployment checklist | HTTPS behind the proxy, one origin (deploy files) | `yarn npm audit` in CI, account deletion and privacy page |
 
 ## Summary
 

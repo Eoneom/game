@@ -6,7 +6,7 @@
 
 The HTTP server hosts **game** WebSocket upgrades on the default path and a separate **admin observability** path on the same port (see [`021`](../021-admin-operator-tools/spec.md#system-player-observability)). Connections authenticate with the session token query param (`?token=`). The in-process `AppEventBus` bridges domain events to per-player game WS messages. The web client registers game module listeners on login/signup and invalidates React Query caches on events.
 
-**Depends on**: session auth ([`002`](../002-player-session-auth/spec.md)).
+**Depends on**: session auth ([`002`](../002-player-session-auth/spec.md)). **Connection gate replaced by [`062`](../062-alpha-hardening/spec.md)**: see [Slice 062 gate](#slice-062-gate); the tables below describe the former `?token=` gate where they differ.
 
 ## Connection gate (`apps/server/src/web/ws.ts`)
 
@@ -23,6 +23,16 @@ The HTTP server hosts **game** WebSocket upgrades on the default path and a sepa
 Same token gates as game; additionally requires observability allowlist (`4003` + `forbidden` when not admin). Carries only `system-player:action-committed` and `system-player:stats-updated` (slice 020).
 
 Tests: `apps/server/src/web/ws.spec.ts`, `apps/web/src/helpers/websocket.test.ts`, `apps/web/src/helpers/admin-observability-websocket.test.ts`.
+
+## Slice 062 gate
+
+| Step | Rule |
+| --- | --- |
+| Path | Game socket `/ws` (no longer any path), admin socket `/admin/observability/ws`; other upgrade paths get HTTP 404. |
+| Origin | `Origin` header must be one of `WEB_ORIGIN`, else close `4003 origin:forbidden`. |
+| Auth | The client sends `{ "type": "auth", "token": "…" }` as its first message within 5 s; the token is never in the URL. Missing token, other first message or timeout → `4001 token:not-found`; invalid or expired session → `4001 unauthorized`; success → `{ "type": "auth:ok" }`. |
+| Limits | Incoming frames over 4 KB close the socket (`1009`); messages after the auth one are ignored; protocol errors close the socket without crashing the server. |
+| Web | `apps/web/src/helpers/websocket.ts` opens `ws(s)://<server origin>/ws` and sends the auth message on `open`; reconnect with backoff unchanged. |
 
 ## Events (`core/events.ts` → bus → WS payload)
 

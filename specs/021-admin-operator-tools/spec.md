@@ -19,8 +19,8 @@ Allowlisted **human** commanders open a **dedicated admin console** (not the in-
 | HTTP | `GET /admin/system-player-observability` — `{ is_admin, system_players? }` |
 | HTTP | `GET /admin/system-player-stats` — `{ players: [...] }` (admin middleware; `admin:forbidden` otherwise) |
 | HTTP | `POST /admin/system-player-tick` — runs one immediate system-player tick for **all** system-controlled players (same job body as pg-boss `player.system.tick`); reschedules the singleton next tick at `now + SYSTEM_PLAYER_TICK_INTERVAL_MS` with `tick_index + 1` (replaces any pending singleton job). Admin middleware. Response: `{ tick_index, next_tick_index, next_execute_at, system_player_count }` |
-| Game WS | Default upgrade path (`/?token=`): **game** `AppEvent` fan-out only; observability events **not** sent here |
-| Admin WS | Path `/admin/observability/ws?token=` — allowlisted admins only (`4003` + `forbidden` otherwise); fan-out **only** `system-player:action-committed` and `system-player:stats-updated` |
+| Game WS | Path `/ws` (slice [`062`](../062-alpha-hardening/spec.md): token in the first `auth` message, `Origin` checked): **game** `AppEvent` fan-out only; observability events **not** sent here |
+| Admin WS | Path `/admin/observability/ws`, same `auth` message and `Origin` check (slice 062) — allowlisted admins only (`4003` + `forbidden` otherwise); fan-out **only** `system-player:action-committed` and `system-player:stats-updated` |
 
 ## Event emission
 

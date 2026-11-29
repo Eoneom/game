@@ -2,7 +2,7 @@
 
 **Status**: As implemented on `main` (brownfield). Merges former slices **002** (session auth) and **003** (signup/bootstrap).
 
-**Related**: [`001`](../001-health-api/spec.md) health routing. Playable factions: [`004`](../004-faction-domain/spec.md).
+**Related**: [`001`](../001-health-api/spec.md) health routing. **Hardened by [`062`](../062-alpha-hardening/spec.md)**: passwords, hashed expiring sessions, routes under `/api`, WebSocket auth message — see [Slice 062](#slice-062-passwords-and-hardened-sessions); where this page differs, 062 wins. Playable factions: [`004`](../004-faction-domain/spec.md).
 
 ## Session authentication
 
@@ -106,6 +106,17 @@ The SPA stores the token, attaches it to API calls, and reconnects WebSocket on 
 
 - **SC-001**: Missing `Authorization` on REST → **401** + `token:not-found`; unknown token → **200** + `auth:not-found`.
 - **SC-002**: Player session tokens are the only credential layer for human API/WS access; naming “API key” in early drafts referred to this slice incorrectly.
+
+## Slice 062: passwords and hardened sessions
+
+[`062`](../062-alpha-hardening/spec.md) changes this slice:
+
+- Every route is now under `/api` (`POST /api/player/login`, `/api/player/signup`, `/api/player/logout`, …).
+- Signup takes `password` (8–128 characters, scrypt hash in `player.password_hash`); login takes `player_name` + `password`. Unknown name, wrong password, player without password and system-controlled player all answer `auth:invalid-credentials` (no more `player:system-controlled` or `player:not-found` on login). Existing players without password cannot log in until `yarn workspace @eoneom/server admin:set-password <name>`.
+- Tokens are 256-bit base64url strings (no longer UUIDs); `auth` stores only `token_hash` (SHA-256), with `created_at`, `expires_at` (30 days) and `last_action_at`, now used for the 7-day idle expiry (written at most once a minute). Expired sessions answer `auth:not-found` and are purged daily.
+- `Authorization` accepts the raw token or `Bearer <token>`; logout without it answers `401 token:not-found`.
+- Login and signup are rate limited (10 per 15 min per name, 30 per hour per IP); protected routes 300 per minute per player.
+- The WebSocket no longer takes `?token=`: see [`017`](../017-realtime-websocket/spec.md).
 
 ## Join date ([`054`](../054-player-profiles/spec.md))
 
