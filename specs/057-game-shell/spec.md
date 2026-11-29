@@ -225,6 +225,10 @@ No sound toggle (no sound in this slice).
 - **Server clock**: the HUD uses the client clock in Paris time; no server offset is exposed.
 - **Short screens**: under about 700 px of height the dock may still overflow (mobile and small screens are out of scope).
 
+## Journal discovery ([`059`](../059-journal-discovery/spec.md))
+
+The « Journal » dock entry is hidden until the Journal is visible (first fragment or first « Chroniques du monde » entry). When it appears during the session, its icon plays the completion burst once drawn and a MONDE radio message « Un carnet s'ouvre. Vos éclaireurs y ont glissé ce qu'ils ont trouvé. » with « Lire » opens the opening page (`modules/journal/appearance.ts`); later fragments keep the « Nouveau fragment » message.
+
 ## Evidence index
 
 | Area | Paths |

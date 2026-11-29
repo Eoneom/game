@@ -117,8 +117,16 @@ A piece of written lore (log, letter, label, transcript) collected through explo
 _Avoid_: card, collectible, clue item
 
 **Journal**:
-A Player's codex of Fragments, grouped into arcs, with their progress. Private.
+A Player's codex of Fragments, grouped into arcs. Private. It appears with the first Fragment (or the first « Chroniques du monde » entry) and shows only Discovered arcs, never a total (slice 059).
 _Avoid_: codex (in UI copy), log, diary
+
+**Discovered arc**:
+An arc with at least one Fragment owned by the Player (or, for « Chroniques du monde », at least one unlocked entry). Only discovered arcs exist for the Player: undiscovered ones are never listed nor sent. See [`specs/059`](specs/059-journal-discovery/spec.md).
+_Avoid_: unlocked arc, started arc
+
+**Gap** (FR « lacune »):
+A missing Fragment between two found ones (or before the first one), shown as « … » in the Journal, without title or count.
+_Avoid_: missing slot, empty slot
 
 **Story chain** (FR « récit »):
 An authored sequence of Fragments where each Fragment reveals the private Site holding the next one; each chain leads to one Relic (slice 050).

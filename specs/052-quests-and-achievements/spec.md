@@ -678,6 +678,10 @@ World event rewards are `player_objective` rows of kind `reward` (`code = 'ash_n
 
 Counters `guild_jobs_delivered` and `guild_jobs_posted`; Guide step `guide_guild` « Choisir une guilde » (metric `in_guild`, skippable) after the Command Center step; achievement `craftsman` « Homme de métier » (1 / 10 / 50).
 
+## Journal discovery ([`059`](../059-journal-discovery/spec.md))
+
+In « Quêtes », the cards of lore story quests (chain code `lore_*`) show the found count (« 5 fragments trouvés ») without target or progress bar, since the target would reveal an arc's size; they complete and claim as before. Chain quests keep their bar. The Guide step « Le Journal » (`fragments_found` ≥ 1) and the fragment achievements are unchanged.
+
 ## Evidence index
 
 | Area | Paths |

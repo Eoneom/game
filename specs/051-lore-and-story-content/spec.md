@@ -522,6 +522,10 @@ PNG 1024², palette-quantised, ≤ 800 KB, subject centred (square crop, readabl
 | Choices | Quest texts name « Técla Orée » or « Marchetti » only where the chain's own documents already did; the Prisme steps say « la chercheuse » rather than naming Varga. Story events stay « En cours » for 12 h (scaled) so the banner shows them (053 notes). |
 | Checks | `content/world-events/content.spec.ts`: the five story events, the boot validation against the real relics, Journal entries and quests, the relic powers carrying `trigger_world_event` matching the `relic` triggers, the 25 quests valid for 052 with existing fragments, chain steps and relics, lengths, typography and no four-digit number in every text. Review checklist items 1, 2, 2b, 6, 7 and 10 were applied to these texts (the others concern events, chains and relics). |
 
+## Journal discovery ([`059`](../059-journal-discovery/spec.md))
+
+The Journal hides undiscovered arcs, totals and missing titles; it opens with the in-world page « Le carnet » (059 §3, written under the tone rules of §1). Lore story quests (`lore_before_*`, `lore_last_years_*`) show « 5 fragments trouvés » without target or progress bar on their cards; their conditions are unchanged. Their texts still name a count (« Réunissez les huit documents… »), see 059's follow-ups.
+
 ## Evidence index
 
 | Area | Paths |

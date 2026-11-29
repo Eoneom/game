@@ -736,6 +736,10 @@ Site rules map to the new terrains (bunker on hills, mountains, ruins; convoy on
 
 The Fouilleurs see the likely outcome of each choice (`likely_outcome`) and their boost multiplies site rewards; « Fouilleur » units allow a second expedition on a public site and +25 % haul; Stratigraphie adds a chance of a loose lore fragment; the Cartothèque reveals private chain sites weekly. « Expédition commandée » copies the fragments found; « Repérage » reveals the cells around the explored one.
 
+## Journal discovery ([`059`](../059-journal-discovery/spec.md))
+
+The Journal now shows only what the player has discovered. `GET /journal` returns `visible`, `opened`, `relics_tab` and the discovered arcs only (a lore or chain arc once one of its fragments is owned, « Chroniques du monde » once an entry is unlocked), with `complete` and `found` instead of `locked`, `owned`, `total` and the chain `step`; chains are never `not_started`. The arc page lists owned fragments with gaps « … » computed from `order` (never « Fragment manquant » nor « x / y »), the « Journal » dock entry and `/journal` appear with the first fragment or world entry, the first one is announced on MONDE (« Un carnet s'ouvre… ») instead of « Nouveau fragment », and the first opening shows the page « Le carnet » (`player.journal_opened_at`, `POST /journal/opened`). The `last_years` lock (`JournalService.isArcUnlocked`) still gates draws.
+
 ## Evidence index
 
 | Area | Paths |
