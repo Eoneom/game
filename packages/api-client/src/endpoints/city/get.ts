@@ -33,6 +33,8 @@ export interface CityGetDataResponse {
   cell_resource_coefficient: {
     plastic: number
     mushroom: number
+    /** Water purifier coefficient (slice 055), effective with terraforming (slice 060). */
+    water?: number
   }
   /** Économie technology multipliers (`advanced_recycling`, `agronomy`, `plasma_containment`); 1 = no bonus (always 1 for water). */
   technology_production_multiplier: {

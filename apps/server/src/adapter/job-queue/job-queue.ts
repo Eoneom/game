@@ -7,6 +7,7 @@ import { AppLogger } from '#app/port/logger'
 import type {
   JobQueue as JobQueuePort,
   RelicJobData,
+  TerraformJobData,
   PendingBuildingUpgrade,
   PendingCityResourcesGather,
   PendingOutpostResourcesGather,
@@ -125,6 +126,10 @@ import {
   scheduleRelicJob,
 } from '#adapter/job-queue/relic/jobs'
 import {
+  TERRAFORM_JOB_QUEUES,
+  scheduleTerraformJob,
+} from '#adapter/job-queue/terraform/jobs'
+import {
   WORLD_EVENT_HORDE_WAVE_QUEUE,
   WORLD_EVENT_TICK_QUEUE,
   WORLD_EVENT_TRANSITION_QUEUE,
@@ -201,6 +206,9 @@ export class JobQueue implements JobQueuePort {
     await this.ctx.boss.createQueue(GUILD_BOOST_FADE_QUEUE, { policy: 'stately' })
     await this.ctx.boss.createQueue(ROUTE_CHECK_QUEUE, { policy: 'stately' })
     for (const queue of Object.values(RELIC_JOB_QUEUES)) {
+      await this.ctx.boss.createQueue(queue)
+    }
+    for (const queue of Object.values(TERRAFORM_JOB_QUEUES)) {
       await this.ctx.boss.createQueue(queue)
     }
     this.ctx.logger.info('pg-boss started', { schema: PGBOSS_SCHEMA })
@@ -445,6 +453,10 @@ export class JobQueue implements JobQueuePort {
 
   async scheduleRelicJob(args: RelicJobData & { execute_at: number }): Promise<string | null> {
     return scheduleRelicJob(this.ctx, args)
+  }
+
+  async scheduleTerraformJob(args: TerraformJobData & { execute_at: number }): Promise<string | null> {
+    return scheduleTerraformJob(this.ctx, args)
   }
 
   async scheduleGuildTick(args: { execute_at: number }): Promise<string | null> {

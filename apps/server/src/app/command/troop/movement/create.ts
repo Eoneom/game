@@ -57,6 +57,8 @@ export interface CreateTroopMovementParams {
   site_stance?: Stance
   /** A trip of this resource route (slice 061): its assigned carriers may leave, the movement carries the route id. */
   route_id?: string
+  /** The outpost improvement order sending this `terraform` convoy (slice 060); the only way to create one. */
+  terraform_work_id?: string
 }
 
 export interface CreateTroopMovementResult {
@@ -81,6 +83,7 @@ export async function createTroopMovement({
   combat_strategy,
   site_stance,
   route_id,
+  terraform_work_id,
 }: CreateTroopMovementParams): Promise<CreateTroopMovementResult> {
   return runCommand('troop:move', async () => {
     const repository = Factory.getRepository()
@@ -88,6 +91,10 @@ export async function createTroopMovement({
 
     // Exchange convoys are created by the system on each fill only (slice 035).
     if (action === MovementAction.EXCHANGE) {
+      throw new Error(TroopError.MOVEMENT_ACTION_NOT_IMPLEMENTED)
+    }
+    // Terraform convoys come from an outpost improvement order only (slice 060).
+    if (action === MovementAction.TERRAFORM && !terraform_work_id) {
       throw new Error(TroopError.MOVEMENT_ACTION_NOT_IMPLEMENTED)
     }
 
@@ -259,7 +266,7 @@ export async function createTroopMovement({
     }
 
     let updated_stock = null
-    if (action === MovementAction.TRANSPORT || action === MovementAction.CARAVAN) {
+    if (action === MovementAction.TRANSPORT || action === MovementAction.CARAVAN || action === MovementAction.TERRAFORM) {
       const stock = await repository.resource_stock.getByCellId({ cell_id: origin_cell.id })
       updated_stock = stock.purchase({ resource: resources })
     }

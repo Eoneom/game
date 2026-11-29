@@ -99,6 +99,21 @@ export const BuildingRequirement: Record<BuildingCode, RequirementValue> = {
     ],
     technologies: []
   },
+  // Slice 060: the Station de terraformation needs plasma production.
+  [BuildingCode.TERRAFORMING_STATION]: {
+    buildings: [
+      {
+        code: BuildingCode.CENTRAL_INDUCTOR,
+        level: 5
+      }
+    ],
+    technologies: [
+      {
+        code: TechnologyCode.ARCHITECTURE,
+        level: 6
+      }
+    ]
+  },
   // Guild exclusives (slice 056): guild membership is checked on top (`GUILD_BUILDINGS`).
   [BuildingCode.BUILDERS_WORKSHOP]: {
     buildings: [],

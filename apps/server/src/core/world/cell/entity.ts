@@ -11,6 +11,11 @@ import {
 import { Terrain } from '#core/world/value/terrain'
 import { Coordinates } from '#core/world/value/coordinates'
 import { Resource } from '#shared/resource'
+import type { CellImprovement } from '#core/terraform/type'
+import {
+  NO_IMPROVEMENT,
+  effectiveCoefficients,
+} from '#core/terraform/coefficient'
 
 type CellEntityProps = BaseEntity & {
   coordinates: Coordinates
@@ -20,8 +25,11 @@ type CellEntityProps = BaseEntity & {
   altitude?: number
   /** `Feature` bit flags; defaults to none. */
   features?: number
+  /** Base coefficients from the terrain (slice 055); the entity exposes the effective ones (slice 060). */
   resource_coefficient: Resource
   solar_coefficient: number
+  /** Terraforming bonus per resource (slice 060); none by default. */
+  improvement?: CellImprovement
 }
 
 export class CellEntity extends BaseEntity {
@@ -29,8 +37,13 @@ export class CellEntity extends BaseEntity {
   readonly terrain: Terrain
   readonly altitude: number
   readonly features: number
+  /** Effective coefficients: `min(3.5, base + bonus)` (slice 060), what every consumer reads. */
   readonly resource_coefficient: Resource
   readonly solar_coefficient: number
+  /** Coefficients generated from the terrain (slice 055), never changed. */
+  readonly base_resource_coefficient: Resource
+  readonly base_solar_coefficient: number
+  readonly improvement: CellImprovement
 
   private constructor({
     id,
@@ -40,6 +53,7 @@ export class CellEntity extends BaseEntity {
     features = 0,
     resource_coefficient,
     solar_coefficient,
+    improvement = NO_IMPROVEMENT,
   }: CellEntityProps) {
     super({ id })
 
@@ -47,8 +61,15 @@ export class CellEntity extends BaseEntity {
     this.terrain = terrain
     this.altitude = altitude
     this.features = features
-    this.resource_coefficient = resource_coefficient
-    this.solar_coefficient = solar_coefficient
+    this.base_resource_coefficient = resource_coefficient
+    this.base_solar_coefficient = solar_coefficient
+    this.improvement = improvement
+    const effective = effectiveCoefficients({
+      resource_coefficient,
+      solar_coefficient,
+    }, improvement)
+    this.resource_coefficient = effective.resource_coefficient
+    this.solar_coefficient = effective.solar_coefficient
   }
 
   static create(props: CellEntityProps): CellEntity {

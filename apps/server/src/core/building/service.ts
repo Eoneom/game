@@ -59,12 +59,15 @@ export class BuildingService {
     } = building_earnings[code]
     const base_value = Math.pow(multiplier, level - 1) * base
 
-    // Plasma and water use a fixed cell coefficient of 1 until the map rework.
+    // Plasma uses a fixed cell coefficient of 1; the water purifier reads the cell's water coefficient (slice 055,
+    // effective with terraforming since slice 060).
     const coefficient = code === BuildingCode.MUSHROOM_FARM
       ? coefficients.mushroom
       : code === BuildingCode.RECYCLING_PLANT
         ? coefficients.plastic
-        : 1
+        : code === BuildingCode.WATER_PURIFIER
+          ? coefficients.water ?? 1
+          : 1
     const coefficient_value = base_value * coefficient
 
     const per_game_second = Math.round(coefficient_value * 100) / 100

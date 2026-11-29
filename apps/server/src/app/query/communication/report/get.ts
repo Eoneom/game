@@ -20,6 +20,7 @@ import type {
   ReportCaravanMetadata,
   ReportWorldEventMetadata,
 } from '#core/world-event/type'
+import type { ReportTerraformMetadata } from '#core/terraform/type'
 
 export interface CommunicationGetReportQueryRequest {
   player_id: string
@@ -49,6 +50,8 @@ export interface CommunicationGetReportQueryResponse {
   caravan?: ReportCaravanMetadata
   /** `delivery` report: an ally's resource route trip (slice 061). */
   delivery?: { sender_player_id: string, sender_name: string, route_name: string }
+  /** `terraform` report (slice 060). */
+  terraform?: ReportTerraformMetadata
 }
 
 export type ReportTradeView = ReportTradeMetadata & {
@@ -171,6 +174,16 @@ export class CommunicationGetReportQuery extends GenericQuery<CommunicationGetRe
           sender_name: names.get(delivery.sender_player_id) ?? '',
         },
       }
+    }
+
+    if (report.type === ReportType.TERRAFORM) {
+      const terraform = await this.repository.terraform.getReportMetadata(report_id)
+      return terraform
+        ? {
+          report,
+          terraform,
+        }
+        : { report }
     }
 
     if (report.type === ReportType.REINFORCEMENT) {

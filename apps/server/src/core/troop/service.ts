@@ -445,8 +445,8 @@ export class TroopService {
       throw new Error(TroopError.TRANSPORT_RESOURCES_REQUIRED)
     }
 
-    // A caravan sale carries its lots like a transport (slice 053).
-    if (action === MovementAction.TRANSPORT || action === MovementAction.CARAVAN) {
+    // A caravan sale (slice 053) and a terraform convoy (slice 060) carry their cargo like a transport.
+    if (action === MovementAction.TRANSPORT || action === MovementAction.CARAVAN || action === MovementAction.TERRAFORM) {
       if (!has_resources) {
         throw new Error(TroopError.TRANSPORT_RESOURCES_REQUIRED)
       }

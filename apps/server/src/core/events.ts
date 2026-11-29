@@ -68,4 +68,8 @@ export enum AppEvent {
   RouteUpdated = 'route:updated',
   /** Slice 061: an ally's route trip unloaded in one of the player's cities. */
   RouteDelivered = 'route:delivered',
+  /** Slice 060: a city project started, or an outpost work started on the convoy's arrival. */
+  TerraformStarted = 'terraform:started',
+  /** Slice 060: a city project or an outpost work ended (finished or cancelled by the game). */
+  TerraformFinished = 'terraform:finished',
 }

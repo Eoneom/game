@@ -24,4 +24,6 @@ export enum ReportType {
   GUILD = 'guild',
   /** An ally's resource route trip unloaded in one of the player's cities (slice 061). */
   DELIVERY = 'delivery',
+  /** A terraforming run finished, an outpost convoy intercepted, or a work cancelled (slice 060). */
+  TERRAFORM = 'terraform',
 }

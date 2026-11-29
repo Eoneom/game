@@ -20,6 +20,8 @@ import {
 import { BuildingService } from '#core/building/service'
 import { BUILDING_MAX_LEVEL } from '#core/building/constant/max-level'
 import { RelicService } from '#core/relic/service'
+import { TERRAFORM_TIERS } from '#core/terraform/constant'
+import { TerraformService } from '#core/terraform/service'
 
 export interface BuildingGetQueryRequest {
   city_id: string
@@ -190,6 +192,21 @@ export class BuildingGetQuery extends GenericQuery<BuildingGetQueryRequest, Buil
         open_order_count: await this.repository.exchange.countOpenByCity(building.city_id),
         current_open_order_limit: building.level,
         next_open_order_limit: building.level + 1,
+      }
+    }
+
+    if (building.code === BuildingCode.TERRAFORMING_STATION) {
+      // Slice 060: tiers 1 / 4 / 8, levels 9–10 shorten projects (projects themselves: `GET /city/:city_id/terraform`).
+      const tiersAt = (level: number) => TERRAFORM_TIERS.filter(tier => TerraformService.isTierUnlocked({
+        tier,
+        station_level: level,
+      }))
+      return {
+        max_level: BUILDING_MAX_LEVEL[BuildingCode.TERRAFORMING_STATION] ?? null,
+        current_tiers: tiersAt(building.level),
+        next_tiers: tiersAt(building.level + 1),
+        current_duration_multiplier: TerraformService.stationDurationMultiplier(building.level),
+        next_duration_multiplier: TerraformService.stationDurationMultiplier(building.level + 1),
       }
     }
 

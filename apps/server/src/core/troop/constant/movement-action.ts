@@ -17,4 +17,9 @@ export enum MovementAction {
    * until recalled, like a reinforcement without the alliance.
    */
   SUPPORT = 'support',
+  /**
+   * « Aménagement » (slice 060): carriers bring an outpost improvement's materials from a city; created by the
+   * improvement order only. The work starts on arrival and the carriers come home empty.
+   */
+  TERRAFORM = 'terraform',
 }

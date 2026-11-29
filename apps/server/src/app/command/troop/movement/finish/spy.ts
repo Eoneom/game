@@ -248,6 +248,11 @@ export async function finishTroopSpyMovement({
       })
       : undefined
 
+    // Slice 060: the improvements of a spied settlement's cell, at any tier.
+    const improvement = target.target_kind === BattleTargetKind.CITY || target.target_kind === BattleTargetKind.OUTPOST
+      ? await Factory.getTerraformPort().cellImprovement({ cell_id: target.destination_cell_id })
+      : null
+
     const exploration = await repository.exploration.get({ player_id })
     await repository.exploration.updateOne(exploration.exploreCells([ target.destination_cell_id ]))
 
@@ -280,6 +285,7 @@ export async function finishTroopSpyMovement({
         target: spy_target,
         scouts_lost: 0,
         ...(relics ? { relics } : {}),
+        ...(improvement ? { improvement } : {}),
       },
     })
     await repository.report.createSpyReports([ owner_entry ])

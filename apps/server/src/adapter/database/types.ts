@@ -11,6 +11,8 @@ export type Generated<T> = T extends ColumnType<infer S, infer I, infer U>
 
 type Int8 = ColumnType<string, bigint | number | string, bigint | number | string>;
 
+type Numeric = ColumnType<string, number | string, number | string>;
+
 export type Json = JsonValue;
 
 export type JsonArray = JsonValue[];
@@ -105,6 +107,14 @@ export interface Cell {
   water_coefficient: number;
   x: number;
   y: number;
+}
+
+/** Slice 060: terraforming bonus of a cell per resource. */
+export interface CellImprovement {
+  bonus: Generated<Numeric>;
+  cell_id: string;
+  resource: string;
+  updated_at: Generated<Timestamp>;
 }
 
 export interface CellWreckage {
@@ -701,6 +711,11 @@ export interface ReportReinforcement {
   report_id: string;
 }
 
+export interface ReportTerraform {
+  metadata_json: Json;
+  report_id: string;
+}
+
 export interface ReportSpy {
   metadata_json: Json;
   movement_id: string;
@@ -825,6 +840,32 @@ export interface Technology {
   player_id: string;
 }
 
+/** Slice 060: the running project of a city. */
+export interface TerraformProject {
+  city_id: string;
+  finish_at: Timestamp;
+  id: Generated<string>;
+  started_at: Timestamp;
+  tier: string;
+  track: string;
+}
+
+/** Slice 060: the improvement order of an outpost. */
+export interface TerraformWork {
+  duration_ms: number;
+  finish_at: Timestamp | null;
+  id: Generated<string>;
+  movement_id: string | null;
+  outpost_id: string;
+  player_id: string;
+  remaining_ms: number | null;
+  source_city_id: string | null;
+  started_at: Timestamp | null;
+  status: string;
+  tier: string;
+  type: string;
+}
+
 export interface TechnologyResearchQueue {
   city_id: string;
   created_at: Generated<Timestamp>;
@@ -927,6 +968,7 @@ export interface DB {
   building: Building;
   building_upgrade_queue: BuildingUpgradeQueue;
   cell: Cell;
+  cell_improvement: CellImprovement;
   cell_wreckage: CellWreckage;
   chain_progress: ChainProgress;
   chat_message: ChatMessage;
@@ -977,6 +1019,7 @@ export interface DB {
   report_relic: ReportRelic;
   report_reinforcement: ReportReinforcement;
   report_spy: ReportSpy;
+  report_terraform: ReportTerraform;
   report_trade: ReportTrade;
   report_world_event: ReportWorldEvent;
   report_troop: ReportTroop;
@@ -989,6 +1032,8 @@ export interface DB {
   site_visit: SiteVisit;
   technology: Technology;
   technology_research_queue: TechnologyResearchQueue;
+  terraform_project: TerraformProject;
+  terraform_work: TerraformWork;
   troop: Troop;
   troop_recruit_queue: TroopRecruitQueue;
   world: World;

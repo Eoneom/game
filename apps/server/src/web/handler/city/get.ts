@@ -102,7 +102,9 @@ const response_mapper = ({
     },
     cell_resource_coefficient: {
       plastic: cell_resource_coefficient.plastic,
-      mushroom: cell_resource_coefficient.mushroom
+      mushroom: cell_resource_coefficient.mushroom,
+      // Water purifier coefficient (slice 055), effective with terraforming (slice 060).
+      water: cell_resource_coefficient.water,
     },
     technology_production_multiplier: {
       plastic: technology_production_multiplier.plastic,

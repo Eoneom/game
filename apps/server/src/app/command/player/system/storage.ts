@@ -105,11 +105,15 @@ export function shouldSystemUpgradeCityWall<
   return city_wall_level < capital_city_wall_level
 }
 
-/** System players never trade (slice 035) nor seek relics (slice 050): no water purifier, trading post or Reliquaire. */
+/**
+ * System players never trade (slice 035), seek relics (slice 050) nor terraform (slice 060): no water purifier, trading
+ * post, Reliquaire or Station de terraformation.
+ */
 const SYSTEM_EXCLUDED_BUILDING_CODES: ReadonlySet<BuildingCode> = new Set([
   BuildingCode.WATER_PURIFIER,
   BuildingCode.TRADING_POST,
   BuildingCode.RELIQUARY,
+  BuildingCode.TERRAFORMING_STATION,
   // Guild buildings (slice 056) belong to human guild members only.
   ...(Object.keys(GUILD_BUILDINGS) as BuildingCode[]),
 ])

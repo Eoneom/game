@@ -19,6 +19,7 @@ import { AdminEndpoint } from './endpoints/admin'
 import { WorldEventEndpoint } from './endpoints/world-event'
 import { GuildEndpoint } from './endpoints/guild'
 import { ResourceRouteEndpoint } from './endpoints/route'
+import { TerraformEndpoint } from './endpoints/terraform'
 import { Fetcher } from './fetcher'
 export { TechnologyCode } from '@server-core/technology/constant/code'
 export { BuildingCode } from '@server-core/building/constant/code'
@@ -146,6 +147,27 @@ export type {
   RouteState,
   RouteTripOutcome,
 } from '@server-core/route/type'
+export { TerraformError } from '@server-core/terraform/error'
+export {
+  OUTPOST_TERRAFORM_TYPES,
+  OUTPOST_TERRAFORM_TYPE_RESOURCE,
+  TERRAFORMING_STATION_MAX_LEVEL,
+  TERRAFORM_COEFFICIENT_CAP,
+  TERRAFORM_RESOURCES,
+  TERRAFORM_TIERS,
+  TERRAFORM_TIER_RULES,
+  TERRAFORM_TRACKS,
+  TERRAFORM_TRACK_RESOURCE,
+} from '@server-core/terraform/constant'
+export type {
+  OutpostTerraformType,
+  TerraformCost,
+  TerraformReportEvent,
+  TerraformResource,
+  TerraformTier,
+  TerraformTrack,
+  TerraformWorkStatus,
+} from '@server-core/terraform/type'
 export {
   GuildCode,
   GuildServiceCode,
@@ -224,6 +246,7 @@ export class Client {
   public worldEvent: WorldEventEndpoint
   public guild: GuildEndpoint
   public route: ResourceRouteEndpoint
+  public terraform: TerraformEndpoint
 
   constructor({ base_url }: { base_url: string }) {
     this.fetcher = new Fetcher({ base_url })
@@ -249,5 +272,6 @@ export class Client {
     this.worldEvent = new WorldEventEndpoint({ fetcher: this.fetcher })
     this.guild = new GuildEndpoint({ fetcher: this.fetcher })
     this.route = new ResourceRouteEndpoint({ fetcher: this.fetcher })
+    this.terraform = new TerraformEndpoint({ fetcher: this.fetcher })
   }
 }

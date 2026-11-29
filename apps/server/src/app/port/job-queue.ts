@@ -104,6 +104,11 @@ export type RelicJobData =
   | { kind: 'world-trigger', copy_id: string, power_id: string, player_id: string }
   | { kind: 'transfer-arrive', copy_id: string }
 
+/** Terraforming jobs (slice 060): `terraform.project-finish`, `terraform.work-finish`; each re-reads its row. */
+export type TerraformJobData =
+  | { kind: 'project-finish', project_id: string }
+  | { kind: 'work-finish', work_id: string }
+
 export interface JobQueue {
   start(): Promise<void>
   stop(): Promise<void>
@@ -258,6 +263,9 @@ export interface JobQueue {
 
   /** `relic.rebuild-finish`, `relic.study-finish`, `relic.effect-end`, `relic.world-trigger`, `relic.transfer-arrive`. */
   scheduleRelicJob(args: RelicJobData & { execute_at: number }): Promise<string | null>
+
+  /** End of a city project or an outpost work (slice 060). */
+  scheduleTerraformJob(args: TerraformJobData & { execute_at: number }): Promise<string | null>
 
   /** Guild board sweep (slice 056, queue `guild.tick`), self-rescheduling; ensured at boot. */
   scheduleGuildTick(args: { execute_at: number }): Promise<string | null>

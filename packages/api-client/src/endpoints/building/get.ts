@@ -1,4 +1,5 @@
 import { BuildingCode } from '@server-core/building/constant/code'
+import type { TerraformTier } from '@server-core/terraform/type'
 import { GenericResponse } from '../../response'
 import { Requirement } from '../shared/requirement'
 
@@ -123,6 +124,21 @@ export const isReliquaryBuilding = (b: BaseBuilding): b is ReliquaryBuilding => 
   return b.code === BuildingCode.RELIQUARY
 }
 
-export type BuildingGetDataResponse = ReliquaryBuilding | WarehouseBuilding | ProductionBuilding | EnergyBuilding | ConsumingBuilding | CommandCenterBuilding | ShelterBuilding | TradingPostBuilding | BaseBuilding
+/** Terraforming (slice 060): tiers unlocked at levels 1 / 4 / 8, levels 9–10 shorten projects by 5 % each. */
+export type TerraformingStationBuilding = BaseBuilding & {
+  metadata: {
+    max_level: number | null
+    current_tiers: TerraformTier[]
+    next_tiers: TerraformTier[]
+    /** Project duration multiplier (1, 0.95, 0.9). */
+    current_duration_multiplier: number
+    next_duration_multiplier: number
+  }
+}
+export const isTerraformingStationBuilding = (b: BaseBuilding): b is TerraformingStationBuilding => {
+  return b.code === BuildingCode.TERRAFORMING_STATION
+}
+
+export type BuildingGetDataResponse = TerraformingStationBuilding | ReliquaryBuilding | WarehouseBuilding | ProductionBuilding | EnergyBuilding | ConsumingBuilding | CommandCenterBuilding | ShelterBuilding | TradingPostBuilding | BaseBuilding
 
 export type BuildingGetResponse = GenericResponse<BuildingGetDataResponse>

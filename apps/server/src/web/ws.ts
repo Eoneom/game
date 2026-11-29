@@ -593,6 +593,19 @@ export function setupWebSocketServer(
     type: AppEvent.RouteDelivered,
     ...payload,
   }))
+  // Slice 060: terraforming, to the settlement's owner.
+  eventBus.on(AppEvent.TerraformStarted, ({
+    player_id, ...payload
+  }) => sendToPlayer(player_id, {
+    type: AppEvent.TerraformStarted,
+    ...payload,
+  }))
+  eventBus.on(AppEvent.TerraformFinished, ({
+    player_id, ...payload
+  }) => sendToPlayer(player_id, {
+    type: AppEvent.TerraformFinished,
+    ...payload,
+  }))
   eventBus.on(AppEvent.WorldRoadsUpdated, ({ road_revision }) => sendToGamePlayers({
     type: AppEvent.WorldRoadsUpdated,
     road_revision,

@@ -233,7 +233,8 @@ describe('BuildingService water purifier (slice 035)', () => {
     }), Math.round(per_game_second * gameTimeScale * 100) / 100)
   })
 
-  it('ignores cell coefficients (fixed at 1)', () => {
+  it('reads the cell water coefficient only (slice 055, terraformed since slice 060)', () => {
+    const per_game_second = Math.round(0.05 * Math.pow(1.15, 2) * 2 * 100) / 100
     assert.strictEqual(BuildingService.getEarningsBySecond({
       code: BuildingCode.WATER_PURIFIER,
       level: 3,
@@ -241,13 +242,9 @@ describe('BuildingService water purifier (slice 035)', () => {
         plastic: 9,
         mushroom: 9,
         plasma: 9,
-        water: 9
+        water: 2
       }
-    }), BuildingService.getEarningsBySecond({
-      code: BuildingCode.WATER_PURIFIER,
-      level: 3,
-      coefficients
-    }))
+    }), Math.round(per_game_second * gameTimeScale * 100) / 100)
   })
 
   it('consumes 40 energy at level 1, ×1.25 per level', () => {

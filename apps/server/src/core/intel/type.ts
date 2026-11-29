@@ -9,6 +9,7 @@ import { TroopCode } from '#core/troop/constant/code'
 import { Coordinates } from '#core/world/value/coordinates'
 import { Resource } from '#shared/resource'
 import { Wreckage } from '#core/wreckage/type'
+import type { CellImprovement } from '#core/terraform/type'
 
 /** Spied location. `kind` and owner fields are `null` when the target vanished before arrival. */
 export type SpyTarget = {
@@ -47,6 +48,8 @@ export type ReportSpyMetadata = SpyIntel & {
   wreckage?: Wreckage
   /** Tier ≥ 3 on a city: the relics held there at arrival (slice 050); reserved and in-transit copies are not listed. */
   relics?: { code: string, name: string }[]
+  /** Success on a city or outpost whose cell was terraformed: its bonus per resource (slice 060). */
+  improvement?: CellImprovement
 }
 
 /** `spy_detected` report metadata (target owner). */

@@ -205,6 +205,25 @@ export const building_costs: Record<BuildingCode, LevelCosts> = {
       multiplier: 1.8
     }
   },
+  // Slice 060: the Station de terraformation, max level 10, plasma from level 1.
+  [BuildingCode.TERRAFORMING_STATION]: {
+    plastic: {
+      base: 30000,
+      multiplier: 1.8
+    },
+    mushroom: {
+      base: 30000,
+      multiplier: 1.8
+    },
+    plasma: {
+      base: 8000,
+      multiplier: 1.8
+    },
+    duration: {
+      base: 2400,
+      multiplier: 1.8
+    }
+  },
   // Guild exclusives (slice 056), capped by `GUILD_MAX_LEVEL`.
   [BuildingCode.BUILDERS_WORKSHOP]: {
     plastic: {

@@ -88,6 +88,7 @@ export {
 } from '#adapter/job-queue/exploration/event-expire'
 
 export { RELIC_JOB_QUEUES } from '#adapter/job-queue/relic/jobs'
+export { TERRAFORM_JOB_QUEUES } from '#adapter/job-queue/terraform/jobs'
 
 export {
   WORLD_EVENT_HORDE_WAVE_QUEUE,

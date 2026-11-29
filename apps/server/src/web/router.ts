@@ -69,6 +69,15 @@ import {
   routeUpdateHandler,
 } from '#web/handler/route'
 import {
+  terraformCityCancelHandler,
+  terraformCityGetHandler,
+  terraformCityStartHandler,
+  terraformOutpostCancelHandler,
+  terraformOutpostGetHandler,
+  terraformOutpostOrderHandler,
+  terraformOutpostResumeHandler,
+} from '#web/handler/terraform'
+import {
   adminGuildClearStrikesHandler,
   adminGuildJobHandler,
   adminGuildResetCooldownHandler,
@@ -347,6 +356,15 @@ export const router = (): Router => {
   r.post('/route/:route_id/pause', authMiddleware, routePauseHandler)
   r.post('/route/:route_id/resume', authMiddleware, routeResumeHandler)
   r.delete('/route/:route_id', authMiddleware, routeDeleteHandler)
+
+  // Slice 060: terraforming.
+  r.get('/city/:city_id/terraform', authMiddleware, terraformCityGetHandler)
+  r.post('/city/:city_id/terraform', authMiddleware, terraformCityStartHandler)
+  r.delete('/city/:city_id/terraform', authMiddleware, terraformCityCancelHandler)
+  r.get('/outpost/:outpost_id/terraform', authMiddleware, terraformOutpostGetHandler)
+  r.post('/outpost/:outpost_id/terraform', authMiddleware, terraformOutpostOrderHandler)
+  r.delete('/outpost/:outpost_id/terraform', authMiddleware, terraformOutpostCancelHandler)
+  r.post('/outpost/:outpost_id/terraform/resume', authMiddleware, terraformOutpostResumeHandler)
 
   r.get('/communication/report', authMiddleware, communicationListReportHandler)
   r.put('/communication/report/mark', authMiddleware, communicationMarkReportHandler)

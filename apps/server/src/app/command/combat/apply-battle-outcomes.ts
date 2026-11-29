@@ -680,6 +680,20 @@ export async function applyBattleOutcomes({
       at: finished_at,
     })
 
+    // Slice 060: a capture cancels the settlement's terraforming run; a battle an outpost did not win pauses its work.
+    if (battle.target_id && (battle.target_kind === BattleTargetKind.CITY || battle.target_kind === BattleTargetKind.OUTPOST)) {
+      await Factory.getTerraformPort().onSettlementBattle({
+        target: {
+          kind: battle.target_kind === BattleTargetKind.CITY ? 'city' : 'outpost',
+          id: battle.target_id,
+        },
+        defender_player_id: battle.defender_player_id,
+        captured: captures_location,
+        defender_held: winner === BattleWinner.DEFENDER,
+        at: finished_at,
+      })
+    }
+
     const return_movement_id = has_trip
       ? await createCarriersReturnTrip({
         attack_movement: movement,

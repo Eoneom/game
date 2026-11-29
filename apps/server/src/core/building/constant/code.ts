@@ -14,6 +14,8 @@ export enum BuildingCode {
   TRADING_POST = 'trading_post',
   /** Relic rebuild, study and theft protection (slice 050). */
   RELIQUARY = 'reliquary',
+  /** Terraforming projects of the city's cell (slice 060). */
+  TERRAFORMING_STATION = 'terraforming_station',
   /** Guild exclusives (slice 056): neutral codes, named per faction in `content/guilds`. */
   BUILDERS_WORKSHOP = 'builders.workshop',
   SCHOLARS_LIBRARY = 'scholars.library',

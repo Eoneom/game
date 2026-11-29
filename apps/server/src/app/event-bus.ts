@@ -369,6 +369,21 @@ type RouteDeliveredPayload = {
   resources: { plastic: number, mushroom: number, plasma: number, water: number }
 }
 
+/** Slice 060: one payload for both events, to the settlement's owner. */
+type TerraformPayload = {
+  player_id: string
+  location: { kind: 'city' | 'outpost', id: string }
+  resource: string
+  tier: string
+  /** `finished` (the gain was added) or `cancelled` (capture, abandon); `started` on `terraform:started`. */
+  outcome: 'started' | 'finished' | 'cancelled'
+  /** What the run added (0 unless finished). */
+  gain: number
+  /** Effective coefficient after the event. */
+  coefficient: number
+  report_id: string | null
+}
+
 type WorldRoadsUpdatedPayload = {
   road_revision: number
 }
@@ -380,6 +395,8 @@ export type AppEventMap = {
   [AppEvent.WorldRoadsUpdated]: WorldRoadsUpdatedPayload
   [AppEvent.RouteUpdated]: RouteUpdatedPayload
   [AppEvent.RouteDelivered]: RouteDeliveredPayload
+  [AppEvent.TerraformStarted]: TerraformPayload
+  [AppEvent.TerraformFinished]: TerraformPayload
   [AppEvent.CityResourcesGathered]: CityResourcesGatheredPayload
   [AppEvent.BuildingUpgradeFinished]: BuildingUpgradeFinishedPayload
   [AppEvent.BuildingQueueItemDropped]: BuildingQueueItemDroppedPayload

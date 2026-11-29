@@ -7,6 +7,7 @@ import { NeutralRelicPort } from '#adapter/relic/neutral'
 import { OpenGroundRoutePort } from '#adapter/world/open-route'
 import { NeutralGuildPort } from '#adapter/guild/neutral'
 import { NeutralResourceRoutePort } from '#adapter/resource-route/neutral'
+import { NeutralTerraformPort } from '#adapter/terraform/neutral'
 import type { Kysely } from 'kysely'
 
 function createFakeDatabase(): Kysely<DB> {
@@ -40,4 +41,6 @@ beforeEach(() => {
   Factory.setGuildPort(new NeutralGuildPort())
   // Slice 061: no resource route anywhere unless a spec binds the engine.
   Factory.setResourceRoutePort(new NeutralResourceRoutePort())
+  // Slice 060: no terraforming anywhere unless a spec binds the engine.
+  Factory.setTerraformPort(new NeutralTerraformPort())
 })

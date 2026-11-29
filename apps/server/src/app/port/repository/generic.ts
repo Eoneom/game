@@ -40,6 +40,7 @@ import { WorldEventRepository } from '#app/port/repository/world-event'
 import { WorldRepository } from '#app/port/repository/world'
 import { GuildRepository } from '#app/port/repository/guild'
 import { ResourceRouteRepository } from '#app/port/repository/resource-route'
+import { TerraformRepository } from '#app/port/repository/terraform'
 
 export interface GenericRepository<Entity extends BaseEntity> {
   create(entity: Entity | Omit<Entity, 'id'>): Promise<string>
@@ -92,4 +93,6 @@ export interface Repository {
   guild: GuildRepository
   /** Resource routes (slice 061). */
   resource_route: ResourceRouteRepository
+  /** Terraforming projects, outpost orders and reports (slice 060). */
+  terraform: TerraformRepository
 }

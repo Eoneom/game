@@ -24,4 +24,6 @@ export const building_order: Record<BuildingCode, number> = {
   [BuildingCode.WARDENS_REPAIR]: 20,
   [BuildingCode.DIGGERS_MAPPER]: 21,
   [BuildingCode.SHADOWS_DEN]: 22,
+  // Slice 060.
+  [BuildingCode.TERRAFORMING_STATION]: 23,
 }

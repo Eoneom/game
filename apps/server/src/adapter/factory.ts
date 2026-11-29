@@ -44,6 +44,8 @@ import type { GuildPort } from '#app/port/guild'
 import { EngineGuildPort } from '#adapter/guild/engine'
 import type { ResourceRoutePort } from '#app/port/resource-route'
 import { EngineResourceRoutePort } from '#adapter/resource-route/engine'
+import type { TerraformPort } from '#app/port/terraform'
+import { EngineTerraformPort } from '#adapter/terraform/engine'
 import {
   RELIC_CONTENT,
   type RelicContent
@@ -74,6 +76,7 @@ export class Factory {
   private static route: RoutePort
   private static guild: GuildPort
   private static resourceRoute: ResourceRoutePort
+  private static terraform: TerraformPort
 
   static getRepository(): Repository {
     if (!this.repository) {
@@ -259,6 +262,19 @@ export class Factory {
 
   static setResourceRoutePort(port: ResourceRoutePort): void {
     this.resourceRoute = port
+  }
+
+  /** Spy report improvements and the battle hook of terraforming (slice 060); tests bind a neutral one. */
+  static getTerraformPort(): TerraformPort {
+    if (!this.terraform) {
+      this.terraform = new EngineTerraformPort()
+    }
+
+    return this.terraform
+  }
+
+  static setTerraformPort(port: TerraformPort): void {
+    this.terraform = port
   }
 
   /** « Résurgence » surfacing sites for world events (slice 050 → 053). */

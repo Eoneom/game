@@ -41,6 +41,8 @@ export type ReportSpyMetadata = {
   wreckage?: { plastic: number; mushroom: number; plasma: number }
   /** Tier ≥ 3 on a city: the relics held there at arrival (slice 050). */
   relics?: { code: string; name: string }[]
+  /** Success on a terraformed city or outpost cell: bonus per resource (slice 060). */
+  improvement?: { plastic: number; mushroom: number; water: number; solar: number }
 }
 
 /** `spy_detected` report (target owner). */

@@ -4,6 +4,7 @@ import type { CommunicationChatMessage } from './endpoints/communication/chat/sh
 import type { ObjectiveKind } from '@server-core/objective/type'
 import type { AchievementTier } from '@server-core/objective/constant/achievement'
 import type { RoutePauseReason, RouteSkipReason } from '@server-core/route/type'
+import type { TerraformResource, TerraformTier } from '@server-core/terraform/type'
 
 export { AppEvent } from '@server-core/events'
 
@@ -227,4 +228,18 @@ export type RouteDeliveredEventPayload = {
   sender_name: string
   sender_tag: string | null
   resources: { plastic: number, mushroom: number, plasma: number, water: number }
+}
+
+/** `terraform:started` / `terraform:finished` (slice 060), to the settlement's owner. */
+export type TerraformEventPayload = {
+  location: { kind: 'city' | 'outpost', id: string }
+  resource: TerraformResource
+  tier: TerraformTier
+  /** `cancelled`: the settlement was captured during the work. */
+  outcome: 'started' | 'finished' | 'cancelled'
+  /** What the run added (0 unless finished). */
+  gain: number
+  /** Effective coefficient after the event. */
+  coefficient: number
+  report_id: string | null
 }

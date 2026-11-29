@@ -489,6 +489,38 @@ describe('applyBattleOutcomes loot', () => {
       expect(stockUpdateOne).not.toHaveBeenCalled()
     })
 
+    it('tells terraforming that a permanent outpost was captured (slice 060)', async () => {
+      const onSettlementBattle = vi.fn().mockResolvedValue(undefined)
+      Factory.setTerraformPort({
+        cellImprovement: async () => null,
+        onSettlementBattle,
+      })
+      setup({
+        stock: testResourceStock({
+          cell_id: destination_cell.id,
+          plastic: 0,
+          mushroom: 0,
+          plasma: 0,
+        }),
+        transporters: 1,
+        target_kind: BattleTargetKind.OUTPOST,
+        outpost_type: OutpostType.PERMANENT,
+      })
+
+      await applyBattleOutcomes({
+        battle_id: 'battle-id',
+        winner: BattleWinner.ATTACKER,
+        finished_at: 5_000,
+      })
+
+      expect(onSettlementBattle).toHaveBeenCalledWith(expect.objectContaining({
+        target: expect.objectContaining({ kind: 'outpost' }),
+        captured: true,
+        defender_held: false,
+        at: 5_000,
+      }))
+    })
+
     it('loots a temporary outpost without shelter and sends the loot home', async () => {
       setup({
         stock: testResourceStock({

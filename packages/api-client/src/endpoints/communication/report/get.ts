@@ -1,3 +1,4 @@
+import type { ReportTerraformMetadata } from '@server-core/terraform/type'
 import { ReportBattleMetadata } from '../../../types/report-battle'
 import {
   ReportSpyDetectedMetadata,
@@ -46,6 +47,8 @@ export interface CommunicationGetReportDataResponse {
     sender_name: string
     route_name: string
   }
+  /** `terraform` reports: a run finished or an order cancelled (slice 060). */
+  terraform?: ReportTerraformMetadata
   /** `reinforcement` reports: who stationed the troops in the city (slice 033). */
   reinforcement?: {
     owner_player_id: string

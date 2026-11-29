@@ -35,6 +35,7 @@ import {
   SITE_EVENT_EXPIRE_QUEUE,
   type SiteEventExpireJobData,
   RELIC_JOB_QUEUES,
+  TERRAFORM_JOB_QUEUES,
   WORLD_EVENT_HORDE_WAVE_QUEUE,
   WORLD_EVENT_TICK_QUEUE,
   WORLD_EVENT_TRANSITION_QUEUE,
@@ -50,7 +51,10 @@ import { arriveRelicTransfer } from '#app/command/relic/transfer'
 import type {
   JobQueue,
   RelicJobData,
+  TerraformJobData,
 } from '#app/port/job-queue'
+import { finishTerraformProject } from '#app/command/terraform/project'
+import { finishTerraformWork } from '#app/command/terraform/work'
 import { finishBuildingUpgrade } from '#app/command/building/finish-upgrade'
 import { finishTechnologyResearch } from '#app/command/technology/finish-research'
 import { sagaFinishOneMovement } from '#app/saga/finish/movement'
@@ -449,6 +453,38 @@ export const registerJobWorkers = async (jobQueue: JobQueue = Factory.getJobQueu
             ...job.data,
           })
           await runRelicJob(job.data, Math.max(Date.now(), job.startAfter.getTime()))
+        }
+      }
+    )
+  }
+
+  // Slice 060: end of a city project or an outpost work, each idempotent.
+  for (const queue_name of Object.values(TERRAFORM_JOB_QUEUES)) {
+    await queue.work<TerraformJobData, void, { includeMetadata: true }>(
+      queue_name,
+      { includeMetadata: true },
+      async (jobs) => {
+        for (const job of jobs) {
+          if (!job.data) {
+            logger.warn('terraform job missing data', { job_id: job.id })
+            continue
+          }
+          logger.info('processing terraform job', {
+            job_id: job.id,
+            ...job.data,
+          })
+          const at = Math.max(Date.now(), job.startAfter.getTime())
+          if (job.data.kind === 'project-finish') {
+            await finishTerraformProject({
+              project_id: job.data.project_id,
+              at,
+            })
+          } else {
+            await finishTerraformWork({
+              work_id: job.data.work_id,
+              at,
+            })
+          }
         }
       }
     )

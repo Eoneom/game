@@ -58,6 +58,7 @@ const response_mapper = ({
   caravan,
   guild,
   delivery,
+  terraform,
 }: CommunicationGetReportQueryResponse): CommunicationGetReportDataResponse => {
   const report_response: CommunicationGetReportDataResponse = {
     id: report.id,
@@ -94,6 +95,7 @@ const response_mapper = ({
     ...(caravan ? { caravan: caravan as CommunicationGetReportDataResponse['caravan'] } : {}),
     ...(guild ? { guild } : {}),
     ...(delivery ? { delivery } : {}),
+    ...(terraform ? { terraform } : {}),
   }
 
   return report_response
