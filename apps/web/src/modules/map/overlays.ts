@@ -10,18 +10,23 @@ export interface ExploredCell {
   solar: number
   /** Water purifier coefficient (slice 055). */
   water: number
+  /** Terraforming bonus of the cell (slice 060), only on improved cells; the coefficients above already include it. */
+  improvement?: { plastic: number; mushroom: number; water: number; solar: number }
 }
 
-/** Coefficients are in [0.5, 2.0] (slice 005); five sequential bins split at these bounds. */
-export const TERRAIN_BIN_BOUNDS = [ 0.8, 1.1, 1.4, 1.7 ] as const
+/**
+ * Terrain coefficients are in [0.5, 2.0] (slice 005); terraforming lifts them up to 3.5 (slice 060), hence two more
+ * bins above ×1,7: seven sequential bins split at these bounds.
+ */
+export const TERRAIN_BIN_BOUNDS = [ 0.8, 1.1, 1.4, 1.7, 2.0, 2.75 ] as const
 
 /** Single-hue ramps, light to strong, drawn at 55 % opacity over the terrain. */
 export const TERRAIN_RAMPS: Record<TerrainMetric, readonly string[]> = {
-  plastic: [ '#5a3a22', '#8a5530', '#c27a3c', '#e6a04f', '#ffd27a' ],
-  mushroom: [ '#1f3d2b', '#2f6141', '#3f8a5a', '#5fb87b', '#9ae6ad' ],
-  mixed: [ '#3d3424', '#6b5a35', '#9a8446', '#c9b25a', '#f2e08a' ],
-  water: [ '#1d3346', '#25506e', '#2f7099', '#4a98c4', '#8cc8ea' ],
-  solar: [ '#4a2e1c', '#7a4420', '#b5652a', '#e3943a', '#ffcf6b' ],
+  plastic: [ '#5a3a22', '#8a5530', '#c27a3c', '#e6a04f', '#ffd27a', '#ffe7a8', '#fff6dc' ],
+  mushroom: [ '#1f3d2b', '#2f6141', '#3f8a5a', '#5fb87b', '#9ae6ad', '#c4f5cf', '#effff2' ],
+  mixed: [ '#3d3424', '#6b5a35', '#9a8446', '#c9b25a', '#f2e08a', '#f8edb6', '#fdf9e3' ],
+  water: [ '#1d3346', '#25506e', '#2f7099', '#4a98c4', '#8cc8ea', '#bfe3f7', '#eaf8ff' ],
+  solar: [ '#4a2e1c', '#7a4420', '#b5652a', '#e3943a', '#ffcf6b', '#ffe3a3', '#fff4da' ],
 }
 
 export const TERRAIN_OVERLAY_OPACITY = 0.55
@@ -34,6 +39,19 @@ export const TERRAIN_METRIC_LABELS: Record<TerrainMetric, string> = {
   solar: 'Solaire',
 }
 
+/** Explored cells with a terraforming bonus (slice 060), from the `x:y` keys of the exploration map. */
+export const terraformedCells = (exploration: Map<string, ExploredCell> | undefined): { x: number; y: number }[] => {
+  if (!exploration) return []
+  const cells: { x: number; y: number }[] = []
+  for (const [ key, cell ] of exploration) {
+    const improvement = cell.improvement
+    if (!improvement || (improvement.plastic <= 0 && improvement.mushroom <= 0 && improvement.water <= 0 && improvement.solar <= 0)) continue
+    const [ x, y ] = key.split(':').map(Number)
+    cells.push({ x, y })
+  }
+  return cells
+}
+
 export const terrainValue = (cell: ExploredCell, metric: TerrainMetric): number => {
   if (metric === 'plastic') return cell.plastic
   if (metric === 'mushroom') return cell.mushroom
@@ -42,7 +60,7 @@ export const terrainValue = (cell: ExploredCell, metric: TerrainMetric): number 
   return (cell.plastic + cell.mushroom) / 2
 }
 
-/** Bin index 0–4: < 0.8, 0.8–1.1, 1.1–1.4, 1.4–1.7, ≥ 1.7. */
+/** Bin index 0–6: < 0.8, 0.8–1.1, 1.1–1.4, 1.4–1.7, 1.7–2.0, 2.0–2.75, ≥ 2.75. */
 export const terrainBin = (value: number): number => {
   const index = TERRAIN_BIN_BOUNDS.findIndex(bound => value < bound)
   return index === -1 ? TERRAIN_BIN_BOUNDS.length : index
@@ -53,7 +71,7 @@ const decimal = (value: number): string => value.toFixed(2).replace('.', ',')
 /** « ×1,42 » */
 export const formatCoefficient = (value: number): string => `×${decimal(value)}`
 
-/** Legend / drawer label of a bin: « < ×0,8 », « ×0,8 – ×1,1 », « ≥ ×1,7 ». */
+/** Legend / drawer label of a bin: « < ×0,8 », « ×0,8 – ×1,1 », « ≥ ×2,75 ». */
 export const terrainBinLabel = (bin: number): string => {
   const short = (value: number) => `×${String(value).replace('.', ',')}`
   if (bin <= 0) return `< ${short(TERRAIN_BIN_BOUNDS[0])}`

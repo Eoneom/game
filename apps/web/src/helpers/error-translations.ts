@@ -27,6 +27,7 @@ import {
   WorldEventError,
   GuildError,
   RouteError,
+  TerraformError,
 } from '@eoneom/api-client'
 
 const FALLBACK_MESSAGE = 'Une erreur est survenue'
@@ -179,6 +180,18 @@ const ErrorTranslations: Record<string, string> = {
   [RouteError.INVALID_RULE]: 'Règle de départ invalide',
   [RouteError.REFUSED]: 'Le destinataire refuse vos routes',
   [RouteError.INVALID_REFUSALS]: 'Liste de joueurs invalide',
+  [TerraformError.INVALID_TRACK]: 'Chantier inconnu',
+  [TerraformError.INVALID_TIER]: 'Taille de chantier inconnue',
+  [TerraformError.INVALID_TYPE]: 'Un avant-poste n’aménage que le plastique et le champignon',
+  [TerraformError.STATION_LEVEL]: 'La Station de terraformation de la ville n’a pas le niveau requis',
+  [TerraformError.BUSY]: 'Un chantier de terraformation est déjà en cours ici',
+  [TerraformError.CAP_REACHED]: 'Ce coefficient a atteint le plafond de ×3,5',
+  [TerraformError.NOT_ENOUGH_CARRIERS]: 'Pas assez de transporteurs libres dans la ville d’origine',
+  [TerraformError.OUTPOST_TEMPORARY]: 'Rendez l’avant-poste permanent pour l’aménager',
+  [TerraformError.NOT_FOUND]: 'Aucun chantier en cours',
+  [TerraformError.CONVOY_UNDER_WAY]: 'Le convoi est en route : les travaux pourront être annulés à son arrivée',
+  [TerraformError.NOT_PAUSED]: 'Les travaux ne sont pas en pause',
+  [TerraformError.NO_ENGINEER]: 'Aucun ingénieur de chantier libre dans la ville d’origine',
 
   [GuildError.UNKNOWN_GUILD]: 'Guilde inconnue',
   [GuildError.ALREADY_MEMBER]: 'Vous appartenez déjà à une guilde : quittez-la d’abord',

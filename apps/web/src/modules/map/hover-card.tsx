@@ -12,6 +12,7 @@ import { ExploredCell, formatCoefficient, formatReportAge } from '#map/overlays'
 import { wreckageHoverLine } from '#map/wreckage'
 import { siteLines } from '#expedition/translations'
 import { worldEventHoverLine } from '#world-event/map'
+import { improvementLine } from '#terraform/format'
 
 export type MapHoverTarget =
   | { kind: 'cell'; coordinates: Coordinates }
@@ -58,6 +59,7 @@ export const MapHoverCard: React.FC<Props> = ({ target, anchor, stage, terrain, 
         {intel !== undefined && (
           <p className="m-0">{intel ? `Rapport d'espionnage : il y a ${formatReportAge(intel.recorded_at, now)}` : 'Aucun rapport d\'espionnage'}</p>
         )}
+        {improvementLine(explored?.improvement) && <p className="m-0 text-terminal">{improvementLine(explored?.improvement)}</p>}
         {wreckage && <p className="m-0 text-amber-dim">{wreckageHoverLine(wreckage, now)}</p>}
       </>
     )
@@ -88,6 +90,7 @@ export const MapHoverCard: React.FC<Props> = ({ target, anchor, stage, terrain, 
             </p>
           )
           : <p className="m-0">Inexplorée</p>}
+        {improvementLine(explored?.improvement) && <p className="m-0 text-terminal">{improvementLine(explored?.improvement)}</p>}
         {wreckage && <p className="m-0 text-amber-dim">{wreckageHoverLine(wreckage, now)}</p>}
         {events.map(event => <p key={event.id} className="m-0 text-amber">{worldEventHoverLine(event, now)}</p>)}
         {site && (

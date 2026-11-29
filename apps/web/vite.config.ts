@@ -37,6 +37,7 @@ export default defineConfig({
       '#world-event': path.resolve(webSrc, 'modules/world-event'),
       '#guild': path.resolve(webSrc, 'modules/guild'),
       '#route': path.resolve(webSrc, 'modules/route'),
+      '#terraform': path.resolve(webSrc, 'modules/terraform'),
       '#outpost': path.resolve(webSrc, 'modules/outpost'),
       '#player': path.resolve(webSrc, 'modules/player'),
       '#ranking': path.resolve(webSrc, 'modules/ranking'),

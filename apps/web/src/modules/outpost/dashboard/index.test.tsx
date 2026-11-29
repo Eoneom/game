@@ -135,6 +135,8 @@ describe('OutpostDashboard', () => {
       'Stocks et production',
       'Statut',
       'Garnison',
+      // Slice 060.
+      'Aménagements',
       'Mouvements',
     ])
     for (const name of [ 'Énergie', 'Construction', 'Recherche', 'Recrutement', 'Fortification', 'Défense', 'Bourse' ]) {

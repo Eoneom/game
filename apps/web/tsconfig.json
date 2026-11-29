@@ -76,6 +76,9 @@
       "#route/*": [
         "./src/modules/route/*"
       ],
+      "#terraform/*": [
+        "./src/modules/terraform/*"
+      ],
       "#outpost/*": [
         "./src/modules/outpost/*"
       ],

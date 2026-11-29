@@ -23,6 +23,7 @@ import { PlayerLink } from '#player/link'
 import { EntityThumb } from '#ui/entity-thumb'
 import { siteArtSrc } from '#expedition/art'
 import { SITE_KIND_LABELS, siteLines } from '#expedition/translations'
+import { improvementLine } from '#terraform/format'
 
 interface Props {
   coordinates: Coordinates
@@ -138,6 +139,7 @@ export const MapDrawerCell: React.FC<Props> = ({
             <li>Eau : <span className="font-mono tabular-nums">{formatCoefficient(explored.water)}</span></li>
             <li>Solaire : <span className="font-mono tabular-nums">{formatCoefficient(explored.solar)}</span></li>
           </ul>
+          {improvementLine(explored.improvement) && <p className="m-0 mt-1 text-meta text-terminal">{improvementLine(explored.improvement)}</p>}
           {metric && (
             <p className="m-0 mt-1 text-meta text-label">
               {TERRAIN_METRIC_LABELS[metric]} : classe {terrainBinLabel(terrainBin(terrainValue(explored, metric)))}

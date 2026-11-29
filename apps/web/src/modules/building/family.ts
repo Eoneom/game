@@ -30,6 +30,7 @@ export const building_family: Record<Exclude<BuildingCode, BuildingCode.CITY_WAL
   [BuildingCode.RESEARCH_LAB]: BuildingFamily.SPECIAL,
   [BuildingCode.TRADING_POST]: BuildingFamily.SPECIAL,
   [BuildingCode.RELIQUARY]: BuildingFamily.SPECIAL,
+  [BuildingCode.TERRAFORMING_STATION]: BuildingFamily.SPECIAL,
   // Guild buildings (slice 056) sit with the special buildings; only the player's own guild's is listed (`isBuildingListed`).
   [BuildingCode.BUILDERS_WORKSHOP]: BuildingFamily.SPECIAL,
   [BuildingCode.SCHOLARS_LIBRARY]: BuildingFamily.SPECIAL,

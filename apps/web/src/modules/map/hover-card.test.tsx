@@ -8,7 +8,7 @@ import { MapHoverCard } from '#map/hover-card'
 afterEach(cleanup)
 
 describe('map hover card (slice 055)', () => {
-  const renderCard = (explored: { plastic: number; mushroom: number; solar: number; water: number } | undefined) => render(
+  const renderCard = (explored: React.ComponentProps<typeof MapHoverCard>['explored']) => render(
     <MapHoverCard
       target={{ kind: 'cell', coordinates: { x: 120, y: 64 } }}
       anchor={{ x: 10, y: 10 }}
@@ -32,5 +32,16 @@ describe('map hover card (slice 055)', () => {
   it('adds the four coefficients once the cell is explored', () => {
     renderCard({ plastic: 1.1, mushroom: 0.9, solar: 1.42, water: 1.4 })
     expect(screen.getByLabelText('Coefficients : plastique, champignon, eau, solaire')).toHaveTextContent('×1,10 · ◍ ×0,90 · ≋ ×1,40 · ☼ ×1,42')
+  })
+
+  it('lists the improvements of a terraformed cell with its effective coefficients (slice 060)', () => {
+    renderCard({ plastic: 1, mushroom: 0.77, solar: 1, water: 1.3, improvement: { plastic: 0, mushroom: 0.2, water: 0.3, solar: 0 } })
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Aménagé : Champignon +0,2, Eau +0,3')
+    expect(screen.getByLabelText('Coefficients : plastique, champignon, eau, solaire')).toHaveTextContent('◍ ×0,77')
+  })
+
+  it('shows no improvement line on a cell never terraformed', () => {
+    renderCard({ plastic: 1, mushroom: 1, solar: 1, water: 1 })
+    expect(screen.getByRole('tooltip')).not.toHaveTextContent('Aménagé')
   })
 })

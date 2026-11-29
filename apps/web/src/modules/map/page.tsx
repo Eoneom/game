@@ -37,13 +37,14 @@ import { MapLegend } from '#map/legend'
 import { screenMarkers, settlementsAt } from '#map/markers'
 import { isWreckageFresh, useWorldWreckage, wreckageAt } from '#map/wreckage'
 import { SitesLayer } from '#map/layers/sites'
+import { TerraformLayer } from '#map/layers/terraform'
 import { siteAt, useWorldSites } from '#expedition/hooks'
 import { MapMinimap } from '#map/minimap'
 import { EventsLayer, MIST_COLOR, STORM_COLOR } from '#map/layers/events'
 import { caravanAt, regionEventsAt, useWorldEvents } from '#world-event/hooks'
 import { toMapArrows } from '#map/movements'
 import { movementTokens, tokenTargets } from '#map/token'
-import { combatAttack } from '#map/overlays'
+import { combatAttack, terraformedCells } from '#map/overlays'
 import { MapLayers, MapSearch, parseLayers, serializeLayers } from '#map/search'
 import { MapToolbar } from '#map/toolbar'
 import {
@@ -199,6 +200,8 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
     current,
   }), [ markers, view, current ])
   const occupied = useMemo(() => [ ...(markers?.cities ?? []), ...(markers?.outposts ?? []) ].map(entry => entry.coordinates), [ markers ])
+  // Slice 060: explored cells raised by terraforming get a mark.
+  const terraformed = useMemo(() => terraformedCells(exploration), [ exploration ])
   // « Épaves » markers (slice 048): only cells the viewer knows of, solid when seen < 24 h ago or visible.
   const wreckageMarkers = useMemo(() => layers.wreckage
     ? [ ...(knownWreckage?.values() ?? []) ].map(entry => ({ coordinates: { x: entry.x, y: entry.y }, fresh: isWreckageFresh(entry, now) }))
@@ -539,6 +542,7 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
               />
               <EventsLayer view={view} events={shownEvents} />
               <SitesLayer view={view} sites={shownSites} showPips={zoom <= 4} />
+              <TerraformLayer view={view} cells={terraformed} />
               <PathLayer view={view} paths={routes} />
               <MarkersLayer markers={screen} showLabels={view.cellSize >= LABEL_MIN_CELL_PX} />
             </Layer>

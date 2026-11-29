@@ -62,6 +62,13 @@ const drawGlyph = (ctx: CanvasRenderingContext2D, style: MapArrow['style'], x: n
     ctx.lineTo(x - s, y)
     ctx.closePath()
     break
+  case MovementAction.TERRAFORM:
+    // Leaf (slice 060): an arc and its rib.
+    ctx.moveTo(x - s, y + s)
+    ctx.quadraticCurveTo(x - s, y - s, x + s, y - s)
+    ctx.quadraticCurveTo(x + s, y + s, x - s, y + s)
+    ctx.lineTo(x + s * 0.4, y - s * 0.4)
+    break
   case MovementAction.EXCHANGE:
     ctx.moveTo(x - s, y - s * 0.4)
     ctx.lineTo(x + s, y - s * 0.4)

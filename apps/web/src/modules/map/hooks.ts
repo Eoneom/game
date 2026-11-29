@@ -53,9 +53,18 @@ export const useWorldExploration = () => {
       if (!token) throw new Error('no token')
       return unwrap(await client.world.getExploration(token))
     },
-    select: (data): Map<string, ExploredCell> => new Map(data.cells.map(([ x, y, plastic, mushroom, solar, water ]) => [
+    select: (data): Map<string, ExploredCell> => new Map(data.cells.map(([ x, y, plastic, mushroom, solar, water, improvement ]) => [
       cellKey({ x, y }),
-      { plastic, mushroom, solar, water: water ?? 1 },
+      improvement
+        ? {
+          plastic,
+          mushroom,
+          solar,
+          water: water ?? 1,
+          // `[plastic, mushroom, solar, water]` bonuses of a terraformed cell (slice 060).
+          improvement: { plastic: improvement[0], mushroom: improvement[1], solar: improvement[2], water: improvement[3] },
+        }
+        : { plastic, mushroom, solar, water: water ?? 1 },
     ])),
     enabled: !!token,
   })

@@ -28,6 +28,7 @@ import { ExpeditionReportDetails } from '#communication/report/expedition-detail
 import { RelicReportDetails, battleRelicLines } from '#communication/report/relic-details'
 import { CaravanReportDetails, WorldEventReportDetails } from '#communication/report/world-event-details'
 import { GuildReportDetails } from '#communication/report/guild-details'
+import { TerraformReportDetails } from '#terraform/report-details'
 import {
   ExchangeResourceLabels,
   ExchangeSideLabels,
@@ -156,6 +157,11 @@ export const ReportDetails: React.FC<Props> = ({ report }) => {
         </ul>
       </LayoutDetailsContent>
     )
+  }
+
+  // Slice 060: a terraforming run finished or an order cancelled.
+  if (report.type === ReportType.TERRAFORM) {
+    return <TerraformReportDetails title={ReportTypeLabels[report.type]} destination={report.destination} terraform={report.terraform} />
   }
 
   // Slice 061: an ally's resource route unloaded in the city.

@@ -13,6 +13,7 @@ import { OutpostSettle } from '#outpost/settle'
 import { GarrisonCombatStrategy } from '#troop/garrison-strategy'
 import { useListOutpostTroops } from '#troop/hooks'
 import { Button } from '#ui/button'
+import { OutpostTerraformCard } from '#terraform/outpost-card'
 
 const OutpostStatusCard: React.FC<{ outpostId: string }> = ({ outpostId }) => {
   const query = useGetOutpost(outpostId)
@@ -83,7 +84,7 @@ const OutpostGarrisonCard: React.FC<{ outpostId: string }> = ({ outpostId }) => 
 
 /**
  * Outpost home `/outpost/$outpostId` (slice 042): the dashboard reduced to what outposts have — incoming attacks,
- * stocks, status (permanent / settle), garrison and movements.
+ * stocks, status (permanent / settle), garrison, improvements (slice 060) and movements.
  */
 export const OutpostDashboard: React.FC<{ outpostId: string }> = ({ outpostId }) => {
   const { data } = useGetOutpost(outpostId)
@@ -107,6 +108,7 @@ export const OutpostDashboard: React.FC<{ outpostId: string }> = ({ outpostId })
         <OutpostProductionCard outpostId={outpostId} />
         <OutpostStatusCard outpostId={outpostId} />
         <OutpostGarrisonCard outpostId={outpostId} />
+        <OutpostTerraformCard outpostId={outpostId} />
         <LocationMovementsCard
           origin={location}
           coordinates={outpost?.coordinates}

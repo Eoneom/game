@@ -11,6 +11,8 @@ import {
   terrainBin,
   terrainBinLabel,
   terrainValue,
+  terraformedCells,
+  TERRAIN_RAMPS,
 } from '#map/overlays'
 import { DEFAULT_MAP_LAYERS, parseLayers, serializeLayers, validateMapSearch } from '#map/search'
 import { validateShellSearch } from '#ui/shell/search'
@@ -18,11 +20,24 @@ import { validateShellSearch } from '#ui/shell/search'
 const HOUR = 3_600_000
 
 describe('terrain bonus overlay (slice 044)', () => {
-  it('splits coefficients into five bins', () => {
-    expect([ 0.5, 0.79, 0.8, 1.09, 1.1, 1.39, 1.4, 1.69, 1.7, 2 ].map(terrainBin)).toEqual([ 0, 0, 1, 1, 2, 2, 3, 3, 4, 4 ])
+  it('splits coefficients into seven bins, two of them above ×1,7 for terraformed cells (slice 060)', () => {
+    expect([ 0.5, 0.79, 0.8, 1.09, 1.1, 1.39, 1.4, 1.69, 1.7, 1.99, 2, 2.74, 2.75, 3.5 ].map(terrainBin))
+      .toEqual([ 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6 ])
     expect(terrainBinLabel(0)).toBe('< ×0,8')
     expect(terrainBinLabel(2)).toBe('×1,1 – ×1,4')
-    expect(terrainBinLabel(4)).toBe('≥ ×1,7')
+    expect(terrainBinLabel(4)).toBe('×1,7 – ×2')
+    expect(terrainBinLabel(5)).toBe('×2 – ×2,75')
+    expect(terrainBinLabel(6)).toBe('≥ ×2,75')
+    for (const ramp of Object.values(TERRAIN_RAMPS)) expect(ramp).toHaveLength(7)
+  })
+
+  it('lists the explored cells raised by terraforming (slice 060)', () => {
+    const exploration = new Map([
+      [ '3:4', { plastic: 1, mushroom: 1, solar: 1, water: 1, improvement: { plastic: 0.2, mushroom: 0, water: 0, solar: 0 } } ],
+      [ '5:6', { plastic: 1, mushroom: 1, solar: 1, water: 1 } ],
+    ])
+    expect(terraformedCells(exploration)).toEqual([ { x: 3, y: 4 } ])
+    expect(terraformedCells(undefined)).toEqual([])
   })
 
   it('reads the chosen metric, « Mixte » being the mean of both', () => {

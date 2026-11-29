@@ -15,6 +15,7 @@ import { FortificationQueueCard } from '#city/dashboard/fortification-card'
 import { RecruitmentQueueCard } from '#city/dashboard/recruitment-card'
 import { ResearchQueueCard } from '#city/dashboard/research-card'
 import { RelicDashboardCard } from '#relic/dashboard-card'
+import { TerraformDashboardCard } from '#terraform/dashboard-card'
 
 /**
  * City home `/city/$cityId/base/` (slice 042): one card per concern, each with its own query, loading and error
@@ -60,6 +61,7 @@ export const CityDashboard: React.FC<{ cityId: string }> = ({ cityId }) => {
         <DefenseCapacityCard cityId={cityId} />
         <ExchangeOrdersCard cityId={cityId} />
         <RelicDashboardCard cityId={cityId} />
+        <TerraformDashboardCard cityId={cityId} />
         <LocationMovementsCard origin={location} coordinates={city?.coordinates} routeShortcut />
       </div>
     </section>

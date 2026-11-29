@@ -79,6 +79,12 @@ export const BuildingTranslations: Record<BuildingCode, BuildingTranslation> = {
     description: 'Une chambre forte creusée sous la ville, des établis de laboratoire et des fentes de lumière : on y garde, on y étudie et on y reconstitue ce que les ruines ont laissé de plus étrange.',
     effect: 'Protège les reliques de la ville contre le vol (8 % par niveau). Niveau 2 : étudier leurs pouvoirs inconnus. Niveau 3 : reconstituer une relique. Niveau 5 : éveiller une relique en sommeil. Niveau maximum 5'
   },
+  // Slice 060.
+  [BuildingCode.TERRAFORMING_STATION]: {
+    name: 'Station de terraformation',
+    description: 'Des pompes, des tarières, des serres de semis et des cartes du sous-sol épinglées aux murs : de quoi rendre peu à peu la terre de la ville à nouveau vivable.',
+    effect: 'Lance des chantiers qui relèvent pour toujours les coefficients de la case de la ville (plastique, champignon, eau, solaire), jusqu’à ×3,5. Petit chantier au niveau 1, Chantier au niveau 4, Grand chantier au niveau 8 ; les niveaux 9 et 10 raccourcissent les chantiers de 5 % chacun. Fixe aussi la taille des aménagements envoyés aux avant-postes. Niveau maximum 10',
+  },
   // Guild exclusives (slice 056): neutral names; catalogues show the viewer's faction name from `guild`.
   [BuildingCode.BUILDERS_WORKSHOP]: {
     name: 'Atelier d’architecture',

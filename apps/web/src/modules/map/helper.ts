@@ -57,7 +57,12 @@ export const MOVEMENT_STYLES: Record<MovementAction, MovementStyle> = {
   [MovementAction.CARAVAN]: { color: '#7dcea0', width: 2, dash: [ 6, 3 ] },
   // « Soutenir » (slice 056): engineers and support teams.
   [MovementAction.SUPPORT]: { color: '#9fd3c7', width: 2, dash: [ 4, 3 ] },
+  // « Aménagement » (slice 060): terraforming convoys, green like the restored land.
+  [MovementAction.TERRAFORM]: { color: '#8fcf6a', width: 2.5, dash: [ 6, 2 ] },
 }
+
+/** Green of the terraforming marks (slice 060). */
+export const TERRAFORM_MARK_COLOR = '#8fcf6a'
 
 /** Copper of the « Épaves » markers (slice 048). */
 export const WRECKAGE_COLOR = '#c97a3d'
@@ -75,6 +80,7 @@ export const movementLegend: { key: string; label: string; style: MovementStyle 
   { key: 'collect', label: 'Récupération', style: MOVEMENT_STYLES[MovementAction.COLLECT] },
   { key: 'caravan', label: 'Vente à la caravane', style: MOVEMENT_STYLES[MovementAction.CARAVAN] },
   { key: 'support', label: 'Soutien', style: MOVEMENT_STYLES[MovementAction.SUPPORT] },
+  { key: 'terraform', label: 'Aménagement', style: MOVEMENT_STYLES[MovementAction.TERRAFORM] },
   { key: 'incoming', label: 'Attaque entrante', style: INCOMING_STYLE },
 ]
 

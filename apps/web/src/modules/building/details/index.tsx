@@ -16,6 +16,7 @@ import { useGetCity } from '#city/hooks'
 import { EntityThumb } from '#ui/entity-thumb'
 import { BuildingCode, isCommandCenterBuilding, isConsumingBuilding, isProductionBuilding, isReliquaryBuilding } from '@eoneom/api-client'
 import { RelicPanel } from '#relic/panel'
+import { TerraformStationPanel } from '#terraform/city-panel'
 
 interface Props {
   cityId: string
@@ -64,6 +65,12 @@ export const BuildingDetails: React.FC<Props> = ({ cityId, building }) => {
     {building.code === BuildingCode.RELIQUARY && (
       <LayoutDetailsContent>
         <RelicPanel cityId={cityId} />
+      </LayoutDetailsContent>
+    )}
+
+    {building.code === BuildingCode.TERRAFORMING_STATION && (
+      <LayoutDetailsContent>
+        <TerraformStationPanel cityId={cityId} />
       </LayoutDetailsContent>
     )}
   </>
