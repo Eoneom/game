@@ -10,7 +10,6 @@
 # - secret DEPLOY_HOST            VPS address
 # - secret DEPLOY_USER            SSH user on the VPS (in the docker group)
 # - secret DEPLOY_SSH_KEY         private key of a deploy-only key pair
-# - secret DEPLOY_KNOWN_HOSTS     the VPS host keys, so the connection is verified
 #
 # The VPS keeps its own .env (Postgres password, admin names) in ~/eoneom; the workflow only copies
 # deploy/docker-compose.yml next to it.
@@ -84,17 +83,17 @@ jobs:
           ref: ${{ env.SHA }}
 
       - name: Set up SSH
+        # The VPS host key is accepted on first contact (no DEPLOY_KNOWN_HOSTS secret, by choice):
+        # each run starts with an empty known_hosts, so the server is not verified.
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
         run: |
           install -m 700 -d ~/.ssh
           printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy
           chmod 600 ~/.ssh/deploy
-          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          printf 'Host vps\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/deploy\n  IdentitiesOnly yes\n' \
+          printf 'Host vps\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/deploy\n  IdentitiesOnly yes\n  StrictHostKeyChecking accept-new\n' \
             "$DEPLOY_HOST" "$DEPLOY_USER" > ~/.ssh/config
 
       - name: Check the VPS is ready

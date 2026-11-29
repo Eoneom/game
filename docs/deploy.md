@@ -42,7 +42,6 @@ Do not create the `edge` network by hand: Compose must create it from the person
      #   restrict ssh-ed25519 AAAA... eoneom-deploy
      ```
      Paste the content of `eoneom-deploy` (the private half) as the secret, then delete the local files.
-   - `DEPLOY_KNOWN_HOSTS`: the VPS host keys, `ssh-keyscan 200.234.79.138` (compare the fingerprints with `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` on the VPS), or the same value as in the personal website repository.
 3. **Fork pull requests** — Settings → Actions → General → *Fork pull request workflows*: keep *Require approval* for outside contributors. Deploys never run for pull requests anyway.
 4. **Container package** — the first deploy creates the package `ghcr.io/eoneom/game` in the Eoneom organization, linked to this repository by the image's `org.opencontainers.image.source` label, so the workflow can push to it and the VPS can pull with the job's short-lived token. If the first push is refused, check Organization settings → Packages → *Package creation* allows the needed visibility, and in the package settings → *Manage Actions access* that `game` has the *Write* role.
    Recommended after the first deploy: package settings → *Change visibility* → **Public** (the code is public already). The VPS can then pull any tag without logging in, which makes a manual rollback a two-line command.
