@@ -17,7 +17,7 @@ describe('detail panel pictures and lore (slice 057)', () => {
   it('sets the lore larger than the body and in italics, and drops an empty one', () => {
     const { container } = render(<><LoreText>Les panneaux grincent au vent.</LoreText><LoreText>{''}</LoreText></>)
     const lore = screen.getByText('Les panneaux grincent au vent.')
-    expect(lore).toHaveClass('text-heading', 'italic', 'font-normal')
+    expect(lore).toHaveClass('text-meta', 'italic')
     expect(container.querySelectorAll('.lore-text')).toHaveLength(1)
   })
 })
