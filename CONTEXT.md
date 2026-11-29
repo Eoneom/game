@@ -235,3 +235,19 @@ _Avoid_: menu, sidebar, navbar
 **Radio message** (FR « message radio »):
 An alert or confirmation shown as an intercepted radio transmission on a channel (ALERTE, RAPPORT, CHANTIER, MONDE, GUILDE, INFO). Replaces toasts.
 _Avoid_: toast, notification, popup
+
+**Route** (FR « route »):
+A recurring transport a Player sets up once: origin, destination (own city or outpost, or an ally's city), Assigned carriers, an amount and a Reserve per resource, and a departure rule (every X, or when a threshold holds). It leaves on its own until paused or deleted. See [`specs/061`](specs/061-resource-routes/spec.md).
+_Avoid_: trade route, supply line, automation, path (a path is the cells a movement crosses)
+
+**Trip** (FR « convoi de route »):
+One transport movement sent by a Route, flagged with it; its carriers come home empty unless overflow rides back.
+_Avoid_: run, delivery (a delivery is what an ally receives), convoy (alone: an exchange convoy)
+
+**Reserve** (FR « réserve »):
+The minimum stock of a resource a Route never takes from its origin.
+_Avoid_: floor, minimum, buffer
+
+**Assigned carriers** (FR « transporteurs affectés »):
+Carriers reserved for a Route: they stay in the origin garrison and defend it, but no other movement, Order or Route can use them.
+_Avoid_: dedicated troops, locked carriers

@@ -229,6 +229,10 @@ No sound toggle (no sound in this slice).
 
 The « Journal » dock entry is hidden until the Journal is visible (first fragment or first « Chroniques du monde » entry). When it appears during the session, its icon plays the completion burst once drawn and a MONDE radio message « Un carnet s'ouvre. Vos éclaireurs y ont glissé ce qu'ils ont trouvé. » with « Lire » opens the opening page (`modules/journal/appearance.ts`); later fragments keep the « Nouveau fragment » message.
 
+## Resource routes ([`061`](../061-resource-routes/spec.md))
+
+New detail kind `route` (`route:<id>`, `route:new`, `route:new:<kind>:<id>`, `route:edit:<id>`), drawn by the movements panel in the detail panel. Radio: ALERTE « Convoi perdu sur la route … » (« Voir le rapport » when a battle report exists, otherwise the route), INFO for the other pauses by the game, and INFO « Livraison de [TAG] Joueur : … » to the ally on a delivery (`modules/route/ws-listener.ts`). « Créer une route » sits in the movements card of the city dashboard and of a permanent outpost's dashboard.
+
 ## Evidence index
 
 | Area | Paths |

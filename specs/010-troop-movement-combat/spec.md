@@ -131,6 +131,10 @@ Every movement follows the fastest A* path over the terrain (`RoutePort`, `app/c
 
 `MovementAction.SUPPORT` (« Soutenir »): non-combat troops stationed in an own or same-faction human city until recalled (`finish/support.ts`). Guild speed (Convoyeurs boost without combat units, returning carriers, Relais routier) is folded into the relic speed multiplier at creation. Transport arrivals, collects, battles, spy reports, explores and expeditions are the completion triggers of the guild board; a guild pickup sends empty carriers and continues as a new transport. The « Caravane blindée » only transports and moves home.
 
+## Resource routes ([`061`](../061-resource-routes/spec.md))
+
+A route trip is a normal `transport` created by the `route.check` job through `createTroopMovement` with `route_id` (`movement.route_id`, migration `00033_resource_routes`, also set on the carriers' return trip by `createReturnBaseTrip`); `GET /troop/movement` (list and get) carries `route_id`. `createTroopMovement` subtracts the carriers assigned to the player's routes leaving the origin cell (`ResourceRoutePort.reservedCarriers`, except the route sending the trip) on top of the exchange reservations. The transport finish of a route trip skips the guild board, may unload in the city of a current ally who does not refuse the sender (`resolveRouteDepositTarget`, up to its warehouses), writes no `transport` report and no return report for the owner (the route history replaces them) and hands the outcome to the route (`onTripArrived`); an ally who receives cargo gets a `delivery` report. After each battle, `applyBattleOutcomes` calls `onSettlementBattle` (carriers lost at a route origin leave their routes; a captured city or permanent outpost deletes the routes leaving it and pauses those toward it).
+
 ## Evidence index
 
 | Area | Paths |

@@ -291,6 +291,10 @@ Several players can hold the same troop code on one cell. Every cell-scoped troo
 
 « Renfort à gages »: a member who took the job may reinforce that same-faction city outside any alliance (`resolveReinforceTarget` asks `GuildPort.allowsReinforce`). Guilds are professions, not teams: no shared chat, resources or vision.
 
+## Resource routes ([`061`](../061-resource-routes/spec.md))
+
+Routes may deliver to the cities of current alliance members. Leaving, being kicked or dissolving calls `ResourceRoutePort.onAllianceSplit` in the same transaction: routes between the departed players and the remaining members pause (« Plus allié »), in both directions, and resuming answers `route:not-ally`. A player may refuse the routes of given players (`PUT /alliance/route-refusals`, `alliance_route_refusal`, off by default; `GET /alliance/mine` returns `route_refused_player_ids`; « Routes reçues » on the alliance page): their routes toward the player's cities pause (« Refusée par le destinataire ») and creating or resuming one answers `route:refused`. The ally gets a `delivery` report and `route:delivered` for each trip that unloads.
+
 ## Evidence index
 
 | Area | Paths |

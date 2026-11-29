@@ -285,6 +285,10 @@ Exchange convoys and their redirected legs follow the fastest path (055 §4); th
 
 The Marchands hold two more open orders per city and their exchange convoys go 25 % faster; their boost multiplies water production. Guild boosts and board rewards are paid in water, with a 5 % guild tax destroyed on each delivery.
 
+## Resource routes ([`061`](../061-resource-routes/spec.md))
+
+Carriers assigned to a route are a reservation like the carriers of an open order: the availability audit subtracts them (`ResourceRoutePort.reservedCarriers`, while the route's carriers are home) in `createTroopMovement`, order placement and fills (`loadCityCarriers`) and the order estimate, and the troop list shows them as `route_reserved` (« dont N sur une route »). Route trips may carry water to a city (never to an outpost: `route:water-to-outpost`). Exchange convoys are unchanged.
+
 ## Evidence index — part 1 (water)
 
 | Area | Paths |

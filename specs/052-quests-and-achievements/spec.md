@@ -682,6 +682,10 @@ Counters `guild_jobs_delivered` and `guild_jobs_posted`; Guide step `guide_guild
 
 In « Quêtes », the cards of lore story quests (chain code `lore_*`) show the found count (« 5 fragments trouvés ») without target or progress bar, since the target would reveal an arc's size; they complete and claim as before. Chain quests keep their bar. The Guide step « Le Journal » (`fragments_found` ≥ 1) and the fragment achievements are unchanged.
 
+## Resource routes ([`061`](../061-resource-routes/spec.md))
+
+Route trips count as transports: `transports_delivered` and `resources_transported` (what reached the destination stock, an ally's city included) are counted by the transport finish as for any transport; return trips count nothing.
+
 ## Evidence index
 
 | Area | Paths |

@@ -205,6 +205,10 @@ Horde movements (`movement.world_event_id`) are excluded from the movement cap c
 
 The Armée get one more simultaneous movement (`getMovementCapacity`).
 
+## Resource routes ([`061`](../061-resource-routes/spec.md))
+
+Routes have no limit of their own: each trip is a normal movement and takes a slot while it (or its return trip) travels. The `route.check` job skips a departure when the player is at the cap (« Aucune place de mouvement »), and `createTroopMovement` still runs `assertMovementCapacity` for the trip.
+
 ## Evidence index
 
 | Area | Paths |
