@@ -214,6 +214,10 @@ Migration (next free number):
 
 The chat bar spans the bottom of the world, collapsed to one line with the last message heard on any channel and an unread count, 320 px open (`h-80`); radio messages stack above it. A new letter is an « INFO » radio message opening `/inbox/mail?detail=mail:<id>`; letters, the compose form and the blocked list open in the detail panel.
 
+## Letters from the game ([`063`](../063-bug-reports/spec.md))
+
+`mail.sender_id` is nullable (migration `00037_bug_reports`): a letter without sender comes from the game itself and is shown as « L'équipe d'Eoneom ». `MailEntity.createFromGame` stores it delivered and already deleted on the (absent) sender side, so it never shows in a sent box and the purge only waits for the recipient. List and detail items carry `sender: null` and `from_game: true` (`from_game: false` on every player letter). Replying to one (`in_reply_to`) answers `communication:reply-invalid` (new code) and reporting one `communication:report-invalid`; the web hides « Répondre » and « Signaler » for them. It arrives through the usual `mail:received` event. The closing letter of a bug report is the first such letter.
+
 ## Evidence index
 
 | Area | Paths |

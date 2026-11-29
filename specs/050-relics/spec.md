@@ -566,6 +566,14 @@ Dig and surfacing sites are placed on passable cells; area powers keep their rad
 
 Rétro-ingénierie (Savants) makes relic studies 15 % faster per level.
 
+## Discovery ([`059`](../059-journal-discovery/spec.md))
+
+Player decision (2026-11-29): the **Reliquaire does not exist for a player** until they have discovered something about relics, the same clue that opens the « Reliques » tab of the Journal (`JournalService.hasRelicClue`: a fragment with a `relic_hint`, any chain fragment, or a relic copy held, in transit or reserved), but without needing a visible Journal. A city whose Reliquaire is already built (level ≥ 1), under way or queued keeps it.
+
+- **Server**, like the dormant guild buildings of [`056`](../056-guilds/spec.md): `GET /city/:id/building` marks the Reliquaire `undiscovered: true` while it is at level 0, idle and not queued and the player has no clue (`web/handler/building/discovery.ts`); starting or queueing it then answers `building:reliquary-undiscovered` (« Ce bâtiment n'est pas disponible »), checked before the requirements so they are not revealed (`app/command/building/discovery.ts`, rule `core/building/discovery.ts`, clue `app/query/journal/relic-clue.ts`, shared with `GET /journal`). The queue skips such a row.
+- **Web**: `isBuildingListed` drops an `undiscovered` building, so the catalogue does not list it and `detail=building:reliquary` does not open (`BuildingPage` applies the same filter to a URL, which also covers another guild's building); the guild « Surélévation » and job building pickers leave it out without a clue (`modules/relic/discovery.ts`). The dashboard « Reliques » card, the Journal links and the dock already needed a Reliquaire or a relic.
+- Tests: server `app/command/building/discovery.spec.ts`; web `building/family.test.ts`, `ui/catalogue/pages.test.tsx`, `relic/discovery.test.ts`.
+
 ## Evidence index
 
 | Area | Paths |

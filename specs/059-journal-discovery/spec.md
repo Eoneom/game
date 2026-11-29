@@ -164,6 +164,10 @@ Migration (next free number): `player.journal_opened_at` (timestamp, nullable). 
 - **Server-side quest target**: lore quest targets are hidden on the web only; `ObjectiveView.progress.target` still carries them.
 - **Visual pass**: the opening page, gaps and hidden dock entry were checked through tests and the build only, not in a browser.
 
+## Reliquaire ([`050`](../050-relics/spec.md) « Discovery »)
+
+The relic clue of §1 also reveals the Reliquaire building: hidden from the catalogue and refused by the server until the player has a clue (or already built it). Its inputs moved to `app/query/journal/relic-clue.ts` (`relicClueOf`, `hasRelicClue`), used by `GET /journal` and the building code.
+
 ## Evidence index
 
 | Area | Path |

@@ -237,6 +237,14 @@ New detail kind `route` (`route:<id>`, `route:new`, `route:new:<kind>:<id>`, `ro
 
 The Station de terraformation's detail panel lists the four tracks with their three tiers and the running project (`modules/terraform/city-panel.tsx`); the city dashboard gets a « Terraformation » card once the city has a station or a project, the outpost dashboard an « Aménagements » card (convoy form, running order). Radio: CHANTIER « Terraformation terminée : … » and ALERTE when a capture cancels a run (`modules/terraform/ws-listener.ts`); terraform convoys show as « Aménagement » with their own token glyph.
 
+## Feedback pass (2026-11-29)
+
+- **Layering**: the HUD is `z-50`, above the dock (`z-40`) and the panel rail (`z-20`), so the location list (`#hud-locations`) and the resource panel drop over the dock instead of under it. Dock labels still overflow onto the panels (they live in the dock's own layer, below the HUD bar only). Radio stack, detail slot and FxLayer unchanged.
+- **Detail panel pictures**: the building, technology, troop and defense details, a site in the cell detail and a relic report show their picture across the panel (`ui/entity-hero.tsx`: full width, 288 px high, 224 px under 860 px of height, `sizes="400px"` so the 512 px file of 047 is used) above the name and effect. Lists, queues, cards and the Journal relic copies keep `EntityThumb`.
+- **Lore text**: building, technology, troop and defense descriptions are flavour text in the detail panel (`ui/lore-text.tsx`): `text-heading` at regular weight, italic, `text-label`, a rust rule on the left; an empty one is not drawn. Same place as before (after the action block).
+- **« Nouvelle version disponible »**: a small HUD notice before the clock with « Recharger » and « × » when a newer build is deployed ([`062`](../062-alpha-hardening/spec.md) « Deploys »). Not a radio message: radio messages can be pushed out of the stack of three, the notice must stay.
+- Tests: `ui/shell/hud.test.tsx` (HUD layer, version notice), `ui/entity-hero.test.tsx`.
+
 ## Evidence index
 
 | Area | Paths |

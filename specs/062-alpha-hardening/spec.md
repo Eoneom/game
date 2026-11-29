@@ -107,8 +107,16 @@ Session lifetimes and rate limits use real time, never `GAME_TIME_SCALE`.
 | `GAME_TIME_SCALE` | `1` | `1` |
 | `NODE_ENV` | unset | `production` (refuses `db:reset`) |
 | `VITE_API_URL` (web build) | unset | unset (same origin) |
+| `VITE_BUILD_ID` (web build) | build time | deployed commit sha (Docker build arg) |
 
 All are documented in `apps/server/.env.example`.
+
+## Deploys: « Nouvelle version disponible » (2026-11-29)
+
+- **Build id**: `apps/web/vite.config.ts` takes `VITE_BUILD_ID` (else the build time), embeds it as `__EONEOM_BUILD_ID__` and writes `dist/version.json` (`{ "id": … }`) in builds only. The Dockerfile build stage has `ARG` / `ENV VITE_BUILD_ID` (after the install, so dependencies stay cached); `deploy.yml` passes `VITE_BUILD_ID=<commit sha>` through `build-args`.
+- **Served**: `version.json` gets `Cache-Control: no-store` (the other files keep the rules above).
+- **Web** (`ui/version/check.ts`, `notice.tsx`): the game shell fetches `/version.json` (`cache: 'no-store'`) every 5 minutes, when the tab becomes visible and when the game WebSocket reconnects (`wsClient.onReconnect`, a deploy restarts the server). A different id shows the HUD notice « Nouvelle version disponible » with « Recharger » (`location.reload()`) and « × »; it stays until then, and a later deploy shows it again after a dismissal. Off in development (`import.meta.env.DEV`, no `version.json`); an unreadable answer is ignored.
+- Tests: server `web/router.spec.ts`; web `ui/version/check.test.tsx`, `helpers/websocket.test.ts`, `ui/shell/hud.test.tsx`.
 
 ## What stays for 038
 

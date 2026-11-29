@@ -486,6 +486,11 @@ The recap shows « Itinéraire : 34 cases, dont 12 de route » from the estimate
 
 « Déplacements » is a main panel; the selected movement is `detail=movement:<id>` (`incoming:<id>` for an attack) and the world draws it in the detail panel. `…/world/movement/$movementId` redirects there. The send wizard opens in the main panel from « Déplacements » and in the detail panel from the map; since `x` / `y` are also the world's view on every route, the wizard route reads them as a destination only next to `step` or `action` (`send/route.tsx`), and it always writes `step`.
 
+## Summary step without side recap (2026-11-29)
+
+The side « Récapitulatif » (`MovementSendRecapPanel`) shows beside steps 1 and 2 only (page `details` slot and drawer layout); step 3 is the summary itself. Everything the side panel showed is in the summary: order line with destination and origin, troops, cargo, strategy, arrival and duration, plus the simultaneous movements meter `used / limit` (`MovementCapacityReadout`, new `capacity` prop of `MovementSendStepSummary`). Tests: `movement/send/index.test.tsx`.
+
+
 ## Resource routes ([`061`](../061-resource-routes/spec.md))
 
 The movements panel gets a fifth tab « Routes » (`tab=routes`): one row per route with cargo, carriers and capacity, departure rule, state or next departure, pause / resume, edit and delete; `detail=route:<id>` opens a route and its history in the detail panel, `route:new` / `route:new:<kind>:<id>` / `route:edit:<id>` the route form with its preview. Trips stay in « Sortants » (their return trips in « Retours ») with « ⟳ » and the route name next to the order; the movement detail adds « Route : name ». The send wizard and the map subtract `route_reserved` from the available troops.

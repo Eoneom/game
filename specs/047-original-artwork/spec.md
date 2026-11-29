@@ -244,7 +244,7 @@ Before the alpha, the 173 PNGs of `apps/web/public` weighed **105 MB** (about 60
 
 | | Decision |
 | --- | --- |
-| **Displayed sizes** | `EntityThumb` `lg` 128 px (details panels, site drawer, expedition dialog, relic copies), `xl` 80 px (journal relics, simulator), catalogue card 72 px, `md` 56 px (queues), `sm` 40 px (movement rows), 32 px and 24 px plain `<img>` (reports, spy, wreckage, simulator). The map draws no catalogue picture. |
+| **Displayed sizes** | `EntityHero` about 400 × 288 px across the detail panel (building, technology, troop, defense, site, relic report; 057 « Feedback pass »), `EntityThumb` `lg` 128 px (expedition dialog, relic copies), `xl` 80 px (journal relics, simulator), catalogue card 72 px, `md` 56 px (queues), `sm` 40 px (movement rows), 32 px and 24 px plain `<img>` (reports, spy, wreckage, simulator). The map draws no catalogue picture. |
 | **Files** | `<family>/<code>.webp` at **512 × 512** (covers 128 px up to 4× screens) and `<family>/<code>-256.webp` at **256 × 256** (thumbnails), same for `guilds/<faction>/<code>`. WebP quality 80, `smartSubsample`, effort 6, Lanczos downscale; ≤ 150 KB enforced (quality steps down to 72 then 64 if needed, never reached so far). |
 | **Choosing the file** | `apps/web/src/ui/art-image.ts` `artImageProps(src, displayPx)`: `srcset="<code>-256.webp 256w, <code>.webp 512w"` and `sizes="<displayPx>px"`, used by `EntityThumb`, the catalogue card and every plain `<img>`. The resolvers (`image.ts`, `guild/art.ts`, `expedition/art.ts`) return the 512 px path. |
 | **Source** | Re-encoded from the full-resolution staged variants in `apps/web/.art/<id>/<n>.png` (git-ignored), not from the palette PNGs, so no quantisation banding carries over; the chosen variant is recorded in `.art/<id>/picked.json` (for the existing pictures it was recovered by matching each palette PNG to its closest staged variant). |
@@ -302,6 +302,10 @@ Before the alpha, the 173 PNGs of `apps/web/public` weighed **105 MB** (about 60
 ## Game shell ([`057`](../057-game-shell/spec.md))
 
 The 9-slice frame art and the missing dock icons were planned with this pipeline; it needs `NANOBANANA_API_KEY` or `GEMINI_API_KEY`, so slice 057 ships the CSS fallback frames and inline SVG dock icons, and leaves the art as a follow-up.
+
+## Faction pictures (signup, 2026-11-29)
+
+New kind `faction` in `manifest.mts`: a wide establishing scene of one faction's people at home at dusk (no close portrait), composed so the subject holds in the middle half of the height because the signup form shows it as a 2:1 banner. Three entries, `factions/the_confederation`, `factions/the_symbiosis`, `factions/the_bastion_order`, each with its faction look (convoys of living polymer; colonists fused with mycelium; restored modern army behind concrete walls). Generate with `yarn workspace @eoneom/web art generate factions/`, then `art pick`, which writes `public/factions/<code>.webp` and `-256.webp`. `artwork.test.ts` checks them (both files, 512 / 256 px, ≤ 150 KB) only once the first one is on disk, so the suite stays green until they are delivered.
 
 ## Evidence index
 

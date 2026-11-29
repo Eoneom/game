@@ -63,7 +63,8 @@ Feature specs live under `specs/<slice>-<name>/spec.md`. Status reflects **imple
 | 060 | Terraforming: restoring the land under cities and outposts | Implemented | [spec](./060-terraforming/spec.md) |
 | 061 | Resource routes: recurring transports | Implemented | [spec](./061-resource-routes/spec.md) |
 | 062 | Alpha hardening: passwords, sessions, one origin | Implemented | [spec](./062-alpha-hardening/spec.md) |
+| 063 | Bug reports from players | Implemented | [spec](./063-bug-reports/spec.md) |
 
 **Merged slices** (stubs point to canonical spec): **003** → [002](./003-player-registration-signup/spec.md); **020** → [021](./020-system-player-observability/spec.md); **023** → [008](./023-technology-research-queue/spec.md).
 
-**Admin routes** (slice **021**): observability at `/admin`; combat simulator at `/admin/combat-simulator`.
+**Admin routes** (slice **021**): observability at `/admin`; combat simulator at `/admin/combat-simulator`; bug reports at `/admin/bug-reports` (slice **063**).

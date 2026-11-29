@@ -229,6 +229,9 @@ Returns `{ player_id, city_id }` from created entities.
 | `apps/web/src/modules/auth/signup-form.tsx` | Form: player name, city name, faction radio from `playableFactionCodes()` |
 | `apps/web/src/modules/auth/hooks.ts` | `useSignup`: signup → login → `startSession` |
 | `apps/web/src/modules/auth/signup-form.test.tsx` | Component tests |
+| `apps/web/src/modules/faction/art.ts` | `factionArtSrc(code)` → `/factions/<faction_code>.webp` |
+
+**Faction picture** (2026-11-29): the chosen faction's picture sits above the faction list as a 2:1 banner with the faction name, crossfaded when the choice changes (`/factions/<code>.webp` with its `-256.webp` through `srcset`, art entries in [`047`](../047-original-artwork/spec.md)); a picture that fails to load is left out. The auth screen scrolls on its own (`h-full overflow-y-auto`), since the page does not, so the form fits short and small screens.
 
 Client-side validation uses French toast messages before submit; server enforces typed `RequestError` codes above.
 

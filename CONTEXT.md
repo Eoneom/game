@@ -33,7 +33,7 @@ A stack of a single fixed structure type owned by a Player, built in a city. It 
 _Avoid_: building, troop, tower
 
 **Letter**:
-A private message with a subject, sent by one Player to another.
+A private message with a subject, sent by one Player to another, or by the game itself (shown as « L'équipe d'Eoneom », no reply, no report; see [`specs/063`](specs/063-bug-reports/spec.md)).
 _Avoid_: mail item, email, DM
 
 **Alliance**:
@@ -299,3 +299,11 @@ _Avoid_: shortage (fine in French copy), need
 **Abandon** (outpost; FR « Abandonner l'avant-poste »):
 Giving up an outpost: its troops go home to the nearest city, its stock is lost, the cell becomes free. Open to every Player.
 _Avoid_: delete, destroy, raze
+
+**Bug report** (FR « Rapport de bug »):
+A Player's description of a problem plus its technical context (page, game version, browser, screen, recent client errors), with a status (`open`, `closed`) and, once closed, an Outcome. Sent from the HUD, handled in the operator console. See [`specs/063`](specs/063-bug-reports/spec.md).
+_Avoid_: ticket, issue (the Outcome is the « Issue » in French), feedback
+
+**Outcome** (bug report; FR « Issue »):
+How the operator closed a Bug report: `fixed` (« Corrigé »), `not_a_bug` (« Pas un bug »), `duplicate` (« Déjà signalé »), `cannot_reproduce` (« Impossible à reproduire »), `wont_fix` (« Ne sera pas corrigé »). The Player learns it by a Letter from the game.
+_Avoid_: resolution, verdict, status (the status is open or closed)
