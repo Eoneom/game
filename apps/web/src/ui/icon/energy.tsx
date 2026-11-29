@@ -1,5 +1,6 @@
 import React from 'react'
 
+/** Énergie: a bolt drawn like the water drop (outline over a translucent body, one highlight). */
 export const IconEnergy: React.FC = () => {
   return (
     <svg
@@ -9,14 +10,28 @@ export const IconEnergy: React.FC = () => {
       aria-hidden="true"
       focusable="false"
     >
-      <path
-        fill="currentColor"
-        d="M13 2 5 14h5.5L8.5 22 19 9h-5.5L13 2z"
-      />
+      {/* Bolt body */}
       <path
         fill="currentColor"
         opacity="0.35"
-        d="M13 2 10.5 9.5H14L8.5 22l2.5-7H8L13 2z"
+        d="M13.4 2.8 5.8 13.4h5.4l-1.6 7.8 8.6-11.3h-5.4l.6-7.1z"
+      />
+      {/* Bolt outline */}
+      <path
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+        d="M13.4 2.8 5.8 13.4h5.4l-1.6 7.8 8.6-11.3h-5.4l.6-7.1z"
+      />
+      {/* Highlight */}
+      <path
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+        opacity="0.85"
+        d="M11.4 7.2 8.8 11"
       />
     </svg>
   )

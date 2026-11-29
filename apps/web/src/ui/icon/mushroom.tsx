@@ -1,5 +1,6 @@
 import React from 'react'
 
+/** Champignon: cap and stem drawn like the water drop (outline over a translucent body, one highlight, a ground line). */
 export const IconMushroom: React.FC = () => {
   return (
     <svg
@@ -9,18 +10,52 @@ export const IconMushroom: React.FC = () => {
       aria-hidden="true"
       focusable="false"
     >
+      {/* Stem body */}
       <path
         fill="currentColor"
-        d="M12 2c-5.2 0-9.5 3.2-9.5 7.2 0 1.3.6 2.4 1.6 3.2.4.3.9.2 1.2-.1.8-.9 2.6-1.5 4.7-1.5h4c2.1 0 3.9.6 4.7 1.5.3.3.8.4 1.2.1 1-.8 1.6-1.9 1.6-3.2C21.5 5.2 17.2 2 12 2z"
+        opacity="0.35"
+        d="M10 11.5h4l.5 6.6a1.4 1.4 0 0 1-1.4 1.5h-2.2a1.4 1.4 0 0 1-1.4-1.5z"
       />
+      {/* Stem outline */}
+      <path
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+        d="M10 11.5h4l.5 6.6a1.4 1.4 0 0 1-1.4 1.5h-2.2a1.4 1.4 0 0 1-1.4-1.5z"
+      />
+      {/* Cap body */}
       <path
         fill="currentColor"
-        opacity="0.7"
-        d="M9.5 11.2c.9 0 1.6.9 1.6 2v6.2c0 1.1-.7 2-1.6 2s-1.6-.9-1.6-2v-6.2c0-1.1.7-2 1.6-2zm5 0c.9 0 1.6.9 1.6 2v6.2c0 1.1-.7 2-1.6 2s-1.6-.9-1.6-2v-6.2c0-1.1.7-2 1.6-2z"
+        opacity="0.35"
+        d="M12 3.5c-4.6 0-8.3 3-8.3 6.6 0 .9.7 1.4 1.5 1.4h13.6c.8 0 1.5-.5 1.5-1.4 0-3.6-3.7-6.6-8.3-6.6z"
       />
-      <circle fill="currentColor" opacity="0.45" cx="8" cy="5.5" r="1.1" />
-      <circle fill="currentColor" opacity="0.45" cx="13.5" cy="4.8" r="0.9" />
-      <circle fill="currentColor" opacity="0.35" cx="16.2" cy="7" r="0.7" />
+      {/* Cap outline */}
+      <path
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+        d="M12 3.5c-4.6 0-8.3 3-8.3 6.6 0 .9.7 1.4 1.5 1.4h13.6c.8 0 1.5-.5 1.5-1.4 0-3.6-3.7-6.6-8.3-6.6z"
+      />
+      {/* Highlight */}
+      <path
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+        opacity="0.85"
+        d="M6.8 8.8a5.6 4.4 0 0 1 3.6-3"
+      />
+      {/* Spots */}
+      <circle fill="currentColor" opacity="0.6" cx="14.6" cy="7" r="0.9" />
+      <circle fill="currentColor" opacity="0.6" cx="17" cy="9.2" r="0.6" />
+      {/* Ground */}
+      <path
+        fill="currentColor"
+        opacity="0.6"
+        d="M7 21h10c.3 0 .5.2.5.5s-.2.5-.5.5H7a.5.5 0 0 1 0-1z"
+      />
     </svg>
   )
 }
