@@ -37,10 +37,11 @@ Outcome of an interview with the player (2026-11-29).
 | Role | **Two personalities**: Alpha plays like a real rival empire (builds, expands, settles, trades); Harrow stays a raider faction (grows, then harasses players and joins the hordes of 053). |
 | Brain | **Goal planner**: goals expanded backwards through requirements; spending follows the current goal. |
 | Growth | **Paced on the strongest human player** (cities, army, buildings track the top human, a little behind early on). |
-| Systems to learn | **Wreckage** pickup, **trade**, **defense reactions**. (Not sites and expeditions in this slice.) |
+| Systems to learn | **Wreckage** pickup, **trade on the Bourse**, **defense reactions**. (Not sites and expeditions in this slice.) |
 | Outposts | Placed to **fill what the empire lacks**, by **terrain and routes**; **bad ones abandoned**. |
 | Cities | **Save up** for the next city, **escort the founder**, **grow the new city** with a short build order. |
-| Economy | **Balanced by need** (incl. plasma and water), **staffed outposts** (gatherer + hauler), **trade surpluses**. |
+| Economy | **Balanced by need** (incl. plasma and water), **staffed outposts** (gatherer + hauler), **trade surpluses on the Bourse**. |
+| Bourse | System players **use the Bourse** like humans (player decision, 2026-11-29): more players will be added to the factions so the order books have counterparts. No AI-only exchange. |
 | Defense | **React to attacks**, **defenses sized to threats**, **strike back** at attackers. |
 | Attacks | **Spy first**, **raid for loot**, **fair targets**, **collect wreckage**. |
 | Pacing reference | **The top human** by ranking score ([`034`](../034-rankings/spec.md)). |
@@ -154,10 +155,13 @@ A new city follows a short build order before joining the general economy: recyc
 
 ### Trade
 
-System players are alone in their factions and may not use the Bourse ([`035`](../035-faction-exchange/spec.md)). Trade for them means:
+System players **trade on their faction's Bourse** ([`035`](../035-faction-exchange/spec.md), [`046`](../046-bourse-quick-trade/spec.md)) through the same commands as humans. The refusal for system players in `app/command/exchange/place.ts` is removed; escrow of resources and carriers, convoys, cancel and expiry apply unchanged. More players are expected in each faction (a later change), so the order books have counterparts; until then an AI order may simply stay open and expire.
 
-1. **Merchant caravans** ([`053`](../053-world-events/spec.md)): when a caravan is within reach and buys a resource the AI has in surplus (> 70 % of warehouse with no goal needing it), the AI sends a caravan trade.
-2. **Salvage exchange** (AI only): once per 6 h per city, the AI may convert a surplus resource into a deficit one at a **3 : 1** rate (plasma counts 4 ×). It stands in for a faction market it does not have. Shown in the admin view.
+- **Water first**: the water purifier ([§4](#balanced-by-need)) gives the AI its trading currency.
+- **Sell surpluses**: a resource above 70 % of warehouse capacity that no active goal needs within 6 h is offered, a few lots at a time, at the best bid when there is one, otherwise at the last trade price (or a profile default), keeping enough carriers home for its own transports.
+- **Buy shortages**: when a deficit blocks the current goal for more than 2 h and water is available, the AI buys the missing amount at up to **110 %** of the last trade price.
+- **Limits**: at most **2 open orders per city** and no more than **30 %** of a resource's stock or of the water stock committed to orders at once; orders older than 12 h are cancelled and replaced.
+- **Merchant caravans** ([`053`](../053-world-events/spec.md)): when a caravan is within reach and buys a surplus resource, the AI also sends it a caravan trade.
 
 ### Wreckage
 
@@ -215,7 +219,7 @@ Targets are recomputed once per hour. The AI never cheats past them: when it is 
 | Attacks | Fair targets, conquest when useful | Frequent loot raids on fair targets, human bonus (025) |
 | Hordes (053) | — | Its army joins the Nuit des cendres waves when the event runs |
 | Defense base ratio | 50 % | 25 % |
-| Trade | Caravans and salvage exchange | Salvage exchange only |
+| Trade | Bourse (sells surpluses, buys what blocks its goals) and caravans | Bourse, mostly selling raid loot for water |
 
 ## 9. Admin view ([`021`](../021-admin-operator-tools/spec.md))
 
@@ -231,7 +235,7 @@ The AI page (`/admin`) gains, per AI empire:
 
 Migration `00032_ai_goals`:
 
-- `system_player_memory.memory_json` gains `goals`, `reserved_city_site`, `threats`, `attackers`, `salvage_exchange_at` (per city) and `abandoned` (JSON, no new table).
+- `system_player_memory.memory_json` gains `goals`, `reserved_city_site`, `threats`, `attackers` and `abandoned` (JSON, no new table).
 - No change for humans except the outpost abandon command (no new column).
 
 Deployment: **reset the database** with `yarn workspace @eoneom/server db:reset` (055) after asking the player; the next boot creates fresh AI empires on good city sites.
@@ -245,7 +249,7 @@ Deployment: **reset the database** with `yarn workspace @eoneom/server db:reset`
 | Outposts | Deficit weights move scores; path and road factors; claims carry a gatherer, never a scout; abandon rules. |
 | Abandon command | Troops return, stock lost, cell free, blocked cases, web button. |
 | Cities | Site scoring on livable terrain; escort size; garrison after settle; build order. |
-| Economy | Deficits from goals; inductor and purifier; caravan trade; salvage exchange rate and cooldown. |
+| Economy | Deficits from goals; inductor and purifier; caravan trade; Bourse sell and buy decisions, price rules, order limits and renewal; system players no longer refused by `exchange/place`. |
 | Defense | Win / save / evacuate decisions; reinforcement timing; threat-based defense ratio; attacker memory. |
 | Attacks | Spy before attack; loot scoring and carriers; fair target filter; wreckage pickup. |
 | Pacing | Targets from a top human; no human fallback; idle when ahead. |
@@ -255,7 +259,7 @@ Deployment: **reset the database** with `yarn workspace @eoneom/server db:reset`
 
 - Sites of interest, expeditions and relics for AI players.
 - Guilds for AI players.
-- New AI empires (still Alpha and Harrow).
+- New AI empires (still Alpha and Harrow); adding more players to the factions is a separate change.
 - Diplomacy, alliances or chat for AI players.
 
 ## Evidence index (expected paths)
@@ -272,7 +276,7 @@ Deployment: **reset the database** with `yarn workspace @eoneom/server db:reset`
 ## Assumptions (confirm on review)
 
 1. **Outpost abandon is a command for every player**, with a web button, since the AI needs it and the rule is general.
-2. **Salvage exchange**: AI only, 3 : 1, once per 6 h per city, because system players have no faction market.
+2. **Bourse rules**: sell above 70 % of warehouse when no goal needs it; buy at up to 110 % of the last price when a deficit blocks a goal for 2 h; at most 2 open orders per city and 30 % of a stock committed; orders renewed after 12 h.
 3. City sites **8–20 path steps** from existing cities; escort **30 %** of idle combat power (min 5 units).
 4. New-city build order: recycling plant 5, mushroom farm 5, solar 4, warehouses 3, cloning factory 3.
 5. Fair targets: ranking score ≥ **50 %** of the AI's, player older than **3 days**.
