@@ -2,6 +2,7 @@ import React from 'react'
 import type Konva from 'konva'
 import { Group, Shape } from 'react-konva'
 import type { WorldEventView } from '@eoneom/api-client'
+import { regionOutline } from '@server-core/world-event/region-shape'
 
 import { MapWindow, worldToStage } from '#map/viewport'
 
@@ -17,25 +18,37 @@ interface Props {
 
 type Ctx = CanvasRenderingContext2D
 
-/** Region square (clipped by the canvas), in stage pixels. */
-const regionRect = (region: NonNullable<WorldEventView['region']>, view: MapWindow) => {
-  const topLeft = worldToStage({ x: region.center.x - region.radius - 0.5, y: region.center.y + region.radius + 0.5 }, view)
-  const side = (region.radius * 2 + 1) * view.cellSize
-  return { x: topLeft.px, y: topLeft.py, side }
+type StagePoint = { px: number, py: number }
+
+/** Region outline (slice 053, organic since the square read too artificial), in stage pixels. */
+const regionPath = (region: NonNullable<WorldEventView['region']>, view: MapWindow): StagePoint[] =>
+  regionOutline(region).map(point => worldToStage(point, view))
+
+const tracePath = (ctx: Ctx, points: StagePoint[]) => {
+  ctx.beginPath()
+  points.forEach((point, index) => {
+    if (index === 0) ctx.moveTo(point.px, point.py)
+    else ctx.lineTo(point.px, point.py)
+  })
+  ctx.closePath()
 }
 
-const drawStorm = (ctx: Ctx, rect: { x: number, y: number, side: number }) => {
+const drawStorm = (ctx: Ctx, points: StagePoint[]) => {
+  const xs = points.map(point => point.px)
+  const ys = points.map(point => point.py)
+  const left = Math.min(...xs)
+  const top = Math.min(...ys)
+  const size = Math.max(Math.max(...xs) - left, Math.max(...ys) - top)
   ctx.save()
-  ctx.beginPath()
-  ctx.rect(rect.x, rect.y, rect.side, rect.side)
+  tracePath(ctx, points)
   ctx.clip()
   ctx.globalAlpha = 0.25
   ctx.strokeStyle = STORM_COLOR
   ctx.lineWidth = 2
   ctx.beginPath()
-  for (let offset = -rect.side; offset < rect.side; offset += 10) {
-    ctx.moveTo(rect.x + offset, rect.y + rect.side)
-    ctx.lineTo(rect.x + offset + rect.side, rect.y)
+  for (let offset = -size; offset < size; offset += 10) {
+    ctx.moveTo(left + offset, top + size)
+    ctx.lineTo(left + offset + size, top)
   }
   ctx.stroke()
   ctx.restore()
@@ -43,15 +56,20 @@ const drawStorm = (ctx: Ctx, rect: { x: number, y: number, side: number }) => {
   ctx.globalAlpha = 0.8
   ctx.strokeStyle = STORM_COLOR
   ctx.lineWidth = 2
-  ctx.strokeRect(rect.x, rect.y, rect.side, rect.side)
+  tracePath(ctx, points)
+  ctx.stroke()
   ctx.restore()
 }
 
-const drawMist = (ctx: Ctx, rect: { x: number, y: number, side: number }) => {
+/** Mist: a flat grey veil with a soft, feathered edge, like a bank of fog. */
+const drawMist = (ctx: Ctx, points: StagePoint[], cellSize: number) => {
   ctx.save()
   ctx.globalAlpha = 0.35
   ctx.fillStyle = MIST_COLOR
-  ctx.fillRect(rect.x, rect.y, rect.side, rect.side)
+  ctx.shadowColor = MIST_COLOR
+  ctx.shadowBlur = Math.max(6, cellSize * 1.5)
+  tracePath(ctx, points)
+  ctx.fill()
   ctx.restore()
 }
 
@@ -96,9 +114,9 @@ export const EventsLayer: React.FC<Props> = ({ view, events }) => {
           key={event.id}
           sceneFunc={(context: Konva.Context) => {
             const ctx = context._context as Ctx
-            const rect = regionRect(event.region!, view)
-            if (event.code === 'radioactive_storm') drawStorm(ctx, rect)
-            else drawMist(ctx, rect)
+            const points = regionPath(event.region!, view)
+            if (event.code === 'radioactive_storm') drawStorm(ctx, points)
+            else drawMist(ctx, points, view.cellSize)
           }}
         />
       ))}

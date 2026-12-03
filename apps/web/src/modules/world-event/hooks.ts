@@ -1,5 +1,6 @@
 import { useQuery, type QueryClient } from '@tanstack/react-query'
 import type { GenericResponse, WorldEventView } from '@eoneom/api-client'
+import { regionShapeContains } from '@server-core/world-event/region-shape'
 
 import { client } from '#helpers/api'
 import { isError } from '#helpers/assertion'
@@ -64,5 +65,4 @@ export const caravanAt = (events: WorldEventView[] | undefined, cell: { x: numbe
 
 /** Is the cell inside any announced or active region? */
 export const regionEventsAt = (events: WorldEventView[] | undefined, cell: { x: number, y: number }): WorldEventView[] =>
-  (events ?? []).filter(event => event.region
-    && Math.max(Math.abs(event.region.center.x - cell.x), Math.abs(event.region.center.y - cell.y)) <= event.region.radius)
+  (events ?? []).filter(event => event.region && regionShapeContains(event.region, cell))

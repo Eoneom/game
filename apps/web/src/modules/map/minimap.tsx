@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Coordinates, VisionSource, WORLD_SIZE } from '@eoneom/api-client'
+import { regionOutline } from '@server-core/world-event/region-shape'
 
 import { DANGER_COLOR, PRIVATE_SITE_OUTLINE, RELATION_STYLES } from '#map/helper'
 import { reliefImage, visionWash } from '#map/layers/terrain'
@@ -61,7 +62,16 @@ export const MapMinimap: React.FC<Props> = ({ view, grid, vision, own, allied, t
     for (const region of eventRegions) {
       ctx.strokeStyle = region.color
       ctx.lineWidth = 2
-      ctx.strokeRect(region.center.x - region.radius - 1, WORLD_SIZE - region.center.y - region.radius, region.radius * 2 + 1, region.radius * 2 + 1)
+      // The organic outline of slice 053 regions; a cell centre (x, y) sits at pixel (x − 0.5, WORLD_SIZE − y + 0.5).
+      ctx.beginPath()
+      regionOutline(region, 48).forEach((point, index) => {
+        const px = point.x - 0.5
+        const py = WORLD_SIZE - point.y + 0.5
+        if (index === 0) ctx.moveTo(px, py)
+        else ctx.lineTo(px, py)
+      })
+      ctx.closePath()
+      ctx.stroke()
     }
     eventPoints.forEach(coordinates => dot(coordinates, '#7dcea0'))
     ctx.strokeStyle = DANGER_COLOR

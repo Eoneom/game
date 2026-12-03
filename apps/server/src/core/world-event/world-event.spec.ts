@@ -43,6 +43,7 @@ import {
   regionsOverlap,
   seededRadius,
 } from '#core/world-event/region'
+import { REGION_EXTENT_FACTOR } from '#core/world-event/region-shape'
 import {
   destroyedRatio,
   hordeRewards,
@@ -182,7 +183,7 @@ describe('world events (slice 053) — domain', () => {
   })
 
   describe('regions', () => {
-    it('measures, contains and overlaps square regions', () => {
+    it('measures distances, contains cells in the organic outline and overlaps conservatively', () => {
       expect(chebyshev({
         x: 1,
         y: 1,
@@ -204,13 +205,25 @@ describe('world events (slice 053) — domain', () => {
         },
         radius: 5,
       }
+      expect(regionContains(region, region.center)).toBe(true)
+      // Within 70 % of the radius every cell is inside; past the outline's reach none is; off the world none is.
       expect(regionContains(region, {
-        x: 15,
-        y: 5,
+        x: 13,
+        y: 10,
       })).toBe(true)
       expect(regionContains(region, {
-        x: 16,
+        x: 10 + Math.ceil(5 * REGION_EXTENT_FACTOR) + 1,
         y: 10,
+      })).toBe(false)
+      expect(regionContains({
+        center: {
+          x: 1,
+          y: 1,
+        },
+        radius: 5,
+      }, {
+        x: 0,
+        y: 1,
       })).toBe(false)
       expect(regionsOverlap(region, {
         center: {
@@ -221,7 +234,7 @@ describe('world events (slice 053) — domain', () => {
       })).toBe(true)
       expect(regionsOverlap(region, {
         center: {
-          x: 22,
+          x: 10 + Math.ceil(11 * REGION_EXTENT_FACTOR) + 1,
           y: 10,
         },
         radius: 6,
@@ -267,7 +280,10 @@ describe('world events (slice 053) — domain', () => {
         seed: 'x',
       })
       expect(center).not.toBeNull()
-      expect(settlements.filter(settlement => chebyshev(center!, settlement) <= 5).length).toBeGreaterThanOrEqual(3)
+      expect(settlements.filter(settlement => regionContains({
+        center: center!,
+        radius: 5,
+      }, settlement)).length).toBeGreaterThanOrEqual(3)
       // The cluster is taken: only the lone settlement far away remains, as a fallback.
       const elsewhere = pickRegionCenter({
         radius: 5,
@@ -284,10 +300,13 @@ describe('world events (slice 053) — domain', () => {
         recent: [],
         seed: 'x',
       })
-      expect(chebyshev(elsewhere!, {
+      expect(regionContains({
+        center: elsewhere!,
+        radius: 5,
+      }, {
         x: 80,
         y: 80,
-      })).toBeLessThanOrEqual(5)
+      })).toBe(true)
       // Fewer than 3 settlements anywhere: the best cell covering one of them.
       const fallback = pickRegionCenter({
         radius: 5,
@@ -297,7 +316,10 @@ describe('world events (slice 053) — domain', () => {
         seed: 'x',
       })
       expect(fallback).not.toBeNull()
-      expect(settlements.slice(2).some(settlement => chebyshev(fallback!, settlement) <= 5)).toBe(true)
+      expect(settlements.slice(2).some(settlement => regionContains({
+        center: fallback!,
+        radius: 5,
+      }, settlement))).toBe(true)
       expect(pickRegionCenter({
         radius: 5,
         settlements: [],

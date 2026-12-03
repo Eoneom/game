@@ -7,16 +7,21 @@ import {
   REGION_MIN_RADIUS,
 } from '#core/world-event/constant/rules'
 import type { WorldEventRegion } from '#core/world-event/type'
+import { REGION_EXTENT_FACTOR, regionShapeContains } from '#core/world-event/region-shape'
 
 export const chebyshev = (a: Coordinates, b: Coordinates): number => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y))
 
 export const manhattan = (a: Coordinates, b: Coordinates): number => Math.abs(a.x - b.x) + Math.abs(a.y - b.y)
 
-/** The square region (clipped to the world) contains the cell. */
-export const regionContains = (region: WorldEventRegion, cell: Coordinates): boolean => cell.x >= 1 && cell.y >= 1 && cell.x <= WORLD_SIZE && cell.y <= WORLD_SIZE && chebyshev(region.center, cell) <= region.radius
+/** The region's organic outline (`region-shape.ts`, clipped to the world) contains the cell. */
+export const regionContains = (region: WorldEventRegion, cell: Coordinates): boolean => cell.x >= 1 && cell.y >= 1 && cell.x <= WORLD_SIZE && cell.y <= WORLD_SIZE && regionShapeContains(region, cell)
 
-/** Two regions overlap unless the Chebyshev distance between centres is greater than `r1 + r2`. */
-export const regionsOverlap = (a: WorldEventRegion, b: WorldEventRegion): boolean => chebyshev(a.center, b.center) <= a.radius + b.radius
+/**
+ * Two regions may overlap unless their centres are farther apart than both outlines can reach (`REGION_EXTENT_FACTOR`):
+ * a conservative test, so two regions never share a cell.
+ */
+export const regionsOverlap = (a: WorldEventRegion, b: WorldEventRegion): boolean =>
+  Math.hypot(a.center.x - b.center.x, a.center.y - b.center.y) <= (a.radius + b.radius) * REGION_EXTENT_FACTOR
 
 /** Radius 13–20, seeded (5–8 before the larger map of slice 055). */
 export const seededRadius = (seed: string): number => REGION_MIN_RADIUS + Math.floor(seededUnit(`radius:${seed}`) * (REGION_MAX_RADIUS - REGION_MIN_RADIUS + 1))
@@ -46,10 +51,12 @@ export const pickRegionCenter = ({
   /** False on water cells (sea, lakes, drowned cities). */
   isLand?: (cell: Coordinates) => boolean
 }): Coordinates | null => {
+  // A settlement is inside a region only within the outline's reach, so centres farther than that never cover one.
+  const reach = Math.ceil(radius * REGION_EXTENT_FACTOR)
   const candidates = new Map<string, Coordinates>()
   for (const settlement of settlements) {
-    for (let dy = -radius; dy <= radius; dy += 1) {
-      for (let dx = -radius; dx <= radius; dx += 1) {
+    for (let dy = -reach; dy <= reach; dy += 1) {
+      for (let dx = -reach; dx <= reach; dx += 1) {
         const x = settlement.x + dx
         const y = settlement.y + dy
         if (x < 1 || y < 1 || x > WORLD_SIZE || y > WORLD_SIZE || !isLand({
@@ -74,7 +81,7 @@ export const pickRegionCenter = ({
     if (taken.some(other => regionsOverlap(region, other))) {
       continue
     }
-    const inside = settlements.filter(settlement => chebyshev(center, settlement) <= radius).length
+    const inside = settlements.filter(settlement => regionShapeContains(region, settlement)).length
     if (inside === 0) {
       continue
     }

@@ -7,24 +7,9 @@ import {
   WORLD_EVENT_TIME_ZONE,
 } from '#core/world-event/constant/rules'
 import type { ScheduledWorldEventCode } from '#core/world-event/constant/code'
+import { seededUnit } from '#core/world-event/seed'
 
-/** FNV-1a 32-bit hash: the deterministic seed of jitters, origins and staggers. */
-const hashString = (text: string): number => {
-  let hash = 0x811c9dc5
-  for (let index = 0; index < text.length; index += 1) {
-    hash ^= text.charCodeAt(index)
-    hash = Math.imul(hash, 0x01000193)
-  }
-  return hash >>> 0
-}
-
-/** Uniform in [0, 1) from a key (mulberry32 step over the hash). */
-export const seededUnit = (key: string): number => {
-  let t = (hashString(key) + 0x6d2b79f5) >>> 0
-  t = Math.imul(t ^ (t >>> 15), t | 1)
-  t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-}
+export { seededUnit }
 
 /** A real-time duration divided by `GAME_TIME_SCALE` (at least 1 ms; 0 stays 0). */
 export const scaleWorldEventMs = (ms: number, scale: number): number => ms <= 0 ? 0 : Math.max(1, Math.ceil(ms / scale))

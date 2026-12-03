@@ -7,7 +7,7 @@
 A **world event scheduler** and four kinds of **world events** that every player lives at the same time:
 
 1. **Horde** — « Nuit des cendres »: for 24–48 h (36 h by default), the Liturgie des cendres sends **waves** of attacks at **every human city**, each wave sized to the city's own strength and growing wave after wave. Players hold with their garrison, their defenses and **alliance reinforcements**; every horde unit destroyed feeds a **personal score** and a **server-wide score** (« Cendres repoussées : 63 % ») whose tiers reward everyone who took part. Hordes reuse the system-player attack machinery: Harrow owns the movements, the regular combat engine ([`024`](../024-player-combat-pvp/spec.md) / [`029`](../029-city-defenses/spec.md) / [`033`](../033-alliances/spec.md)) resolves them, but a horde **never captures** a city.
-2. **Environmental** — « Tempête radioactive » and « Brume »: a square **region** of the map where, for a few hours, production drops and movements slow down (storm), or incoming attacks are hidden and movements slow down (mist). Hooked into the existing production, movement-duration and detection code; drawn on the map ([`044`](../044-world-map-revamp/spec.md)).
+2. **Environmental** — « Tempête radioactive » and « Brume »: a **region** of the map (an organic, lobed patch since the outline update below) where, for a few hours, production drops and movements slow down (storm), or incoming attacks are hidden and movements slow down (mist). Hooked into the existing production, movement-duration and detection code; drawn on the map ([`044`](../044-world-map-revamp/spec.md)).
 3. **Opportunities** — « Caravane marchande » buying one resource for water at a **premium** (direct sale, outside the order book of [`035`](../035-faction-exchange/spec.md)); « Convoi écrasé », a **visible** stash in the [`048`](../048-battle-wreckage/spec.md) wreckage storage that the first players to arrive haul away with the [`048`](../048-battle-wreckage/spec.md) « Récupérer » movement; « Résurgence », a relic dig site surfacing [`050`](../050-relics/spec.md).
 4. **Story** — authored events from [`051`](../051-lore-and-story-content/spec.md) that advance the shared lore, announced to everyone, and can start story quests ([`052`](../052-quests-and-achievements/spec.md)), spawn sites [`049`](../049-exploration-sites-events/spec.md) or trigger another world event. Besides time and server counters, a story event can be triggered by a **relic** power [`050`](../050-relics/spec.md) through `WorldEventService.triggerStory`.
 
@@ -32,7 +32,7 @@ Planning context: [`docs/richness-decisions.md`](../../docs/richness-decisions.m
 | **Horde scaling** | Horde power = `max(HORDE_MIN_POWER, city power) × wave factor`, wave factors 0.5 → 1.6. |
 | **Horde outcome** | Never captures, never destroys more than the combat destroyed; may loot (shelter applies), and that loot vanishes with the horde (the one deliberate exception to [`048`](../048-battle-wreckage/spec.md)'s « loot is delivered or not taken »); hauls no wreckage. Survivors vanish. |
 | **Horde score** | Personal = horde value destroyed (split like the [`034`](../034-rankings/spec.md) military credit) + held waves; server = share of all horde value destroyed; tiers at 40 / 60 / 80 %. |
-| **Environment** | Square region (Chebyshev radius 5–8). Storm: production × 0.7, movement duration × 1.25. Mist: incoming attacks into it hidden, spy tier − 1, movement duration × 1.1. |
+| **Environment** | Region around a centre with a seeded radius (organic outline, see « Region outline »). Storm: production × 0.7, movement duration × 1.25. Mist: incoming attacks into it hidden, spy tier − 1, movement duration × 1.1. |
 | **Caravan** | Direct sale for water at **1.5 ×** the faction's 7-day median price, through a new `caravan` movement (counts toward the movement cap and is checked, like any movement the player sends); first come, first served, per-player cap. The order book of [`035`](../035-faction-exchange/spec.md) keeps its "no system market maker" rule. |
 | **Crashed convoy** | Visible stash in the [`048`](../048-battle-wreckage/spec.md) wreckage storage (`cell_wreckage` row with `visible = true` and `world_event_id`), shown live to every player who explored the cell, collected with the [`048`](../048-battle-wreckage/spec.md) « Récupérer » movement; leftovers vanish at the end. |
 | **Movement cap** | The [`028`](../028-command-center-shelter/spec.md) rule, stated identically in every richness slice: every movement row of the player counts, except exchange convoys and their return trips ([`035`](../035-faction-exchange/spec.md)) and horde movements (this slice); a movement the player sends is checked at creation, and automatic return trips are counted but never checked. Here: `caravan` movements count and are checked, their return trips count and are never checked; horde movements are excluded from Harrow's count and never checked. |
@@ -84,7 +84,7 @@ Intervals are measured from the previous event of the same code (`max(starts_at)
 | One horde | At most one `ash_night` announced or active; the next is at least 5 days after the previous end. |
 | Horde priority | While a horde is announced or active, no environmental or opportunity event **starts**: the planner pushes them to after the horde's end. Story events still run. |
 | Concurrency | At most 2 environmental events, 1 caravan, 2 convoys, 1 relic surfacing at a time; at most 4 non-story events active in total. |
-| Regions | Two active regions never overlap: Chebyshev distance between centres > `r1 + r2`. |
+| Regions | Two active regions never overlap: Euclidean distance between centres > `(r1 + r2) × REGION_EXTENT_FACTOR` (the farthest an outline reaches). |
 | Quiet hours | With `gameTimeScale = 1`, `starts_at` is moved into 10:00–22:00 `Europe/Paris` (hordes: 18:00). Ignored for admin events and other scales. |
 | Paused | `world_event_settings.scheduler_enabled = false` stops planning; already planned events still run (admin can cancel them). Env `WORLD_EVENT_SCHEDULER_ENABLED=false` forces the pause at boot (tests, dev). |
 
@@ -184,7 +184,7 @@ Each reward is a `player_objective` row (`kind = 'reward'`, `code = 'ash_night'`
 
 ### Region
 
-- Square: `center` + Chebyshev `radius` (5–8, seeded; admin may choose 2–15), clipped to the 1–100 world.
+- `center` + `radius` (seeded; admin may choose its own), clipped to the world. The cells covered are those inside the region's organic outline (« Region outline » below).
 - Centre chosen among cells with at least **3 human settlements** within the radius, preferring regions without an active event nearby (so it matters and spreads over time).
 - Static for the event's duration.
 
@@ -600,7 +600,7 @@ One round of a Horde world event: every human city is attacked once, at about th
 _Avoid_: round (a battle round is slice 024), assault
 
 **Region**:
-The square area of the map affected by an environmental world event.
+The area of the map affected by an environmental world event: an organic patch around a centre.
 _Avoid_: zone, area, sector, territory
 
 **Caravan**:
@@ -646,7 +646,7 @@ The shell banner (`ui/world-event-banner`) is replaced by HUD badges of the acti
 4. **Horde battles credit the [`034`](../034-rankings/spec.md) military score** as any battle against a system player does.
 5. **Scaling formula**: `max(stationed power, empire share) × wave factor (0.5 → 1.6) × difficulty`, using attack + life sums; a simulator-based calibration is left for later if waves feel off.
 6. **Server score is a ratio** of horde value destroyed over sent, with tiers at 40 / 60 / 80 %, so it is fair whatever the number of players; rewards are production shares (2 h / 4 h / 8 h, top 10 bonus) claimed in « Objectifs » within 14 days.
-7. **Environmental values**: storm production × 0.7 and movement × 1.25; mist movement × 1.1, hidden incoming attacks, spy tier − 1, anonymised markers; regions are static squares of radius 5–8.
+7. **Environmental values**: storm production × 0.7 and movement × 1.25; mist movement × 1.1, hidden incoming attacks, spy tier − 1, anonymised markers; regions are static organic patches (squares before the outline update).
 8. **Caravan** is a direct sale outside the order book (keeping 035's "no system market maker" for the book), 1.5 × the 7-day median price per faction with fixed fallbacks, shared demand `min(3 000, 30 × active players)` lots, 10 % per-player cap, and it counts toward the movement cap.
 9. **Crashed convoy** uses [`048`](../048-battle-wreckage/spec.md)'s `cell_wreckage.visible` / `world_event_id` and its emptied callback (`WorldEventPort.onWreckageEmptied`); the stash is shown to every player who explored the cell, and « Récupérer » keeps [`048`](../048-battle-wreckage/spec.md)'s explored-cell rule, so players who never explored the cell must explore it first.
 10. **Relic surfacing** is offered only when [`050`](../050-relics/spec.md) has a dig-type relic with a free copy; [`050`](../050-relics/spec.md) owns the site rules and deletes the site through `RelicWorldPort.endSurfacing` when the event ends without a winner.
@@ -667,3 +667,16 @@ Regions and points stay public over the fog; a caravan can be reached on an Inco
 ## Territory (slice 065)
 
 Hordes never raise passage alerts; mist drops the cells of a path from passage detection, hides the « Voir sur la carte » position and hides other players' territory on misted cells. See [`065`](../065-territory/spec.md).
+
+## Region outline (update, 2026-12-03)
+
+The owner found the square regions too artificial, the mist most of all. A region is now an **organic, lobed patch**:
+
+- **Outline**: the distance from the centre to the edge at angle θ is `radius × 2/√π × (1 + Σ a_k × cos(k × θ + φ_k))`, with harmonics k = 2, 3, 4, 6 and 9.
+- **Amplitudes**: 0.14, 0.10, 0.06, 0.035 and 0.02, each kept at 60–100 % by a seeded draw.
+- **Seed**: the amplitudes and the phases φ_k are seeded by the centre and the radius only (`region:x:y:r`), so nothing new is stored and every reader computes the same shape.
+- **Size**: the mean radius `radius × 2/√π` covers about the area of the old `(2r + 1)²` square. The edge stays between 0.72 and 1.53 radii from the centre (`REGION_EXTENT_FACTOR`).
+- **Cells**: a cell is in the region when its centre lies inside the outline (`regionShapeContains`, clipped to the world by `regionContains`).
+- **Overlap**: the test (`regionsOverlap`) is conservative, using the farthest reach of both outlines. The centre search scans that reach and counts the settlements really inside.
+- **Map**: the map draws the same outline (`regionOutline`, `core/world-event/region-shape.ts`, imported by the web through `@server-core`). The mist is a grey veil with a feathered edge; the storm is a hatched patch with its border. The minimap strokes the outline. `regionEventsAt` uses the same test.
+- **Running events**: regions announced or active when this shipped switch to their organic outline at once, around the same centre and radius.
