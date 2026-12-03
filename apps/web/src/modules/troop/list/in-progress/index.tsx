@@ -3,6 +3,7 @@ import React from 'react'
 import { TroopTranslations } from '#troop/translations'
 import { troopImageSrc } from '#troop/image'
 import { Button } from '#ui/button'
+import { ConfirmButton } from '#ui/confirm-button'
 import { CountdownProgress } from '#ui/countdown-progress'
 import { EntityThumb } from '#ui/entity-thumb'
 import { QueuePanel } from '#ui/queue-panel'
@@ -71,7 +72,7 @@ export const TroopListInProgress: React.FC<Props> = ({ cityId }) => {
               elapsedProgress={elapsedProgress}
               remainingSeconds={remainingSeconds}
             />
-            <Button variant="danger" onClick={handleCancel}>Annuler</Button>
+            <ConfirmButton variant="danger" onConfirm={handleCancel} consequence="Les unités déjà formées restent ; le temps de l’unité en cours est perdu.">Annuler</ConfirmButton>
           </div>
         </div>
       ) : undefined}

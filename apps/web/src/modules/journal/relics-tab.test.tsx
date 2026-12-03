@@ -7,6 +7,7 @@ import { relicData } from '#relic/fixtures'
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ children, to }: { children: React.ReactNode; to: string }) => <a href={to}>{children}</a>,
 }))
+vi.mock('#city/hooks', () => ({ useGetCity: () => ({ data: undefined }) }))
 vi.mock('#hook/now', () => ({ useNow: () => 1_000_000 }))
 vi.mock('#relic/hooks', () => ({
   useRelics: () => ({ data: relicData(), isPending: false, isError: false }),

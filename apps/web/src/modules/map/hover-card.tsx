@@ -1,6 +1,7 @@
 import React from 'react'
 import { Coordinates, WorldEventView, WorldSite, WorldTargetIntel, WorldWreckageKnowledge } from '@eoneom/api-client'
 
+import { formatCoordinates } from '#helpers/coordinates'
 import { allianceDisplayName } from '#alliance/translations'
 import { FactionTranslations } from '#faction/translations'
 import { MovementActionLabels } from '#movement/translations'
@@ -13,6 +14,12 @@ import { wreckageHoverLine } from '#map/wreckage'
 import { siteLines } from '#expedition/translations'
 import { worldEventHoverLine } from '#world-event/map'
 import { improvementLine } from '#terraform/format'
+import { ResourceIcon, type ResourceKey } from '#ui/resource/resources'
+
+/** The resource icon in front of a coefficient (the group carries the names). */
+const CoefficientIcon: React.FC<{ resource: ResourceKey }> = ({ resource }) => (
+  <span aria-hidden className="inline-flex align-[-0.15em] text-label [&_svg]:h-[1.1em] [&_svg]:w-[1.1em]"><ResourceIcon resource={resource} /></span>
+)
 
 export type MapHoverTarget =
   | { kind: 'cell'; coordinates: Coordinates }
@@ -44,7 +51,7 @@ const CARD_WIDTH = 256
 export const MapHoverCard: React.FC<Props> = ({ target, anchor, stage, terrain, explored, intel, wreckage, site, events = [], now }) => {
   const left = anchor.x + 8 + CARD_WIDTH > stage.width ? Math.max(0, anchor.x - CARD_WIDTH - 8) : anchor.x + 8
   const top = Math.max(0, Math.min(anchor.y, stage.height - 140))
-  const coordinates = `(${target.coordinates.x}, ${target.coordinates.y})`
+  const coordinates = formatCoordinates(target.coordinates)
 
   let content: React.ReactNode
   if (target.kind === 'marker') {
@@ -70,7 +77,7 @@ export const MapHoverCard: React.FC<Props> = ({ target, anchor, stage, terrain, 
       <>
         <p className="m-0 text-body font-semibold text-ink">{label}</p>
         <p className="m-0">
-          ({arrow.origin.x}, {arrow.origin.y}) → ({arrow.destination.x}, {arrow.destination.y})
+          {formatCoordinates(arrow.origin)} → {formatCoordinates(arrow.destination)}
         </p>
         <p className="m-0 font-mono tabular-nums">
           {arrow.inBattle ? 'En bataille' : arrow.onSite ? 'Sur site : en attente d\'ordres' : `Arrivée dans ${formatCountdown((arrow.arrive_at - now) / 1000)}`}
@@ -86,7 +93,7 @@ export const MapHoverCard: React.FC<Props> = ({ target, anchor, stage, terrain, 
         {explored
           ? (
             <p role="group" className="m-0 font-mono tabular-nums" aria-label="Coefficients : plastique, champignon, eau, solaire">
-              ▣ {formatCoefficient(explored.plastic)} · ◍ {formatCoefficient(explored.mushroom)} · ≋ {formatCoefficient(explored.water)} · ☼ {formatCoefficient(explored.solar)}
+              <CoefficientIcon resource="plastic" /> {formatCoefficient(explored.plastic)} · <CoefficientIcon resource="mushroom" /> {formatCoefficient(explored.mushroom)} · <CoefficientIcon resource="water" /> {formatCoefficient(explored.water)} · ☼ {formatCoefficient(explored.solar)}
             </p>
           )
           : <p className="m-0">Inexplorée</p>}

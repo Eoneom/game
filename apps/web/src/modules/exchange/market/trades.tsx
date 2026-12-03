@@ -5,6 +5,7 @@ import { formatDate } from '#helpers/transform'
 import { useExchangeTrades } from '#exchange/hooks'
 import { headRowClass, rowClass, sectionTitleClass, tableClass, textButtonClass } from '#exchange/styles'
 import { formatTradeSpan } from '#exchange/translations'
+import { formatResourceAmount } from '#ui/resource/format'
 
 const WIDTH = 300
 const HEIGHT = 60
@@ -42,7 +43,7 @@ export const ExchangePriceLine: React.FC<{ resource: ExchangeResource }> = ({ re
           viewBox={`-4 -4 ${WIDTH + 8} ${HEIGHT + 8}`}
           className="h-20 w-full text-amber"
           role="img"
-          aria-label={`Prix des ${trades.length} derniers échanges, de ${Math.min(...prices)} à ${Math.max(...prices)} eau pure par lot`}
+          aria-label={`Prix des ${trades.length} derniers échanges, de ${Math.min(...prices)} à ${formatResourceAmount('water', Math.max(...prices))} par lot`}
           preserveAspectRatio="none"
         >
           <polyline

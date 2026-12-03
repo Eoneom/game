@@ -1,5 +1,7 @@
 import { GuildCode, type GuildJobStatus, type GuildExclusiveKind, type GuildConvertible } from '@eoneom/api-client'
 
+import { resourceLabel } from '#ui/resource/resources'
+
 export const GUILD_COPY = {
   navEntry: 'Guildes',
   pageTitle: 'Guildes',
@@ -57,10 +59,11 @@ export const EXCLUSIVE_KIND_LABELS: Record<GuildExclusiveKind, string> = {
   technology: 'Technologie',
 }
 
+/** From the shared resource table (slice 067). */
 export const CONVERTIBLE_LABELS: Record<GuildConvertible, string> = {
-  plastic: 'Plastique',
-  mushroom: 'Champignon',
-  plasma: 'Plasma',
+  plastic: resourceLabel('plastic'),
+  mushroom: resourceLabel('mushroom'),
+  plasma: resourceLabel('plasma'),
 }
 
 /** « 3 j 4 h », « 5 h 12 min », « 40 s ». */
@@ -74,8 +77,6 @@ export const formatDelay = (ms: number): string => {
   if (minutes > 0) return `${minutes} min`
   return `${seconds} s`
 }
-
-export const formatWater = (value: number): string => `${value.toLocaleString('fr-FR')} eau`
 
 /** « +30 % » from a 1.3 multiplier. */
 export const formatBoost = (multiplier: number): string => `+${Math.round((multiplier - 1) * 100)} %`

@@ -1,7 +1,8 @@
 import React from 'react'
 import { CombatStrategy, Coordinates, MovementAction, TroopCode } from '@eoneom/api-client'
 
-import { formatCoordinates, formatTime } from '#helpers/transform'
+import { formatTime } from '#helpers/transform'
+import { CoordinatesLink } from '#ui/coordinates-link'
 import { useNow } from '#hook/now'
 import { TroopTranslations } from '#troop/translations'
 import { CombatStrategyLabels } from '#movement/translations'
@@ -57,7 +58,7 @@ export const MovementSendRecapPanel: React.FC<Props> = ({
         <Row label="Destination">
           {destination ? (
             <>
-              <span className="font-mono tabular-nums">{formatCoordinates(destination)}</span>
+              <CoordinatesLink coordinates={destination} centreOnly />
               {destinationLabel && <span className="block text-meta text-amber-dim">{destinationLabel}</span>}
             </>
           ) : <span className="text-label">À choisir</span>}

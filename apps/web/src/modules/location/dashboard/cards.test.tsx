@@ -280,9 +280,9 @@ describe('LocationMovementsCard', () => {
       'Convoi de bourse',
     ])
     expect(rows[0].firstElementChild).toHaveClass('text-danger')
-    expect(rows[0]).toHaveTextContent('? → 12.7')
+    expect(rows[0]).toHaveTextContent('? → (12, 7)')
     expect(rows[0]).toHaveTextContent('03:10')
-    expect(rows[1]).toHaveTextContent('12.7 → 15.2')
+    expect(rows[1]).toHaveTextContent('(12, 7) → (15, 2)')
     expect(within(region).getByRole('link', { name: '+1 autre' })).toHaveAttribute('href', '/city/c1/world/movement')
     expect(within(region).getByRole('heading', { name: /Mouvements/ }).querySelector('a')).toHaveAttribute('href', '/city/c1/world/movement')
   })

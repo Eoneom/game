@@ -8,7 +8,7 @@ import { worldEventView } from '#world-event/fixtures'
 const navigate = vi.fn()
 let data: { current: WorldEventView[], recent: WorldEventView[] } | undefined
 
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }))
+vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useRouterState: () => '/world/event', Link: () => null }))
 vi.mock('#location/context', () => ({ useLocation: () => ({ cityId: 'c1', outpostId: null }) }))
 vi.mock('#city/hooks', () => ({ useListCities: () => ({ data: { cities: [ { id: 'c1', name: 'Aube', coordinates: { x: 40, y: 55 } } ] } }) }))
 vi.mock('#map/hooks', () => ({

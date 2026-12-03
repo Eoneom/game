@@ -152,6 +152,10 @@ Live check on a copy of the game database (dropped afterwards), server on port 3
 
 Not checked in a real browser (no browser driven): the HUD button, the modal over the panels and the admin page were checked by the component tests only.
 
+## First steps ([`066`](../066-first-steps/spec.md))
+
+The bug-report button stays its own HUD icon before the clock, always visible. The new player menu sits after the clock and does not repeat it. The tutorial does not start while the bug-report form is open, and the form cannot open while the tutorial is shown (the shell is `inert`).
+
 ## Evidence index
 
 | Area | Paths |

@@ -5,46 +5,57 @@ import type { GuildJobView, GuildPlaceView, GuildOverviewDataResponse } from '@e
 import { BuildingTranslations } from '#building/translations'
 import { DefenseTranslations } from '#defense/translations'
 import { TechnologyTranslations } from '#technology/translations'
+import { PlayerLink } from '#player/link'
 import { Button } from '#ui/button'
+import { ConfirmButton } from '#ui/confirm-button'
+import { CoordinatesLink } from '#ui/coordinates-link'
+import { ResourceAmount } from '#ui/resource/resource-amount'
+import { ResourceList } from '#ui/resource/resource-list'
+import { resourceLabel } from '#ui/resource/resources'
 import {
   useAbandonGuildJob,
   useCancelGuildJob,
   useDeliverGuildJob,
   useTakeGuildJob,
 } from '#guild/hooks'
-import { CONVERTIBLE_LABELS, GUILD_COPY, JOB_STATUS_LABELS, formatDelay, formatWater } from '#guild/translations'
+import { GUILD_COPY, JOB_STATUS_LABELS, formatDelay } from '#guild/translations'
 
-const place = (value: GuildPlaceView | undefined): string => {
-  if (!value) return '—'
+/** « Bastion (Joueur) · (3, 4) », the coordinates as a link; hidden coordinates say so. */
+const Place: React.FC<{ value: GuildPlaceView | undefined }> = ({ value }) => {
+  if (!value) return <>—</>
   const name = value.name ? `${value.name}${value.owner_name ? ` (${value.owner_name})` : ''}` : 'case'
-  return value.coordinates ? `${name} · ${value.coordinates.x}, ${value.coordinates.y}` : `${name} · ${GUILD_COPY.coordinatesHidden}`
+  return value.coordinates
+    ? <>{name} · <CoordinatesLink coordinates={value.coordinates} /></>
+    : <>{name} · {GUILD_COPY.coordinatesHidden}</>
 }
 
-const goods = (resources?: { plastic?: number, mushroom?: number, plasma?: number } | null): string => [
-  resources?.plastic ? `${resources.plastic.toLocaleString('fr-FR')} plastique` : null,
-  resources?.mushroom ? `${resources.mushroom.toLocaleString('fr-FR')} champignon` : null,
-  resources?.plasma ? `${resources.plasma.toLocaleString('fr-FR')} plasma` : null,
-].filter(Boolean).join(', ') || '—'
-
 /** The parameters of a job as French lines (§5 « Board view »). */
-const jobParamLines = (job: GuildJobView): string[] => {
+const jobParamLines = (job: GuildJobView): { key: string, node: React.ReactNode }[] => {
   const p = job.params
-  const lines: string[] = []
-  if (p.city) lines.push(`Ville : ${place(p.city)}`)
-  if (p.destination) lines.push(`Destination : ${place(p.destination)}`)
-  if (p.source) lines.push(`${p.source_kind === 'outpost' ? 'Avant-poste' : 'Épaves'} : ${place(p.source)}`)
-  if (p.target) lines.push(`Cible : ${place(p.target)}`)
-  if (p.building_code) lines.push(`Bâtiment : ${BuildingTranslations[p.building_code].name}`)
-  if (p.technology_code) lines.push(`Technologie : ${TechnologyTranslations[p.technology_code].name} (niveau ${(p.level ?? 0) + 1})`)
-  if (p.defense_code) lines.push(`Défense : ${p.count ?? 0} × ${DefenseTranslations[p.defense_code].name}`)
-  if (p.engineers) lines.push(`${p.engineers} ingénieurs`)
-  if (p.min_power) lines.push(`Puissance minimale ${p.min_power.toLocaleString('fr-FR')}`)
-  if (p.hours) lines.push(`Durée ${p.hours} h`)
-  if (p.days) lines.push(`Durée ${p.days} jours`)
-  if (p.radius) lines.push(`Rayon ${p.radius}`)
-  if (p.resources) lines.push(`Ressources : ${goods(p.resources)}`)
-  if (p.from && p.to) lines.push(`${(p.amount ?? 0).toLocaleString('fr-FR')} ${CONVERTIBLE_LABELS[p.from].toLowerCase()} → ${CONVERTIBLE_LABELS[p.to].toLowerCase()}${p.expected ? ` (${goods(p.expected)})` : ''}`)
-  if (p.lost) lines.push(`Défenses perdues : ${Object.entries(p.lost).map(([ code, count ]) => `${count} × ${DefenseTranslations[code as keyof typeof DefenseTranslations]?.name ?? code}`).join(', ')}`)
+  const lines: { key: string, node: React.ReactNode }[] = []
+  const add = (key: string, node: React.ReactNode) => lines.push({ key, node })
+  if (p.city) add('city', <>Ville : <Place value={p.city} /></>)
+  if (p.destination) add('destination', <>Destination : <Place value={p.destination} /></>)
+  if (p.source) add('source', <>{p.source_kind === 'outpost' ? 'Avant-poste' : 'Épaves'} : <Place value={p.source} /></>)
+  if (p.target) add('target', <>Cible : <Place value={p.target} /></>)
+  if (p.building_code) add('building', `Bâtiment : ${BuildingTranslations[p.building_code].name}`)
+  if (p.technology_code) add('technology', `Technologie : ${TechnologyTranslations[p.technology_code].name} (niveau ${(p.level ?? 0) + 1})`)
+  if (p.defense_code) add('defense', `Défense : ${p.count ?? 0} × ${DefenseTranslations[p.defense_code].name}`)
+  if (p.engineers) add('engineers', `${p.engineers} ingénieurs`)
+  if (p.min_power) add('power', `Puissance minimale ${p.min_power.toLocaleString('fr-FR')}`)
+  if (p.hours) add('hours', `Durée ${p.hours} h`)
+  if (p.days) add('days', `Durée ${p.days} jours`)
+  if (p.radius) add('radius', `Rayon ${p.radius}`)
+  if (p.resources) add('resources', <>Ressources : <ResourceList amounts={p.resources} /></>)
+  if (p.from && p.to) {
+    add('conversion', (
+      <>
+        <ResourceAmount resource={p.from} amount={p.amount ?? 0} /> → {resourceLabel(p.to)}
+        {p.expected ? <> (<ResourceList amounts={p.expected} />)</> : null}
+      </>
+    ))
+  }
+  if (p.lost) add('lost', `Défenses perdues : ${Object.entries(p.lost).map(([ code, count ]) => `${count} × ${DefenseTranslations[code as keyof typeof DefenseTranslations]?.name ?? code}`).join(', ')}`)
   return lines
 }
 
@@ -61,7 +72,6 @@ export const GuildJobCard: React.FC<{
   const deliver = useDeliverGuildJob()
   const service = overview.guilds.flatMap(guild => guild.services).find(entry => entry.code === job.service_code)
   const member = overview.membership.guild_code === job.guild_code
-  const requester = `${job.requester.alliance_tag ? `[${job.requester.alliance_tag}] ` : ''}${job.requester.name}`
   return (
     <li className={classNames('space-y-2 rounded-sm border p-3', job.taken_by_me ? 'border-amber/60' : 'border-rust/40')} data-job={job.id}>
       <header className="flex flex-wrap items-baseline justify-between gap-2">
@@ -69,16 +79,16 @@ export const GuildJobCard: React.FC<{
         <span className="text-caption uppercase tracking-wider text-label">{JOB_STATUS_LABELS[job.status]}</span>
       </header>
       <p className="m-0 text-meta text-label">
-        {requester} · {job.requester.delivered} livrée(s), {job.requester.failed} manquée(s)
-        {job.taker ? ` · pris par ${job.taker.alliance_tag ? `[${job.taker.alliance_tag}] ` : ''}${job.taker.name}` : ''}
+        <PlayerLink id={job.requester.id} name={job.requester.name} alliance_tag={job.requester.alliance_tag} /> · {job.requester.delivered} livrée(s), {job.requester.failed} manquée(s)
+        {job.taker ? <> · pris par <PlayerLink id={job.taker.id} name={job.taker.name} alliance_tag={job.taker.alliance_tag} /></> : null}
       </p>
       <ul className="m-0 list-none space-y-0.5 p-0 text-meta text-ink">
-        {jobParamLines(job).map(line => <li key={line}>{line}</li>)}
+        {jobParamLines(job).map(line => <li key={line.key}>{line.node}</li>)}
       </ul>
       <p className="m-0 text-meta">
-        <span className="text-amber">{formatWater(job.reward_water)}</span>
-        <span className="text-label"> · {formatWater(job.payout_water)} après la taxe de 5 %</span>
-        {job.held.plastic + job.held.mushroom + job.held.plasma > 0 ? <span className="text-label"> · en dépôt : {goods(job.held)}</span> : null}
+        <ResourceAmount resource="water" amount={job.reward_water} className="text-amber" />
+        <span className="text-label"> · <ResourceAmount resource="water" amount={job.payout_water} /> après la taxe de 5 %</span>
+        {job.held.plastic + job.held.mushroom + job.held.plasma > 0 ? <span className="text-label"> · en dépôt : <ResourceList amounts={job.held} /></span> : null}
       </p>
       <p className="m-0 text-caption text-muted">
         Publiée il y a {formatDelay(now - job.posted_at)} ·{' '}
@@ -95,7 +105,9 @@ export const GuildJobCard: React.FC<{
           <Button onClick={() => deliver.mutate(job.id)} disabled={deliver.isPending}>{GUILD_COPY.deliver}</Button>
         ) : null}
         {job.status === 'taken' && job.taken_by_me ? (
-          <Button variant="ghost" onClick={() => abandon.mutate(job.id)} disabled={abandon.isPending}>{GUILD_COPY.abandon}</Button>
+          <ConfirmButton onConfirm={() => abandon.mutate(job.id)} disabled={abandon.isPending} consequence="Vous recevez un avertissement.">
+            {GUILD_COPY.abandon}
+          </ConfirmButton>
         ) : null}
         {job.status === 'open' && job.mine ? (
           <Button variant="ghost" onClick={() => cancel.mutate(job.id)} disabled={cancel.isPending}>{GUILD_COPY.cancel}</Button>

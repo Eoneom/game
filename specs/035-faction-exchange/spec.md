@@ -322,3 +322,7 @@ The refusal of system players in `placeExchangeOrder` is removed: Alpha and Harr
 | HTTP / WS | `web/handler/exchange/{order,book}.ts`, `web/router.ts`, `web/handler/troop/list/mapper.ts`, `web/handler/communication/report/get.ts`, `web/ws.ts`, `app/event-bus.ts`, `core/events.ts`; tests `web/ws.spec.ts`, `web/handler/troop/list/{city,outpost}.spec.ts` |
 | API client | `packages/api-client/src/endpoints/exchange/{index,order,book,shared}.ts`, `types/report-trade.ts`, `endpoints/building/get.ts` (`isTradingPostBuilding`), `endpoints/troop/list/shared.ts`, `endpoints/communication/report/get.ts`, `events.ts`, `index.ts` |
 | Web | `apps/web/src/modules/exchange/` (`page`, `book`, `trades`, `order-form`, `my-orders`, `hooks`, `ws-listener`, `translations` + tests), `routes/exchange.tsx`, `ui/nav/menu/index.tsx`, `modules/movement/{translations,cargo}.ts`, `modules/movement/{list/item,details,create/action,create}/index.tsx`, `modules/communication/report/{details,translations}`, `modules/troop/list/item/index.tsx`, `ui/list/item/count/index.tsx`, `modules/building/details/metadata/{index,trading-post/index}.tsx`, `helpers/error-translations.ts`, `modules/auth/hooks.ts` |
+
+## UI consistency (slice 067)
+
+Prices, lot sizes, lots and escrow are shown with resource icons (`ExchangePrice`, `ExchangeLotSize`, `ExchangeLots`, `ResourceList`); `aria-label`s and radio text keep words (`formatResources`); the price and lot steppers are `IconButton`s with a visible tooltip.

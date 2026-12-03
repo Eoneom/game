@@ -71,6 +71,17 @@ vi.mock('#communication/mail/hooks', () => ({ useCountUnreadMail: () => ({ data:
 vi.mock('#communication/bug-report/hooks', () => ({ useSendBugReport: () => ({ mutate: vi.fn(), isPending: false, error: null }) }))
 vi.mock('#admin/system-player-observability/hooks', () => ({ useObservabilitySession: () => ({ data: { is_admin: false } }) }))
 vi.mock('#alliance/hooks', () => ({ useMyAlliance: () => ({ data: { viewer_player_id: 'me' } }) }))
+vi.mock('#onboarding/hooks', () => ({
+  useOnboarding: () => ({
+    data: {
+      player: { id: 'me', name: 'Rivet' },
+      tutorial: { state: 'completed', closed_at: 1, closed_step: 6 },
+      dock: [ 'city', 'buildings', 'technologies', 'objectives', 'events', 'reports', 'journal', 'guilds' ].map(entry => ({ entry, revealed_at: 1, seen: entry !== 'technologies' })),
+    },
+    isError: false,
+  }),
+  useMarkDockSeen: () => ({ mutate: vi.fn() }),
+}))
 vi.mock('#objective/hooks', () => ({ useObjectiveOverview: () => ({ data: { claimable_count: 2 } }) }))
 vi.mock('#expedition/hooks', () => ({ useJournal: () => ({ data: { visible: true, unread_count: 0 } }) }))
 vi.mock('#journal/appearance', () => ({ useJournalAppearance: vi.fn() }))
@@ -162,8 +173,8 @@ const battleReport = {
 } as unknown as Report
 
 const reportItems = [
-  { id: 'r1', type: 'Combat', recorded_at: NOW, origin: { x: 1, y: 1 }, destination: { x: 4, y: 5 }, was_read: false },
-  { id: 'r2', type: 'Espionnage', recorded_at: NOW, origin: { x: 1, y: 1 }, destination: { x: 6, y: 2 }, was_read: true },
+  { id: 'r1', type: ReportType.BATTLE, recorded_at: NOW, origin: { x: 1, y: 1 }, destination: { x: 4, y: 5 }, was_read: false },
+  { id: 'r2', type: ReportType.SPY, recorded_at: NOW, origin: { x: 1, y: 1 }, destination: { x: 6, y: 2 }, was_read: true },
 ] as unknown as ReportItem[]
 
 describe('accessibility (axe-core, WCAG 2.2 AA)', () => {
@@ -409,7 +420,7 @@ describe('keyboard (accessibility pass)', () => {
         onMarkAllAsRead={vi.fn()}
       />
     )
-    const unread = screen.getByRole('button', { name: /Combat.*non lu/ })
+    const unread = screen.getByRole('button', { name: /Bataille.*non lu/ })
     expect(screen.getByRole('button', { name: /Espionnage/ })).not.toHaveTextContent('non lu')
     unread.focus()
     await user.keyboard('{Enter}')

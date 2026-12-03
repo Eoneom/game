@@ -1,13 +1,16 @@
 import React, { useState } from 'react'
 import type { RelicCityView, RelicCopyView, RelicDataResponse } from '@eoneom/api-client'
 
+import { formatCoordinates } from '#helpers/coordinates'
 import { formatDayMonth } from '#helpers/transform'
 import { Button } from '#ui/button'
 import { EntityThumb } from '#ui/entity-thumb'
 import { relicImageSrc } from '#relic/image'
 import { RelicPowerRow } from '#relic/power-row'
 import { useCancelRelicRebuild, useCancelRelicStudy, useStudyRelic, useTransferRelic } from '#relic/hooks'
-import { RelicAcquiredViaLabels, formatRelicCost, formatRemaining } from '#relic/translations'
+import { RelicAcquiredViaLabels, formatRemaining } from '#relic/translations'
+import { RelicCost } from '#relic/cost'
+import { formatResources } from '#ui/resource/format'
 
 /** « Étudier » / « Éveiller » of a held copy, with the Reliquaire level they need. */
 const StudyActions: React.FC<{
@@ -38,22 +41,24 @@ const StudyActions: React.FC<{
         <Button
           variant="ghost"
           disabled={level < rules.study_level || study.isPending}
+          aria-label={level < rules.study_level ? undefined : `Étudier · ${formatResources(rules.study_cost)} · ${formatRemaining(now + study_ms, now)}`}
           onClick={() => study.mutate({ copy_id: copy.id, kind: 'study' })}
         >
           {level < rules.study_level
             ? `Étudier · Reliquaire niv. ${rules.study_level}`
-            : `Étudier · ${formatRelicCost(rules.study_cost)} · ${formatRemaining(now + study_ms, now)}`}
+            : <>Étudier · <RelicCost cost={rules.study_cost} cityId={copy.city.id} /> · {formatRemaining(now + study_ms, now)}</>}
         </Button>
       )}
       {copy.dormant && (
         <Button
           variant="ghost"
           disabled={level < rules.awaken_level || study.isPending}
+          aria-label={level < rules.awaken_level ? undefined : `Éveiller · ${formatResources(rules.awaken_cost)} · ${formatRemaining(now + rules.awaken_duration_ms, now)}`}
           onClick={() => study.mutate({ copy_id: copy.id, kind: 'awaken' })}
         >
           {level < rules.awaken_level
             ? `Éveiller · Reliquaire niv. ${rules.awaken_level}`
-            : `Éveiller · ${formatRelicCost(rules.awaken_cost)} · ${formatRemaining(now + rules.awaken_duration_ms, now)}`}
+            : <>Éveiller · <RelicCost cost={rules.awaken_cost} cityId={copy.city.id} /> · {formatRemaining(now + rules.awaken_duration_ms, now)}</>}
         </Button>
       )}
     </div>
@@ -72,7 +77,7 @@ const TransferAction: React.FC<{ copy: RelicCopyView, cities: RelicCityView[], n
       <span className="w-56">
         <select aria-label="Ville de destination" className="field-input" value={target} onChange={event => setTarget(event.target.value)}>
           <option value="">Transférer vers…</option>
-          {targets.map(city => <option key={city.id} value={city.id}>{city.name} ({city.coordinates.x}, {city.coordinates.y})</option>)}
+          {targets.map(city => <option key={city.id} value={city.id}>{city.name} {formatCoordinates(city.coordinates)}</option>)}
         </select>
       </span>
       <Button

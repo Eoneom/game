@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useRef } from 'react'
 import classNames from 'classnames'
 import { Coordinates, MovementAction, TechnologyCode } from '@eoneom/api-client'
 
-import { formatCoordinates, formatDurationMmSs } from '#helpers/transform'
+import { formatDurationMmSs } from '#helpers/transform'
+import { CoordinatesLink } from '#ui/coordinates-link'
 import { useNow } from '#hook/now'
 import { secondsUntil } from '#movement/clock'
 import { MovementCapacityReadout } from '#movement/capacity'
@@ -179,11 +180,9 @@ export const LocationMovementsCard: React.FC<Props> = ({ origin, coordinates, ro
                   <tr key={row.id} className="h-8 border-t border-rust/30 text-amber-dim">
                     <td className={classNames('px-2 py-1 text-body', row.danger && 'text-danger')}>{row.label}</td>
                     <td className="px-2 py-1 font-mono tabular-nums">
-                      <span title={row.origin ? undefined : 'Origine inconnue'}>
-                        {row.origin ? formatCoordinates(row.origin) : '?'}
-                      </span>
+                      {row.origin ? <CoordinatesLink coordinates={row.origin} /> : <span title="Origine inconnue">?</span>}
                       {' → '}
-                      {formatCoordinates(row.destination)}
+                      <CoordinatesLink coordinates={row.destination} />
                     </td>
                     <td className={classNames('px-2 py-1 text-right font-mono tabular-nums', row.danger ? 'text-danger' : 'text-amber')}>
                       {row.site_event_id

@@ -9,6 +9,7 @@ import { TroopTranslations } from '#troop/translations'
 import { troopImageSrc } from '#troop/image'
 import { CombatStrategyLabels } from '#movement/translations'
 import { CargoIcons } from '#movement/cargo-icons'
+import { ResourceAmount } from '#ui/resource/resource-amount'
 import { formatArrivalClock } from '#movement/clock'
 import { formatCellDistance, formatRoute, formatUnitCount, totalUnits } from '#movement/format'
 import { MovementSendCargo, SendableAction } from '#movement/send/search'
@@ -115,7 +116,7 @@ export const MovementSendStepSummary: React.FC<Props> = ({
       )}
       {caravanRevenue !== null && (
         <p className="m-0 text-body text-amber-dim">
-          Recette estimée : <span className="text-amber">{caravanRevenue.toLocaleString('fr-FR')} eau pure</span>
+          Recette estimée : <ResourceAmount resource="water" amount={caravanRevenue} className="text-amber" />
           <span className="block text-meta text-label">Vente non garantie si d'autres arrivent avant vous : premier arrivé, premier servi.</span>
         </p>
       )}

@@ -166,6 +166,11 @@ import { adminMiddleware } from '#web/middleware/admin'
 import { adminWorldHandler } from '#web/handler/admin/world'
 import { bugReportCreateHandler } from '#web/handler/bug-report/create'
 import {
+  onboardingOverviewHandler,
+  onboardingSeenHandler,
+  onboardingTutorialHandler,
+} from '#web/handler/onboarding'
+import {
   adminBugReportCloseHandler,
   adminBugReportGetHandler,
   adminBugReportReopenHandler,
@@ -253,6 +258,11 @@ export const router = (): Router => {
   r.get('/player/:player_id/profile', authMiddleware, playerProfileHandler)
   r.get('/player/:player_id/achievement', authMiddleware, playerAchievementsHandler)
   r.put('/player/title', authMiddleware, playerSetTitleHandler)
+
+  // First steps (slice 066): revealed dock entries, « Nouveau » tags and the tutorial.
+  r.get('/player/onboarding', authMiddleware, onboardingOverviewHandler)
+  r.post('/player/onboarding/seen', authMiddleware, onboardingSeenHandler)
+  r.post('/player/onboarding/tutorial', authMiddleware, onboardingTutorialHandler)
 
   // Objectives and achievements (slice 052).
   r.get('/objective', authMiddleware, objectiveOverviewHandler)

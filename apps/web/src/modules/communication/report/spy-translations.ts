@@ -1,8 +1,5 @@
 import { OutpostType, ReportSpyMetadata, ReportSpyTarget } from '@eoneom/api-client'
 
-import { formatCoordinates } from '#helpers/transform'
-import { FactionTranslations } from '#faction/translations'
-
 const SpyTargetKindLabels: Record<NonNullable<ReportSpyTarget['kind']>, string> = {
   city: 'Ville',
   outpost: 'Avant-poste',
@@ -14,20 +11,10 @@ export const OutpostTypeLabels: Record<OutpostType, string> = {
   [OutpostType.PERMANENT]: 'Permanent',
 }
 
-/** "Ville Bastion (4.4) — Cible, Liturgie des cendres"; a vanished target only shows its coordinates. */
-export const formatSpyTarget = (target: ReportSpyTarget): string => {
-  const coordinates = `(${formatCoordinates(target.coordinates)})`
-  if (!target.kind) {
-    return `Case ${coordinates}`
-  }
-  const place = target.name
-    ? `${SpyTargetKindLabels[target.kind]} ${target.name} ${coordinates}`
-    : `${SpyTargetKindLabels[target.kind]} ${coordinates}`
-  if (!target.owner_name) {
-    return place
-  }
-  const faction = target.faction_code ? `, ${FactionTranslations[target.faction_code].name}` : ''
-  return `${place} — ${target.owner_name}${faction}`
+/** « Ville Bastion », « Avant-poste »; `null` for a vanished target (only its cell is left). */
+export const spyTargetPlace = (target: ReportSpyTarget): string | null => {
+  if (!target.kind) return null
+  return target.name ? `${SpyTargetKindLabels[target.kind]} ${target.name}` : SpyTargetKindLabels[target.kind]
 }
 
 export const spyOutcomeLabel = (spy: Pick<ReportSpyMetadata, 'success' | 'aborted' | 'tier'>): string => {

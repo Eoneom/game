@@ -10,10 +10,12 @@ import {
 } from '@eoneom/api-client'
 
 import { BuildingTranslations } from '#building/translations'
+import { formatCoordinates } from '#helpers/coordinates'
 import { isBuildingKnown, useRelicClue } from '#relic/discovery'
 import { useListCities } from '#city/hooks'
 import { useLocation } from '#location/context'
 import { Button } from '#ui/button'
+import { ConfirmButton } from '#ui/confirm-button'
 import {
   useBuyGuildBoost,
   useConvertInHouse,
@@ -29,8 +31,8 @@ import {
   GUILD_GLYPHS,
   formatBoost,
   formatDelay,
-  formatWater,
 } from '#guild/translations'
+import { ResourceAmount } from '#ui/resource/resource-amount'
 
 const CONVERTIBLES: GuildConvertible[] = [ 'plastic', 'mushroom', 'plasma' ]
 
@@ -41,7 +43,7 @@ export const CitySelect: React.FC<{ value: string, onChange: (city_id: string) =
     <span className="inline-block w-48">
       <select aria-label={label} className="field-input" value={value} onChange={event => onChange(event.target.value)}>
         {(data?.cities ?? []).map(city => (
-          <option key={city.id} value={city.id}>{city.name} ({city.coordinates.x}, {city.coordinates.y})</option>
+          <option key={city.id} value={city.id}>{city.name} {formatCoordinates(city.coordinates)}</option>
         ))}
       </select>
     </span>
@@ -101,12 +103,12 @@ const BoostPanel: React.FC<{ overview: GuildOverviewDataResponse, now: number }>
           </span>
           <CitySelect value={city} onChange={setCityId} label="Ville qui paie" />
           <Button onClick={() => buy.mutate({ steps, city_id: city })} disabled={buy.isPending || !city}>
-            {GUILD_COPY.boostBuy} · {formatWater(cost)}
+            {GUILD_COPY.boostBuy} · <ResourceAmount resource="water" amount={cost} />
           </Button>
         </div>
       ) : <p className="m-0 text-meta text-label">Élan au maximum.</p>}
       <p className="m-0 text-caption text-muted">
-        Cran suivant : {membership.boost_step_costs[0] ? formatWater(membership.boost_step_costs[0]) : '—'} · chaque cran coûte 1 000 × n² eau et l’élan perd un cran chaque jour à 04:00.
+        Cran suivant : {membership.boost_step_costs[0] ? <ResourceAmount resource="water" amount={membership.boost_step_costs[0]} /> : '—'} · chaque cran coûte 1 000 × n² eau pure et l’élan perd un cran chaque jour à 04:00.
       </p>
     </section>
   )
@@ -148,7 +150,7 @@ const HouseForm: React.FC<{ overview: GuildOverviewDataResponse }> = ({ overview
         </span>
         <CitySelect value={city} onChange={setCityId} label="Ville" />
         <Button onClick={() => convert.mutate({ city_id: city, from, to, amount })} disabled={convert.isPending || from === to || !city}>
-          Convertir ({expected.toLocaleString('fr-FR')})
+          Convertir · <ResourceAmount resource={to} amount={expected} />
         </Button>
       </div>
     </div>
@@ -222,7 +224,6 @@ export const MyGuild: React.FC<{ overview: GuildOverviewDataResponse, now: numbe
   const guild = overview.guilds.find(entry => entry.code === membership.guild_code)
   const leave = useLeaveGuild()
   const defaultCity = useDefaultCityId()
-  const [ confirm, setConfirm ] = useState(false)
   if (!guild) return null
   return (
     <article className="space-y-4 rounded-sm border border-amber/50 bg-chrome p-4" data-guild={guild.code}>
@@ -263,17 +264,13 @@ export const MyGuild: React.FC<{ overview: GuildOverviewDataResponse, now: numbe
         </p>
       </section>
       <footer className="flex flex-wrap items-center gap-2 border-t border-rust/40 pt-3">
-        {confirm ? (
-          <>
-            <p className="m-0 text-meta text-amber-dim">
-              Quitter met fin à l’élan, endort vos exclusivités et vous fera attendre {formatDelay(membership.leave_cooldown_ms)} avant une nouvelle guilde.
-            </p>
-            <Button variant="danger" onClick={() => leave.mutate()} disabled={leave.isPending}>Confirmer</Button>
-            <Button variant="ghost" onClick={() => setConfirm(false)}>Rester</Button>
-          </>
-        ) : (
-          <Button variant="ghost" onClick={() => setConfirm(true)}>{GUILD_COPY.leave}</Button>
-        )}
+        <ConfirmButton
+          disabled={leave.isPending}
+          consequence={`Quitter met fin à l’élan, endort vos exclusivités et vous fera attendre ${formatDelay(membership.leave_cooldown_ms)} avant une nouvelle guilde.`}
+          onConfirm={() => leave.mutate()}
+        >
+          {GUILD_COPY.leave}
+        </ConfirmButton>
       </footer>
     </article>
   )

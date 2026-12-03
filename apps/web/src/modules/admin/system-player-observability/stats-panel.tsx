@@ -1,8 +1,9 @@
 import React, { useMemo } from 'react'
 import classNames from 'classnames'
 
+import { formatCoordinates } from '#helpers/coordinates'
+
 import {
-  formatCoordinates,
   formatDate,
   transformDecimals,
   transformHourlyEarnings,

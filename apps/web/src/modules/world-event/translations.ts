@@ -1,5 +1,8 @@
 import type { ExchangeResource, WorldEventView } from '@eoneom/api-client'
 
+import { formatCoordinates } from '#helpers/coordinates'
+import { formatResourceAmount } from '#ui/resource/format'
+
 /** French copy of slice 053 (world events). */
 export const WORLD_EVENT_NAMES: Record<string, string> = {
   ash_night: 'Nuit des cendres',
@@ -81,7 +84,7 @@ export const formatClockCountdown = (ms: number): string => {
 
 export const formatPercent = (ratio: number): string => `${Math.round(ratio * 100)} %`
 
-const at = (point: { x: number, y: number } | null | undefined) => point ? `(${point.x}, ${point.y})` : ''
+const at = (point: { x: number, y: number } | null | undefined) => point ? formatCoordinates(point) : ''
 
 /** Effect lines of an environmental event. */
 export const effectLines = (event: WorldEventView): string[] => {
@@ -132,7 +135,7 @@ export const bannerLine = (event: WorldEventView, now: number, touched = false):
     case 'opportunity': {
       if (event.code === 'merchant_caravan' && event.caravan) {
         return {
-          text: `Caravane marchande en ${at(event.point)} : achète ${CARAVAN_RESOURCE_NAMES[event.caravan.resource]} ${event.caravan.price} eau/lot — ${formatCountdown((event.status === 'announced' ? event.starts_at : event.ends_at) - now)}`,
+          text: `Caravane marchande en ${at(event.point)} : achète ${CARAVAN_RESOURCE_NAMES[event.caravan.resource]} ${formatResourceAmount('water', event.caravan.price)} / lot — ${formatCountdown((event.status === 'announced' ? event.starts_at : event.ends_at) - now)}`,
           tone: 'info',
         }
       }

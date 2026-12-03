@@ -6,11 +6,7 @@ import type { City, Outpost } from '#types'
 import { useNow } from '#hook/now'
 import { formatCompactAmount, formatCompactDuration, transformDecimals } from '#helpers/transform'
 import { getEnergyDisplayStatus } from '#helpers/energy'
-import { IconEnergy } from '#ui/icon/energy'
-import { IconMushroom } from '#ui/icon/mushroom'
-import { IconPlasma } from '#ui/icon/plasma'
-import { IconPlastic } from '#ui/icon/plastic'
-import { IconWater } from '#ui/icon/water'
+import { ResourceIcon } from '#ui/resource/resources'
 import { HeaderResourcePanel, RESOURCE_PANEL_ID } from '#ui/header/resources/panel'
 import { useResourcePanel } from '#ui/header/resources/context'
 import { formatExactAmount, WAREHOUSE_WARN_RATIO } from '#ui/header/resources/format'
@@ -128,7 +124,7 @@ const EnergyCounter: React.FC<{ consumption: number, production: number, expande
       className={classNames(counterClass, 'border-transparent hover:border-rust/60')}
       onClick={onToggle}
     >
-      <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center text-label"><IconEnergy /></span>
+      <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center text-label"><ResourceIcon resource="energy" /></span>
       <span className="flex flex-col leading-none">
         <span aria-hidden className={classNames('font-mono text-body font-medium tabular-nums', status === 'danger' ? 'text-danger' : status === 'warn' ? 'text-amber' : 'text-terminal')}>
           {transformDecimals(consumption)}/{transformDecimals(production)}
@@ -195,6 +191,7 @@ export const HudResources: React.FC<Props> = ({ city, outpost, fetchedAt }) => {
       ref={rootRef}
       role="group"
       aria-label="Ressources"
+      data-tutorial="resources"
       className="relative flex shrink-0 items-center gap-1"
       onKeyDown={event => {
         if (event.key === 'Escape' && isOpen) {
@@ -203,13 +200,13 @@ export const HudResources: React.FC<Props> = ({ city, outpost, fetchedAt }) => {
         }
       }}
     >
-      <StockCounter name="Plastique" icon={<IconPlastic />} value={stock('plastic', location.warehouses_capacity.plastic)} perSecond={location.earnings_per_second.plastic} capacity={location.warehouses_capacity.plastic} expanded={isOpen} onToggle={toggle} />
-      <StockCounter name="Champignon" icon={<IconMushroom />} value={stock('mushroom', location.warehouses_capacity.mushroom)} perSecond={location.earnings_per_second.mushroom} capacity={location.warehouses_capacity.mushroom} expanded={isOpen} onToggle={toggle} />
-      <StockCounter name="Plasma" icon={<IconPlasma />} value={stock('plasma')} perSecond={location.earnings_per_second.plasma} expanded={isOpen} onToggle={toggle} />
+      <StockCounter name="Plastique" icon={<ResourceIcon resource="plastic" />} value={stock('plastic', location.warehouses_capacity.plastic)} perSecond={location.earnings_per_second.plastic} capacity={location.warehouses_capacity.plastic} expanded={isOpen} onToggle={toggle} />
+      <StockCounter name="Champignon" icon={<ResourceIcon resource="mushroom" />} value={stock('mushroom', location.warehouses_capacity.mushroom)} perSecond={location.earnings_per_second.mushroom} capacity={location.warehouses_capacity.mushroom} expanded={isOpen} onToggle={toggle} />
+      <StockCounter name="Plasma" icon={<ResourceIcon resource="plasma" />} value={stock('plasma')} perSecond={location.earnings_per_second.plasma} expanded={isOpen} onToggle={toggle} />
       {city ? (
         <>
           {/* Eau pure (slice 035): cities only, unlimited storage. */}
-          <StockCounter name="Eau pure" icon={<IconWater />} value={stock('water')} perSecond={city.earnings_per_second.water} expanded={isOpen} onToggle={toggle} />
+          <StockCounter name="Eau pure" icon={<ResourceIcon resource="water" />} value={stock('water')} perSecond={city.earnings_per_second.water} expanded={isOpen} onToggle={toggle} />
           <EnergyCounter consumption={city.energy_consumption} production={city.energy} expanded={isOpen} onToggle={toggle} />
         </>
       ) : null}

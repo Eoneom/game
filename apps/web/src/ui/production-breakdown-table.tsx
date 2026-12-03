@@ -3,26 +3,9 @@ import classNames from 'classnames'
 
 import type { City, Outpost } from '#types'
 import { transformDecimals } from '#helpers/transform'
-import { IconMushroom } from '#ui/icon/mushroom'
-import { IconPlasma } from '#ui/icon/plasma'
-import { IconPlastic } from '#ui/icon/plastic'
-import { IconWater } from '#ui/icon/water'
+import { ResourceIcon, amountName, resourceLabel } from '#ui/resource/resources'
 
 export type ProductionResource = 'plastic' | 'mushroom' | 'plasma' | 'water'
-
-const RESOURCE_LABELS: Record<ProductionResource, string> = {
-  plastic: 'Plastique',
-  mushroom: 'Champignon',
-  plasma: 'Plasma',
-  water: 'Eau pure',
-}
-
-const RESOURCE_ICONS: Record<ProductionResource, React.ReactNode> = {
-  plastic: <IconPlastic />,
-  mushroom: <IconMushroom />,
-  plasma: <IconPlasma />,
-  water: <IconWater />,
-}
 
 /** Technology (or faction) production multiplier as a bonus, e.g. 1.15 → "+15 %"; "—" when neutral. */
 export const formatTechnologyBonus = (multiplier: number): string => {
@@ -123,7 +106,7 @@ interface RelicProductionLine {
 
 /** « Relique — Le Prisme Ostrel : +25 % plasma », or « Influence inconnue (relique) : … ». */
 const relicProductionLineText = (line: RelicProductionLine): string =>
-  `${line.name ? `Relique — ${line.name}` : 'Influence inconnue (relique)'} : ${formatTechnologyBonus(line.multiplier)} ${RESOURCE_LABELS[line.resource].toLowerCase()}`
+  `${line.name ? `Relique — ${line.name}` : 'Influence inconnue (relique)'} : ${formatTechnologyBonus(line.multiplier)} ${amountName(line.resource)}`
 
 interface Props {
   rows: ProductionBreakdownRow[]
@@ -173,9 +156,9 @@ export const ProductionBreakdownTable: React.FC<Props> = ({ rows, relicLines, en
               <th scope="row" className="px-3 py-2 text-left text-body font-normal text-amber-dim">
                 <span className="flex items-center gap-2">
                   <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center text-label">
-                    {RESOURCE_ICONS[row.resource]}
+                    <ResourceIcon resource={row.resource} />
                   </span>
-                  {RESOURCE_LABELS[row.resource]}
+                  {resourceLabel(row.resource)}
                 </span>
               </th>
               <td className={classNames(cellClass, 'text-amber-dim')}>{formatHourly(row.base)}</td>

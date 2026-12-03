@@ -23,19 +23,6 @@ export const RelicAcquiredViaLabels: Record<RelicAcquiredVia, string> = {
   admin: 'par décision des opérateurs',
 }
 
-const RESOURCE_NAMES: Record<keyof Resource, string> = {
-  plastic: 'plastique',
-  mushroom: 'champignons',
-  plasma: 'plasma',
-  water: 'eau',
-}
-
-/** « 5 000 plasma · 500 eau » */
-export const formatRelicCost = (cost: Partial<Resource>): string => (Object.keys(RESOURCE_NAMES) as (keyof Resource)[])
-  .filter(resource => (cost[resource] ?? 0) > 0)
-  .map(resource => `${(cost[resource] ?? 0).toLocaleString('fr-FR')} ${RESOURCE_NAMES[resource]}`)
-  .join(' · ')
-
 /** Game seconds of content (cooldowns, durations) as « 2 h 00 »; scaled values come from the server in ms. */
 export const formatRelicSeconds = (seconds: number): string => formatCompactDuration(seconds)
 

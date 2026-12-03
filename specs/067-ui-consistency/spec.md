@@ -1,6 +1,6 @@
 # Slice 067 — UI consistency: coordinates, resources and shared formats
 
-**Status**: Planned.
+**Status**: Part 1 implemented on `main`; part 2 planned.
 
 ## Summary
 
@@ -484,3 +484,23 @@ Written while other work is in progress in the same tree:
 - **HUD** (`ui/shell/hud*.tsx`): the number format and the shared resource table reach `hud-resources.tsx` after the HUD changes land.
 - `apps/web/src/helpers/transform.ts` and its test are modified in the working tree: moving helpers out of it waits for that change.
 - Specs 064, 065 and 066 are being written: only the « Interaction with 067 » line of 064 depends on this spec.
+
+## Implementation notes (part 1)
+
+Part 1 (steps 1–4 and the part-1 guard rules) is on `main`. Deviations and details:
+
+- **Form details**: `coordinatesSearch` keeps the open detail for `send:*`, `route:new`, `route:new:*` and `route:edit:*`; a plain `route:<id>` (read-only route) is replaced by the cell detail like any other panel.
+- **Chat « Bloquer »**: a menu item cannot hold the two-button `ConfirmButton`; the item turns into « Confirmer le blocage ? » for the same 5 s (`CONFIRM_TIMEOUT_MS`), with the consequence line, and goes back on its own.
+- **Guild jobs**: only « Rendre » (strike) confirms; cancelling an open job refunds the escrow and keeps one click. The requester is also a `PlayerLink`. `formatWater` is removed: water amounts are `ResourceAmount`s; the reward field reads « Récompense (eau pure) ».
+- **Queue cancels**: building and research say « Vous récupérez 50 % du coût. »; recruitment and defense say what is really lost (built units stay, the remaining ones are refunded in full by the server, the current one's time is lost).
+- **World events page « Voir sur la carte »** goes through `useShowOnMap` and opens the cell detail on the current path, so it no longer sets the map zoom and layers.
+- **Report list**: links cannot sit inside the row `<button>`, so the « (x, y) → (x, y) » line is under it (the button keeps the type, « non lu » and the date).
+- **Resource table labels**: modules that mapped their own names now read the shared table, so water is « Eau pure » in the terraforming labels and the cell « Aménagé » line (was « Eau »), and route and guild selects show « Plastique ».
+- **Compact amounts** (`ResourceAmount format="compact"`, catalogue cards, building metadata) reuse `transformDecimals` with the exact value in `title`; part 2 turns them French. `Cost` uses the full format with « manque N ».
+- **Building details**: the shelter lines are a `ResourceList` (zeros shown), energy and consumption are `ResourceAmount`s of `energy`; the warehouse capacity is one number for every resource and stays a number.
+- **Map hover card**: coefficients show the resource icons without their labels to keep the card small; the group's `aria-label` names them.
+- **Accessible text**: inside `ResourceAmount` and `ResourceList` the spaces before the `sr-only` name and after the `sr-only` comma are text nodes between the flex items, so copied text and accessible names read « 41 000 eau pure » and « 420 plastique, 80 eau pure ».
+- **Helpers replaced by components**: `formatIncomingTarget` → `IncomingTargetLabel` (`movement/incoming/target-label.tsx`, attacker in its faction colour); `formatSpyTarget` → `SpyTargetLabel` (owner in its faction colour); `formatEndpoint` / `formatCargo` → `RouteEndpointLabel` / `RouteCargoList` / `RouteRuleLabel` (`route/labels.tsx`; `formatAmounts` stays for the radio); exchange formatters → `exchange/amounts.tsx`; `formatRelicCost` → `RelicCost` (`relic/cost.tsx`, reads the city stock); terraforming effect and cost → `terraform/amounts.tsx`; `formatExpeditionResources`, `formatWreckageAmounts` / `formatWreckageNonZero`, `movement/cargo.ts` and `ui/resource-item.tsx` removed. `movement/location-label.ts` became `.tsx` (`LocationLabel` plus the text `formatLocationLabel`).
+- `Button` gained an optional `aria-label` (relic study and awaken buttons carry the cost in words).
+- **Guard allowlist** of text-only coordinates also lists `movement/send/index.tsx` (the order title string), `movement/location-label.tsx`, `ui/coordinates-link.tsx` and `ui/copy-coordinates.tsx`.
+- **Tests**: the coordinates link behaviour (push, Back, zoom and layers kept, form details, row click stopped) is tested with a real router in `ui/coordinates-link.test.tsx` rather than in `map/page.test.tsx`; report line tests render the nodes and compare their text.

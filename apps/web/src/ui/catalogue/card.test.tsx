@@ -28,8 +28,8 @@ describe('CatalogueCard (043)', () => {
     expect(screen.getByText('12.48k')).toBeInTheDocument()
     expect(screen.getByText('14 min')).toBeInTheDocument()
     expect(screen.getByText('Améliorable')).toBeInTheDocument()
-    expect(screen.queryByText('Plasma')).not.toBeInTheDocument()
-    expect(screen.queryByText('Eau')).not.toBeInTheDocument()
+    expect(container.querySelector('[data-resource="plasma"]')).toBeNull()
+    expect(container.querySelector('[data-resource="water"]')).toBeNull()
     expect(container.querySelector('img')).toHaveAttribute('loading', 'lazy')
   })
 
@@ -40,15 +40,17 @@ describe('CatalogueCard (043)', () => {
   })
 
   it('shows plasma and water chips only when they cost something and reds the chips the city cannot pay', () => {
-    render(<CatalogueCard {...props({
+    const { container } = render(<CatalogueCard {...props({
       cost: { target_label: '▸ × 1', plastic: 100, mushroom: 6000, plasma: 20, water: 5, duration: 30 },
     })} />)
 
-    expect(screen.getByText('Plasma').parentElement).toHaveAttribute('data-short', 'true')
-    expect(screen.getByText('Eau').parentElement).toHaveAttribute('data-short', 'true')
-    expect(screen.getByText('Champignon').parentElement).toHaveClass('text-danger')
-    expect(screen.getByText('Plastique').parentElement).toHaveClass('text-ink')
-    expect(screen.getByText('Plastique').parentElement).toHaveAttribute('title', 'Plastique : 100')
+    const chip = (resource: string) => container.querySelector(`.resource-amount[data-resource="${resource}"]`)
+    expect(chip('plasma')).toHaveAttribute('data-short', 'true')
+    expect(chip('water')).toHaveAttribute('data-short', 'true')
+    expect(chip('mushroom')).toHaveClass('text-danger')
+    expect(chip('mushroom')?.getAttribute('title')).toMatch(/^Champignon : 6\s000 \(manque /)
+    expect(chip('plastic')).toHaveClass('text-ink')
+    expect(chip('plastic')).toHaveAttribute('title', 'Plastique : 100')
   })
 
   it('renders the badge copy of the state', () => {

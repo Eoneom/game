@@ -18,7 +18,9 @@ import { TechnologyTranslations } from '#technology/translations'
 import { Button } from '#ui/button'
 import { CitySelect, useDefaultCityId } from '#guild/my-guild'
 import { usePostGuildJob } from '#guild/hooks'
-import { CONVERTIBLE_LABELS, GUILD_COPY, formatWater } from '#guild/translations'
+import { CONVERTIBLE_LABELS, GUILD_COPY } from '#guild/translations'
+import { ResourceAmount } from '#ui/resource/resource-amount'
+import { ResourceLabel } from '#ui/resource/resource-label'
 
 type Field =
   | 'city' | 'origin' | 'destination' | 'target' | 'source' | 'cell' | 'coordinates'
@@ -53,7 +55,7 @@ const COORDINATE_LABELS: Partial<Record<Field, string>> = {
   coordinates: 'Case',
 }
 
-const NumberField: React.FC<{ label: string, value: number, min: number, max?: number, onChange: (value: number) => void }> = ({ label, value, min, max, onChange }) => (
+const NumberField: React.FC<{ label: React.ReactNode, value: number, min: number, max?: number, onChange: (value: number) => void }> = ({ label, value, min, max, onChange }) => (
   <label className="flex items-center gap-2 text-meta text-label">
     {label}
     <span className="inline-block w-28">
@@ -122,7 +124,7 @@ export const GuildJobForm: React.FC<{ guild: GuildCatalogueEntry }> = ({ guild }
     return result
   }
   const coordinateField = fields.find(field => COORDINATE_LABELS[field])
-  const held = fields.includes('conversion') ? `${amount.toLocaleString('fr-FR')} ${CONVERTIBLE_LABELS[from].toLowerCase()}`
+  const held = fields.includes('conversion') ? <ResourceAmount resource={from} amount={amount} />
     : service === GuildServiceCode.TRANSPORT ? 'les ressources à transporter (ville de départ)'
       : service === GuildServiceCode.FORTIFICATION ? 'le coût des défenses'
         : service === GuildServiceCode.RAISE ? '3 × le coût du dernier niveau'
@@ -159,9 +161,9 @@ export const GuildJobForm: React.FC<{ guild: GuildCatalogueEntry }> = ({ guild }
         {fields.includes('count') ? <NumberField label="Nombre" value={count} min={1} onChange={setCount} /> : null}
         {fields.includes('resources') ? (
           <>
-            <NumberField label="Plastique" value={resources.plastic} min={0} onChange={value => setResources({ ...resources, plastic: value })} />
-            <NumberField label="Champignon" value={resources.mushroom} min={0} onChange={value => setResources({ ...resources, mushroom: value })} />
-            <NumberField label="Plasma" value={resources.plasma} min={0} onChange={value => setResources({ ...resources, plasma: value })} />
+            <NumberField label={<ResourceLabel resource="plastic" />} value={resources.plastic} min={0} onChange={value => setResources({ ...resources, plastic: value })} />
+            <NumberField label={<ResourceLabel resource="mushroom" />} value={resources.mushroom} min={0} onChange={value => setResources({ ...resources, mushroom: value })} />
+            <NumberField label={<ResourceLabel resource="plasma" />} value={resources.plasma} min={0} onChange={value => setResources({ ...resources, plasma: value })} />
           </>
         ) : null}
         {fields.includes('conversion') ? (
@@ -202,11 +204,11 @@ export const GuildJobForm: React.FC<{ guild: GuildCatalogueEntry }> = ({ guild }
         ) : null}
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <NumberField label="Récompense (eau)" value={reward} min={definition.min_reward} onChange={setReward} />
+        <NumberField label="Récompense (eau pure)" value={reward} min={definition.min_reward} onChange={setReward} />
         <CitySelect value={payerId} onChange={setPayer} label="Ville qui paie" />
       </div>
       <p className="m-0 text-meta text-label">
-        Mis en dépôt : <span className="text-amber">{formatWater(reward)}</span>{held ? ` et ${held}` : ''} · minimum {formatWater(definition.min_reward)} · le membre reçoit {formatWater(reward - Math.ceil(reward * 0.05))}.
+        Mis en dépôt : <ResourceAmount resource="water" amount={reward} className="text-amber" />{held ? <> et {held}</> : null} · minimum <ResourceAmount resource="water" amount={definition.min_reward} /> · le membre reçoit <ResourceAmount resource="water" amount={reward - Math.ceil(reward * 0.05)} />.
       </p>
       <Button type="submit" disabled={post.isPending}>{GUILD_COPY.post}</Button>
     </form>

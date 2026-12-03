@@ -4,9 +4,10 @@ import type { TroopIncomingMovement } from '@eoneom/api-client'
 import { formatTime } from '#helpers/transform'
 import { useNow } from '#hook/now'
 import { LayoutDetailsContent } from '#ui/layout/details/content'
-import { FactionTranslations } from '#faction/translations'
 import { TroopTranslations } from '#troop/translations'
-import { formatIncomingTarget, formatIncomingUnitCount } from '#movement/incoming/translations'
+import { formatIncomingUnitCount } from '#movement/incoming/translations'
+import { IncomingAttacker, IncomingTargetLabel } from '#movement/incoming/target-label'
+import { CoordinatesLink } from '#ui/coordinates-link'
 import { formatArrivalClock, secondsUntil } from '#movement/clock'
 
 interface Props {
@@ -25,7 +26,8 @@ export const IncomingMovementDetails: React.FC<Props> = ({ movement }) => {
     <LayoutDetailsContent>
       <h2 className="text-danger">Attaque entrante</h2>
       <div className="details-block">
-        <p className="details-meta">Cible : <span className="text-amber">{formatIncomingTarget(movement.target)}</span></p>
+        <p className="details-meta">Cible : <IncomingTargetLabel target={movement.target} /></p>
+        {movement.origin ? <p className="details-meta">Origine : <CoordinatesLink coordinates={movement.origin} /></p> : null}
         <p className="details-meta">
           Arrivée dans{' '}
           <span className="font-mono tabular-nums text-danger">{remaining > 0 ? formatTime(remaining) : 'Arrivée…'}</span>
@@ -36,9 +38,7 @@ export const IncomingMovementDetails: React.FC<Props> = ({ movement }) => {
         </p>
         <p className="details-meta">
           Attaquant :{' '}
-          {movement.attacker
-            ? `${movement.attacker.name} (${FactionTranslations[movement.attacker.faction_code].name})`
-            : 'Inconnu'}
+          <IncomingAttacker attacker={movement.attacker} />
         </p>
         <p className="details-meta">
           Armée : {movement.unit_count !== undefined ? formatIncomingUnitCount(movement.unit_count) : 'Inconnue'}

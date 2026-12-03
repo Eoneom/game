@@ -15,6 +15,10 @@ import { conditionTarget } from '#core/objective/objective'
 import { OBJECTIVE_BACKFILL_VERSION } from '#core/objective/backfill'
 import { relocateSitesOnCell } from '#app/command/site/relocate'
 import { META_BACKFILL_VERSION_COUNTER } from '#core/objective/counter'
+import {
+  DOCK_BACKFILL_VERSION,
+  META_DOCK_BACKFILL_VERSION_COUNTER
+} from '#core/onboarding/constant'
 
 export interface BootstrapPlayerParams {
   city_name: string
@@ -114,8 +118,9 @@ export async function bootstrapPlayer({
 }
 
 /**
- * A new human player starts the Guide at step 1 (slice 052) and never needs the deployment backfill. System players
- * get no objective.
+ * A new human player starts the Guide at step 1 (slice 052) and never needs the deployment backfills: neither the
+ * objective one nor the dock one of slice 066 (their reveals carry « Nouveau »; the tutorial stays `pending`). System
+ * players get no objective.
  */
 async function startObjectives({
   player_id,
@@ -145,6 +150,9 @@ async function startObjectives({
   })
   await repository.player_counter.raiseTo({
     player_id,
-    values: { [META_BACKFILL_VERSION_COUNTER]: OBJECTIVE_BACKFILL_VERSION },
+    values: {
+      [META_BACKFILL_VERSION_COUNTER]: OBJECTIVE_BACKFILL_VERSION,
+      [META_DOCK_BACKFILL_VERSION_COUNTER]: DOCK_BACKFILL_VERSION,
+    },
   })
 }

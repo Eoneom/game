@@ -5,6 +5,7 @@ import { projectUpgradeQueueLevels } from '#building/queue-levels'
 import { BuildingTranslations } from '#building/translations'
 import { buildingImageSrc } from '#building/image'
 import { Button } from '#ui/button'
+import { ConfirmButton } from '#ui/confirm-button'
 import { CountdownProgress } from '#ui/countdown-progress'
 import { EntityThumb } from '#ui/entity-thumb'
 import { QueuePanel } from '#ui/queue-panel'
@@ -79,7 +80,7 @@ export const BuildingQueuePanel: React.FC<Props> = ({ cityId }) => {
               elapsedProgress={elapsedProgress}
               remainingSeconds={remainingSeconds}
             />
-            <Button variant="danger" onClick={handleCancel}>Annuler</Button>
+            <ConfirmButton variant="danger" onConfirm={handleCancel} consequence="Vous récupérez 50 % du coût.">Annuler</ConfirmButton>
           </div>
         </div>
       ) : undefined}

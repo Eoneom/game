@@ -7,7 +7,7 @@ import {
   getEnergyUsagePercent,
 } from '#helpers/energy'
 import { transformDecimals } from '#helpers/transform'
-import { IconEnergy } from '#ui/icon/energy'
+import { ResourceIcon } from '#ui/resource/resources'
 
 const formatSolarCoeff = (value: number): string => {
   const rounded = Math.round(value * 100) / 100
@@ -63,7 +63,7 @@ export const EnergyReadout: React.FC<Props> = ({
   const barHeight = dense ? 'h-1.5' : 'h-2'
   const energyLabel = dense ? 'Énergie' : (
     <span className="flex items-center gap-1">
-      <IconEnergy /> Utilisation
+      <ResourceIcon resource="energy" /> Utilisation
     </span>
   )
 
@@ -90,7 +90,7 @@ export const EnergyReadout: React.FC<Props> = ({
           <div className={classNames('grid items-center gap-2 px-3 py-2.5', gridCols)}>
             <span className="flex min-w-0 items-center gap-2 text-body text-amber-dim">
               <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center text-label">
-                <IconEnergy />
+                <ResourceIcon resource="energy" />
               </span>
               <span className="truncate">Ville</span>
             </span>

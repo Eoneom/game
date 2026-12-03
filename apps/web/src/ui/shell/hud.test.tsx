@@ -56,6 +56,12 @@ vi.mock('#guild/hooks', () => ({
     } : undefined,
   }),
 }))
+vi.mock('#auth/hooks', () => ({ useLogout: () => ({ mutate: vi.fn() }) }))
+vi.mock('#admin/system-player-observability/hooks', () => ({ useObservabilitySession: () => ({ data: { is_admin: false } }) }))
+vi.mock('#onboarding/hooks', () => ({
+  useOnboarding: () => ({ data: { player: { id: 'me', name: 'Rivet' }, tutorial: { state: 'completed', closed_at: 1, closed_step: 6 }, dock: [] } }),
+  useCloseTutorial: () => ({ mutate: vi.fn() }),
+}))
 vi.mock('#ui/header/resources/panel', () => ({
   RESOURCE_PANEL_ID: 'resource-panel',
   HeaderResourcePanel: () => <div id="resource-panel">détail</div>,
@@ -193,5 +199,18 @@ describe('HUD (slice 057)', () => {
     const clock = screen.getByLabelText('Horloge du serveur')
     expect(clock).toHaveTextContent('12:04')
     expect(clock).toHaveTextContent('reset 15:56')
+  })
+
+  it('ends with the player menu after the clock, the bug report and the version notice still in the bar (slice 066)', () => {
+    renderHud()
+    act(() => reportDeployedVersion('a-newer-build', 'this-build'))
+    const banner = screen.getByRole('banner')
+    const clock = within(banner).getByLabelText('Horloge du serveur')
+    const menu = within(banner).getByRole('button', { name: 'Menu du joueur : Rivet' })
+    expect(clock.compareDocumentPosition(menu) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(menu).toHaveAttribute('aria-haspopup', 'menu')
+    expect(within(banner).getByRole('button', { name: 'Signaler un bug' })).toBeInTheDocument()
+    expect(banner).toHaveTextContent('Nouvelle version disponible')
+    act(() => resetVersionCheck())
   })
 })

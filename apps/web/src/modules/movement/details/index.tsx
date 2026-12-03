@@ -13,23 +13,31 @@ import { Movement } from '#types'
 import { CargoIcons } from '#movement/cargo-icons'
 import { formatArrivalClock, secondsUntil } from '#movement/clock'
 import { formatCellDistance, formatUnitCount, pathSteps, totalUnits } from '#movement/format'
-import { formatLocationLabel, useLocationDirectory } from '#movement/location-label'
+import { LocationLabel, useLocationDirectory } from '#movement/location-label'
+import { useShowOnMap } from '#ui/coordinates-link'
 import { useListRoutes } from '#route/hooks'
-
-const AnyLink = Link as React.ComponentType<{
-  to: string
-  search?: Record<string, number>
-  className?: string
-  children: React.ReactNode
-}>
 
 interface Props {
   movement: Movement
-  /** `…/world/map` of the current location, for « Voir sur la carte ». */
-  mapPath?: string
+  /** « Voir sur la carte »: centres the world on the destination, the movement stays open (slice 067). */
+  showMapButton?: boolean
 }
 
 const pad = (value: number): string => String(value).padStart(2, '0')
+
+/** Centres the world on the destination; the movement stays open in the detail panel. */
+const ShowDestinationButton: React.FC<{ movement: Movement }> = ({ movement }) => {
+  const showOnMap = useShowOnMap()
+  return (
+    <button
+      type="button"
+      onClick={() => showOnMap(movement.destination, { centreOnly: true })}
+      className="inline-block cursor-pointer rounded-sm border border-rust/50 px-3 py-1.5 text-meta uppercase tracking-wide text-amber-dim hover:border-rust hover:text-amber"
+    >
+      Voir sur la carte
+    </button>
+  )
+}
 
 /** Title of a movement: the action, « Retour » for trips home, the convoy leg for exchange convoys. */
 const movementTitle = (movement: Movement): string => {
@@ -46,7 +54,7 @@ const movementTitle = (movement: Movement): string => {
  * Own movement in the details panel (slice 045): route, timing, troops, cargo, strategy. Also mounted by the map
  * drawer of slice 044.
  */
-export const MovementDetails: React.FC<Props> = ({ movement, mapPath }) => {
+export const MovementDetails: React.FC<Props> = ({ movement, showMapButton }) => {
   const now = useNow()
   const directory = useLocationDirectory()
   // Slice 061: a trip of a resource route (or its carriers' return trip) names its route.
@@ -80,10 +88,10 @@ export const MovementDetails: React.FC<Props> = ({ movement, mapPath }) => {
 
       <div className="details-block space-y-1">
         <p className="details-meta">
-          {formatLocationLabel(movement.origin, directory)}
+          <LocationLabel coordinates={movement.origin} directory={directory} />
           <span aria-hidden> → </span>
           <span className="sr-only"> vers </span>
-          {formatLocationLabel(movement.destination, directory)}
+          <LocationLabel coordinates={movement.destination} directory={directory} />
         </p>
         <p className="details-meta">Itinéraire : {formatCellDistance(pathSteps(movement.path))}</p>
         {!movement.battle_id && (
@@ -134,15 +142,7 @@ export const MovementDetails: React.FC<Props> = ({ movement, mapPath }) => {
         </p>
       )}
 
-      {mapPath && (
-        <AnyLink
-          to={mapPath}
-          search={{ x: movement.destination.x, y: movement.destination.y }}
-          className="inline-block rounded-sm border border-rust/50 px-3 py-1.5 text-meta uppercase tracking-wide text-amber-dim hover:border-rust hover:text-amber"
-        >
-          Voir sur la carte
-        </AnyLink>
-      )}
+      {showMapButton && <ShowDestinationButton movement={movement} />}
     </LayoutDetailsContent>
   )
 }

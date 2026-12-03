@@ -7,8 +7,7 @@ import type {
   TerraformWorkStatus,
 } from '@eoneom/api-client'
 
-const integer = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 })
-const transformDecimals = (value: number): string => integer.format(value)
+import { resourceLabel } from '#ui/resource/resources'
 
 /** Slice 060 §2: one track per resource of the city. */
 export const TerraformTrackLabels: Record<TerraformTrack, { name: string, flavour: string }> = {
@@ -48,10 +47,11 @@ export const OutpostTerraformTypeLabels: Record<OutpostTerraformType, string> = 
   deep_drill: 'Foreuse profonde',
 }
 
+/** Labels from the shared resource table (slice 067); solar is no resource. */
 export const TerraformResourceLabels: Record<TerraformResource, string> = {
-  plastic: 'Plastique',
-  mushroom: 'Champignon',
-  water: 'Eau',
+  plastic: resourceLabel('plastic'),
+  mushroom: resourceLabel('mushroom'),
+  water: resourceLabel('water'),
   solar: 'Solaire',
 }
 
@@ -71,25 +71,6 @@ export const formatTerraformBonus = (value: number): string => {
   const rounded = Math.round(value * 100) / 100
   return `+${String(rounded).replace('.', ',')}`
 }
-
-/** « Champignon ×0,57 → ×0,67 » */
-export const formatTerraformEffect = ({
-  resource,
-  effective,
-  gain,
-}: {
-  resource: TerraformResource
-  effective: number
-  gain: number
-}): string => `${TerraformResourceLabels[resource]} ${formatTerraformCoefficient(effective)} → ${formatTerraformCoefficient(effective + gain)}`
-
-/** « 30 000 plastique · 30 000 champignon · 15 000 plasma » (+ « eau » on the aquifer track). */
-export const formatTerraformCost = (cost: TerraformCost): string => [
-  `${transformDecimals(cost.plastic)} plastique`,
-  `${transformDecimals(cost.mushroom)} champignon`,
-  `${transformDecimals(cost.plasma)} plasma`,
-  ...(cost.water > 0 ? [ `${transformDecimals(cost.water)} eau` ] : []),
-].join(' · ')
 
 /** Whether a stock covers a cost. */
 export const canAfford = (stock: Partial<TerraformCost> | undefined, cost: TerraformCost): boolean =>

@@ -54,17 +54,6 @@ const integer = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 })
 /** « 27 500 » with the French narrow no-break space. */
 export const formatAmount = (value: number): string => integer.format(value)
 
-/** « ▣ 27 500 ◍ 18 750 ✦ 0 »: every resource, zeros included. */
-export const formatWreckageAmounts = (wreckage: Wreckage): string =>
-  `▣ ${formatAmount(wreckage.plastic)} ◍ ${formatAmount(wreckage.mushroom)} ✦ ${formatAmount(wreckage.plasma)}`
-
-/** « ▣ 10 000 ✦ 600 »: non-zero resources only. */
-export const formatWreckageNonZero = (wreckage: Wreckage): string => [
-  wreckage.plastic > 0 ? `▣ ${formatAmount(wreckage.plastic)}` : null,
-  wreckage.mushroom > 0 ? `◍ ${formatAmount(wreckage.mushroom)}` : null,
-  wreckage.plasma > 0 ? `✦ ${formatAmount(wreckage.plasma)}` : null,
-].filter(Boolean).join(' ')
-
 export const wreckageTotal = (wreckage: Wreckage): number => wreckage.plastic + wreckage.mushroom + wreckage.plasma
 
 export const isWreckageEmpty = (wreckage: Wreckage | undefined): boolean => !wreckage || wreckageTotal(wreckage) <= 0

@@ -1,9 +1,10 @@
 import React from 'react'
 import classNames from 'classnames'
 
+import { formatCoordinates } from '#helpers/coordinates'
+
 import type { AdminSystemPlayerBrain } from '@eoneom/api-client'
 import {
-  formatCoordinates,
   formatDate,
   transformDecimals,
 } from '#helpers/transform'

@@ -1,12 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react'
 import classNames from 'classnames'
-import { Link, useNavigate } from '@tanstack/react-router'
+import { useNavigate } from '@tanstack/react-router'
 import type { JournalDataResponse } from '@eoneom/api-client'
 
 import { formatDate } from '#helpers/transform'
 import { useOptionalLocation } from '#location/context'
 import { useJournal, useJournalFragment, useMarkJournalOpened } from '#expedition/hooks'
 import { ChainRelicBlock, JournalRelicsTab } from '#journal/relics-tab'
+import { CoordinatesLink } from '#ui/coordinates-link'
+import { LinkifiedText } from '#ui/linkified-text'
 
 type Arc = JournalDataResponse['arcs'][number]
 type Fragment = Arc['fragments'][number]
@@ -55,17 +57,6 @@ const firstArcId = (arcs: Arc[]): string | undefined => {
   return first?.arc ?? arcs[0]?.id
 }
 
-const MapLink: React.FC<{ x: number, y: number }> = ({ x, y }) => {
-  const location = useOptionalLocation()
-  if (location?.cityId) {
-    return <Link to="/city/$cityId/world/map" params={{ cityId: location.cityId }} search={{ x, y }} className="text-meta text-amber">Voir sur la carte</Link>
-  }
-  if (location?.outpostId) {
-    return <Link to="/outpost/$outpostId/world/map" params={{ outpostId: location.outpostId }} search={{ x, y }} className="text-meta text-amber">Voir sur la carte</Link>
-  }
-  return null
-}
-
 /** Slice 059 §3: the in-world opening page, shown once per player and reread from « Le carnet ». */
 const OpeningPage: React.FC<{ onContinue: () => void }> = ({ onContinue }) => (
   <article className="space-y-3" aria-labelledby="journal-carnet-title">
@@ -90,7 +81,7 @@ const Reader: React.FC<{ fragmentId: string, onSelect: (fragment: string | undef
     <article className="space-y-3" aria-labelledby="journal-fragment-title">
       <h2 id="journal-fragment-title" className="m-0 text-title text-amber">{fragment.title}</h2>
       <p className="m-0 text-meta uppercase tracking-wider text-label">{fragment.source}</p>
-      <p className="m-0 max-w-[65ch] whitespace-pre-line text-body leading-relaxed text-ink">{fragment.text}</p>
+      <p className="m-0 max-w-[65ch] whitespace-pre-line text-body leading-relaxed text-ink"><LinkifiedText text={fragment.text} /></p>
       <div className="flex flex-wrap gap-3">
         <button type="button" className="cursor-pointer text-meta text-amber-dim underline hover:text-amber" onClick={() => onSelect(undefined)}>
           Retour à l&apos;arc
@@ -114,8 +105,7 @@ const ArcPage: React.FC<{ arc: Arc, relicsTab: boolean, onRead: (fragment: strin
     {arc.chain && relicsTab && <ChainRelicBlock relicCode={arc.chain.relic} onOpen={onRelics} />}
     {arc.chain?.open_site && (
       <p className="m-0 text-body text-amber-dim">
-        Piste ouverte : <span className="text-ink">{arc.chain.open_site.name}</span> ({arc.chain.open_site.coordinates.x}, {arc.chain.open_site.coordinates.y}){' '}
-        <MapLink x={arc.chain.open_site.coordinates.x} y={arc.chain.open_site.coordinates.y} />
+        Piste ouverte : <span className="text-ink">{arc.chain.open_site.name}</span> <CoordinatesLink coordinates={arc.chain.open_site.coordinates} />
       </p>
     )}
     <ol className="m-0 list-none space-y-1 p-0">

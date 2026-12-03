@@ -510,3 +510,7 @@ The movements panel gets a fifth tab « Routes » (`tab=routes`): one row per ro
 | Web routes | `apps/web/src/routes/city/$cityId/world/movement/{route,$movementId,send}.tsx`, `routes/outpost/$outpostId/world/movement/{route,$movementId,send}.tsx`, `apps/web/src/routeTree.gen.ts` |
 | Other web users | `apps/web/src/modules/map/details/index.tsx` (wizard links), `modules/troop/garrison-strategy/index.tsx` (import path), `modules/troop/hooks.ts` (`refetchInterval`), `ui/header/incoming/index.tsx` (`?tab=entrants`), `ui/nav/location/city/index.test.tsx` (city coordinates), `types/index.ts`, `helpers/transform.ts`; removed `modules/movement/create/`, `movement/list/{index.tsx,item}`, `movement/incoming/index.tsx`, `hook/timer.ts` |
 | Specs | `specs/010-troop-movement-combat`, `019-web-shell-routing`, `028-command-center-shelter`, `030-intelligence`, `033-alliances`, `035-faction-exchange`, `044-world-map-revamp`, `specs/README.md` |
+
+## UI consistency (slice 067)
+
+Movement list and details use `LocationLabel` (« Alpha (3, 4) » with a link); incoming attacks use `IncomingTargetLabel`, the attacker in its faction colour, and the details show « Origine : » when Détection gives it; « Voir sur la carte » centres the world without closing the movement; wizard coordinates only centre; cargo uses the shared `ResourceList`.

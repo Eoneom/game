@@ -386,3 +386,7 @@ A free Bâtisseurs « Ingénieur de chantier » can ride with an outpost improve
 9. The **guild and delivered-jobs count are public** on profiles.
 10. **« Tracer une route » ships disabled** until 055 is implemented. *(055 shipped first: the ability is enabled.)*
 11. Migration number **00031** assumes 055 lands first; renumber if not.
+
+## UI consistency (slice 067)
+
+Job card: target cells are coordinates links, goods, rewards and escrow show resource icons, requester and taker are `PlayerLink`s; « Rendre » asks for confirmation (« Vous recevez un avertissement. »); leaving a guild uses the shared `ConfirmButton`; the job form and the conversion result use resource icons.

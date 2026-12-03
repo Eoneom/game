@@ -155,7 +155,7 @@ describe('guilds page (slice 056)', () => {
     expect(boost).toHaveBeenCalledWith({ steps: 2, city_id: 'c1' })
     fireEvent.click(screen.getByRole('button', { name: 'Quitter la guilde' }))
     expect(screen.getByText(/vous fera attendre 3 j/)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Confirmer' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmer ?' }))
     expect(leave).toHaveBeenCalled()
   })
 
@@ -165,8 +165,8 @@ describe('guilds page (slice 056)', () => {
     render(<GuildsPage />)
     fireEvent.click(screen.getByRole('tab', { name: 'Tableau' }))
     const card = screen.getByText('[ABC] Iris', { exact: false }).closest('li') as HTMLElement
-    expect(within(card).getByText('Ville : Brume (Iris) · 3, 4')).toBeInTheDocument()
-    expect(within(card).getByText(/1 900 eau après la taxe/)).toBeInTheDocument()
+    expect(card).toHaveTextContent('Ville : Brume (Iris) · (3, 4)')
+    expect(card).toHaveTextContent(/1\s900 eau pure après la taxe/)
     fireEvent.click(within(card).getByRole('button', { name: 'Prendre' }))
     expect(take).toHaveBeenCalledWith({ job_id: 'job-1', city_id: 'c1' })
     fireEvent.click(screen.getAllByRole('button', { name: 'Publier une commande' })[0])

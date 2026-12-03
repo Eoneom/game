@@ -2,22 +2,15 @@ import {
   ExchangeOrderStatus,
   ExchangeResource,
   ExchangeSide,
-  exchange_lot_size,
-  type Resource,
 } from '@eoneom/api-client'
 
 import { formatCompactDuration } from '#helpers/transform'
+import { resourceLabel } from '#ui/resource/resources'
 
 export const ExchangeResourceLabels: Record<ExchangeResource, string> = {
-  [ExchangeResource.PLASTIC]: 'Plastique',
-  [ExchangeResource.MUSHROOM]: 'Champignon',
-  [ExchangeResource.PLASMA]: 'Plasma',
-}
-
-const ResourceUnitLabels: Record<ExchangeResource, string> = {
-  [ExchangeResource.PLASTIC]: 'plastique',
-  [ExchangeResource.MUSHROOM]: 'champignon',
-  [ExchangeResource.PLASMA]: 'plasma',
+  [ExchangeResource.PLASTIC]: resourceLabel('plastic'),
+  [ExchangeResource.MUSHROOM]: resourceLabel('mushroom'),
+  [ExchangeResource.PLASMA]: resourceLabel('plasma'),
 }
 
 /** Order type in tables: « Achat » / « Vente ». */
@@ -39,21 +32,6 @@ export const ExchangeStatusLabels: Record<ExchangeOrderStatus, string> = {
   [ExchangeOrderStatus.EXPIRED]: 'Expiré',
 }
 
-/** `300 plastique`. */
-export const formatResourceAmount = (resource: ExchangeResource, amount: number): string =>
-  `${amount} ${ResourceUnitLabels[resource]}`
-
-/** `1 lot = 100 plastique` (plastic, mushroom) or `1 lot = 1 plasma`. */
-export const formatLotSize = (resource: ExchangeResource): string =>
-  `1 lot = ${formatResourceAmount(resource, exchange_lot_size[resource])}`
-
-/** `3 lots (300 plastique)`. */
-export const formatLots = (resource: ExchangeResource, lots: number): string =>
-  `${lots} lot${lots > 1 ? 's' : ''} (${formatResourceAmount(resource, lots * exchange_lot_size[resource])})`
-
-/** `12 eau pure / lot`. */
-export const formatPrice = (price: number): string => `${price} eau pure / lot`
-
 /** Delivery time such as `2 h 05 min` or `12 min`, from milliseconds. */
 export const formatDeliveryDuration = (duration_ms: number): string => {
   const minutes = Math.max(1, Math.ceil(duration_ms / 60_000))
@@ -62,14 +40,6 @@ export const formatDeliveryDuration = (duration_ms: number): string => {
   if (hours === 0) return `${rest} min`
   return `${hours} h ${String(rest).padStart(2, '0')} min`
 }
-
-/** `300 plastique, 45 eau pure`: the resources an order holds in escrow. */
-export const formatReservedResources = (resources: Resource): string => [
-  resources.plastic > 0 ? `${resources.plastic} plastique` : null,
-  resources.mushroom > 0 ? `${resources.mushroom} champignon` : null,
-  resources.plasma > 0 ? `${resources.plasma} plasma` : null,
-  resources.water > 0 ? `${resources.water} eau pure` : null,
-].filter(Boolean).join(', ')
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const HOUR_MS = 60 * 60 * 1000

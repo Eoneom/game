@@ -2,7 +2,8 @@ import React from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { MovementAction } from '@eoneom/api-client'
 
-import { formatCoordinates } from '#helpers/transform'
+import { CoordinatesLink } from '#ui/coordinates-link'
+import { PlayerLink } from '#player/link'
 import { Button } from '#ui/button'
 import { TroopTranslations } from '#troop/translations'
 import { useCreateMovement } from '#troop/hooks'
@@ -32,7 +33,7 @@ export const StationedReinforcements: React.FC<{ cityId: string }> = ({ cityId }
       <ul className="m-0 list-none space-y-2 p-0">
         {reinforcements.map(reinforcement => (
           <li key={reinforcement.owner.id} className="rounded-sm border border-rust/30 p-2">
-            <div className="text-body text-amber">{reinforcement.owner.name}</div>
+            <div className="text-body"><PlayerLink id={reinforcement.owner.id} name={reinforcement.owner.name} /></div>
             <TroopLine troops={reinforcement.troops} />
           </li>
         ))}
@@ -58,7 +59,7 @@ export const ReinforcementsAbroad: React.FC<{ cityId: string }> = ({ cityId }) =
           <li key={reinforcement.city.id} className="flex items-center justify-between gap-2 rounded-sm border border-rust/30 p-2">
             <div>
               <div className="text-body text-amber">
-                {reinforcement.city.name} ({formatCoordinates(reinforcement.city.coordinates)}) — {reinforcement.host.name}
+                {reinforcement.city.name} <CoordinatesLink coordinates={reinforcement.city.coordinates} /> — <PlayerLink id={reinforcement.host.id} name={reinforcement.host.name} />
               </div>
               <TroopLine troops={reinforcement.troops} />
             </div>

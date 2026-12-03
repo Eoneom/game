@@ -498,3 +498,7 @@ The Ombres see every wreckage on the cells they explored; the « Charognard » h
 | 11 | System players haul automatically but never collect. Battles they lose leave wreckage for humans. |
 | 12 | The marker is faded after 24 h, and the « Épaves » layer is on by default. |
 | 13 | **Visible event wreckage** ([`053`](../053-world-events/spec.md) « Convoi écrasé »): `cell_wreckage` gains `visible` and `world_event_id`; a visible row is shown live to every player who explored the cell (no record needed), « Récupérer » still requires the cell to be explored, emptying the row calls `WorldEventPort.onWreckageEmptied`, and 053 deletes it at the event's end. |
+
+## UI consistency (slice 067)
+
+Wreckage amounts are drawn with resource icons (`ResourceList`) instead of « ▣ ◍ ✦ »; « Restent sur la case (x, y) » and « Récupération en (x, y) » are coordinates links.

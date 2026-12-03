@@ -8,6 +8,7 @@ import { useAllianceDetails } from '#alliance/hooks'
 import { AllianceRoleLabels, allianceDisplayName } from '#alliance/translations'
 import { FactionTranslations } from '#faction/translations'
 import { PlayerLink } from '#player/link'
+import { LinkifiedText } from '#ui/linkified-text'
 
 const AnyLink = Link as React.ComponentType<{
   to: string
@@ -41,7 +42,7 @@ export const AlliancePublicView: React.FC<{ allianceId: string }> = ({ allianceI
           </p>
         )}
         {data.description
-          ? <p className="m-0 whitespace-pre-wrap text-body text-amber-dim">{data.description}</p>
+          ? <p className="m-0 whitespace-pre-wrap text-body text-amber-dim"><LinkifiedText text={data.description} /></p>
           : <p className="m-0 text-body text-label">Pas de description.</p>}
         <section aria-labelledby="alliance-public-members" className="space-y-1">
           <h3 id="alliance-public-members" className="m-0 text-caption uppercase tracking-wider text-label">Membres</h3>

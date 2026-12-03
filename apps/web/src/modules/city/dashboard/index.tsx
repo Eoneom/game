@@ -1,6 +1,6 @@
 import React from 'react'
 
-import { formatCoordinates } from '#helpers/transform'
+import { CoordinatesLink } from '#ui/coordinates-link'
 import { useGetCity } from '#city/hooks'
 import { DASHBOARD_GRID_CLASS } from '#location/dashboard/card'
 import { IncomingAlert } from '#location/dashboard/incoming-alert'
@@ -33,7 +33,7 @@ export const CityDashboard: React.FC<{ cityId: string }> = ({ cityId }) => {
           <>
             <div className="flex flex-wrap items-baseline gap-3">
               <h1 className="m-0 text-page text-amber">{city.name}</h1>
-              <span className="font-mono text-meta text-label">{formatCoordinates(city.coordinates)}</span>
+              <CoordinatesLink coordinates={city.coordinates} className="text-meta" />
             </div>
             <p className="m-0 text-meta text-label">
               Niveaux de bâtiments{' '}

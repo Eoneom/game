@@ -12,7 +12,7 @@ const wsHandlers = new Map<string, (payload: unknown) => void>()
 let allianceMember = false
 let historyPages: { messages: CommunicationChatMessage[]; has_more: boolean; viewer_player_id: string }[] = []
 
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }))
+vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useRouterState: () => '/', Link: () => null }))
 vi.mock('#helpers/websocket', () => ({
   wsClient: {
     on: (type: string, handler: (payload: unknown) => void) => {
@@ -129,6 +129,8 @@ describe('ChatPanel', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Bob' }))
     fireEvent.click(screen.getByRole('menuitem', { name: 'Bloquer' }))
+    expect(mutateBlock).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Confirmer le blocage ?' }))
     expect(mutateBlock).toHaveBeenCalledWith('Bob')
 
     fireEvent.click(screen.getByRole('button', { name: 'Bob' }))

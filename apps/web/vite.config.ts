@@ -50,6 +50,7 @@ export default defineConfig({
       '#map': path.resolve(webSrc, 'modules/map'),
       '#movement': path.resolve(webSrc, 'modules/movement'),
       '#objective': path.resolve(webSrc, 'modules/objective'),
+      '#onboarding': path.resolve(webSrc, 'modules/onboarding'),
       '#expedition': path.resolve(webSrc, 'modules/expedition'),
       '#journal': path.resolve(webSrc, 'modules/journal'),
       '#relic': path.resolve(webSrc, 'modules/relic'),

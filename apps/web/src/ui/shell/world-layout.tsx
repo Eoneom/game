@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
 
 import { useLocation } from '#location/context'
-import { useMyAlliance } from '#alliance/hooks'
 import { ChatPanel } from '#communication/chat/panel'
 import { World } from '#map/world'
 import { FxLayer } from '#ui/fx'
@@ -17,6 +16,10 @@ import { MAIN_PANEL_WIDE_WIDTH, MAIN_PANEL_WIDTH, MainPanel, useWidePanels } fro
 import { screenOf } from '#ui/shell/screens'
 import { PlayerDetail } from '#ui/shell/player-detail'
 import { useVersionCheck } from '#ui/version/check'
+import { useOnboarding } from '#onboarding/hooks'
+import { useMarkSeenOnScreen } from '#onboarding/dock-reveal'
+import { TutorialController } from '#onboarding/tutorial/tutorial'
+import { useTutorialRun } from '#onboarding/tutorial/store'
 
 /** Below this width the detail panel overlays the main panel (assumption 1). */
 const NARROW_QUERY = '(max-width: 1439.98px)'
@@ -53,15 +56,18 @@ const OWN_ESCAPE = '[role="menu"], [role="dialog"], #resource-panel, #hud-locati
 
 /**
  * Game shell (slice 057 §1): the HUD on top, the dock on the left, the world filling the rest behind a main panel
- * (the screen of the route) and a detail panel (`detail=` param), radio messages above the collapsible chat bar.
+ * (the screen of the route) and a detail panel (`detail=` param), radio messages above the collapsible chat bar. The
+ * tutorial « Premiers pas » (slice 066) starts from here and makes the shell inert while it is open.
  */
 export const WorldLayout: React.FC = () => {
   const pathname = useRouterState({ select: state => state.location.pathname })
   const detailParam = useRouterState({ select: state => validateDetail((state.location.search as Record<string, unknown>).detail) })
   const navigate = useNavigate() as unknown as ShellNavigate
   const { cityId, outpostId } = useLocation()
-  const { data: myAlliance } = useMyAlliance()
-  const screen = screenOf(pathname, myAlliance?.viewer_player_id)
+  const { data: onboarding } = useOnboarding()
+  const screen = screenOf(pathname, onboarding?.player.id)
+  // « Premiers pas » (slice 066): while a bubble is open the game behind is inert.
+  const tutorialOpen = useTutorialRun() !== null
   const [ isWide, toggleWide ] = useWidePanels()
   const wide = screen ? isWide(screen.key) : false
   const narrow = useMediaQuery(NARROW_QUERY)
@@ -95,6 +101,8 @@ export const WorldLayout: React.FC = () => {
 
   // « Finished, not seen » badges reset when their panel opens (assumption 4).
   const entry = screen?.entry
+  // « Nouveau » goes away when the entry's screen opens, however it was reached (slice 066 §3).
+  useMarkSeenOnScreen(entry ?? null)
   useEffect(() => {
     if (entry === 'buildings' || entry === 'technologies' || entry === 'troops' || entry === 'defense') clearUnseen(entry)
   }, [ entry ])
@@ -120,13 +128,13 @@ export const WorldLayout: React.FC = () => {
   return (
     <ShellContext.Provider value={shell}>
       <ResourcePanelProvider>
-        <a className="skip-link" href="#workspace" onClick={focusWorkspace}>Aller au contenu</a>
-        <div className="game-shell relative flex h-full flex-col overflow-hidden bg-chrome animate-boot-sweep motion-reduce:animate-none">
+        <a className="skip-link" href="#workspace" onClick={focusWorkspace} inert={tutorialOpen || undefined}>Aller au contenu</a>
+        <div className="game-shell relative flex h-full flex-col overflow-hidden bg-chrome animate-boot-sweep motion-reduce:animate-none" inert={tutorialOpen || undefined}>
           <Hud />
           <div className="relative flex min-h-0 flex-1">
             <Dock active={screen?.entry ?? null} />
             <div className="flex min-w-0 flex-1 flex-col">
-              <main id="workspace" tabIndex={-1} className="world-area relative min-h-0 flex-1 overflow-hidden">
+              <main id="workspace" tabIndex={-1} data-tutorial="world" className="world-area relative min-h-0 flex-1 overflow-hidden">
                 <World />
                 <div className="panel-rail pointer-events-none absolute inset-y-2 left-2 z-20 flex max-w-[calc(100%-1rem)] items-stretch justify-start gap-2">
                   {screen ? (
@@ -157,6 +165,8 @@ export const WorldLayout: React.FC = () => {
           </div>
           <FxLayer />
         </div>
+        {/* Portalled to `body`, outside the inert shell. */}
+        <TutorialController />
       </ResourcePanelProvider>
     </ShellContext.Provider>
   )

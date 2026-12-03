@@ -2,9 +2,10 @@ import React, { useId } from 'react'
 import { exchange_lot_size, type ExchangeResource } from '@eoneom/api-client'
 
 import { Button } from '#ui/button'
-import { formatResourceAmount } from '#exchange/translations'
+import { ResourceAmount } from '#ui/resource/resource-amount'
 import { stepperClass } from '#exchange/styles'
 import { parsePositiveInteger } from '#exchange/quick-trade/validation'
+import { IconButton } from '#ui/icon-button'
 
 /** Lots with − / + steppers, « Max » and the resource equivalent (« = 300 plastique »), slice 046. */
 export const QuantityField: React.FC<{
@@ -22,7 +23,7 @@ export const QuantityField: React.FC<{
     <div className="space-y-1">
       <label htmlFor={id} className="field-label">Quantité</label>
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className={stepperClass} aria-label="Retirer un lot" disabled={lots === null || lots <= 1} onClick={() => step(-1)}>−</button>
+        <IconButton label="Retirer un lot" className={stepperClass} disabled={lots === null || lots <= 1} onClick={() => step(-1)}>−</IconButton>
         <div className="w-28">
           <input
             id={id}
@@ -35,10 +36,10 @@ export const QuantityField: React.FC<{
             onChange={event => onChange(event.target.value)}
           />
         </div>
-        <button type="button" className={stepperClass} aria-label="Ajouter un lot" onClick={() => step(1)}>+</button>
+        <IconButton label="Ajouter un lot" className={stepperClass} onClick={() => step(1)}>+</IconButton>
         <span className="text-meta text-label">lots</span>
         <span className="font-mono text-body tabular-nums text-amber-dim" data-testid="quick-trade-equivalent">
-          = {formatResourceAmount(resource, (lots ?? 0) * exchange_lot_size[resource])}
+          = <ResourceAmount resource={resource} amount={(lots ?? 0) * exchange_lot_size[resource]} />
         </span>
         <Button variant="ghost" disabled={max === null} onClick={() => max !== null && onChange(String(Math.max(1, max)))}>
           Max

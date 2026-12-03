@@ -2,10 +2,10 @@ import React from 'react'
 import classNames from 'classnames'
 import type { TroopIncomingMovement } from '@eoneom/api-client'
 
-import { FactionTranslations } from '#faction/translations'
 import { formatArrivalClock } from '#movement/clock'
 import { formatTroopLines } from '#movement/format'
-import { formatIncomingTarget, formatIncomingUnitCount } from '#movement/incoming/translations'
+import { formatIncomingUnitCount } from '#movement/incoming/translations'
+import { IncomingAttacker, IncomingTargetLabel } from '#movement/incoming/target-label'
 import { WORLD_EVENT_COPY } from '#world-event/translations'
 import { ArrivalCountdown, cellClass } from '#movement/list/row'
 
@@ -33,12 +33,10 @@ export const IncomingMovementRow: React.FC<Props> = ({ movement, now, selected, 
       selected ? 'bg-chrome text-amber' : 'text-amber-dim'
     )}
   >
-    <td className={classNames(cellClass, 'text-body')}>{formatIncomingTarget(movement.target)}</td>
+    <td className={classNames(cellClass, 'text-body')}><IncomingTargetLabel target={movement.target} /></td>
     <td className={cellClass}>
       {movement.world_event_id ? <span className="mr-1 font-semibold text-danger">{WORLD_EVENT_COPY.hordeTag(movement.horde_wave)}</span> : null}
-      {movement.attacker
-        ? `${movement.attacker.name} (${FactionTranslations[movement.attacker.faction_code].name})`
-        : 'Inconnu'}
+      <IncomingAttacker attacker={movement.attacker} />
     </td>
     <td className={cellClass} title={movement.troops ? formatTroopLines(movement.troops) : undefined}>
       {movement.unit_count !== undefined ? formatIncomingUnitCount(movement.unit_count) : 'Inconnue'}

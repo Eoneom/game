@@ -13,8 +13,6 @@ export const movementListPath = (origin: MovementOrigin): string => `${locationP
 
 export const movementSendPath = (origin: MovementOrigin): string => `${movementListPath(origin)}/send`
 
-export const worldMapPath = (origin: MovementOrigin): string => `${locationPath(origin)}/world/map`
-
 type NavigateOptions = {
   to: string
   search?: Record<string, unknown>

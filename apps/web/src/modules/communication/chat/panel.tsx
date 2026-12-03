@@ -19,6 +19,9 @@ import { promptAbuseReason, useReportAbuse } from '#communication/abuse-report/h
 import { useMyAlliance } from '#alliance/hooks'
 import { allianceDisplayName } from '#alliance/translations'
 import { Button } from '#ui/button'
+import { CONFIRM_TIMEOUT_MS } from '#ui/confirm-button'
+import { LinkifiedText } from '#ui/linkified-text'
+import { IconButton } from '#ui/icon-button'
 
 const MESSAGES_ID = 'chat-messages'
 const tabId = (channel: ChatChannel) => `chat-tab-${channel}`
@@ -50,6 +53,52 @@ const ActivityDot: React.FC<{ label: string }> = ({ label }) => (
   />
 )
 
+/**
+ * « Bloquer » in the author menu, in two steps like `ConfirmButton` (slice 067 §3.1) but as menu items: « Confirmer
+ * le blocage ? » and « Non » for 5 s, with the consequence under them.
+ */
+const BlockMenuItem: React.FC<{ onBlock: () => void }> = ({ onBlock }) => {
+  const [ armed, setArmed ] = useState(false)
+  const confirmRef = useRef<HTMLButtonElement | null>(null)
+  useEffect(() => {
+    if (!armed) return
+    confirmRef.current?.focus()
+    const timer = setTimeout(() => setArmed(false), CONFIRM_TIMEOUT_MS)
+    return () => clearTimeout(timer)
+  }, [ armed ])
+  if (!armed) {
+    return (
+      <li role="none">
+        <button type="button" role="menuitem" className="block w-full px-2 py-1 text-left text-amber hover:bg-rust/30" onClick={() => setArmed(true)}>
+          Bloquer
+        </button>
+      </li>
+    )
+  }
+  return (
+    <>
+      <li role="none">
+        <button
+          ref={confirmRef}
+          type="button"
+          role="menuitem"
+          aria-describedby="chat-block-consequence"
+          className="block w-full px-2 py-1 text-left font-semibold text-danger hover:bg-rust/30"
+          onClick={onBlock}
+        >
+          Confirmer le blocage ?
+        </button>
+      </li>
+      <li role="none">
+        <button type="button" role="menuitem" className="block w-full px-2 py-1 text-left text-amber hover:bg-rust/30" onClick={() => setArmed(false)}>
+          Non
+        </button>
+      </li>
+      <li role="none" id="chat-block-consequence" className="px-2 py-1 text-caption text-amber-dim">Vous ne verrez plus ses messages.</li>
+    </>
+  )
+}
+
 /** A world event announcement (slice 053): « Annonce », amber text, no author menu. */
 const SystemMessageRow: React.FC<{ message: CommunicationChatMessage }> = ({ message }) => (
   <li className="relative flex gap-2 text-meta leading-snug">
@@ -59,7 +108,7 @@ const SystemMessageRow: React.FC<{ message: CommunicationChatMessage }> = ({ mes
     <div className="min-w-0">
       <span className="font-semibold uppercase tracking-wide text-danger">Annonce</span>
       <span className="text-amber-dim"> : </span>
-      <span className="whitespace-pre-wrap break-words text-amber">{message.body}</span>
+      <span className="whitespace-pre-wrap break-words text-amber"><LinkifiedText text={message.body} /></span>
     </div>
   </li>
 )
@@ -98,7 +147,7 @@ const ChatMessageRow: React.FC<{
         </button>
       )}
       <span className="text-amber-dim"> : </span>
-      <span className="whitespace-pre-wrap break-words text-ink">{message.body}</span>
+      <span className="whitespace-pre-wrap break-words text-ink"><LinkifiedText text={message.body} /></span>
       {menuOpen && (
         <ul
           role="menu"
@@ -114,11 +163,7 @@ const ChatMessageRow: React.FC<{
               Écrire
             </button>
           </li>
-          <li role="none">
-            <button type="button" role="menuitem" className="block w-full px-2 py-1 text-left text-amber hover:bg-rust/30" onClick={onBlock}>
-              Bloquer
-            </button>
-          </li>
+          <BlockMenuItem onBlock={onBlock} />
           <li role="none">
             <button type="button" role="menuitem" className="block w-full px-2 py-1 text-left text-amber hover:bg-rust/30" onClick={onReport}>
               Signaler
@@ -280,10 +325,9 @@ export const ChatPanel: React.FC = () => {
           ))}
         </div>
         {!panel.open ? (
-          <button
-            type="button"
+          <IconButton
+            label="Ouvrir la discussion"
             className="ml-2 flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left text-meta text-amber-dim hover:text-amber"
-            aria-label="Ouvrir la discussion"
             onClick={() => updatePanel({ ...panel, open: true })}
           >
             <span className="min-w-0 flex-1 truncate">{preview ?? 'Aucun nouveau message'}</span>
@@ -292,7 +336,7 @@ export const ChatPanel: React.FC = () => {
                 {unreadCount} <span className="sr-only">non lus</span>
               </span>
             ) : null}
-          </button>
+          </IconButton>
         ) : null}
         <span aria-hidden className="ml-auto text-label">{panel.open ? '▾' : '▴'}</span>
       </div>
@@ -339,9 +383,7 @@ export const ChatPanel: React.FC = () => {
                     }}
                     onBlock={() => {
                       setMenuMessageId(null)
-                      if (window.confirm(`Bloquer ${(message as PlayerChatMessage).author.name} ? Vous ne verrez plus ses messages.`)) {
-                        blockPlayer.mutate((message as PlayerChatMessage).author.name)
-                      }
+                      blockPlayer.mutate((message as PlayerChatMessage).author.name)
                     }}
                     onReport={() => {
                       setMenuMessageId(null)

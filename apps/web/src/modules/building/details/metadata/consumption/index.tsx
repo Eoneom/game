@@ -1,6 +1,6 @@
 import React from 'react'
 
-import { transformDecimals } from '#helpers/transform'
+import { ResourceAmount } from '#ui/resource/resource-amount'
 
 interface Props {
   currentConsumption: number
@@ -13,8 +13,8 @@ export const BuildingDetailsMetadataConsumption: React.FC<Props> = ({
 }) => {
   return <>
     <p>
-      Consommation actuelle: <strong>{transformDecimals(currentConsumption)}</strong><br />
-      Consommation suivante: <strong>{transformDecimals(nextConsumption)}</strong>
+      Consommation actuelle : <ResourceAmount resource="energy" amount={currentConsumption} format="compact" className="font-bold" /><br />
+      Consommation suivante : <ResourceAmount resource="energy" amount={nextConsumption} format="compact" className="font-bold" />
     </p>
   </>
 }

@@ -5,6 +5,7 @@ import {
   type JournalDataResponse,
 } from '@eoneom/api-client'
 
+import { formatCoordinates } from '#helpers/coordinates'
 import { wsClient } from '#helpers/websocket'
 import { queryClient } from '#helpers/query-client'
 import { expeditionKeys } from '#expedition/hooks'
@@ -17,7 +18,7 @@ import { announceJournal } from '#journal/appearance'
 
 /** « Vos troupes attendent vos ordres — Bunker effondré (42, 57) » */
 export const pendingToastText = (event: ExpeditionEventPendingEventPayload): string =>
-  `Vos troupes attendent vos ordres — ${event.site_name} (${event.coordinates.x}, ${event.coordinates.y})`
+  `Vos troupes attendent vos ordres — ${event.site_name} ${formatCoordinates(event.coordinates)}`
 
 /** « Nouveau fragment : “Inventaire du niveau −3” » */
 export const fragmentToastText = (event: JournalFragmentAddedEventPayload): string => `Nouveau fragment : “${event.title}”`

@@ -1,12 +1,10 @@
 import React from 'react'
 import classNames from 'classnames'
 
-import { formatTime, transformDecimals } from '#helpers/transform'
-import { IconPlastic } from '#ui/icon/plastic'
-import { IconMushroom } from '#ui/icon/mushroom'
-import { IconPlasma } from '#ui/icon/plasma'
-import { ResourceItem } from '#ui/resource-item'
+import { formatTime } from '#helpers/transform'
 import { IconDuration } from '#ui/icon/duration'
+import { ResourceAmount } from '#ui/resource/resource-amount'
+import { ResourceKey } from '#ui/resource/resources'
 import { useGetCity } from '#city/hooks'
 
 interface Props {
@@ -18,48 +16,32 @@ interface Props {
   action?: React.ReactNode
 }
 
-const CostResource: React.FC<{ short: boolean, icon: React.ReactNode, value: number }> = ({
-  short,
-  icon,
-  value
-}) => (
-  <li
-    className={classNames(
-      'rounded-sm border px-2 py-1.5',
-      short
-        ? 'border-danger/60 bg-danger-deep/25'
-        : 'border-terminal/40 bg-chrome/60'
-    )}
-  >
-    <ResourceItem
-      className={short ? 'danger' : 'success'}
-      icon={icon}
-      value={transformDecimals(value)}
-    />
-  </li>
-)
+const chipClass = 'rounded-sm border px-2 py-1.5 font-mono text-body'
+
+/** One cost chip: the amount against the city's stock, red with « manque N » when short (slice 067 §2.3). */
+const CostResource: React.FC<{ resource: ResourceKey, amount: number, available?: number }> = ({ resource, amount, available }) => {
+  const short = available !== undefined && amount > available
+  return (
+    <li className={classNames(chipClass, short ? 'border-danger/60 bg-danger-deep/25' : 'border-terminal/40 bg-chrome/60')}>
+      <ResourceAmount resource={resource} amount={amount} available={available} className={short ? undefined : 'text-terminal'} />
+    </li>
+  )
+}
 
 export const Cost: React.FC<Props> = ({ cityId, plastic, mushroom, plasma = 0, duration, action }) => {
   const { data: city } = useGetCity(cityId)
-
-  const plasticShort = plastic > (city?.plastic ?? 0)
-  const mushroomShort = mushroom > (city?.mushroom ?? 0)
-  const plasmaShort = plasma > (city?.plasma ?? 0)
 
   return (
     <div className="space-y-2">
       <h3 className="m-0 text-caption uppercase tracking-wider text-label">Coût</h3>
       <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
-        <CostResource short={plasticShort} icon={<IconPlastic />} value={plastic} />
-        <CostResource short={mushroomShort} icon={<IconMushroom />} value={mushroom} />
-        {plasma > 0 ? (
-          <CostResource short={plasmaShort} icon={<IconPlasma />} value={plasma} />
-        ) : null}
-        <li className="rounded-sm border border-rust/50 bg-chrome/60 px-2 py-1.5">
-          <ResourceItem
-            icon={<IconDuration />}
-            value={formatTime(duration)}
-          />
+        <CostResource resource="plastic" amount={plastic} available={city?.plastic} />
+        <CostResource resource="mushroom" amount={mushroom} available={city?.mushroom} />
+        {plasma > 0 ? <CostResource resource="plasma" amount={plasma} available={city?.plasma} /> : null}
+        <li className={classNames(chipClass, 'flex items-center gap-1.5 border-rust/50 bg-chrome/60 text-amber')}>
+          <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center text-label"><IconDuration /></span>
+          <span className="sr-only">Durée : </span>
+          {formatTime(duration)}
         </li>
       </ul>
       {action}

@@ -1,7 +1,7 @@
 import React from 'react'
 import type { ReportTerraformMetadata } from '@eoneom/api-client'
 
-import { formatCoordinates } from '#helpers/transform'
+import { CoordinatesLink } from '#ui/coordinates-link'
 import { LayoutDetailsContent } from '#ui/layout/details/content'
 import {
   OutpostTerraformTypeLabels,
@@ -40,7 +40,7 @@ export const TerraformReportDetails: React.FC<{
   <LayoutDetailsContent>
     <h1>{title}</h1>
     <p className="details-meta">
-      {terraform?.location.kind === 'city' ? terraform.location.name ?? 'Ville' : 'Avant-poste'} {formatCoordinates(destination)}
+      {terraform?.location.kind === 'city' ? terraform.location.name ?? 'Ville' : 'Avant-poste'} <CoordinatesLink coordinates={destination} />
     </p>
     {terraform ? (
       <>

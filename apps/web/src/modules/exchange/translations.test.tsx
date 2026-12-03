@@ -1,21 +1,24 @@
+import React from 'react'
+import { render } from '@testing-library/react'
 import { ExchangeResource } from '@eoneom/api-client'
 import { describe, expect, it } from 'vitest'
 
 import {
   formatDeliveryDuration,
-  formatLotSize,
-  formatLots,
   formatRelativeExpiry,
-  formatReservedResources,
   formatTradeSpan,
 } from './translations'
+import { ExchangeLotSize, ExchangeLots, ExchangePrice } from './amounts'
+
+const text = (node: React.ReactElement) => render(node).container.textContent?.replace(/\s/g, ' ')
 
 describe('exchange translations', () => {
-  it('describes the lot of each pair', () => {
-    expect(formatLotSize(ExchangeResource.PLASTIC)).toBe('1 lot = 100 plastique')
-    expect(formatLotSize(ExchangeResource.PLASMA)).toBe('1 lot = 1 plasma')
-    expect(formatLots(ExchangeResource.MUSHROOM, 3)).toBe('3 lots (300 champignon)')
-    expect(formatLots(ExchangeResource.PLASMA, 1)).toBe('1 lot (1 plasma)')
+  it('describes the lot of each pair with the resource icons (slice 067)', () => {
+    expect(text(<ExchangeLotSize resource={ExchangeResource.PLASTIC} />)).toBe('1 lot = 100 plastique')
+    expect(text(<ExchangeLotSize resource={ExchangeResource.PLASMA} />)).toBe('1 lot = 1 plasma')
+    expect(text(<ExchangeLots resource={ExchangeResource.MUSHROOM} lots={3} />)).toBe('3 lots (300 champignon)')
+    expect(text(<ExchangeLots resource={ExchangeResource.PLASMA} lots={1} />)).toBe('1 lot (1 plasma)')
+    expect(text(<ExchangePrice price={12} />)).toBe('12 eau pure / lot')
   })
 
   it('formats the delivery time', () => {
@@ -24,10 +27,6 @@ describe('exchange translations', () => {
     expect(formatDeliveryDuration(125 * 60_000)).toBe('2 h 05 min')
   })
 
-  it('lists the reserved resources in French', () => {
-    expect(formatReservedResources({ plastic: 300, mushroom: 0, plasma: 0, water: 0 })).toBe('300 plastique')
-    expect(formatReservedResources({ plastic: 0, mushroom: 0, plasma: 0, water: 45 })).toBe('45 eau pure')
-  })
 
   it('says how long an order has left before it expires (slice 046)', () => {
     const now = 1_000_000

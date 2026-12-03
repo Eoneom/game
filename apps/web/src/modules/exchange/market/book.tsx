@@ -5,6 +5,7 @@ import { ExchangeSide, type ExchangeBookLevel, type ExchangeResource } from '@eo
 import { useExchangeBook } from '#exchange/hooks'
 import { sectionTitleClass, sideToneClass } from '#exchange/styles'
 import { ExchangeSideActionLabels } from '#exchange/translations'
+import { formatResourceAmount } from '#ui/resource/format'
 
 /** Side a click on a level of `levelSide` fills: an ask is bought, a bid is sold into (slice 046). */
 const prefillSideFor = (levelSide: ExchangeSide): ExchangeSide =>
@@ -31,8 +32,8 @@ const Levels: React.FC<{
               <button
                 type="button"
                 className="grid w-full grid-cols-[4rem_5rem_minmax(0,1fr)] items-center gap-3 rounded-sm border border-transparent px-2 py-1 text-left transition hover:border-rust hover:bg-chrome-2"
-                aria-label={`${ExchangeSideActionLabels[side]} à ${level.price} eau pure / lot — ${level.lots} lot${level.lots > 1 ? 's' : ''}${level.own_lots > 0 ? `, dont ${level.own_lots} à vous` : ''}`}
-                title={`${ExchangeSideActionLabels[side]} à ${level.price} eau pure / lot`}
+                aria-label={`${ExchangeSideActionLabels[side]} à ${formatResourceAmount('water', level.price)} / lot — ${level.lots} lot${level.lots > 1 ? 's' : ''}${level.own_lots > 0 ? `, dont ${level.own_lots} à vous` : ''}`}
+                title={`${ExchangeSideActionLabels[side]} à ${formatResourceAmount('water', level.price)} / lot`}
                 onClick={() => onPick(side, level.price)}
               >
                 <span className={classNames('font-mono text-body tabular-nums', sideToneClass(levelSide))}>{level.price}</span>

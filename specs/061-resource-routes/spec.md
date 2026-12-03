@@ -207,3 +207,7 @@ Kept for later (player decision: « keep other ideas, build only resource routes
 6. Route trips do not send a transport report to the owner; the route history replaces it (the ally still gets a delivery report).
 7. No limit on the number of routes beyond the movement cap.
 8. Origin lost → route deleted; destination lost or alliance ended → route paused.
+
+## UI consistency (slice 067)
+
+Endpoints are `RouteEndpointLabel`s (ally owner as `PlayerLink`, city name, coordinates link, « Lieu disparu »); cargo, history and thresholds show resource icons; the form options use « (x, y) » and its amount fields use `ResourceLabel`; delete uses the in-place `ConfirmButton`.

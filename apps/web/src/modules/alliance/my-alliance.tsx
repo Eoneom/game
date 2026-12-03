@@ -1,5 +1,4 @@
 import React, { useState } from 'react'
-import { Link } from '@tanstack/react-router'
 import {
   ALLIANCE_DESCRIPTION_MAX_LENGTH,
   AllianceRole,
@@ -7,10 +6,11 @@ import {
 } from '@eoneom/api-client'
 
 import { client } from '#helpers/api'
-import { formatCoordinates, formatDate } from '#helpers/transform'
+import { formatDate } from '#helpers/transform'
 import { Button } from '#ui/button'
-import { useLocation } from '#location/context'
-import { useListCities } from '#city/hooks'
+import { ConfirmButton } from '#ui/confirm-button'
+import { CoordinatesLink } from '#ui/coordinates-link'
+import { LinkifiedText } from '#ui/linkified-text'
 import { useAllianceAction, useAllianceApplications } from '#alliance/hooks'
 import {
   AllianceRoleLabels,
@@ -26,14 +26,6 @@ import { RouteRefusals } from '#route/refusals'
 
 type MyAllianceData = NonNullable<AllianceMineDataResponse['alliance']>
 type Member = MyAllianceData['members'][number]
-
-const MapLink = Link as React.ComponentType<{
-  to: string
-  params?: Record<string, string>
-  search?: Record<string, number>
-  className?: string
-  children: React.ReactNode
-}>
 
 const InviteForm: React.FC = () => {
   const [ playerName, setPlayerName ] = useState('')
@@ -83,7 +75,7 @@ const ReceivedApplications: React.FC = () => {
           <li key={application.id} className="space-y-1 rounded-sm border border-rust/30 p-2">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <div className="text-body text-amber">{application.player.name}</div>
+                <div className="text-body"><PlayerLink id={application.player.id} name={application.player.name} /></div>
                 <div className="text-caption text-label">Le {formatDate(application.created_at)}</div>
               </div>
               <div className="flex gap-2">
@@ -92,7 +84,7 @@ const ReceivedApplications: React.FC = () => {
               </div>
             </div>
             {application.message && (
-              <p className="m-0 whitespace-pre-wrap text-body text-amber-dim">{application.message}</p>
+              <p className="m-0 whitespace-pre-wrap text-body text-amber-dim"><LinkifiedText text={application.message} /></p>
             )}
           </li>
         ))}
@@ -105,8 +97,7 @@ const MemberRow: React.FC<{
   member: Member
   viewerRole: AllianceRole
   isViewer: boolean
-  mapCityId: string | null
-}> = ({ member, viewerRole, isViewer, mapCityId }) => {
+}> = ({ member, viewerRole, isViewer }) => {
   const setRole = useAllianceAction(
     (token, role: AllianceRole.OFFICIER | AllianceRole.MEMBRE) => client.alliance.setRole(token, { player_id: member.player_id, role }),
     { success: 'Rôle modifié' }
@@ -142,30 +133,18 @@ const MemberRow: React.FC<{
               </Button>
             )}
             {isChef && (
-              <Button
-                variant="ghost"
+              <ConfirmButton
                 disabled={transfer.isPending}
-                onClick={() => {
-                  if (window.confirm(`Transmettre la direction de l'alliance à ${member.name} ? Vous deviendrez officier.`)) {
-                    transfer.mutate(member.player_id)
-                  }
-                }}
+                consequence={`${member.name} dirige l'alliance, vous devenez officier.`}
+                onConfirm={() => transfer.mutate(member.player_id)}
               >
                 Nommer chef
-              </Button>
+              </ConfirmButton>
             )}
             {canKick({ viewer: viewerRole, target: member.role }) && (
-              <Button
-                variant="danger"
-                disabled={kick.isPending}
-                onClick={() => {
-                  if (window.confirm(`Exclure ${member.name} de l'alliance ?`)) {
-                    kick.mutate(member.player_id)
-                  }
-                }}
-              >
+              <ConfirmButton variant="danger" disabled={kick.isPending} onConfirm={() => kick.mutate(member.player_id)}>
                 Exclure
-              </Button>
+              </ConfirmButton>
             )}
           </div>
         )}
@@ -173,18 +152,7 @@ const MemberRow: React.FC<{
       <ul className="m-0 flex list-none flex-wrap gap-2 p-0 text-meta text-amber-dim">
         {member.cities.map(city => (
           <li key={city.id}>
-            {mapCityId ? (
-              <MapLink
-                to="/city/$cityId/world/map"
-                params={{ cityId: mapCityId }}
-                search={{ x: city.coordinates.x, y: city.coordinates.y }}
-                className="hover:text-amber hover:underline"
-              >
-                {city.name} ({formatCoordinates(city.coordinates)})
-              </MapLink>
-            ) : (
-              <span>{city.name} ({formatCoordinates(city.coordinates)})</span>
-            )}
+            {city.name} <CoordinatesLink coordinates={city.coordinates} />
           </li>
         ))}
       </ul>
@@ -242,10 +210,6 @@ export const MyAlliance: React.FC<{
   /** Players whose resource routes the viewer refuses (slice 061). */
   routeRefusals?: string[]
 }> = ({ alliance, viewerId, routeRefusals = [] }) => {
-  const { cityId } = useLocation()
-  const { data: citiesData } = useListCities()
-  const mapCityId = cityId ?? citiesData?.cities[0]?.id ?? null
-
   const leave = useAllianceAction((token, _: void) => client.alliance.leave(token), { success: 'Vous avez quitté l\'alliance' })
   const dissolve = useAllianceAction((token, _: void) => client.alliance.dissolve(token), { success: 'Alliance dissoute' })
 
@@ -260,7 +224,7 @@ export const MyAlliance: React.FC<{
           Votre rôle : {AllianceRoleLabels[alliance.viewer_role]} — fondée le {formatDate(alliance.created_at)}
         </p>
         {alliance.description
-          ? <p className="m-0 whitespace-pre-wrap text-body text-amber-dim">{alliance.description}</p>
+          ? <p className="m-0 whitespace-pre-wrap text-body text-amber-dim"><LinkifiedText text={alliance.description} /></p>
           : <p className="m-0 text-body text-label">Pas de description.</p>}
         {isChef && <DescriptionEditor description={alliance.description} />}
       </header>
@@ -276,7 +240,6 @@ export const MyAlliance: React.FC<{
               member={member}
               viewerRole={alliance.viewer_role}
               isViewer={member.player_id === viewerId}
-              mapCityId={mapCityId}
             />
           ))}
         </ul>
@@ -296,17 +259,14 @@ export const MyAlliance: React.FC<{
 
       <section className="flex flex-wrap gap-2">
         {!isChef && (
-          <Button
+          <ConfirmButton
             variant="danger"
             disabled={leave.isPending}
-            onClick={() => {
-              if (window.confirm('Quitter l\'alliance ? Vous devrez attendre 24 h avant d\'en rejoindre une autre.')) {
-                leave.mutate()
-              }
-            }}
+            consequence="Vous devrez attendre 24 h avant d'en rejoindre une autre."
+            onConfirm={() => leave.mutate()}
           >
             Quitter l&apos;alliance
-          </Button>
+          </ConfirmButton>
         )}
         {isChef && (
           <>
@@ -315,17 +275,14 @@ export const MyAlliance: React.FC<{
                 Pour quitter l&apos;alliance, nommez d&apos;abord un autre chef.
               </p>
             )}
-            <Button
+            <ConfirmButton
               variant="danger"
               disabled={dissolve.isPending}
-              onClick={() => {
-                if (window.confirm('Dissoudre l\'alliance ? Tous les membres la quittent et l\'historique de discussion est supprimé.')) {
-                  dissolve.mutate()
-                }
-              }}
+              consequence="Tous les membres la quittent et l'historique de discussion est supprimé."
+              onConfirm={() => dissolve.mutate()}
             >
               Dissoudre
-            </Button>
+            </ConfirmButton>
           </>
         )}
       </section>

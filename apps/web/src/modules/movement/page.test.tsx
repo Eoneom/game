@@ -126,7 +126,7 @@ describe('MovementPage (slice 045)', () => {
     const rows = within(screen.getByRole('tabpanel')).getAllByRole('row')
     expect(rows).toHaveLength(3)
     expect(rows[1]).toHaveTextContent('Explorer')
-    expect(rows[1]).toHaveTextContent('Alpha (3.4)')
+    expect(rows[1]).toHaveTextContent('Alpha (3, 4)')
     expect(rows[1]).toHaveTextContent('2 unités')
   })
 

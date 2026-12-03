@@ -4,7 +4,10 @@ import { TroopTranslations } from '#troop/translations'
 import { troopImageSrc } from '#troop/image'
 import React from 'react'
 import { LayoutDetailsContent } from '#ui/layout/details/content'
-import { formatCoordinates } from '#helpers/transform'
+import { CoordinatesLink } from '#ui/coordinates-link'
+import { ResourceLabel } from '#ui/resource/resource-label'
+import { ResourceAmount } from '#ui/resource/resource-amount'
+import { ResourceList } from '#ui/resource/resource-list'
 import { CombatStrategyLabels } from '#movement/translations'
 import {
   confederationDefenseLines,
@@ -30,12 +33,8 @@ import { CaravanReportDetails, WorldEventReportDetails } from '#communication/re
 import { GuildReportDetails } from '#communication/report/guild-details'
 import { TerraformReportDetails } from '#terraform/report-details'
 import { artImageProps } from '#ui/art-image'
-import {
-  ExchangeResourceLabels,
-  ExchangeSideLabels,
-  formatLots,
-  formatPrice,
-} from '#exchange/translations'
+import { ExchangeResourceLabels, ExchangeSideLabels } from '#exchange/translations'
+import { ExchangeLots, ExchangePrice } from '#exchange/amounts'
 
 interface Props {
   report?: Report
@@ -47,15 +46,17 @@ type ReportResources = { plastic: number; mushroom: number; plasma: number; wate
 const hasResources = (resources: ReportResources) =>
   resources.plastic > 0 || resources.mushroom > 0 || resources.plasma > 0 || (resources.water ?? 0) > 0
 
-const formatResources = (resources: ReportResources) => {
-  const parts = [
-    resources.plastic > 0 ? `${resources.plastic} plastique` : null,
-    resources.mushroom > 0 ? `${resources.mushroom} champignon` : null,
-    resources.plasma > 0 ? `${resources.plasma} plasma` : null,
-    (resources.water ?? 0) > 0 ? `${resources.water} eau pure` : null,
-  ].filter(Boolean)
-  return parts.join(', ')
-}
+/** Amounts of a report with their icons (slice 067). */
+const Amounts: React.FC<{ resources: ReportResources, empty?: React.ReactNode }> = ({ resources, empty }) => (
+  <ResourceList amounts={resources} empty={empty} />
+)
+
+/** « origin → destination » of a report, both as coordinates links. */
+const ReportRoute: React.FC<{ report: Report }> = ({ report }) => (
+  <p className="details-meta">
+    <CoordinatesLink coordinates={report.origin} /> <span aria-hidden>→</span><span className="sr-only">vers</span> <CoordinatesLink coordinates={report.destination} />
+  </p>
+)
 
 const winnerLabel = (winner: string) => {
   if (winner === 'attacker') return 'Attaquant'
@@ -106,8 +107,8 @@ export const ReportDetails: React.FC<Props> = ({ report }) => {
     return (
       <LayoutDetailsContent>
         <h1>{ReportTypeLabels[report.type]}</h1>
-        <h2 className="details-section">Source: {formatCoordinates(report.origin)}</h2>
-        <h2 className="details-section">Destination: {formatCoordinates(report.destination)}</h2>
+        <h2 className="details-section">Source : <CoordinatesLink coordinates={report.origin} /></h2>
+        <h2 className="details-section">Destination : <CoordinatesLink coordinates={report.destination} /></h2>
         {wreckage_line && <p className="details-meta">{wreckage_line}</p>}
         <h2 className="details-section">Troupes</h2>
         <ul>
@@ -129,17 +130,17 @@ export const ReportDetails: React.FC<Props> = ({ report }) => {
       <LayoutDetailsContent>
         <h1>{ReportTypeLabels[report.type]} : {ExchangeSideLabels[trade.side].toLowerCase()} de {ExchangeResourceLabels[trade.resource].toLowerCase()}</h1>
         <p className="details-meta">
-          {formatLots(trade.resource, trade.lots)} à {formatPrice(trade.price)}, avec {trade.counterparty_name}.
+          <ExchangeLots resource={trade.resource} lots={trade.lots} /> à <ExchangePrice price={trade.price} />, avec {trade.counterparty_name}.
         </p>
         <p className="details-meta">
-          Votre ville : {trade.city.name} ({formatCoordinates(trade.city.coordinates)}) · ville partenaire :{' '}
-          {trade.counterparty_city.name} ({formatCoordinates(trade.counterparty_city.coordinates)})
+          Votre ville : {trade.city.name} <CoordinatesLink coordinates={trade.city.coordinates} /> · ville partenaire :{' '}
+          {trade.counterparty_city.name} <CoordinatesLink coordinates={trade.counterparty_city.coordinates} />
         </p>
-        <p className="details-meta">Vous envoyez {formatResources(sent)}, arrivée {at(trade.outgoing_arrive_at)}.</p>
-        <p className="details-meta">Vous recevez {formatResources(report.resources)}, arrivée {at(trade.incoming_arrive_at)}.</p>
+        <p className="details-meta">Vous envoyez <Amounts resources={sent} />, arrivée {at(trade.outgoing_arrive_at)}.</p>
+        <p className="details-meta">Vous recevez <Amounts resources={report.resources} />, arrivée {at(trade.incoming_arrive_at)}.</p>
         {trade.refunded_water > 0 && (
           <p className="details-meta">
-            Différence avec votre prix limite rendue à votre stock : {trade.refunded_water} eau pure.
+            Différence avec votre prix limite rendue à votre stock : <ResourceAmount resource="water" amount={trade.refunded_water} />.
           </p>
         )}
         <p className="details-meta">Les convois de la bourse ne peuvent pas être interceptés.</p>
@@ -170,15 +171,13 @@ export const ReportDetails: React.FC<Props> = ({ report }) => {
     return (
       <LayoutDetailsContent>
         <h1>{ReportTypeLabels[report.type]}</h1>
-        <p className="details-meta">
-          {formatCoordinates(report.origin)} → {formatCoordinates(report.destination)}
-        </p>
+        <ReportRoute report={report} />
         <p>
           Livraison de{' '}
           {report.delivery
             ? <PlayerLink id={report.delivery.sender_player_id} name={report.delivery.sender_name} />
             : 'un allié'}
-          {' '}: {formatResources(report.resources) || 'rien'}
+          {' '}: <Amounts resources={report.resources} empty="rien" />
         </p>
         {report.delivery && <p className="details-meta">Route « {report.delivery.route_name} ». Le surplus repart avec les transporteurs.</p>}
       </LayoutDetailsContent>
@@ -189,9 +188,7 @@ export const ReportDetails: React.FC<Props> = ({ report }) => {
     return (
       <LayoutDetailsContent>
         <h1>{ReportTypeLabels[report.type]}</h1>
-        <p className="details-meta">
-          {formatCoordinates(report.origin)} → {formatCoordinates(report.destination)}
-        </p>
+        <ReportRoute report={report} />
         {report.reinforcement && (
           <p className="details-meta">
             <PlayerLink id={report.reinforcement.owner_player_id} name={report.reinforcement.owner_name} /> a stationné des troupes dans votre ville. Elles défendent avec votre
@@ -230,9 +227,7 @@ export const ReportDetails: React.FC<Props> = ({ report }) => {
       <LayoutDetailsContent>
         <h1>{ReportTypeLabels[report.type]}</h1>
         {battle.outcome.world_event && <p className="details-meta text-danger">{battle.outcome.world_event.label}</p>}
-        <p className="details-meta">
-          {formatCoordinates(report.origin)} → {formatCoordinates(report.destination)}
-        </p>
+        <ReportRoute report={report} />
         {report.battle_players && (
           <p className="details-meta">
             <PlayerLink id={battle.attacker_player_id} name={report.battle_players.attacker_name} />
@@ -255,10 +250,10 @@ export const ReportDetails: React.FC<Props> = ({ report }) => {
           </p>
         )}
         {hasResources(report.resources) && (
-          <p className="details-meta">Butin : {formatResources(report.resources)}</p>
+          <p className="details-meta">Butin : <Amounts resources={report.resources} /></p>
         )}
         {battle.perspective === 'defender' && battle.sheltered && hasResources(battle.sheltered) && (
-          <p className="details-meta">Protégé par l&apos;abri : {formatResources(battle.sheltered)}</p>
+          <p className="details-meta">Protégé par l&apos;abri : <Amounts resources={battle.sheltered} /></p>
         )}
         <h2 className="details-section">Pertes (votre camp)</h2>
         <ul>
@@ -301,7 +296,7 @@ export const ReportDetails: React.FC<Props> = ({ report }) => {
               <th>Tour</th>
               <th>Att. (attaque / vie)</th>
               <th>Déf. (attaque / vie)</th>
-              {has_plasma && <th>Plasma dépensé</th>}
+              {has_plasma && <th><ResourceLabel resource="plasma">dépensé</ResourceLabel></th>}
               {has_shield && <th>Bouclier</th>}
               {has_spores && <th>Spores</th>}
               {has_barbed_wire && <th>Barbelés</th>}
@@ -337,16 +332,16 @@ export const ReportDetails: React.FC<Props> = ({ report }) => {
 
   return <LayoutDetailsContent>
     <h1>{ReportTypeLabels[report.type]}</h1>
-    <h2 className="details-section">Source: {formatCoordinates(report.origin)}</h2>
-    <h2 className="details-section">Destination: {formatCoordinates(report.destination)}</h2>
+    <h2 className="details-section">Source : <CoordinatesLink coordinates={report.origin} /></h2>
+    <h2 className="details-section">Destination : <CoordinatesLink coordinates={report.destination} /></h2>
     {hasResources(report.resources) && (
       <p className="details-meta">
-        Ressources transportées : {formatResources(report.resources)}
+        Ressources transportées : <Amounts resources={report.resources} />
       </p>
     )}
     {hasResources(report.remaining_resources) && (
       <p className="details-meta">
-        Ressources restantes renvoyées à l&apos;origine : {formatResources(report.remaining_resources)}
+        Ressources restantes renvoyées à l&apos;origine : <Amounts resources={report.remaining_resources} />
       </p>
     )}
     <h2 className="details-section">Troupes</h2>

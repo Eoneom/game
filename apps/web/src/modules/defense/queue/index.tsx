@@ -9,6 +9,7 @@ import {
   useReorderDefenseQueue
 } from '#defense/hooks'
 import { Button } from '#ui/button'
+import { ConfirmButton } from '#ui/confirm-button'
 import { CountdownProgress } from '#ui/countdown-progress'
 import { EntityThumb } from '#ui/entity-thumb'
 import { QueuePanel } from '#ui/queue-panel'
@@ -57,15 +58,16 @@ export const DefenseBuildQueue: React.FC<Props> = ({ cityId }) => {
               elapsedProgress={elapsedProgress}
               remainingSeconds={remainingSeconds}
             />
-            <Button
+            <ConfirmButton
               variant="danger"
-              onClick={() => {
+              consequence="Les défenses déjà construites restent ; le temps de celle en cours est perdu."
+              onConfirm={() => {
                 cancelBuild.mutate()
                 reset()
               }}
             >
               Annuler
-            </Button>
+            </ConfirmButton>
           </div>
         </div>
       ) : undefined}

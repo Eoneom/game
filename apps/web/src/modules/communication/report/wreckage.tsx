@@ -16,16 +16,13 @@ import { LayoutDetailsContent } from '#ui/layout/details/content'
 import { TroopTranslations } from '#troop/translations'
 import { troopImageSrc } from '#troop/image'
 import { useOptionalLocation } from '#location/context'
-import { formatLocationLabel, useLocationDirectory } from '#movement/location-label'
+import { LocationLabel, useLocationDirectory } from '#movement/location-label'
 import { MovementOrigin, movementListPath, movementSendPath } from '#movement/navigation'
 import { ReportTypeLabels } from '#communication/report/translations'
 import { artImageProps } from '#ui/art-image'
-import {
-  Wreckage,
-  formatAmount,
-  formatWreckageNonZero,
-  isWreckageEmpty,
-} from '#map/wreckage'
+import { Wreckage, formatAmount, isWreckageEmpty } from '#map/wreckage'
+import { CoordinatesLink } from '#ui/coordinates-link'
+import { ResourceList } from '#ui/resource/resource-list'
 
 const AnyLink = Link as unknown as React.ComponentType<{
   to: string
@@ -50,16 +47,19 @@ const useActingOrigin = (): MovementOrigin | null => {
   return null
 }
 
-/** Battle report wreckage lines (slice 048), per perspective. */
+/** Non-zero wreckage amounts with their icons (slice 067, were glyphs before). */
+const Amounts: React.FC<{ wreckage: Wreckage }> = ({ wreckage }) => <ResourceList amounts={wreckage} />
+
+/** Battle report wreckage lines (slice 048), per perspective; nodes since 067. */
 export const battleWreckageLines = (wreckage: ReportBattleWreckage, cell: Coordinates) => ({
-  created: `Épaves laissées par la bataille : ${isWreckageEmpty(wreckage.created) ? 'aucune' : formatWreckageNonZero(wreckage.created)}`,
-  hauled: isWreckageEmpty(wreckage.hauled) ? null : `Vos transporteurs ont récupéré ${formatWreckageNonZero(wreckage.hauled)}`,
+  created: <>Épaves laissées par la bataille : {isWreckageEmpty(wreckage.created) ? 'aucune' : <Amounts wreckage={wreckage.created} />}</>,
+  hauled: isWreckageEmpty(wreckage.hauled) ? null : <>Vos transporteurs ont récupéré <Amounts wreckage={wreckage.hauled} /></>,
   overflow: isWreckageEmpty(wreckage.returned_overflow)
     ? null
-    : `Entrepôts pleins : ${formatWreckageNonZero(wreckage.returned_overflow)} laissés sur place`,
+    : <>Entrepôts pleins : <Amounts wreckage={wreckage.returned_overflow} /> laissés sur place</>,
   left: isWreckageEmpty(wreckage.left)
     ? 'Plus aucune épave sur la case.'
-    : `Restent sur la case (${cell.x}, ${cell.y}) : ${formatWreckageNonZero(wreckage.left)}`,
+    : <>Restent sur la case <CoordinatesLink coordinates={cell} /> : <Amounts wreckage={wreckage.left} /></>,
   can_collect: !isWreckageEmpty(wreckage.left),
 })
 
@@ -86,15 +86,16 @@ export const BattleWreckageSection: React.FC<{ wreckage: ReportBattleWreckage; r
         <>
           <p className="details-meta">{lines.hauled}</p>
           {wreckage.hauled_to === 'location' && (
-            <p className="details-meta">Livré à {formatLocationLabel(report.destination, directory)}</p>
+            <p className="details-meta">Livré à <LocationLabel coordinates={report.destination} directory={directory} /></p>
           )}
           {wreckage.hauled_to === 'return_trip' && (
             <p className="details-meta">
               {wreckage.return_movement_id && origin ? (
-                <AnyLink to={`${movementListPath(origin)}/${wreckage.return_movement_id}`}>
-                  En route vers {formatLocationLabel(report.origin, directory)}
-                </AnyLink>
-              ) : <>En route vers {formatLocationLabel(report.origin, directory)}</>}
+                <>
+                  <AnyLink to={`${movementListPath(origin)}/${wreckage.return_movement_id}`}>En route</AnyLink>
+                  {' '}vers <LocationLabel coordinates={report.origin} directory={directory} />
+                </>
+              ) : <>En route vers <LocationLabel coordinates={report.origin} directory={directory} /></>}
             </p>
           )}
           {lines.overflow && <p className="details-meta">{lines.overflow}</p>}
@@ -130,8 +131,8 @@ export const collectReportLines = (report: Pick<Report, 'resources' | 'remaining
   return {
     collected: isWreckageEmpty(collected)
       ? 'Il n\'y avait plus rien à récupérer : d\'autres sont passés avant vous.'
-      : `Récupéré : ${formatWreckageNonZero(collected)}`,
-    left: isWreckageEmpty(left) ? 'La case est vide.' : `Reste sur place : ${formatWreckageNonZero(left)}`,
+      : <>Récupéré : <Amounts wreckage={collected} /></>,
+    left: isWreckageEmpty(left) ? 'La case est vide.' : <>Reste sur place : <Amounts wreckage={left} /></>,
     // Collectors take what they can carry: anything left means they filled up.
     capacity: !isWreckageEmpty(left) && !isWreckageEmpty(collected)
       ? `Capacité pleine (${formatAmount(capacity)})`
@@ -144,7 +145,7 @@ export const CollectReportDetails: React.FC<{ report: Report }> = ({ report }) =
   return (
     <LayoutDetailsContent>
       <h1>{ReportTypeLabels[report.type]}</h1>
-      <p className="details-meta">Récupération en ({report.destination.x}, {report.destination.y})</p>
+      <p className="details-meta">Récupération en <CoordinatesLink coordinates={report.destination} /></p>
       <p className="details-meta">{lines.collected}</p>
       <p className="details-meta">{lines.left}</p>
       <p className="details-meta">{lines.capacity}</p>
@@ -162,11 +163,11 @@ export const CollectReportDetails: React.FC<{ report: Report }> = ({ report }) =
 }
 
 /** Spy report line: present on successful reports written since slice 048. */
-export const spyWreckageLine = (wreckage: Wreckage | undefined): string | null => {
+export const spyWreckageLine = (wreckage: Wreckage | undefined): React.ReactNode => {
   if (!wreckage) return null
-  return isWreckageEmpty(wreckage) ? 'Aucune épave sur la case' : `Épaves sur la case : ${formatWreckageNonZero(wreckage)}`
+  return isWreckageEmpty(wreckage) ? 'Aucune épave sur la case' : <>Épaves sur la case : <Amounts wreckage={wreckage} /></>
 }
 
 /** Exploration report line: the report's resources hold the wreckage seen (slice 048). */
-export const explorationWreckageLine = (resources: ResourceLike): string | null =>
-  isWreckageEmpty(asWreckage(resources)) ? null : `Épaves découvertes : ${formatWreckageNonZero(asWreckage(resources))}`
+export const explorationWreckageLine = (resources: ResourceLike): React.ReactNode =>
+  isWreckageEmpty(asWreckage(resources)) ? null : <>Épaves découvertes : <Amounts wreckage={asWreckage(resources)} /></>

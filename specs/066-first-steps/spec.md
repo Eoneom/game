@@ -1,6 +1,6 @@
 # Slice 066 — First steps: a short tutorial and a dock that grows with the colony
 
-**Status**: Planned.
+**Status**: Implemented on `main` (slice 066): migration `00038_first_steps` (tutorial columns on `player`, `player_dock_entry`, every existing player `preexisting`), the boot backfill `ensureDockBackfill()` after the objective backfill, `GET /player/onboarding` with the dock reveal evaluated and stored, `POST /player/onboarding/seen` and `/tutorial`, the dock in three groups with the « Nouveau » plate and reveal radio, the HUD player menu, and the six-bubble tutorial. See [Implementation notes](#implementation-notes).
 
 ## Summary
 
@@ -163,10 +163,10 @@ Each bubble: a stencilled title, two or three short sentences, « Étape n sur 6
 
 | # | Anchor (`data-tutorial`) | Title | Text |
 | --- | --- | --- | --- |
-| 1 | `resources` (the HUD counters) | « Vos ressources » | « Bienvenue dans votre colonie. Plastique, champignons, plasma, eau et énergie montent en direct ; la production par heure est inscrite dessous. Un entrepôt plein passe au rouge et ne stocke plus rien : survolez un compteur pour voir sa capacité, cliquez pour le détail. » |
-| 2 | `world` (the part of the map the panels leave visible: the world area minus `occludedLeft`) | « Le monde » | « Autour de votre ville s'étend la carte. Cliquez sur une case pour l'ouvrir dans le panneau de détail : terrain, ressources, occupants. Glissez pour vous déplacer, la molette zoome. » |
+| 1 | `resources` (the HUD counters) | « Vos ressources » | « Bienvenue dans votre colonie. Plastique, champignons, plasma et eau montent en direct, la production par heure inscrite dessous ; l'énergie compare ce que la ville consomme à ce qu'elle produit. Un entrepôt plein passe au rouge et ne stocke plus rien : cliquez sur un compteur pour le détail. » |
+| 2 | `world` (the part of the map the panels leave visible: the world area minus `occludedLeft`) | « Le monde » | « Autour de votre ville s'étend la carte. Survolez une case pour un aperçu, cliquez dessus pour ses actions et ses détails : terrain, ressources, occupants. Glissez pour vous déplacer, la molette zoome. » |
 | 3 | `dock` (the dock `nav`) | « Le dock » | « Chaque icône ouvre un panneau. De nouvelles icônes apparaîtront à mesure que la colonie grandit : elles portent la mention « Nouveau » jusqu'à votre première visite. » |
-| 4 | `main-panel` (the open main panel, the city dashboard) | « Votre ville » | « Le tableau de bord résume la ville : chantiers en cours, production, troupes et déplacements. La croix referme le panneau et rend la carte ; le dock le rouvre. » |
+| 4 | `main-panel` (the open main panel, the city dashboard) | « Votre ville » | « Le tableau de bord résume la ville : production, énergie, chantiers, recherches et déplacements en cours. La croix referme le panneau et rend la carte ; le dock le rouvre. » |
 | 5 | `[data-dock-entry="buildings"]` | « Bâtiments » | « Tout commence ici. Choisissez un bâtiment : il s'ouvre dans le panneau de détail avec son coût, sa durée et le bouton « Construire ». Les chantiers lancés s'affichent sur le tableau de bord. » |
 | 6 | `guide` (the objectives strip of the dashboard, 052; fallback `[data-dock-entry="objectives"]`) | « Le guide prend le relais » | « Le guide vous propose une étape à la fois, avec une récompense à la clé. Première étape : « <titre de l'étape> ». Vous pourrez revoir ces premiers pas depuis le menu du joueur, en haut à droite. » |
 
@@ -239,7 +239,7 @@ Once every conditional entry is revealed, the call is two reads (player row and 
 
 ## 8. Persistence and alpha players
 
-Migration `000NN_first_steps`, **next free number at implementation time** (`00038` and `00039` are planned by [`064`](../064-fog-and-reconnaissance/spec.md) and [`065`](../065-territory/spec.md), so `00040` is expected):
+Migration **`00038_first_steps`** (066 shipped before [`064`](../064-fog-and-reconnaissance/spec.md) and [`065`](../065-territory/spec.md), which planned `00038` and `00039` and now take the next free numbers):
 
 - `player.tutorial_state text not null default 'pending'`, checked to `pending`, `completed`, `skipped`, `preexisting`;
 - `player.tutorial_closed_at timestamptz null`, `player.tutorial_closed_step smallint null`;
@@ -297,7 +297,7 @@ Manual pass in a browser at 1280 × 720 and 1920 × 1080: the six bubbles, the d
 | --- | --- |
 | Domain | `apps/server/src/core/onboarding/{constant,service,error}.ts` (+ `service.spec.ts`): entry codes, groups, always-entries, conditions as a pure function of a `DockState` (building and technology levels from the 052 state reads, Architecture included for Défense), `DOCK_BACKFILL_VERSION`, tutorial outcome and step validation |
 | Commands / queries | `apps/server/src/app/query/onboarding/overview.ts` (evaluate and store reveals, + spec), `app/command/onboarding/{seen,tutorial,backfill}.ts` (+ specs), `app/query/objective/state.ts` (reused), `app/command/player/bootstrap.ts` (backfill counter), `apps/server/src/index.ts` (boot backfill after 052's) |
-| Persistence | `apps/server/src/adapter/database/migrations/000NN_first_steps.ts`, `adapter/database/types.ts`, `adapter/database/repository/onboarding.ts`, `repository/index.ts`, `app/port/repository/{onboarding,generic}.ts`, `repository/player.ts` (tutorial columns), small counts in the movement, report, mail, defense, exchange, world event and alliance repositories where missing |
+| Persistence | `apps/server/src/adapter/database/migrations/00038_first_steps.ts`, `adapter/database/types.ts`, `adapter/database/repository/onboarding.ts`, `repository/index.ts`, `app/port/repository/{onboarding,generic}.ts`, `repository/player.ts` (tutorial columns), small counts in the movement, report, mail, defense, exchange, world event and alliance repositories where missing |
 | HTTP | `apps/server/src/web/handler/onboarding/index.ts`, `web/router.ts`, `web/known-error-codes.ts`, `web/onboarding-routes.spec.ts` |
 | API client | `packages/api-client/src/endpoints/onboarding/{shared,index}.ts`, `endpoints/index.ts` |
 | Web | `apps/web/src/modules/onboarding/{hooks,dock-reveal,ws-listener,translations}.ts`, `modules/onboarding/tutorial/{steps,placement,store,tutorial}.ts(x)`, `apps/web/src/ui/shell/{dock,hud,player-menu,world-layout,panel,screens,hud-resources}.ts(x)`, `modules/location/dashboard/objectives-strip.tsx`, `apps/web/src/modules/objective/{translations.ts,guide-tab.tsx}` (new `defense` link target; `guide_wall` links to Défense instead of Bâtiments), `index.css` (overlay, hole, « Nouveau » plate), `helpers/error-translations.ts`, the alias `#onboarding` |
@@ -316,6 +316,35 @@ Manual pass in a browser at 1280 × 720 and 1920 × 1080: the six bubbles, the d
 | [`063`](../063-bug-reports/spec.md) | New section « First steps (066) »: the bug-report button stays its own HUD icon before the clock, always visible; the new player menu sits after the clock and does not repeat it; the tutorial does not start while the bug-report form is open. |
 | [`064`](../064-fog-and-reconnaissance/spec.md) | If it ships first: one extra sentence in tutorial step 2 (§5.2); its new Guide step does not shift any reveal (conditions use step codes). |
 | `README.md` | Row 066. |
+
+## Implementation notes
+
+- **Domain** (`core/onboarding/`): `constant.ts` (14 entry codes in dock order, `DOCK_GROUPS`, always-entries, `GUIDE_STEP_DOCK_LINK`, `DOCK_BACKFILL_VERSION` 1, batch 100, counter `meta:dock_backfill_version`, tutorial states and outcomes, 6 steps), `error.ts` (`onboarding:entry-invalid`, `onboarding:tutorial-outcome-invalid`, `onboarding:tutorial-step-invalid`), `service.ts` (Guide position by code, the conditions of §2.1 as a pure function of a `DockState`, the sources each entry needs so a fully revealed player costs no state read; the Architecture level of Défense comes from `BuildingRequirement` for `city_wall`, so it follows the requirement table). These files use relative imports only, since the API client re-exports them.
+- **Latest reveal by construction**: besides the conditions of §2.1, an entry is revealed as soon as a Guide step whose « Y aller » leads to it is reached (`GUIDE_STEP_DOCK_LINK`, the server copy of the web links; a web test checks both agree). The rule of §2.2 thus holds even for a player who skipped the steps before; the spec expected the conditions alone to imply it.
+- **Overview** (`app/query/onboarding/overview.ts`, `state.ts`): system players are never evaluated; only the entries not yet revealed are, with the 052 state reads (`ObjectiveStateQuery`: building and technology levels, owned troops by role, guild and alliance membership, battles) plus the Guide rows and one aggregated SQL (`readDockCounts`: owned defenses, movements in progress, reports, letters received, Journal fragments, exchange orders, pending alliance invitations, announced or active world events, world events ended since `created_at`). Reveals are inserted with `ON CONFLICT DO NOTHING` (concurrent calls insert once) and re-listed. The always-entries are in every answer with `seen: true`; the Journal also needs the world entries of the content (059 rule).
+- **Deviation, persistence**: the tutorial columns are read and written through the new onboarding repository, not `repository/player.ts`; the small counts are one query of that repository instead of new methods in seven repositories.
+- **Alpha players before their objective backfill**: the dock backfill reads the Guide position, so it waits per player until `meta:backfill_version` of 052 is up to date (inner join on that counter). Until then, a `preexisting` player whose dock counter is still below the version has reveals stored as already seen by the overview too, so no « Nouveau » tag shows for an entry they had before.
+- **Persistence**: migration `00038_first_steps` (the number 066 actually took; 064 and 065 renumber after it): `tutorial_state text not null default 'pending'` with a check on the four states, `tutorial_closed_at`, `tutorial_closed_step smallint`, `UPDATE player SET tutorial_state = 'preexisting'`, table `player_dock_entry` (primary key `(player_id, entry)`, cascade on player delete). `down` drops the table and the columns. `bootstrapPlayer` raises `meta:dock_backfill_version` with 052's counters.
+- **HTTP**: `GET /player/onboarding`, `POST /player/onboarding/seen`, `POST /player/onboarding/tutorial`, each behind `authMiddleware`; the error codes are registered and translated (« Entrée du dock inconnue », « Issue du tutoriel inconnue », « Étape du tutoriel invalide »). API client `client.onboarding` (`overview`, `seen`, `closeTutorial`).
+- **Web** (`modules/onboarding/`, alias `#onboarding`): `useOnboarding` (key `['onboarding']`, 30 s stale), `useMarkDockSeen` (optimistic), `useCloseTutorial`; `dock-reveal.ts` (`dockVisibility`, `dockEntryPath`, `useDockAppearance`, `useMarkSeenOnScreen` called by `world-layout.tsx` with `screenOf`); `ws-listener.ts` (17 events, registered with the other listeners in `modules/auth/hooks.ts`); a Guide claim or skip invalidates `['onboarding']`.
+- **Dock and player menu**: as in §1–§4. The dock links keep their 057 badges; « nouveau » sits before the badge words in the accessible name. `PlayerMenu` (`ui/shell/player-menu.tsx`) uses `useDialogFocus` for Escape and focus return; Tab closes it and returns focus to the button. `dock.tsx` no longer reads the alliance or the session; `world-layout.tsx` no longer reads the alliance for the own profile.
+- **Tutorial** (`modules/onboarding/tutorial/`): `placement.ts` (pure), `steps.ts` (copy and anchors; the world step subtracts `occludedLeft`), `store.ts` (`startTutorial('auto' | 'replay')`, the auto start handled once per session), `tutorial.tsx` (`TutorialController` mounted once in `world-layout.tsx`). Auto start waits while a modal dialog other than the bubble or the 059 opening page (`#journal-carnet-title`) is shown. The bubble uses `useDialogFocus` (trap, focus return to the opener or the « Objectifs » entry); Escape and the arrows are also caught by a capture-phase document listener so Escape never reaches the panels' listener, wherever the focus is. Under reduced motion the overlay carries `data-motion="reduce"` and every transition and animation is off.
+- **Copy adjustments**: step 1 no longer asks to hover for the capacity (the HUD shows it inline since 057's feedback pass) and explains the energy counter; step 2 matches the map (hover card, click opens the cell menu and its details); step 4 lists what the dashboard actually shows. 064 has not shipped, so step 2 has no fog sentence.
+- **Shell** `inert` covers the skip link and `.game-shell` (HUD, dock, panels, map) while a tutorial runs, auto or replay.
+
+## Evidence
+
+Checks run on 2026-12-03, with slice 067 work in progress in the same tree.
+
+| Check | Result |
+| --- | --- |
+| `yarn client:build`, `yarn build` | pass |
+| `CI=true yarn server:test` | 306 files, 2064 tests pass (2 skipped) |
+| `yarn web:test` | every 066 test passes (onboarding, tutorial, placement, dock, HUD, player menu, screens, guide links, App, a11y); 29 failures in 18 files, all in files changed by the 067 work in progress |
+| `tsc --noEmit` | server 40 (baseline 40); web 64 (baseline 60), the 4 extra in `modules/cost/index.test.tsx` and `modules/terraform/format.test.ts` (067 work), none in 066 files |
+| Migration on a scratch copy of the database (dropped afterwards) | up: existing players `preexisting`, a new row `pending`, the check refuses other states; the backfill stored the satisfied entries of an alpha player as seen, a second run did nothing; seen on an unrevealed entry returned `null`; a second tutorial close changed nothing; down removed the table and the columns, up again worked |
+
+Not done: the manual browser pass at 1280 × 720 and 1920 × 1080.
 
 ## Assumptions (confirm on review)
 

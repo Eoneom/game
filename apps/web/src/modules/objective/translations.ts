@@ -6,13 +6,14 @@ import type {
   TaskCode,
 } from '@eoneom/api-client'
 
-/** Where a Guide hint's « Y aller » leads; city pages use the current city. */
-export type ObjectiveLinkTarget = 'building' | 'technology' | 'troop' | 'map' | 'exchange' | 'alliance' | 'guilds'
+/** Where a Guide hint's « Y aller » leads; city pages use the current city. The Enceinte is built from Défense (slice 066). */
+export type ObjectiveLinkTarget = 'building' | 'technology' | 'troop' | 'defense' | 'map' | 'exchange' | 'alliance' | 'guilds'
 
 export const OBJECTIVE_LINK_LABELS: Record<ObjectiveLinkTarget, string> = {
   building: 'Bâtiments',
   technology: 'Technologies',
   troop: 'Troupes',
+  defense: 'Défense',
   map: 'Carte',
   exchange: 'Bourse',
   alliance: 'Alliance',
@@ -116,7 +117,7 @@ export const GUIDE_STEP_COPY: Record<GuideStepCode, GuideStepCopy> = {
   guide_wall: {
     title: 'L\'Enceinte',
     hint: 'L\'Enceinte accueille vos défenses.',
-    link: 'building',
+    link: 'defense',
   },
   guide_water: {
     title: 'Eau pure',

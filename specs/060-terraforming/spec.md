@@ -223,3 +223,7 @@ Migration (next free number):
 6. A **Bâtisseurs** engineer in the convoy halves the work time.
 7. Cost tables of §2 and §3: each tier doubles the cost per point of the tier below (plasma-heavy); durations scaled by `GAME_TIME_SCALE`.
 8. Cancelling a city project refunds **80 %**; outpost materials are lost on cancel.
+
+## UI consistency (slice 067)
+
+Tier costs are `ResourceList`s against the stock (« manque N » when short); effects and coefficients use `ResourceLabel` (water reads « Eau pure », solar keeps its word); cancelling a city project or an outpost work asks for confirmation with its consequence.

@@ -1,6 +1,6 @@
 /**
  * Main panel screens (slice 057): which dock entry a route belongs to and how its panel is titled. A route that is no
- * screen (the map routes, `/`) shows the bare world.
+ * screen (the map routes, `/`) shows the bare world. The entries are the dock codes of slice 066.
  */
 export type DockEntryKey =
   | 'city'
@@ -16,7 +16,6 @@ export type DockEntryKey =
   | 'alliance'
   | 'guilds'
   | 'ranking'
-  | 'profile'
   | 'exchange'
 
 export interface Screen {
@@ -29,7 +28,10 @@ export interface Screen {
 
 const trim = (pathname: string): string => (pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname)
 
-/** The screen of a pathname, `null` for the bare world. `ownPlayerId` lights « Profil » on the player's own page. */
+/**
+ * The screen of a pathname, `null` for the bare world. `ownPlayerId` titles the player's own page « Profil »; it lights
+ * no dock entry since « Profil » moved to the player menu (slice 066).
+ */
 export const screenOf = (pathname: string, ownPlayerId?: string | null): Screen | null => {
   const path = trim(pathname)
   const segments = path.split('/').filter(Boolean)
@@ -86,7 +88,7 @@ export const screenOf = (pathname: string, ownPlayerId?: string | null): Screen 
     return { key: 'exchange', title: 'Bourse', entry: 'exchange' }
   case 'player':
     return id && id === ownPlayerId
-      ? { key: 'profile', title: 'Profil', entry: 'profile' }
+      ? { key: 'profile', title: 'Profil', entry: null }
       : { key: 'player', title: 'Profil du joueur', entry: null }
   case 'expedition':
     return { key: 'expedition', title: 'Expédition', entry: null }

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Coordinates, MovementAction, TechnologyCode, WorldTarget } from '@eoneom/api-client'
 
+import { formatCoordinates } from '#helpers/coordinates'
 import { useNow } from '#hook/now'
 import { useGetCity, useListCities } from '#city/hooks'
 import { useGetOutpost, useListOutposts } from '#outpost/hooks'
@@ -437,7 +438,7 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
   let drawerTitle = ''
   let drawerContent: React.ReactNode = null
   if (drawer?.kind === 'cell' && drawerContext) {
-    drawerTitle = `Case (${drawer.coordinates.x}, ${drawer.coordinates.y})`
+    drawerTitle = `Case ${formatCoordinates(drawer.coordinates)}`
     drawerContent = (
       <MapDrawerCell
         coordinates={drawer.coordinates}
@@ -653,4 +654,4 @@ const MapSendWizard: React.FC<{
 }
 
 const menuTitle = (coordinates: Coordinates, cityName: string | null, outpostName: string | null): string =>
-  [ cityName ?? outpostName, `(${coordinates.x}, ${coordinates.y})` ].filter(Boolean).join(' ')
+  [ cityName ?? outpostName, formatCoordinates(coordinates) ].filter(Boolean).join(' ')

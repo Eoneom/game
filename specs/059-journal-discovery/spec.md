@@ -168,6 +168,10 @@ Migration (next free number): `player.journal_opened_at` (timestamp, nullable). 
 
 The relic clue of §1 also reveals the Reliquaire building: hidden from the catalogue and refused by the server until the player has a clue (or already built it). Its inputs moved to `app/query/journal/relic-clue.ts` (`relicClueOf`, `hasRelicClue`), used by `GET /journal` and the building code.
 
+## First steps ([`066`](../066-first-steps/spec.md))
+
+The Journal dock entry goes through the dock reveal: same visibility rule (a fragment or a « Chroniques du monde » entry), now stored once revealed so it never disappears. It carries « Nouveau » until the Journal is opened (the opening page counts). Its burst and MONDE message stay and replace the generic INFO reveal message. The tutorial does not start while the opening page is shown.
+
 ## Evidence index
 
 | Area | Path |

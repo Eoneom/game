@@ -655,3 +655,7 @@ The shell banner (`ui/world-event-banner`) is replaced by HUD badges of the acti
 13. **Environmental effects apply to system players' locations** too; the AI does not react to them.
 14. **Story trigger `relic`**: [`050`](../050-relics/spec.md) relic powers fire story events through `WorldEventService.triggerStory({ code, relic_code, power_id, at })`, once per world; `server_counter` triggers sum `player_counter` codes only.
 15. **Horde loot and haul** follow [`048`](../048-battle-wreckage/spec.md)'s corrected rule with one deliberate exception: the horde loots without capturing, the loot is credited to no one, and the horde hauls no wreckage.
+
+## UI consistency (slice 067)
+
+World event page and report coordinates are links (horde cities, region or place; « Voir sur la carte » opens the cell detail); stories and chat announcements are linkified; caravan prices and convoys use resource icons.

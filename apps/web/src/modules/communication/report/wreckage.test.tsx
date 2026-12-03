@@ -19,8 +19,14 @@ vi.mock('@tanstack/react-router', () => ({
 
 afterEach(cleanup)
 
-/** French number grouping uses a narrow no-break space. */
-const plain = (text: string | null): string | null => text && text.replace(/\u202f/g, " ")
+/** Text of a line (React nodes since 067); French number grouping uses a narrow no-break space. */
+const plain = (node: React.ReactNode): string | null => {
+  if (node === null || node === undefined) return null
+  const { container, unmount } = render(<>{node}</>)
+  const text = (container.textContent ?? '').replace(/\u202f/g, ' ')
+  unmount()
+  return text
+}
 
 const NONE = { plastic: 0, mushroom: 0, plasma: 0 }
 const resources = (plastic: number, mushroom: number, plasma: number) => ({ plastic, mushroom, plasma, water: 0 })
@@ -48,10 +54,10 @@ describe('battle report wreckage lines (slice 048)', () => {
       left: { plastic: 27_500, mushroom: 18_750, plasma: 0 },
     }, { x: 4, y: 5 })
 
-    expect(plain(lines.created)).toBe('Épaves laissées par la bataille : ▣ 37 500 ◍ 18 750 ✦ 600')
-    expect(plain(lines.hauled)).toBe('Vos transporteurs ont récupéré ▣ 10 000 ✦ 600')
-    expect(plain(lines.overflow)).toBe('Entrepôts pleins : ▣ 2 000 laissés sur place')
-    expect(plain(lines.left)).toBe('Restent sur la case (4, 5) : ▣ 27 500 ◍ 18 750')
+    expect(plain(lines.created)).toBe('Épaves laissées par la bataille : 37 500 plastique, 18 750 champignon, 600 plasma')
+    expect(plain(lines.hauled)).toBe('Vos transporteurs ont récupéré 10 000 plastique, 600 plasma')
+    expect(plain(lines.overflow)).toBe('Entrepôts pleins : 2 000 plastique laissés sur place')
+    expect(plain(lines.left)).toBe('Restent sur la case (4, 5) : 27 500 plastique, 18 750 champignon')
     expect(lines.can_collect).toBe(true)
   })
 
@@ -75,14 +81,14 @@ describe('collect report (slice 048)', () => {
       resources: resources(1_500, 0, 500),
       remaining_resources: resources(3_000, 0, 0),
     }))
-    expect(plain(lines.collected)).toBe('Récupéré : ▣ 1 500 ✦ 500')
-    expect(plain(lines.left)).toBe('Reste sur place : ▣ 3 000')
+    expect(plain(lines.collected)).toBe('Récupéré : 1 500 plastique, 500 plasma')
+    expect(plain(lines.left)).toBe('Reste sur place : 3 000 plastique')
     expect(plain(lines.capacity)).toBe('Capacité pleine (2 000)')
   })
 
   it('tells a late collector that others came first', () => {
     render(<ReportDetails report={report({ troops: [ { code: TroopCode.RECYCLER, count: 1 } ] })} />)
-    expect(screen.getByText('Récupération en (4, 5)')).toBeInTheDocument()
+    expect(document.body).toHaveTextContent('Récupération en (4, 5)')
     expect(screen.getByText('Il n\'y avait plus rien à récupérer : d\'autres sont passés avant vous.')).toBeInTheDocument()
     expect(screen.getByText('La case est vide.')).toBeInTheDocument()
     expect(screen.getByText('Capacité : 200')).toBeInTheDocument()
@@ -91,16 +97,16 @@ describe('collect report (slice 048)', () => {
 
 describe('spy and exploration wreckage lines (slice 048)', () => {
   it('reads the spy field, absent on older reports', () => {
-    expect(plain(spyWreckageLine({ plastic: 0, mushroom: 750, plasma: 0 }))).toBe('Épaves sur la case : ◍ 750')
+    expect(plain(spyWreckageLine({ plastic: 0, mushroom: 750, plasma: 0 }))).toBe('Épaves sur la case : 750 champignon')
     expect(spyWreckageLine(NONE)).toBe('Aucune épave sur la case')
     expect(spyWreckageLine(undefined)).toBeNull()
   })
 
   it('reads the exploration resources, silent when nothing was found', () => {
-    expect(plain(explorationWreckageLine(resources(4_500, 1_500, 600)))).toBe('Épaves découvertes : ▣ 4 500 ◍ 1 500 ✦ 600')
+    expect(plain(explorationWreckageLine(resources(4_500, 1_500, 600)))).toBe('Épaves découvertes : 4 500 plastique, 1 500 champignon, 600 plasma')
     expect(explorationWreckageLine(resources(0, 0, 0))).toBeNull()
     render(<ReportDetails report={report({ type: ReportType.EXPLORATION, resources: resources(0, 200, 0) })} />)
-    expect(screen.getByText('Épaves découvertes : ◍ 200')).toBeInTheDocument()
+    expect(document.body).toHaveTextContent('Épaves découvertes : 200 champignon')
     expect(screen.queryByText(/Ressources transportées/)).toBeNull()
   })
 

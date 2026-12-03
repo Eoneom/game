@@ -19,7 +19,8 @@ import {
   type RouteRule,
 } from '@eoneom/api-client'
 
-import { formatCompactDuration, formatCoordinates } from '#helpers/transform'
+import { formatCompactDuration } from '#helpers/transform'
+import { formatCoordinates } from '#helpers/coordinates'
 import { useListCities } from '#city/hooks'
 import { useListOutposts } from '#outpost/hooks'
 import { useMyAlliance } from '#alliance/hooks'
@@ -29,6 +30,8 @@ import { useMovementEstimate } from '#movement/api/estimate'
 import { formatRoute } from '#movement/format'
 import { Button } from '#ui/button'
 import { useCreateRoute, useUpdateRoute } from '#route/hooks'
+import { ResourceLabel } from '#ui/resource/resource-label'
+import { amountName } from '#ui/resource/resources'
 import { RouteResourceLabels, intervalMs, intervalParts, loadOf, tripsPerDay } from '#route/format'
 
 /** One place a route can name, with what the selects show. */
@@ -81,13 +84,13 @@ const useRoutePlaces = (): { own: RoutePlace[]; allies: RoutePlace[] } => {
       ...(cities?.cities ?? []).map(city => ({
         key: `city:${city.id}`,
         endpoint: { kind: 'city' as const, id: city.id },
-        label: `${city.name} (${formatCoordinates(city.coordinates)})`,
+        label: `${city.name} ${formatCoordinates(city.coordinates)}`,
         coordinates: city.coordinates,
       })),
       ...(outposts?.outposts ?? []).filter(outpost => outpost.type === OutpostType.PERMANENT).map(outpost => ({
         key: `outpost:${outpost.id}`,
         endpoint: { kind: 'outpost' as const, id: outpost.id },
-        label: `Avant-poste (${formatCoordinates(outpost.coordinates)})`,
+        label: `Avant-poste ${formatCoordinates(outpost.coordinates)}`,
         coordinates: outpost.coordinates,
       })),
     ]
@@ -98,7 +101,7 @@ const useRoutePlaces = (): { own: RoutePlace[]; allies: RoutePlace[] } => {
         .flatMap(member => member.cities.map(city => ({
           key: `city:${city.id}`,
           endpoint: { kind: 'city' as const, id: city.id },
-          label: `[${alliance.tag}] ${member.name} · ${city.name} (${formatCoordinates(city.coordinates)})`,
+          label: `[${alliance.tag}] ${member.name} · ${city.name} ${formatCoordinates(city.coordinates)}`,
           coordinates: city.coordinates,
           ally: { tag: alliance.tag, name: member.name },
         })))
@@ -332,14 +335,14 @@ export const RouteForm: React.FC<Props> = ({ route, defaultOrigin, onDone, onCan
           <span className="text-caption text-label">Réserve au départ</span>
           {ROUTE_RESOURCES.filter(resource => !(resource === 'water' && toOutpost)).map(resource => (
             <React.Fragment key={resource}>
-              <span className="text-ink">{RouteResourceLabels[resource]}</span>
+              <ResourceLabel resource={resource} className="text-ink" />
               <NumberInput
-                label={`Quantité de ${RouteResourceLabels[resource]}`}
+                label={`Quantité de ${amountName(resource)}`}
                 value={cargo[resource].amount}
                 onChange={amount => setCargo(previous => ({ ...previous, [resource]: { ...previous[resource], amount } }))}
               />
               <NumberInput
-                label={`Réserve de ${RouteResourceLabels[resource]}`}
+                label={`Réserve de ${amountName(resource)}`}
                 value={cargo[resource].reserve}
                 onChange={reserve => setCargo(previous => ({ ...previous, [resource]: { ...previous[resource], reserve } }))}
               />

@@ -10,6 +10,7 @@ const activate = vi.fn()
 const study = vi.fn()
 let data: RelicDataResponse = relicData()
 
+vi.mock('#city/hooks', () => ({ useGetCity: () => ({ data: undefined }) }))
 vi.mock('#hook/now', () => ({ useNow: () => 1_000_000 }))
 vi.mock('#relic/hooks', () => ({
   useRelics: () => ({ data, isPending: false, isError: false }),
@@ -44,7 +45,7 @@ describe('RelicPanel (slice 050)', () => {
 
   it('activates a power with its cost, and the hidden world power too', async () => {
     render(<RelicPanel cityId="city-1" />)
-    await userEvent.click(screen.getByRole('button', { name: 'Activer · 300 eau' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Activer · 300 eau pure' }))
     expect(activate).toHaveBeenCalledWith({ copy_id: 'copy-1', power_id: 'prism.overload' })
     await userEvent.click(screen.getByRole('button', { name: 'Activer' }))
     expect(activate).toHaveBeenLastCalledWith({ copy_id: 'copy-1', power_id: 'prism.resonance' })
@@ -54,8 +55,8 @@ describe('RelicPanel (slice 050)', () => {
     data = relicData({ copies: [ prismCopy({ cooldowns: { 'prism.overload': 1_000_000 + 2 * 3_600_000 }, dormant: true }) ] })
     render(<RelicPanel cityId="city-1" />)
     expect(screen.getByText('En sommeil : aucun pouvoir n\'agit.')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Activer · 300 eau' })).toBeDisabled()
-    await userEvent.click(screen.getByRole('button', { name: /^Étudier · 5.000 plasma · 500 eau/ }))
+    expect(screen.getByRole('button', { name: 'Activer · 300 eau pure' })).toBeDisabled()
+    await userEvent.click(screen.getByRole('button', { name: /^Étudier · 5.000 plasma, 500 eau pure/ }))
     expect(study).toHaveBeenCalledWith({ copy_id: 'copy-1', kind: 'study' })
     expect(screen.getByRole('button', { name: 'Éveiller · Reliquaire niv. 5' })).toBeDisabled()
   })
@@ -98,7 +99,7 @@ describe('RelicPanel (slice 050)', () => {
     await userEvent.type(x, '40')
     await userEvent.clear(y)
     await userEvent.type(y, '41')
-    await userEvent.click(screen.getByRole('button', { name: 'Activer · 500 eau' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Activer · 500 eau pure' }))
     expect(activate).toHaveBeenCalledWith({ copy_id: 'copy-1', power_id: 'compass.survey', target: { x: 40, y: 41 } })
   })
 })

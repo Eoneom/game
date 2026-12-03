@@ -27,7 +27,11 @@ vi.mock('#auth/session', () => ({ isInvalidSessionError: () => false }))
 vi.mock('#city/hooks', () => ({ useListCities: () => ({ data: { cities: [ { id: 'c1', name: 'Alpha' } ] }, error: null, isPending: false }) }))
 vi.mock('#location/restore', () => ({ useRestoreLocation: () => undefined }))
 vi.mock('#location/context', () => ({ useLocation: () => ({ cityId: 'c1', outpostId: null }) }))
-vi.mock('#alliance/hooks', () => ({ useMyAlliance: () => ({ data: { viewer_player_id: 'me' } }) }))
+vi.mock('#onboarding/hooks', () => ({
+  useOnboarding: () => ({ data: { player: { id: 'me', name: 'Rivet' }, tutorial: { state: 'completed', closed_at: 1, closed_step: 6 }, dock: [] } }),
+  useMarkDockSeen: () => ({ mutate: vi.fn() }),
+}))
+vi.mock('#onboarding/tutorial/tutorial', () => ({ TutorialController: () => null }))
 vi.mock('#ui/shell/hud', () => ({ Hud: () => <header>HUD</header> }))
 vi.mock('#ui/shell/dock', () => ({ Dock: ({ active }: { active: string | null }) => <nav aria-label="Navigation principale">dock:{active}</nav> }))
 vi.mock('#ui/shell/player-detail', () => ({ PlayerDetail: () => null }))

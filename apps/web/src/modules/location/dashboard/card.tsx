@@ -42,6 +42,8 @@ interface Props {
   /** Grid span (`col-span-2`, `col-span-full`). */
   className?: string
   role?: 'status'
+  /** `data-tutorial` anchor of « Premiers pas » (slice 066). */
+  tutorialAnchor?: string
   children?: React.ReactNode
 }
 
@@ -59,6 +61,7 @@ export const DashboardCard: React.FC<Props> = ({
   action,
   className,
   role,
+  tutorialAnchor,
   children,
 }) => {
   const titleId = useId()
@@ -69,6 +72,7 @@ export const DashboardCard: React.FC<Props> = ({
       aria-labelledby={titleId}
       aria-busy={state === 'loading' ? true : undefined}
       role={role}
+      data-tutorial={tutorialAnchor}
       className={classNames('surface-panel min-w-0 p-4', alert && 'border-danger', className)}
     >
       <div className="mb-3 flex items-baseline justify-between gap-3">

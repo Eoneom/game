@@ -13,14 +13,11 @@ import { DashboardCard, queryCardState } from '#location/dashboard/card'
 import {
   OutpostTerraformTypeLabels,
   TerraformOutpostTierLabels,
-  TerraformResourceLabels,
   TerraformWorkStatusLabels,
   canAfford,
   formatTerraformBonus,
   formatTerraformCoefficient,
-  formatTerraformCost,
   formatTerraformDuration,
-  formatTerraformEffect,
 } from '#terraform/format'
 import {
   invalidateTerraform,
@@ -30,7 +27,9 @@ import {
   useResumeOutpostTerraform,
 } from '#terraform/hooks'
 import { TroopTranslations } from '#troop/translations'
+import { TerraformCostList, TerraformEffect, TerraformResourceLabel } from '#terraform/amounts'
 import { Button } from '#ui/button'
+import { ConfirmButton } from '#ui/confirm-button'
 import { CountdownProgress } from '#ui/countdown-progress'
 
 const WorkBlock: React.FC<{ data: TerraformOutpostData }> = ({ data }) => {
@@ -73,9 +72,13 @@ const WorkBlock: React.FC<{ data: TerraformOutpostData }> = ({ data }) => {
           <Button disabled={resume.isPending} onClick={() => resume.mutate(data.outpost_id)}>Reprendre</Button>
         ) : null}
         {work.status !== 'convoy' ? (
-          <Button variant="ghost" disabled={cancel.isPending} onClick={() => cancel.mutate(data.outpost_id)}>
+          <ConfirmButton
+            disabled={cancel.isPending}
+            consequence="Les matériaux envoyés sont perdus."
+            onConfirm={() => cancel.mutate(data.outpost_id)}
+          >
             Annuler (matériaux perdus)
-          </Button>
+          </ConfirmButton>
         ) : null}
       </div>
     </div>
@@ -156,9 +159,9 @@ const OrderForm: React.FC<{ data: TerraformOutpostData }> = ({ data }) => {
         </label>
       </div>
       <p className="m-0 font-mono text-meta tabular-nums text-amber-dim">
-        {formatTerraformEffect({ resource: improvement.resource, effective: improvement.effective, gain: tierItem.applied_gain })}
+        <TerraformEffect resource={improvement.resource} effective={improvement.effective} gain={tierItem.applied_gain} />
       </p>
-      <p className="m-0 text-caption text-label">{formatTerraformCost(tierItem.cost)}</p>
+      <p className="m-0 text-caption text-label"><TerraformCostList cost={tierItem.cost} stock={source?.stock} /></p>
       {source ? (
         <p className="m-0 text-caption text-label">
           {loading?.carriers
@@ -200,7 +203,7 @@ export const OutpostTerraformCard: React.FC<{ outpostId: string }> = ({ outpostI
           <ul className="m-0 list-none space-y-1 p-0">
             {data.types.map(type => (
               <li key={type.type} className="font-mono text-meta tabular-nums text-ink">
-                {TerraformResourceLabels[type.resource]} : terrain {formatTerraformCoefficient(type.base)}
+                <TerraformResourceLabel resource={type.resource}>: terrain {formatTerraformCoefficient(type.base)}</TerraformResourceLabel>
                 {type.bonus > 0 ? <> · aménagé {formatTerraformBonus(type.bonus)}</> : null}
                 {' '}→ {formatTerraformCoefficient(type.effective)}
                 {type.cap_reached ? <span className="text-terminal"> · plafond atteint</span> : null}

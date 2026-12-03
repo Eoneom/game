@@ -1,4 +1,6 @@
-import { formatCoordinates, formatDate } from '#helpers/transform'
+import { formatDate } from '#helpers/transform'
+import { ReportTypeLabels } from '#communication/report/translations'
+import { CoordinatesLink } from '#ui/coordinates-link'
 import { Button } from '#ui/button'
 import { ReportItem } from '#types'
 import classNames from 'classnames'
@@ -98,12 +100,12 @@ export const ReportList: React.FC<Props> = ({
             {/* A real button (accessibility pass): the clickable row was out of reach of the keyboard. */}
             <button
               type="button"
-              className="block w-full cursor-pointer p-2 text-left"
+              className="block w-full cursor-pointer px-2 pb-1 pt-2 text-left"
               onClick={() => onReportSelect(report.id)}
             >
               <span className="flex justify-between gap-2 text-meta">
                 <span className="uppercase tracking-wider text-label">
-                  {report.type}
+                  {ReportTypeLabels[report.type]}
                   {/* Unread is told in words too, not only by the amber glow. */}
                   {report.was_read ? null : <span className="ml-2 font-semibold normal-case tracking-normal text-amber">· non lu</span>}
                 </span>
@@ -111,13 +113,14 @@ export const ReportList: React.FC<Props> = ({
                   {formatDate(report.recorded_at)}
                 </time>
               </span>
-              <span className="mt-1 flex items-center gap-2 font-mono text-body">
-                <span>{formatCoordinates(report.origin)}</span>
-                <span aria-hidden>→</span>
-                <span className="sr-only">vers</span>
-                <span>{formatCoordinates(report.destination)}</span>
-              </span>
             </button>
+            {/* Outside the button: links cannot sit inside it (slice 067). */}
+            <p className="m-0 flex items-center gap-2 px-2 pb-2 text-body">
+              <CoordinatesLink coordinates={report.origin} />
+              <span aria-hidden>→</span>
+              <span className="sr-only">vers</span>
+              <CoordinatesLink coordinates={report.destination} />
+            </p>
           </li>
         ))}
       </ul>

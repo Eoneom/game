@@ -4,7 +4,8 @@ import { BuildingCode, ExchangeSide, type ExchangeOrder } from '@eoneom/api-clie
 
 import { useListBuildings } from '#building/hooks'
 import { useMyExchangeOrders } from '#exchange/hooks'
-import { ExchangeResourceLabels, ExchangeSideLabels, formatPrice } from '#exchange/translations'
+import { ExchangeResourceLabels, ExchangeSideLabels } from '#exchange/translations'
+import { ExchangePrice } from '#exchange/amounts'
 import { DashboardCard, DashboardEmpty, DashboardLink, queryCardState } from '#location/dashboard/card'
 
 const MAX_ORDERS = 3
@@ -23,7 +24,7 @@ const OrderLine: React.FC<{ order: ExchangeOrder }> = ({ order }) => {
       <div className="h-1 overflow-hidden rounded-sm bg-chrome" aria-hidden>
         <div className="h-full bg-amber" style={{ width: `${percent}%` }} />
       </div>
-      <p className="m-0 text-caption text-label">{formatPrice(order.price)}</p>
+      <p className="m-0 text-caption text-label"><ExchangePrice price={order.price} /></p>
     </li>
   )
 }

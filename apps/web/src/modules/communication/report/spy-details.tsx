@@ -3,7 +3,8 @@ import { ReportSpyDetectedMetadata, ReportSpyMetadata } from '@eoneom/api-client
 
 import { Report } from '#types'
 import { LayoutDetailsContent } from '#ui/layout/details/content'
-import { formatCoordinates } from '#helpers/transform'
+import { CoordinatesLink } from '#ui/coordinates-link'
+import { ResourceList } from '#ui/resource/resource-list'
 import { TroopTranslations } from '#troop/translations'
 import { troopImageSrc } from '#troop/image'
 import { DefenseTranslations } from '#defense/translations'
@@ -15,10 +16,10 @@ import { CombatStrategyLabels } from '#movement/translations'
 import { ReportTypeLabels } from '#communication/report/translations'
 import {
   formatSpyRoll,
-  formatSpyTarget,
   OutpostTypeLabels,
   spyOutcomeLabel,
 } from '#communication/report/spy-translations'
+import { SpyTargetLabel } from '#communication/report/spy-target-label'
 import { spyWreckageLine } from '#communication/report/wreckage'
 import { improvementLine } from '#terraform/format'
 import { PlayerLink } from '#player/link'
@@ -61,7 +62,7 @@ const SpyIntel: React.FC<{ spy: ReportSpyMetadata }> = ({ spy }) => (
     )}
     {spy.resources && (
       <p className="details-meta">
-        Stock : {spy.resources.plastic} plastique, {spy.resources.mushroom} champignon, {spy.resources.plasma} plasma, {spy.resources.water ?? 0} eau pure
+        Stock : <ResourceList amounts={{ ...spy.resources, water: spy.resources.water ?? 0 }} zeros />
       </p>
     )}
     {spy.outpost_type && (
@@ -98,9 +99,9 @@ export const SpyReportDetails: React.FC<{ report: Report, spy: ReportSpyMetadata
     <LayoutDetailsContent>
       <h1>{ReportTypeLabels[report.type]}</h1>
       <p className="details-meta">
-        {formatCoordinates(report.origin)} → {formatCoordinates(report.destination)}
+        <CoordinatesLink coordinates={report.origin} /> → <CoordinatesLink coordinates={report.destination} />
       </p>
-      <p className="details-meta">Cible : {formatSpyTarget(spy.target)}</p>
+      <p className="details-meta">Cible : <SpyTargetLabel target={spy.target} /></p>
       <p className="details-meta">Résultat : {spyOutcomeLabel(spy)}</p>
       {roll && <p className="details-meta">{roll}</p>}
       {spy.scouts_lost > 0 && <p className="details-meta">Éclaireurs perdus : {spy.scouts_lost}</p>}
@@ -128,7 +129,7 @@ export const SpyDetectedReportDetails: React.FC<{ report: Report, spyDetected: R
       Espion : <PlayerLink id={spyDetected.spy_owner.id} name={spyDetected.spy_owner.name} />
       {' '}({FactionTranslations[spyDetected.spy_owner.faction_code].name})
     </p>
-    <p className="details-meta">Lieu visé : {formatSpyTarget(spyDetected.target)}</p>
+    <p className="details-meta">Lieu visé : <SpyTargetLabel target={spyDetected.target} /></p>
     <p className="details-meta">Éclaireurs ennemis détruits : {spyDetected.scouts_destroyed}</p>
   </LayoutDetailsContent>
 )

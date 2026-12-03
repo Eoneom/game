@@ -8,6 +8,8 @@ import {
 
 import { formatDate } from '#helpers/transform'
 import { Button } from '#ui/button'
+import { ConfirmButton } from '#ui/confirm-button'
+import { LinkifiedText } from '#ui/linkified-text'
 import { useDeleteMail, useMarkMailUnread } from '#communication/mail/hooks'
 import { promptAbuseReason, useReportAbuse } from '#communication/abuse-report/hooks'
 import { PlayerLink } from '#player/link'
@@ -33,7 +35,7 @@ export const MailDetails: React.FC<Props> = ({ mail, box, onReply, onDeleted }) 
           {' '}à <strong><PlayerLink id={mail.recipient.id} name={mail.recipient.name} /></strong> · {formatDate(mail.sent_at)}
         </p>
       </header>
-      <p className="m-0 max-w-[72ch] whitespace-pre-wrap break-words text-body text-ink">{mail.body}</p>
+      <p className="m-0 max-w-[72ch] whitespace-pre-wrap break-words text-body text-ink"><LinkifiedText text={mail.body} /></p>
       <div className="flex flex-wrap gap-2">
         {/* Letters from the game (slice 063) cannot be replied to or reported. */}
         {!mail.from_game && <Button onClick={onReply}>Répondre</Button>}
@@ -42,15 +44,9 @@ export const MailDetails: React.FC<Props> = ({ mail, box, onReply, onDeleted }) 
             Marquer non lu
           </Button>
         )}
-        <Button
-          variant="danger"
-          disabled={deleteMail.isPending}
-          onClick={() => {
-            if (window.confirm('Supprimer cette lettre ?')) deleteMail.mutate(mail.id)
-          }}
-        >
+        <ConfirmButton variant="danger" disabled={deleteMail.isPending} onConfirm={() => deleteMail.mutate(mail.id)}>
           Supprimer
-        </Button>
+        </ConfirmButton>
         {box === 'inbox' && !mail.from_game && (
           <Button
             variant="ghost"

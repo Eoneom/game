@@ -128,11 +128,12 @@ describe('PlayerProfilePage (slice 054)', () => {
   })
 
   it('shows « Écrire » and « Bloquer » to other players, « Débloquer » once blocked', () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     const { unmount } = render(<PlayerProfilePage playerId="p1" />)
 
     expect(screen.getByRole('link', { name: 'Écrire' })).toHaveAttribute('href', '/inbox/mail?view=compose&to=Rivet')
     fireEvent.click(screen.getByRole('button', { name: 'Bloquer' }))
+    expect(blockMutate).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmer ?' }))
     expect(blockMutate).toHaveBeenCalledWith('Rivet')
     unmount()
 

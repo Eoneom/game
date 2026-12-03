@@ -16,6 +16,7 @@ import { HudResources } from '#ui/shell/hud-resources'
 import { formatParisTime, formatResetCountdown, nextDailyResetAt } from '#ui/shell/clock'
 import { BugReportButton } from '#communication/bug-report/button'
 import { VersionNotice } from '#ui/version/notice'
+import { PlayerMenu } from '#ui/shell/player-menu'
 
 const RouterLink = Link as unknown as React.ComponentType<{
   to: string
@@ -110,7 +111,8 @@ const HudClock: React.FC<{ now: number }> = ({ now }) => (
 
 /**
  * HUD (slice 057 §4): one 56 px bar across the top — location switcher, live resources, world event and guild boost
- * badges, incoming attacks, « Nouvelle version disponible » (slice 062), game clock. No sound toggle (no sound in this slice).
+ * badges, incoming attacks, « Nouvelle version disponible » (slice 062), game clock, then the player menu (slice 066:
+ * Profil, Revoir le tutoriel, Console opérateur, Se déconnecter). No sound toggle (no sound in this slice).
  */
 export const Hud: React.FC = () => {
   const now = useNow(1000)
@@ -134,6 +136,7 @@ export const Hud: React.FC = () => {
       <VersionNotice />
       <BugReportButton />
       <HudClock now={now} />
+      <PlayerMenu />
     </header>
   )
 }

@@ -7,7 +7,7 @@ vi.mock('@tanstack/react-router', () => ({
   Link: ({ children, to }: { children: React.ReactNode; to: string }) => <a href={to}>{children}</a>,
 }))
 
-import { ExpeditionReportDetails, formatExpeditionResources } from '#communication/report/expedition-details'
+import { ExpeditionReportDetails } from '#communication/report/expedition-details'
 import type { Report } from '#types'
 
 const zero = { plastic: 0, mushroom: 0, plasma: 0, water: 0 }
@@ -54,12 +54,9 @@ describe('ExpeditionReportDetails (slice 049)', () => {
     expect(screen.getByRole('heading', { name: 'Rapport d\'expédition — Bunker effondré' })).toBeInTheDocument()
     expect(screen.getByText('Choix : Passer par la gaine (Prudence, par défaut)')).toBeInTheDocument()
     expect(screen.getByText('La gaine débouche sur une réserve.')).toBeInTheDocument()
-    expect(screen.getByText(/Vos troupes ont dû laisser 420 plastique sur place/)).toBeInTheDocument()
+    expect(document.body).toHaveTextContent(/Vos troupes ont dû laisser 420 plastique sur place/)
     expect(screen.getByText('Pertes')).toBeInTheDocument()
     expect(screen.getByText('« Bienvenue sur le Campus Ostrel-3 »')).toBeInTheDocument()
   })
 
-  it('formats non-zero resources only', () => {
-    expect(formatExpeditionResources({ plastic: 0, mushroom: 12, plasma: 0, water: 30 })).toBe('12 champignon, 30 eau pure')
-  })
 })

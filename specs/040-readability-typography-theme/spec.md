@@ -431,3 +431,7 @@ The Konva canvas is one focusable `role="application"` element: arrows pan, + / 
 | Guard tests | `apps/web/src/ui/typography-guard.test.ts`, `apps/web/src/ui/palette-contrast.test.ts`, `apps/web/src/ui/typography-tokens.test.tsx`, `apps/web/src/ui/a11y-guard.test.ts`, `apps/web/src/ui/a11y.test.tsx` |
 | Accessibility | `apps/web/src/ui/dialog-focus.ts`, `ui/shell/panel.tsx`, `ui/shell/hud-resources.tsx`, `modules/map/{page,cell-menu,canvas,helper,legend}.tsx`, `modules/map/layers/markers.tsx`, `modules/communication/{bug-report/form,report/list,mail/list}.tsx`, `modules/movement/send/{index,step-order}.tsx` |
 | Assets | `apps/web/public/ui/` (`tex-scanline.png`, `tex-ember.png`, `tex-grit.png` deleted) |
+
+## UI consistency (slice 067)
+
+A consistency guard (`apps/web/src/ui/consistency-guard.test.ts`) sits next to the typography guard: no hand-built coordinates, `formatCoordinates` in JSX only in the text-only places, no number followed by a resource word outside `ui/resource/`, no « ▣ ◍ » glyphs, no `window.confirm`.

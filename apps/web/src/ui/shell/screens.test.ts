@@ -35,8 +35,8 @@ describe('main panel screens (slice 057)', () => {
     expect(screenOf('/')).toBeNull()
   })
 
-  it('lights « Profil » on the own profile only', () => {
-    expect(screenOf('/player/me', 'me')).toMatchObject({ entry: 'profile', title: 'Profil' })
+  it('titles the own profile « Profil » without lighting a dock entry (slice 066: Profil is in the player menu)', () => {
+    expect(screenOf('/player/me', 'me')).toMatchObject({ key: 'profile', entry: null, title: 'Profil' })
     expect(screenOf('/player/other', 'me')).toMatchObject({ entry: null, title: 'Profil du joueur' })
   })
 

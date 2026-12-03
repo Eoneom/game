@@ -13,6 +13,8 @@ import { ExpeditionOutcome } from '#communication/report/expedition-details'
 import { siteArtSrc } from '#expedition/art'
 import { useChooseExpeditionChoice, useExpeditionEvent } from '#expedition/hooks'
 import { STANCE_LABELS, dangerLabel, timeoutLine } from '#expedition/translations'
+import { CoordinatesLink } from '#ui/coordinates-link'
+import { LinkifiedText } from '#ui/linkified-text'
 
 /** Stance tags in the 040 tones: bold reads as danger, careful as amber, leave stays neutral. */
 const STANCE_TAG_CLASS: Record<Stance, string> = {
@@ -39,7 +41,7 @@ const Result: React.FC<{ view: ExpeditionEventView }> = ({ view }) => {
       )}
       {report?.expedition
         ? <ExpeditionOutcome expedition={report.expedition} carried={report.resources} />
-        : <p className="m-0 text-body text-ink">{view.result?.text}</p>}
+        : <p className="m-0 text-body text-ink"><LinkifiedText text={view.result?.text ?? ''} /></p>}
       <div className="flex flex-wrap gap-3">
         <Link to="/journal" className="text-meta text-amber">Lire dans le Journal</Link>
         {view.result?.report_id && (
@@ -78,10 +80,10 @@ export const ExpeditionDialog: React.FC<{ siteEventId: string; onClose: () => vo
           <EntityThumb src={siteArtSrc(view.site.type)} alt="" size="lg" />
           <div className="min-w-0 flex-1 space-y-1">
             <p className="m-0 text-caption uppercase tracking-wider text-label">
-              {[ view.site.name, dangerLabel(view.site.tier), `(${view.site.coordinates.x}, ${view.site.coordinates.y})` ].filter(Boolean).join(' · ')}
+              {[ view.site.name, dangerLabel(view.site.tier) ].filter(Boolean).join(' · ')} · <CoordinatesLink coordinates={view.site.coordinates} />
             </p>
             <h2 className="m-0 text-title text-amber">{view.event.title}</h2>
-            <p className="m-0 text-body text-ink">{view.event.text}</p>
+            <p className="m-0 text-body text-ink"><LinkifiedText text={view.event.text} /></p>
           </div>
         </div>
         <p className="m-0 text-meta text-amber-dim">{troopsLine(view)}</p>

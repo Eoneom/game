@@ -464,3 +464,7 @@ Inside the shell `PlayerLink` opens the profile in the detail panel (`detail=pla
 | 10 | The profile uses 052's `PlayerAchievementView` contract (tiers Bronze / Argent / Or, every earned tier with its date, `backfilled` shown as « avant le <date> ») and shows the chosen title; private achievements never appear. The block is called « Succès » as in 052. |
 | 11 | The map **hover card** stays non-interactive: profile links live in the drawer and the targets list. |
 | 12 | Number of cities only. Outposts are not counted on the profile. |
+
+## UI consistency (slice 067)
+
+`PlayerLink` is added to alliance applications, reinforcement owner and host, guild job requester and taker, the guild report other player and route endpoints of allies. Names without an id (incoming attacker, spy target owner) show in their faction colour, unlinked.

@@ -12,14 +12,14 @@ import {
   ExchangeResourceLabels,
   ExchangeSideLabels,
   ExchangeStatusLabels,
-  formatPrice,
   formatRelativeExpiry,
-  formatReservedResources,
 } from '#exchange/translations'
+import { ExchangePrice } from '#exchange/amounts'
+import { ResourceList } from '#ui/resource/resource-list'
 
 const Reservation: React.FC<{ order: ExchangeOrder }> = ({ order }) => (
   <>
-    {order.reserved_resources ? formatReservedResources(order.reserved_resources) : '—'}
+    {order.reserved_resources ? <ResourceList amounts={order.reserved_resources} /> : '—'}
     {order.reserved_carriers.length > 0 && (
       <span className="block text-label">
         {order.reserved_carriers.map(carrier => `${carrier.count} ${TroopTranslations[carrier.code].name}`).join(', ')}
@@ -96,7 +96,7 @@ export const ExchangeMyOrders: React.FC<{ resource: ExchangeResource }> = ({ res
                 <td className="px-2 py-1"><OrderLabel order={order} /></td>
                 <td className="px-2 py-1">{order.city_name || '—'}</td>
                 <td className="px-2 py-1"><Progress order={order} /></td>
-                <td className="px-2 py-1 text-right font-mono tabular-nums">{formatPrice(order.price)}</td>
+                <td className="px-2 py-1 text-right font-mono tabular-nums"><ExchangePrice price={order.price} /></td>
                 <td className="px-2 py-1 text-meta"><Reservation order={order} /></td>
                 <td className="px-2 py-1 text-meta">
                   <span title={formatDate(order.expires_at)}>{formatRelativeExpiry(order.expires_at, now)}</span>

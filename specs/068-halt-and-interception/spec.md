@@ -571,7 +571,7 @@ The AI uses halts, redirections, interceptions and ambushes through the 058 pipe
 
 ## 14. Persistence and migration
 
-Migration **`000NN_movement_control`**, number: **next free at implementation** (064–067 take 00038–00040 and maybe more). It must follow 064's and 065's migrations.
+Migration **`000NN_movement_control`**, number: **next free at implementation** (066 took 00038; 064, 065 and 067 take the next ones). It must follow 064's and 065's migrations.
 
 | Change | Detail |
 | --- | --- |

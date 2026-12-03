@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react'
 import { Coordinates, WORLD_SIZE } from '@eoneom/api-client'
 
-import { formatCoordinates } from '#helpers/transform'
+import { formatCoordinates } from '#helpers/coordinates'
+import { CoordinatesLink } from '#ui/coordinates-link'
 import { MovementActionLabels } from '#movement/translations'
 import { LocationDirectory, formatLocationLabel } from '#movement/location-label'
 import { DestinationInfo, describeDestination } from '#movement/api/destination'
@@ -142,7 +143,7 @@ export const MovementSendStepDestination: React.FC<Props> = ({
           <p className="m-0 text-danger">{SAME_CELL_MESSAGE}</p>
         ) : destination ? (
           <p className="m-0 text-amber-dim">
-            Case <span className="font-mono tabular-nums text-amber">{formatCoordinates(destination)}</span> :{' '}
+            Case <CoordinatesLink coordinates={destination} centreOnly /> :{' '}
             <span className="text-amber">
               {destinationInfo ? describeDestination(destinationInfo) : destinationLoading ? 'Chargement…' : 'Case inconnue'}
               {destinationInfo?.site && <span className="block text-meta text-amber">{describeSite(destinationInfo.site)}</span>}
@@ -179,7 +180,7 @@ export const MovementSendStepDestination: React.FC<Props> = ({
         {allied.length > 0 && (
           <PickGroup title="Villes alliées">
             {allied.map(city => (
-              <li key={`${city.coordinates.x}.${city.coordinates.y}`}>
+              <li key={`${city.coordinates.x}:${city.coordinates.y}`}>
                 <button type="button" className={pickClass} onClick={() => pick(city.coordinates)}>
                   {formatLocationLabel(city.coordinates, directory)}
                 </button>
@@ -190,7 +191,7 @@ export const MovementSendStepDestination: React.FC<Props> = ({
         {recents.length > 0 && (
           <PickGroup title="Cibles récentes">
             {recents.map(target => (
-              <li key={`${target.coordinates.x}.${target.coordinates.y}`}>
+              <li key={`${target.coordinates.x}:${target.coordinates.y}`}>
                 <button type="button" className={pickClass} onClick={() => pick(target.coordinates)}>
                   {formatCoordinates(target.coordinates)} — {MovementActionLabels[target.action]}, {formatSentAgo(target.sent_at, now)}
                 </button>

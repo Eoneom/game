@@ -5,6 +5,7 @@ import { projectResearchQueueLevels } from '#technology/queue-levels'
 import { TechnologyTranslations } from '#technology/translations'
 import { technologyImageSrc } from '#technology/image'
 import { Button } from '#ui/button'
+import { ConfirmButton } from '#ui/confirm-button'
 import { CountdownProgress } from '#ui/countdown-progress'
 import { EntityThumb } from '#ui/entity-thumb'
 import { QueuePanel } from '#ui/queue-panel'
@@ -74,9 +75,9 @@ export const TechnologyQueuePanel: React.FC<Props> = ({ cityId }) => {
               elapsedProgress={elapsedProgress}
               remainingSeconds={remainingSeconds}
             />
-            <Button variant="danger" onClick={() => cancelTechnology.mutate()}>
+            <ConfirmButton variant="danger" onConfirm={() => cancelTechnology.mutate()} consequence="Vous récupérez 50 % du coût.">
               Annuler
-            </Button>
+            </ConfirmButton>
           </div>
         </div>
       ) : undefined}

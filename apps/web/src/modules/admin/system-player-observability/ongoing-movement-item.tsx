@@ -1,6 +1,6 @@
 import React from 'react'
 
-import { formatCoordinates } from '#helpers/transform'
+import { formatCoordinates } from '#helpers/coordinates'
 import type { AdminSystemPlayerOngoingMovement } from '@eoneom/api-client'
 import { MovementAction, TroopCode } from '@eoneom/api-client'
 import { useCountdownProgress } from '#hook/countdown-progress'

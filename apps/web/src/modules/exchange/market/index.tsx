@@ -2,7 +2,8 @@ import React, { useId, useState } from 'react'
 import type { ExchangeResource, ExchangeSide } from '@eoneom/api-client'
 
 import { panelClass } from '#exchange/styles'
-import { ExchangeResourceLabels, formatLotSize } from '#exchange/translations'
+import { ExchangeResourceLabels } from '#exchange/translations'
+import { ExchangeLotSize } from '#exchange/amounts'
 import { ExchangeBook } from '#exchange/market/book'
 import { ExchangePriceLine, ExchangeTrades } from '#exchange/market/trades'
 import { ExchangeHelp } from '#exchange/market/help'
@@ -58,7 +59,7 @@ export const ExchangeMarket: React.FC<{
       </h2>
       {open && (
         <div id={panelId} className="mt-4 space-y-6">
-          <p className="m-0 text-meta text-label">{formatLotSize(resource)}</p>
+          <p className="m-0 text-meta text-label"><ExchangeLotSize resource={resource} /></p>
           <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
             <ExchangeBook resource={resource} onPick={onPick} />
             <div className="min-w-0 space-y-6">

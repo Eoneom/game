@@ -58,6 +58,9 @@
       "#objective/*": [
         "./src/modules/objective/*"
       ],
+      "#onboarding/*": [
+        "./src/modules/onboarding/*"
+      ],
       "#expedition/*": [
         "./src/modules/expedition/*"
       ],

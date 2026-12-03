@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import type { PlayerProfileDataResponse } from '@eoneom/api-client'
 
 import { Button } from '#ui/button'
+import { ConfirmButton } from '#ui/confirm-button'
 import { formatDay } from '#helpers/transform'
 import { allianceDisplayName } from '#alliance/translations'
 import { factionColor } from '#faction/color'
@@ -56,17 +57,13 @@ const ProfileActions: React.FC<{ profile: PlayerProfileDataResponse }> = ({ prof
           {PROFILE_COPY.unblock}
         </Button>
       ) : (
-        <Button
-          variant="ghost"
+        <ConfirmButton
           disabled={block.isPending}
-          onClick={() => {
-            if (window.confirm(`Bloquer ${profile.name} ? Vous ne verrez plus ses lettres ni ses messages.`)) {
-              block.mutate(profile.name)
-            }
-          }}
+          consequence="Vous ne verrez plus ses lettres ni ses messages."
+          onConfirm={() => block.mutate(profile.name)}
         >
           {PROFILE_COPY.block}
-        </Button>
+        </ConfirmButton>
       )}
     </div>
   )

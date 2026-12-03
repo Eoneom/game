@@ -90,6 +90,7 @@ export const ObjectivesStrip: React.FC<{ location: StripLocation }> = ({ locatio
       state={queryCardState(query)}
       onRetry={() => void query.refetch()}
       className="col-span-full"
+      tutorialAnchor="guide"
     >
       {body}
     </DashboardCard>

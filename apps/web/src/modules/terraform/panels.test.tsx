@@ -135,6 +135,8 @@ describe('Station de terraformation panel', () => {
     render(<TerraformStationPanel cityId="c1" />)
     expect(screen.getByLabelText('Chantier en cours')).toHaveTextContent('Recharge de la nappe · Petit chantier')
     await userEvent.click(screen.getByRole('button', { name: 'Annuler (rembourse 80 %)' }))
+    expect(cancel).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmer ?' }))
     expect(cancel).toHaveBeenCalledWith('c1')
     expect(screen.getAllByText('Un chantier est déjà en cours').length).toBeGreaterThan(0)
   })
@@ -144,7 +146,7 @@ describe('outpost « Aménagements » card', () => {
   it('shows plastic and mushroom of the cell and sends a convoy from the chosen city', async () => {
     outpostData = outpost()
     render(<OutpostTerraformCard outpostId="o1" />)
-    expect(screen.getByText(/Plastique : terrain ×0,80/)).toHaveTextContent('aménagé +0,05 → ×0,85')
+    expect(screen.getByText(/Plastique : terrain ×0,80/).closest('li')).toHaveTextContent('aménagé +0,05 → ×0,85')
     const form = screen.getByRole('form', { name: 'Envoyer un convoi d’aménagement' })
     expect(form).toHaveTextContent('156 transporteurs')
     expect(form).toHaveTextContent('trajet ≈ 1 h')

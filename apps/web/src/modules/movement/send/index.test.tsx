@@ -140,7 +140,7 @@ describe('MovementSendWizard (slice 045)', () => {
     expect(screen.getByTestId('estimated-arrival')).toHaveTextContent(formatArrivalClock(NOW + 90_000, NOW))
     expect(screen.getByTestId('estimated-arrival')).toHaveTextContent('10:01:30')
     expect(screen.getByText('Propulsion tactique niv. 2')).toBeInTheDocument()
-    expect(screen.getByText('Attaquer — Ville ennemie [ABC] Brasier — Liturgie des cendres (14.9) depuis Alpha (12.7)')).toBeInTheDocument()
+    expect(screen.getByText('Attaquer — Ville ennemie [ABC] Brasier — Liturgie des cendres (14, 9) depuis Alpha (12, 7)')).toBeInTheDocument()
 
     // Refreshed every second.
     await act(async () => {
@@ -248,7 +248,7 @@ describe('MovementSendWizard (slice 045)', () => {
     // Step 3 is the summary: no side recap, but nothing it showed is lost (troops, order line, movement cap).
     expect(screen.queryByRole('region', { name: 'Récapitulatif' })).not.toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Troupes envoyées' })).toHaveTextContent('20 unités')
-    expect(screen.getByText(/^Attaquer — .* depuis Alpha \(12\.7\)$/)).toBeInTheDocument()
+    expect(screen.getByText(/^Attaquer — .* depuis Alpha \(12, 7\)$/)).toBeInTheDocument()
     expect(screen.getByRole('meter', { name: 'Mouvements simultanés' })).toHaveTextContent('1 / 5')
 
     await userEvent.click(within(screen.getByRole('list', { name: 'Étapes' })).getByRole('button', { name: '1 Destination' }))

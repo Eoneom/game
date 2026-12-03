@@ -6,7 +6,7 @@ import { DockEntryKey } from '#ui/shell/screens'
  * Dock pictograms (slice 057 §5): 24-unit stroked glyphs drawn at 28 px, in the colour of the entry. Inline SVG until
  * the 047 pipeline draws the icon set (follow-up).
  */
-const PATHS: Record<DockEntryKey | 'admin' | 'logout', React.ReactNode> = {
+const PATHS: Record<DockEntryKey | 'profile' | 'admin' | 'logout', React.ReactNode> = {
   city: (
     <>
       <path d="M3 21V10l5-3v14M8 21V5l6-2v18M14 21V9l7 3v9" />
@@ -115,7 +115,7 @@ const PATHS: Record<DockEntryKey | 'admin' | 'logout', React.ReactNode> = {
   ),
 }
 
-export const DockIcon: React.FC<{ entry: DockEntryKey | 'admin' | 'logout' }> = ({ entry }) => (
+export const DockIcon: React.FC<{ entry: DockEntryKey | 'profile' | 'admin' | 'logout' }> = ({ entry }) => (
   <svg
     viewBox="0 0 24 24"
     width="28"

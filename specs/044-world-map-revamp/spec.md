@@ -601,3 +601,7 @@ The map is the world behind every panel (`modules/map/world.tsx` wraps `MapPage`
 | Web tests | `apps/web/src/modules/map/{viewport,movements,cell-menu,overlays}.test.ts`, `map/{layers,minimap,page}.test.tsx` |
 | Web routes and others | `apps/web/src/routes/city/$cityId/world/map.tsx`, `routes/outpost/$outpostId/world/map.tsx`, `modules/troop/ws-listener.ts`, `modules/movement/details/index.tsx` (« Départ »), `types/index.ts`, `index.css`; fixtures `modules/{location/dashboard/cards,movement/page,outpost/dashboard/index}.test.tsx` |
 | Specs | [`005`](../005-world-grid-visibility/spec.md), [`010`](../010-troop-movement-combat/spec.md), [`011`](../011-outposts/spec.md), [`019`](../019-web-shell-routing/spec.md), [`030`](../030-intelligence/spec.md), [`033`](../033-alliances/spec.md), [`045`](../045-movements-revamp/spec.md), `specs/README.md` |
+
+## UI consistency (slice 067)
+
+External focus is the entry point of every coordinates link (`x`, `y`, `detail=cell:x:y` on the current path; forms and « centre only » links keep their detail); the cell detail title has « Copier les coordonnées »; terrain coefficients use `ResourceLabel`, the hover card coefficients show resource icons (solar keeps « ☼ »); drawer wreckage is a `ResourceList` (zeros shown); the « Cibles et menaces » list coordinates are links; zoom buttons are `IconButton`s.

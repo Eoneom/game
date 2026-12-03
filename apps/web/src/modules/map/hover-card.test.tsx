@@ -31,13 +31,16 @@ describe('map hover card (slice 055)', () => {
 
   it('adds the four coefficients once the cell is explored', () => {
     renderCard({ plastic: 1.1, mushroom: 0.9, solar: 1.42, water: 1.4 })
-    expect(screen.getByLabelText('Coefficients : plastique, champignon, eau, solaire')).toHaveTextContent('×1,10 · ◍ ×0,90 · ≋ ×1,40 · ☼ ×1,42')
+    const coefficients = screen.getByLabelText('Coefficients : plastique, champignon, eau, solaire')
+    expect(coefficients).toHaveTextContent('×1,10 · ×0,90 · ×1,40 · ☼ ×1,42')
+    // Resource icons, not glyphs (slice 067); the sun stays for solar.
+    expect(coefficients.querySelectorAll('svg')).toHaveLength(3)
   })
 
   it('lists the improvements of a terraformed cell with its effective coefficients (slice 060)', () => {
     renderCard({ plastic: 1, mushroom: 0.77, solar: 1, water: 1.3, improvement: { plastic: 0, mushroom: 0.2, water: 0.3, solar: 0 } })
-    expect(screen.getByRole('tooltip')).toHaveTextContent('Aménagé : Champignon +0,2, Eau +0,3')
-    expect(screen.getByLabelText('Coefficients : plastique, champignon, eau, solaire')).toHaveTextContent('◍ ×0,77')
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Aménagé : Champignon +0,2, Eau pure +0,3')
+    expect(screen.getByLabelText('Coefficients : plastique, champignon, eau, solaire')).toHaveTextContent('×0,77')
   })
 
   it('shows no improvement line on a cell never terraformed', () => {

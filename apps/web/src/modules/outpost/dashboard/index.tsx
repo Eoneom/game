@@ -2,7 +2,7 @@ import React from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { OutpostType } from '@eoneom/api-client'
 
-import { formatCoordinates } from '#helpers/transform'
+import { CoordinatesLink } from '#ui/coordinates-link'
 import { useSettleCity } from '#city/hooks'
 import { DASHBOARD_GRID_CLASS, DashboardCard, queryCardState } from '#location/dashboard/card'
 import { IncomingAlert } from '#location/dashboard/incoming-alert'
@@ -14,6 +14,7 @@ import { OutpostSettle } from '#outpost/settle'
 import { GarrisonCombatStrategy } from '#troop/garrison-strategy'
 import { useListOutpostTroops } from '#troop/hooks'
 import { Button } from '#ui/button'
+import { ConfirmButton } from '#ui/confirm-button'
 import { OutpostTerraformCard } from '#terraform/outpost-card'
 
 const OutpostStatusCard: React.FC<{ outpostId: string }> = ({ outpostId }) => {
@@ -45,17 +46,14 @@ const OutpostStatusCard: React.FC<{ outpostId: string }> = ({ outpostId }) => {
           </>
         )}
         <div className="border-t border-edge pt-3">
-          <Button
+          <ConfirmButton
             variant="danger"
             disabled={abandon.isPending}
-            onClick={() => {
-              if (window.confirm('Abandonner cet avant-poste ? Ses troupes rentrent à la ville la plus proche, son stock est perdu et la case redevient libre.')) {
-                abandon.mutate()
-              }
-            }}
+            consequence="Ses troupes rentrent à la ville la plus proche, son stock est perdu et la case redevient libre."
+            onConfirm={() => abandon.mutate()}
           >
             Abandonner l'avant-poste
-          </Button>
+          </ConfirmButton>
         </div>
       </div>
     </DashboardCard>
@@ -112,7 +110,7 @@ export const OutpostDashboard: React.FC<{ outpostId: string }> = ({ outpostId })
       <header className="flex flex-wrap items-baseline gap-3 border-b border-rust/50 pb-3">
         <h1 className="m-0 text-page text-amber">Avant-poste</h1>
         {outpost ? (
-          <span className="font-mono text-meta text-label">{formatCoordinates(outpost.coordinates)}</span>
+          <CoordinatesLink coordinates={outpost.coordinates} className="text-meta" />
         ) : (
           <div aria-busy="true" className="h-4 w-16 rounded-sm bg-chrome-3 animate-pulse motion-reduce:animate-none" />
         )}

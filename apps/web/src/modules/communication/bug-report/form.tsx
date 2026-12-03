@@ -13,6 +13,7 @@ import { radioInfo } from '#ui/radio/store'
 import { collectBugReportContext } from '#communication/bug-report/context'
 import { clearBugReportDraft, useBugReportDraft } from '#communication/bug-report/draft'
 import { useSendBugReport } from '#communication/bug-report/hooks'
+import { IconButton } from '#ui/icon-button'
 
 export const BUG_REPORT_SENT_MESSAGE = 'Merci, rapport envoyé.'
 
@@ -68,14 +69,13 @@ export const BugReportForm: React.FC<{ onClose: () => void }> = ({ onClose }) =>
       >
         <header className="flex items-center justify-between gap-2">
           <h1 id={titleId} className="m-0 text-heading text-amber">Signaler un bug</h1>
-          <button
-            type="button"
+          <IconButton
+            label="Fermer"
             onClick={onClose}
-            aria-label="Fermer"
             className="cursor-pointer rounded-sm border border-rust/50 px-2 py-1 text-meta text-amber-dim hover:text-amber"
           >
             ×
-          </button>
+          </IconButton>
         </header>
         <form className="space-y-3" onSubmit={submit}>
           <label className="block space-y-1">

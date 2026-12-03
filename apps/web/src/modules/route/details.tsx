@@ -5,16 +5,15 @@ import { formatDate } from '#helpers/transform'
 import { useNow } from '#hook/now'
 import { TroopTranslations } from '#troop/translations'
 import { Button } from '#ui/button'
+import { ConfirmButton } from '#ui/confirm-button'
 import { useDeleteRoute, usePauseRoute, useResumeRoute } from '#route/hooks'
 import {
   RouteSkipReasonLabels,
   RouteTripOutcomeLabels,
-  formatAmounts,
-  formatCargo,
-  formatEndpoint,
   formatRouteStatus,
-  formatRule,
 } from '#route/format'
+import { RouteCargoList, RouteEndpointLabel, RouteRuleLabel } from '#route/labels'
+import { ResourceList } from '#ui/resource/resource-list'
 
 const Line: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
   <div className="flex flex-wrap gap-x-2">
@@ -34,12 +33,12 @@ const HistoryLine: React.FC<{ entry: RouteHistoryItem }> = ({ entry }) => {
   }
   return (
     <li className="text-ink">
-      <span className="font-mono tabular-nums">{formatDate(entry.at)}</span> · Convoi : {formatAmounts(entry.sent)}
+      <span className="font-mono tabular-nums">{formatDate(entry.at)}</span> · Convoi : <ResourceList amounts={entry.sent} />
       {entry.outcome === null
         ? <span className="text-label"> · en route</span>
         : (
           <span className="text-label">
-            {' '}· {RouteTripOutcomeLabels[entry.outcome]}{entry.delivered ? ` : ${formatAmounts(entry.delivered)}` : ''}
+            {' '}· {RouteTripOutcomeLabels[entry.outcome]}{entry.delivered ? <> : <ResourceList amounts={entry.delivered} /></> : null}
           </span>
         )}
     </li>
@@ -64,18 +63,15 @@ export const RouteActions: React.FC<{ route: RouteItem; onEdit: () => void; onDe
         ? <Button variant="ghost" className={size} disabled={pending} onClick={() => pause.mutate(route.id)}>Pause</Button>
         : <Button variant="ghost" className={size} disabled={pending} onClick={() => resume.mutate(route.id)}>Reprendre</Button>}
       <Button variant="ghost" className={size} disabled={pending} onClick={onEdit}>Modifier</Button>
-      <Button
+      <ConfirmButton
         variant="danger"
-        className={size}
+        buttonClassName={size}
         disabled={pending}
-        onClick={() => {
-          if (window.confirm(`Supprimer la route « ${route.name} » ? Ses transporteurs seront libérés.`)) {
-            remove.mutate(route.id, { onSuccess: () => onDeleted?.() })
-          }
-        }}
+        consequence="Ses transporteurs seront libérés."
+        onConfirm={() => remove.mutate(route.id, { onSuccess: () => onDeleted?.() })}
       >
         Supprimer
-      </Button>
+      </ConfirmButton>
     </div>
   )
 }
@@ -87,18 +83,18 @@ export const RouteDetails: React.FC<{ route: RouteItem; onEdit: () => void; onDe
     <div className="space-y-4 text-meta">
       <header className="space-y-1">
         <h2 className="m-0 text-heading text-amber">{route.name}</h2>
-        <p className="m-0 text-ink">{formatEndpoint(route.origin)} → {formatEndpoint(route.destination)}</p>
+        <p className="m-0 text-ink"><RouteEndpointLabel endpoint={route.origin} /> → <RouteEndpointLabel endpoint={route.destination} /></p>
         <p className={`m-0 ${route.state === 'paused' ? 'text-danger' : 'text-label'}`} role="status">{formatRouteStatus(route, now)}</p>
       </header>
       <dl className="m-0 space-y-1">
-        <Line label="Chargement">{formatCargo(route.cargo)}</Line>
+        <Line label="Chargement"><RouteCargoList cargo={route.cargo} /></Line>
         <Line label="Transporteurs">
           {route.carriers.length
             ? route.carriers.map(carrier => `${TroopTranslations[carrier.code].name} × ${carrier.count}`).join(' · ')
             : 'aucun'}
           {' '}(capacité {route.capacity.toLocaleString('fr-FR')})
         </Line>
-        <Line label="Départ">{formatRule(route.rule)}</Line>
+        <Line label="Départ"><RouteRuleLabel rule={route.rule} /></Line>
         {route.last_departure_at !== null && <Line label="Dernier départ">{formatDate(route.last_departure_at)}</Line>}
       </dl>
       <RouteActions route={route} onEdit={onEdit} onDeleted={onDeleted} />

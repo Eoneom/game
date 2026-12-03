@@ -3,8 +3,6 @@ import type { RouteItem } from '@eoneom/api-client'
 
 import {
   formatAmounts,
-  formatCargo,
-  formatEndpoint,
   formatInterval,
   formatRouteStatus,
   formatRule,
@@ -51,22 +49,9 @@ describe('route formatting (slice 061)', () => {
   })
 
   it('summarises cargo with reserves, amounts and the transport load', () => {
-    expect(formatCargo(routeFixture().cargo)).toMatch(/^10\s000 plastique \(réserve 2\s000\)$/)
     expect(formatAmounts({ plastic: 0, mushroom: 0, plasma: 0, water: 0 })).toBe('—')
     expect(formatAmounts({ plastic: 0, mushroom: 0, plasma: 3, water: 10 })).toBe('3 plasma · 10 eau pure')
     expect(loadOf({ plastic: 1_000, mushroom: 500, plasma: 2, water: 100 })).toBe(1_000 + 500 + 200 + 200)
-  })
-
-  it('names endpoints, allies with their tag, and places that are gone', () => {
-    expect(formatEndpoint(routeFixture().origin)).toBe('Avant-poste (5.6)')
-    expect(formatEndpoint({
-      kind: 'city',
-      id: 'c9',
-      label: 'Bastion',
-      coordinates: { x: 7, y: 8 },
-      owner: { player_id: 'p', name: 'Joueur', tag: 'TAG' },
-    })).toBe('[TAG] Joueur · Bastion (7.8)')
-    expect(formatEndpoint({ kind: 'city', id: 'c0', label: null, coordinates: null, owner: null })).toBe('Lieu disparu')
   })
 
   it('gives the state: pause reason, convoy under way, next departure, skip reason, waiting threshold', () => {

@@ -31,7 +31,7 @@ describe('world events (slice 053) — copy', () => {
       point: { x: 48, y: 51 },
       ends_at: 7 * HOUR + 2 * 60_000,
       caravan: { resource: 'plastic' as never, price: 15, remaining_lots: 100, total_lots: 100, player_remaining_lots: 10 },
-    }), 0).text).toBe('Caravane marchande en (48, 51) : achète le plastique 15 eau/lot — 7 h 02')
+    }), 0).text).toBe('Caravane marchande en (48, 51) : achète le plastique 15 eau pure / lot — 7 h 02')
     expect(bannerLine(worldEventView({ kind: 'story', code: 'story_gaze', story: { title: 'Ce qui regarde en retour', body: '…' } }), 0).text)
       .toBe('Chroniques : Ce qui regarde en retour')
   })

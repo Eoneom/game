@@ -403,6 +403,10 @@ Shell banner `ui/world-event-banner` (32 px strip under the header: top-priority
 
 The world map becomes the layout of every player screen: the HUD (`ui/shell/hud.tsx`) replaces the header — location switcher in place of the « Emplacements » column, live resource counters with hourly rates whose click opens this slice's resource panel (`ui/header/resources/panel.tsx`, now `align="left"`), world event and guild badges, the incoming-attack indicator, the clock — and the icon dock (`ui/shell/dock.tsx`) replaces the left column. `ui/header/index.tsx`, `ui/header/{title,incoming}`, `ui/header/resources/{index,item}`, `ui/nav/menu` and `ui/nav/location` are deleted; the activity lines of the left column are gone (the city dashboard keeps the queues, the dock shows « finished, not seen » badges). The chat bar stays at the bottom, collapsed to one line with the last message heard and an unread count, 320 px open. Skip link and `main#workspace` stay (the world area).
 
+## First steps ([`066`](../066-first-steps/spec.md))
+
+The empire entries of this slice, already replaced by the 057 dock, are now split into the « Suivi » and « Monde » dock groups and appear progressively as the colony grows (a hidden entry still opens by its URL). « Profil » and « Se déconnecter » live in the HUD player menu, with « Revoir le tutoriel » and, for admins, « Console opérateur ». The skip link and `main#workspace` are unchanged; the skip link and the shell root are `inert` while the tutorial is open.
+
 ## Evidence index
 
 | Area | Paths |

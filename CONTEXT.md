@@ -77,7 +77,7 @@ Something the game asks a Player to achieve, tracked by the server: a Guide step
 _Avoid_: mission, goal, challenge
 
 **Guide**:
-The ordered line of Objectives that teaches a new Player the game, one step at a time (FR « Guide »).
+The ordered line of Objectives that teaches a new Player the game, one step at a time (FR « Guide »). Not the Tutorial, which only shows where things are on screen: see Tutorial.
 _Avoid_: tutorial, onboarding
 
 **Achievement**:
@@ -229,12 +229,32 @@ The framed panel next to the Main panel showing one selected item (a building, a
 _Avoid_: drawer, sidebar, popup
 
 **HUD**:
-The bar across the top of the game screen: location switcher, resources, world event and guild badges, incoming attacks, clock.
+The bar across the top of the game screen: location switcher, resources, world event and guild badges, incoming attacks, clock, Player menu.
 _Avoid_: header, toolbar
 
 **Dock**:
 The vertical icon bar on the left of the game screen.
 _Avoid_: menu, sidebar, navbar
+
+**Dock group**:
+One of « Ville », « Suivi » and « Monde »: a run of Dock entries between separators. See [`specs/066`](specs/066-first-steps/spec.md).
+_Avoid_: section, category, tab
+
+**Revealed entry** (FR « entrée révélée »):
+A Dock entry whose unlock condition has held at least once for the Player; it stays in the Dock for good. A hidden entry is still reachable by its URL, only its icon is missing.
+_Avoid_: unlocked screen, locked entry (nothing is locked)
+
+**« Nouveau » tag**:
+The mark on a Revealed entry the Player has not opened yet. It goes away the first time its screen opens, whatever the way in.
+_Avoid_: badge (a badge is a counter), notification, unread
+
+**Player menu** (FR « menu du joueur »):
+The HUD menu after the clock holding Profil, Revoir le tutoriel, Console opérateur (admins only) and Se déconnecter.
+_Avoid_: account menu, settings, user dropdown
+
+**Tutorial** (FR « Premiers pas »):
+The six-bubble walk through the interface shown once at a new Player's first launch, skippable at every step and replayable from the Player menu. It teaches where things are; the Guide teaches what to do, and the Tutorial hands over to it.
+_Avoid_: guide, onboarding, intro
 
 **Radio message** (FR « message radio »):
 An alert or confirmation shown as an intercepted radio transmission on a channel (ALERTE, RAPPORT, CHANTIER, MONDE, GUILDE, INFO). Replaces toasts.

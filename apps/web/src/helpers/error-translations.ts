@@ -29,6 +29,7 @@ import {
   RouteError,
   TerraformError,
   BugReportError,
+  OnboardingError,
 } from '@eoneom/api-client'
 
 const FALLBACK_MESSAGE = 'Une erreur est survenue'
@@ -253,6 +254,12 @@ const ErrorTranslations: Record<string, string> = {
   [BugReportError.OUTCOME_INVALID]: 'Choisissez une issue',
   [BugReportError.NOTE_TOO_LONG]: 'La note ne doit pas dépasser 1 000 caractères',
   [BugReportError.SYSTEM_PLAYER]: 'Ce commandant ne peut pas envoyer de rapport',
+
+  // Slice 066: first steps.
+  [OnboardingError.ENTRY_INVALID]: 'Entrée du dock inconnue',
+  [OnboardingError.TUTORIAL_OUTCOME_INVALID]: 'Issue du tutoriel inconnue',
+  [OnboardingError.TUTORIAL_STEP_INVALID]: 'Étape du tutoriel invalide',
+
   [RelicError.NOT_FOUND]: 'Relique introuvable',
   [RelicError.UNKNOWN_RELIC]: 'Relique inconnue',
   [RelicError.CHAIN_NOT_COMPLETED]: 'Le récit de cette relique n\'est pas complet',

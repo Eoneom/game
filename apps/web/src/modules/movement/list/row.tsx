@@ -7,7 +7,7 @@ import { MovementItem } from '#types'
 import { CargoIcons } from '#movement/cargo-icons'
 import { formatArrivalClock, secondsUntil } from '#movement/clock'
 import { formatTroopLines, formatUnitCount, totalUnits } from '#movement/format'
-import { LocationDirectory, formatLocationLabel } from '#movement/location-label'
+import { LocationDirectory, LocationLabel } from '#movement/location-label'
 import { OwnMovementTab, rowOrderLabel } from '#movement/list/sort'
 import { Link } from '@tanstack/react-router'
 
@@ -124,8 +124,8 @@ export const MovementRow: React.FC<Props> = ({ tab, movement, now, directory, ro
           )}
         </td>
       )}
-      <td className={classNames(cellClass, 'tabular-nums')}>{formatLocationLabel(movement.origin, directory)}</td>
-      <td className={classNames(cellClass, 'tabular-nums')}>{formatLocationLabel(movement.destination, directory)}</td>
+      <td className={classNames(cellClass, 'tabular-nums')}><LocationLabel coordinates={movement.origin} directory={directory} /></td>
+      <td className={classNames(cellClass, 'tabular-nums')}><LocationLabel coordinates={movement.destination} directory={directory} /></td>
       {tab !== 'convois' && (
         <td className={classNames(cellClass, 'tabular-nums')} title={formatTroopLines(movement.troops)}>
           {formatUnitCount(units)}

@@ -7,7 +7,7 @@ import { useLocation } from '#location/context'
 import { useListCities } from '#city/hooks'
 import { useListOutposts } from '#outpost/hooks'
 import { useListIncomingMovements } from '#troop/hooks'
-import { formatCoordinates } from '#helpers/transform'
+import { compareCoordinates, formatCoordinates } from '#helpers/coordinates'
 
 interface SwitchTarget {
   kind: 'city' | 'outpost'
@@ -63,7 +63,7 @@ export const LocationSwitcher: React.FC = () => {
   const options = useMemo<Option[]>(() => {
     const threatened = new Set(incoming.flatMap(movement => movement.target.id ? [ movement.target.id ] : []))
     const outposts = [ ...(outpostsData?.outposts ?? []) ]
-      .sort((a, b) => formatCoordinates(a.coordinates).localeCompare(formatCoordinates(b.coordinates)))
+      .sort((a, b) => compareCoordinates(a.coordinates, b.coordinates))
     return [
       ...(citiesData?.cities ?? []).map(city => ({
         kind: 'city' as const,

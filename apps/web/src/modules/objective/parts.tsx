@@ -4,37 +4,13 @@ import type { ObjectiveView, Resource } from '@eoneom/api-client'
 
 import { useListCities } from '#city/hooks'
 import { Button } from '#ui/button'
-import { IconMushroom } from '#ui/icon/mushroom'
-import { IconPlasma } from '#ui/icon/plasma'
-import { IconPlastic } from '#ui/icon/plastic'
-import { IconWater } from '#ui/icon/water'
+import { ResourceList } from '#ui/resource/resource-list'
 import { OBJECTIVE_COPY } from '#objective/translations'
 
-const RESOURCE_ICONS: { key: keyof Resource, icon: React.ReactNode, label: string }[] = [
-  { key: 'plastic', icon: <IconPlastic />, label: 'plastique' },
-  { key: 'mushroom', icon: <IconMushroom />, label: 'champignons' },
-  { key: 'plasma', icon: <IconPlasma />, label: 'plasma' },
-  { key: 'water', icon: <IconWater />, label: 'eau pure' },
-]
-
-/** « ▣ 800 ◍ 800 »: the non-zero resources of a reward. */
-export const RewardLine: React.FC<{ reward: Partial<Resource>, className?: string }> = ({ reward, className }) => {
-  const entries = RESOURCE_ICONS.filter(({ key }) => (reward[key] ?? 0) > 0)
-  if (!entries.length) {
-    return null
-  }
-  return (
-    <ul className={classNames('m-0 flex list-none flex-wrap items-center gap-3 p-0', className)}>
-      {entries.map(({ key, icon, label }) => (
-        <li key={key} className="flex items-center gap-1 font-mono text-meta tabular-nums text-amber">
-          <span className="inline-flex text-label">{icon}</span>
-          {(reward[key] ?? 0).toLocaleString('fr-FR')}
-          <span className="sr-only">{label}</span>
-        </li>
-      ))}
-    </ul>
-  )
-}
+/** The non-zero resources of a reward, with their icons (shared `ResourceList`, slice 067). */
+export const RewardLine: React.FC<{ reward: Partial<Resource>, className?: string }> = ({ reward, className }) => (
+  <ResourceList amounts={reward} empty={null} className={classNames('font-mono text-meta text-amber', className)} />
+)
 
 /** Progress bar with « current / target ». */
 export const ObjectiveProgress: React.FC<{ progress: ObjectiveView['progress'], label: string, compact?: boolean }> = ({

@@ -1,6 +1,7 @@
 import React from 'react'
 
 import { dismissNewVersion, useNewVersion } from '#ui/version/check'
+import { IconButton } from '#ui/icon-button'
 
 /** Reloads the page (a seam for tests). */
 const reloadPage = (): void => window.location.reload()
@@ -25,14 +26,13 @@ export const VersionNotice: React.FC<{ onReload?: () => void }> = ({ onReload = 
       >
         Recharger
       </button>
-      <button
-        type="button"
+      <IconButton
+        label="Ignorer la nouvelle version"
         onClick={dismissNewVersion}
-        aria-label="Ignorer la nouvelle version"
         className="cursor-pointer border-0 bg-transparent px-1 text-meta leading-none text-label hover:text-amber"
       >
         ×
-      </button>
+      </IconButton>
     </div>
   )
 }

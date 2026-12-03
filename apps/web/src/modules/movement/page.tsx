@@ -34,7 +34,6 @@ import {
   movementOriginOf,
   movementSendPath,
   usePathNavigate,
-  worldMapPath,
 } from '#movement/navigation'
 import { detailIdOf, formatDetail } from '#ui/shell/detail'
 import { useListRoutes } from '#route/hooks'
@@ -196,7 +195,7 @@ export const MovementPage: React.FC<MovementPageProps> = ({ cityId, outpostId, s
       : selectedIncoming
         ? <IncomingMovementDetails movement={selectedIncoming} />
         : movement
-          ? <MovementDetails movement={movement} mapPath={worldMapPath(origin)} />
+          ? <MovementDetails movement={movement} showMapButton />
           : <LayoutDetailsEmpty>Sélectionnez un mouvement pour voir son détail.</LayoutDetailsEmpty>
   const detailTitle = routeForm ? (editedRoute ? 'Modifier la route' : 'Nouvelle route') : selectedRoute ? 'Route' : 'Mouvement'
 

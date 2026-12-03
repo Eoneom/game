@@ -62,7 +62,7 @@ describe('SystemPlayerBrainPanel (slice 058 §9)', () => {
     expect(chain).toHaveTextContent('Usine de clonage 5 — niveau 3/5')
     expect(screen.getByRole('region', { name: 'Rythme' })).toHaveTextContent('aucun joueur humain, référence fixe')
     const memory = screen.getByRole('region', { name: 'Mémoire' })
-    expect(memory).toHaveTextContent('Site de ville réservé : 12.40')
+    expect(memory).toHaveTextContent('Site de ville réservé : (12, 40)')
     expect(memory).toHaveTextContent('Pillard ×2 (a pris une position)')
     expect(memory).toHaveTextContent('sans collecteur depuis 48 h')
     expect(screen.getByText(/Dernières décisions \(2\)/)).toBeInTheDocument()

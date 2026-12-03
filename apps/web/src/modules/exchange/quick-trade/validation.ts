@@ -1,6 +1,6 @@
 import { ExchangeSide, exchange_lot_size, type ExchangeResource } from '@eoneom/api-client'
 
-import { formatResourceAmount } from '#exchange/translations'
+import { formatResourceAmount } from '#ui/resource/format'
 import type { CityStock } from '#exchange/quick-trade/max-lots'
 
 type QuickTradeIssueCode =

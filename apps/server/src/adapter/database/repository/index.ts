@@ -89,6 +89,8 @@ import { TerraformRepository } from '#app/port/repository/terraform'
 import { PostgresTerraformRepository } from '#adapter/database/repository/terraform'
 import { BugReportRepository } from '#app/port/repository/bug-report'
 import { PostgresBugReportRepository } from '#adapter/database/repository/bug-report'
+import { OnboardingRepository } from '#app/port/repository/onboarding'
+import { PostgresOnboardingRepository } from '#adapter/database/repository/onboarding'
 import {
   Kysely,
   sql
@@ -138,6 +140,7 @@ export class PostgresRepository implements Repository {
   resource_route: ResourceRouteRepository
   terraform: TerraformRepository
   bug_report: BugReportRepository
+  onboarding: OnboardingRepository
 
   private db: Kysely<DB>
 
@@ -189,6 +192,7 @@ export class PostgresRepository implements Repository {
     this.resource_route = new PostgresResourceRouteRepository()
     this.terraform = new PostgresTerraformRepository()
     this.bug_report = new PostgresBugReportRepository()
+    this.onboarding = new PostgresOnboardingRepository()
   }
 
   async connect(): Promise<void> {

@@ -6,17 +6,16 @@ import { useGetCity } from '#city/hooks'
 import { useCountdownProgress } from '#hook/countdown-progress'
 import {
   TerraformCityTierLabels,
-  TerraformResourceLabels,
   TerraformTrackLabels,
   canAfford,
   formatTerraformBonus,
   formatTerraformCoefficient,
-  formatTerraformCost,
   formatTerraformDuration,
-  formatTerraformEffect,
 } from '#terraform/format'
 import { invalidateTerraform, useCancelCityTerraform, useCityTerraform, useStartCityTerraform } from '#terraform/hooks'
+import { TerraformCostList, TerraformEffect, TerraformResourceLabel } from '#terraform/amounts'
 import { Button } from '#ui/button'
+import { ConfirmButton } from '#ui/confirm-button'
 import { CountdownProgress } from '#ui/countdown-progress'
 
 const RunningProject: React.FC<{ data: TerraformCityData }> = ({ data }) => {
@@ -40,9 +39,13 @@ const RunningProject: React.FC<{ data: TerraformCityData }> = ({ data }) => {
         elapsedProgress={elapsedProgress}
         remainingSeconds={remainingSeconds}
       />
-      <Button variant="ghost" disabled={cancel.isPending} onClick={() => cancel.mutate(data.city_id)}>
+      <ConfirmButton
+        disabled={cancel.isPending}
+        consequence={`Vous récupérez ${Math.round(data.cancel_refund * 100)} % des ressources.`}
+        onConfirm={() => cancel.mutate(data.city_id)}
+      >
         Annuler (rembourse {Math.round(data.cancel_refund * 100)} %)
-      </Button>
+      </ConfirmButton>
     </div>
   )
 }
@@ -55,7 +58,6 @@ const TrackCard: React.FC<{
   const start = useStartCityTerraform()
   const busy = data.project !== null
   const { name, flavour } = TerraformTrackLabels[track.track]
-  const resource = TerraformResourceLabels[track.resource]
 
   return (
     <article className="space-y-2 rounded-sm border border-rust/40 bg-chrome/60 p-3" aria-label={name}>
@@ -63,7 +65,7 @@ const TrackCard: React.FC<{
         <h3 className="m-0 text-body font-semibold text-amber">{name}</h3>
         <p className="m-0 text-meta text-label">{flavour}</p>
         <p className="m-0 font-mono text-meta tabular-nums text-ink">
-          {resource} : terrain {formatTerraformCoefficient(track.base)}
+          <TerraformResourceLabel resource={track.resource}>: terrain {formatTerraformCoefficient(track.base)}</TerraformResourceLabel>
           {track.bonus > 0 ? <> · aménagé {formatTerraformBonus(track.bonus)}</> : null}
           {' '}→ {formatTerraformCoefficient(track.effective)}
           {track.cap_reached ? <span className="text-terminal"> · plafond atteint</span> : null}
@@ -89,10 +91,10 @@ const TrackCard: React.FC<{
                   <span className="text-meta text-label">({formatTerraformBonus(tier.gain)} par chantier)</span>
                 </p>
                 <p className="m-0 font-mono text-meta tabular-nums text-amber-dim">
-                  {formatTerraformEffect({ resource: track.resource, effective: track.effective, gain: tier.applied_gain })}
+                  <TerraformEffect resource={track.resource} effective={track.effective} gain={tier.applied_gain} />
                 </p>
                 <p className="m-0 text-caption text-label">
-                  {formatTerraformCost(tier.cost)} · {formatTerraformDuration(tier.duration_ms)}
+                  <TerraformCostList cost={tier.cost} stock={stock} /> · {formatTerraformDuration(tier.duration_ms)}
                 </p>
                 {reason ? <p className="m-0 text-caption text-muted">{reason}</p> : null}
               </div>

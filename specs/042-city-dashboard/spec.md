@@ -428,3 +428,7 @@ The dashboard is the « Ville » main panel (640 px, « Élargir » 960 px) over
 | Removed | `apps/web/src/modules/city/page.tsx`, `apps/web/src/modules/outpost/page.tsx`, `apps/web/src/modules/outpost/page.test.tsx` |
 | Hooks reused | `apps/web/src/modules/city/hooks.ts`, `modules/building/hooks.ts`, `modules/technology/hooks.ts`, `modules/troop/hooks.ts`, `modules/defense/hooks.ts`, `modules/exchange/hooks.ts`, `modules/outpost/hooks.ts`, `modules/location/activity-hooks.ts`, `ui/header/resources/context.tsx` |
 | Specs | `specs/006-city-lifecycle-gathering`, `011-outposts`, `019-web-shell-routing`, `029-city-defenses`, `030-intelligence`, `031-empire-overview`, `035-faction-exchange`, `specs/README.md` |
+
+## UI consistency (slice 067)
+
+Header coordinates and the movements card coordinates are coordinates links; the production card uses the shared resource icons.

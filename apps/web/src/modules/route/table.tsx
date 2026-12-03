@@ -3,7 +3,8 @@ import classNames from 'classnames'
 import type { RouteItem } from '@eoneom/api-client'
 
 import { RouteActions } from '#route/details'
-import { formatCargo, formatEndpoint, formatRouteStatus, formatRule } from '#route/format'
+import { formatRouteStatus } from '#route/format'
+import { RouteCargoList, RouteEndpointLabel, RouteRuleLabel } from '#route/labels'
 
 const headerClass = 'px-2 py-1 font-normal'
 const cellClass = 'px-2 py-1.5 align-middle'
@@ -53,11 +54,11 @@ export const RouteTable: React.FC<Props> = ({ routes, now, selectedId, onSelect,
             <td className={classNames(cellClass, 'text-body')}>
               <span aria-hidden className="mr-1.5 text-label">⟳</span>
               {route.name}
-              <span className="block text-caption text-label">{formatEndpoint(route.origin)} → {formatEndpoint(route.destination)}</span>
+              <span className="block text-caption text-label"><RouteEndpointLabel endpoint={route.origin} /> → <RouteEndpointLabel endpoint={route.destination} /></span>
             </td>
-            <td className={cellClass}>{formatCargo(route.cargo)}</td>
+            <td className={cellClass}><RouteCargoList cargo={route.cargo} /></td>
             <td className={classNames(cellClass, 'tabular-nums')}>{units} · {route.capacity.toLocaleString('fr-FR')}</td>
-            <td className={cellClass}>{formatRule(route.rule)}</td>
+            <td className={cellClass}><RouteRuleLabel rule={route.rule} /></td>
             <td className={classNames(cellClass, route.state === 'paused' && 'text-danger')}>{formatRouteStatus(route, now)}</td>
             <td className={cellClass}><RouteActions route={route} compact onEdit={() => onEdit(route.id)} /></td>
           </tr>

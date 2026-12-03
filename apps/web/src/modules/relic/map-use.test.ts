@@ -20,7 +20,7 @@ const survey = {
 describe('relic map entry and toasts (slice 050)', () => {
   it('lists cell-target powers of awake held copies that are off cooldown', () => {
     const ready = readyCellPowers(relicData({ copies: [ prismCopy({ powers: [ survey ] }) ] }), 1000)
-    expect(ready).toEqual([ { copy_id: 'copy-1', power_id: 'compass.survey', name: '???', relic_name: 'Le Prisme Ostrel', cost: '500 eau' } ])
+    expect(ready).toEqual([ { copy_id: 'copy-1', power_id: 'compass.survey', name: '???', relic_name: 'Le Prisme Ostrel', cost: '500 eau pure' } ])
     expect(readyCellPowers(relicData({ copies: [ prismCopy({ powers: [ survey ], cooldowns: { 'compass.survey': 5000 } }) ] }), 1000)).toEqual([])
     expect(readyCellPowers(relicData({ copies: [ prismCopy({ powers: [ survey ], dormant: true }) ] }), 1000)).toEqual([])
     expect(readyCellPowers(undefined, 1000)).toEqual([])

@@ -63,6 +63,8 @@ const useObjectiveMutation = <TInput, TOutput>(
     },
     onSuccess: (output: TOutput) => {
       queryClient.invalidateQueries({ queryKey: objectiveKeys.all })
+      // A claimed or skipped Guide step can reveal a dock entry (slice 066).
+      queryClient.invalidateQueries({ queryKey: [ 'onboarding' ] })
       onSuccess?.(output)
     },
     onError: (err: Error) => radioError(translateError(err.message)),

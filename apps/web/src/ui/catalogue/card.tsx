@@ -1,12 +1,9 @@
 import React from 'react'
 import classNames from 'classnames'
 
-import { formatCompactDuration, formatTime, transformDecimals } from '#helpers/transform'
+import { formatCompactDuration, formatTime } from '#helpers/transform'
 import { IconDuration } from '#ui/icon/duration'
-import { IconMushroom } from '#ui/icon/mushroom'
-import { IconPlasma } from '#ui/icon/plasma'
-import { IconPlastic } from '#ui/icon/plastic'
-import { IconWater } from '#ui/icon/water'
+import { ResourceAmount } from '#ui/resource/resource-amount'
 import { artImageProps } from '#ui/art-image'
 import { CatalogueBadge } from '#ui/catalogue/badge'
 import { CatalogueCardState, CatalogueResources, isDimmedCardState } from '#ui/catalogue/state'
@@ -46,40 +43,19 @@ export interface CatalogueCardProps extends CatalogueCardData {
   onFocus?: React.FocusEventHandler<HTMLDivElement>
 }
 
-const CostChip: React.FC<{
-  icon: React.ReactNode
-  value: number
-  label: string
-  short: boolean
-}> = ({ icon, value, label, short }) => (
-  <span
-    className={classNames('inline-flex items-center gap-0.5 font-mono', short ? 'text-danger underline decoration-dotted decoration-2 underline-offset-4' : 'text-ink')}
-    title={`${label} : ${value.toLocaleString('fr-FR')}${short ? ' (insuffisant)' : ''}`}
-    data-short={short || undefined}
-  >
-    <span className="inline-flex text-label [&_svg]:h-4 [&_svg]:w-4" aria-hidden>{icon}</span>
-    <span className="sr-only">{label}</span>
-    {transformDecimals(value)}
-    {/* Not by red alone (accessibility pass): dotted underline, and words for screen readers. */}
-    {short ? <span className="sr-only"> (insuffisant)</span> : null}
-  </span>
-)
-
 const CostRow: React.FC<{ cost: CatalogueCardCost, stock?: Required<CatalogueResources> }> = ({ cost, stock }) => {
-  const isShort = (key: keyof CatalogueResources) => stock !== undefined && (cost[key] ?? 0) > stock[key]
   const water = cost.water ?? 0
+  // Compact chips: the exact cost and what is missing are in the tooltip and read by screen readers (slice 067).
+  const chip = (amount: number, available?: number) =>
+    classNames('font-mono [&_svg]:h-4 [&_svg]:w-4', !(available !== undefined && amount > available) && 'text-ink')
 
   return (
     <p className="catalogue-card__cost m-0 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-caption text-label">
       <span>{cost.target_label}</span>
-      <CostChip icon={<IconPlastic />} label="Plastique" value={cost.plastic} short={isShort('plastic')} />
-      <CostChip icon={<IconMushroom />} label="Champignon" value={cost.mushroom} short={isShort('mushroom')} />
-      {cost.plasma > 0 ? (
-        <CostChip icon={<IconPlasma />} label="Plasma" value={cost.plasma} short={isShort('plasma')} />
-      ) : null}
-      {water > 0 ? (
-        <CostChip icon={<IconWater />} label="Eau" value={water} short={isShort('water')} />
-      ) : null}
+      <ResourceAmount resource="plastic" amount={cost.plastic} format="compact" available={stock?.plastic} className={chip(cost.plastic, stock?.plastic)} />
+      <ResourceAmount resource="mushroom" amount={cost.mushroom} format="compact" available={stock?.mushroom} className={chip(cost.mushroom, stock?.mushroom)} />
+      {cost.plasma > 0 ? <ResourceAmount resource="plasma" amount={cost.plasma} format="compact" available={stock?.plasma} className={chip(cost.plasma, stock?.plasma)} /> : null}
+      {water > 0 ? <ResourceAmount resource="water" amount={water} format="compact" available={stock?.water} className={chip(water, stock?.water)} /> : null}
       <span className="inline-flex items-center gap-0.5 font-mono text-ink" title={`Durée : ${formatTime(cost.duration)}`}>
         <span className="inline-flex text-label [&_svg]:h-4 [&_svg]:w-4" aria-hidden><IconDuration /></span>
         <span className="sr-only">Durée</span>

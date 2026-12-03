@@ -9,21 +9,13 @@ import { EntityThumb } from '#ui/entity-thumb'
 import { LayoutDetailsContent } from '#ui/layout/details/content'
 import { ReportTypeLabels } from '#communication/report/translations'
 import { STANCE_LABELS, dangerLabel } from '#expedition/translations'
+import { CoordinatesLink } from '#ui/coordinates-link'
+import { LinkifiedText } from '#ui/linkified-text'
+import { ResourceList } from '#ui/resource/resource-list'
 
 type Amounts = { plastic: number; mushroom: number; plasma: number; water?: number }
 
-/** « (42, 57) » */
-const at = ({ x, y }: { x: number; y: number }): string => `(${x}, ${y})`
-
-const integer = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 })
-
-/** « 420 plastique, 80 eau pure »; empty when everything is 0. */
-export const formatExpeditionResources = (resources: Amounts): string => [
-  resources.plastic > 0 ? `${integer.format(resources.plastic)} plastique` : null,
-  resources.mushroom > 0 ? `${integer.format(resources.mushroom)} champignon` : null,
-  resources.plasma > 0 ? `${integer.format(resources.plasma)} plasma` : null,
-  (resources.water ?? 0) > 0 ? `${integer.format(resources.water ?? 0)} eau pure` : null,
-].filter(Boolean).join(', ')
+const hasAny = (resources: Amounts): boolean => Object.values(resources).some(amount => (amount ?? 0) > 0)
 
 const TroopLines: React.FC<{ lines: { code: keyof typeof TroopTranslations; count: number }[] }> = ({ lines }) => (
   <ul className="m-0 list-none space-y-1 p-0">
@@ -48,16 +40,14 @@ const SKIRMISH_WINNER: Record<'attacker' | 'defender' | 'draw', string> = {
  * revealed site, skirmish. Shared by the report page and the expedition dialog.
  */
 export const ExpeditionOutcome: React.FC<{ expedition: ReportExpeditionMetadata; carried: Amounts }> = ({ expedition, carried }) => {
-  const found = formatExpeditionResources(expedition.resources_found)
-  const kept = formatExpeditionResources(carried)
-  const left = formatExpeditionResources(expedition.resources_left_behind)
+
   return (
     <div className="space-y-3">
-      <p className="m-0 text-body text-ink">{expedition.outcome.text}</p>
+      <p className="m-0 text-body text-ink"><LinkifiedText text={expedition.outcome.text} /></p>
       {expedition.note && expedition.note !== expedition.outcome.text && <p className="m-0 text-meta text-label">{expedition.note}</p>}
-      {found && <p className="m-0 text-body text-amber-dim">Trouvé : <span className="text-ink">{found}</span></p>}
-      {kept && <p className="m-0 text-body text-amber-dim">Rapporté : <span className="text-ink">{kept}</span></p>}
-      {left && <p className="m-0 text-body text-danger">Vos troupes ont dû laisser {left} sur place.</p>}
+      {hasAny(expedition.resources_found) && <p className="m-0 text-body text-amber-dim">Trouvé : <span className="text-ink"><ResourceList amounts={expedition.resources_found} /></span></p>}
+      {hasAny(carried) && <p className="m-0 text-body text-amber-dim">Rapporté : <span className="text-ink"><ResourceList amounts={carried} /></span></p>}
+      {hasAny(expedition.resources_left_behind) && <p className="m-0 text-body text-danger">Vos troupes ont dû laisser <ResourceList amounts={expedition.resources_left_behind} /> sur place.</p>}
       {expedition.duplicate_fragments > 0 && (
         <p className="m-0 text-meta text-label">Ce document, vous le connaissez déjà : il est échangé contre de l&apos;eau pure.</p>
       )}
@@ -125,7 +115,7 @@ export const ExpeditionOutcome: React.FC<{ expedition: ReportExpeditionMetadata;
       )}
       {expedition.revealed_site && (
         <p className="m-0 text-body text-amber-dim">
-          Nouvelle piste : <span className="text-ink">{expedition.revealed_site.name}</span> en {at(expedition.revealed_site.coordinates)}.
+          Nouvelle piste : <span className="text-ink">{expedition.revealed_site.name}</span> en <CoordinatesLink coordinates={expedition.revealed_site.coordinates} />.
         </p>
       )}
       {expedition.relic && (
@@ -147,13 +137,13 @@ export const ExpeditionReportDetails: React.FC<{ report: Report; expedition: Rep
     <h1>{ReportTypeLabels[report.type]}{expedition.site ? ` — ${expedition.site.name}` : ''}</h1>
     <h2 className="details-section">
       {expedition.site
-        ? [ at(expedition.site.coordinates), dangerLabel(expedition.site.tier) ].filter(Boolean).join(' · ')
-        : `Case ${at(report.destination)}`}
+        ? <><CoordinatesLink coordinates={expedition.site.coordinates} />{dangerLabel(expedition.site.tier) ? ` · ${dangerLabel(expedition.site.tier)}` : ''}</>
+        : <>Case <CoordinatesLink coordinates={report.destination} /></>}
     </h2>
     {expedition.event && (
       <div className="details-block space-y-1">
         <p className="m-0 text-heading text-amber">{expedition.event.title}</p>
-        <p className="m-0 text-body text-amber-dim">{expedition.event.text}</p>
+        <p className="m-0 text-body text-amber-dim"><LinkifiedText text={expedition.event.text} /></p>
       </div>
     )}
     {expedition.choice && (

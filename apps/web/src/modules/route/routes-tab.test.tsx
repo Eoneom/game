@@ -121,7 +121,7 @@ describe('« Routes » tab (slice 061)', () => {
     const rows = within(screen.getByRole('tabpanel')).getAllByRole('row')
     expect(rows).toHaveLength(3)
     expect(rows[1]).toHaveTextContent('Ravitaillement')
-    expect(rows[1]).toHaveTextContent('Avant-poste (5.6) → Alpha (3.4)')
+    expect(rows[1]).toHaveTextContent('Avant-poste (5, 6) → Alpha (3, 4)')
     expect(rows[1]).toHaveTextContent(/8\s000 plastique \(réserve 2\s000\)/)
     expect(rows[1]).toHaveTextContent('Toutes les 6 h')
     expect(rows[1]).toHaveTextContent('Convoi en route')
@@ -143,7 +143,8 @@ describe('« Routes » tab (slice 061)', () => {
     renderPage({ tab: 'routes', detail: 'route:r1' })
     expect(screen.getByRole('heading', { name: 'Ravitaillement' })).toBeInTheDocument()
     expect(screen.getByText(/Transporteur léger × 2/)).toHaveTextContent(/capacité 22\s000/)
-    expect(screen.getByText(/Convoi : 8\s000 plastique/)).toHaveTextContent(/Livré : 5\s000 plastique/)
+    const trip = screen.getAllByRole('listitem').find(item => item.textContent?.includes('Convoi :'))
+    expect(trip).toHaveTextContent(/Convoi : 8\s000 plastique.*Livré : 5\s000 plastique/)
     expect(screen.getByText(/Départ sauté : Réserve atteinte \(× 3\)/)).toBeInTheDocument()
   })
 

@@ -127,12 +127,13 @@ Left to right, one 56 px bar (two lines allowed at the right end):
 | Guild boost | Guild emblem and boost percentage with time to next fade (056); click opens Guildes. Hidden without a guild. |
 | Incoming attacks | The 041 incoming-attack indicator (red, with countdown), moved into the HUD. |
 | Clock | Server time and countdown to the daily reset (04:00 Paris). |
+| Player menu | ([`066`](../066-first-steps/spec.md)) After the clock: the player's name (a profile glyph below 1440 px) opening a menu with Profil, Revoir le tutoriel, Console opérateur (admins only) and Se déconnecter. |
 
 No sound toggle (no sound in this slice).
 
 ## 5. Dock
 
-- 64 px column on the left, below the HUD, full height. Icons 28 px in 48 px framed buttons, grouped with thin separators: **colony** (Ville, Bâtiments, Technologies, Troupes, Défense, Déplacements), **empire** (Objectifs, Événements, Rapports, Journal, Alliance, Guildes, Classements, Profil, Bourse), then **Admin** (admins only) and **Se déconnecter** at the bottom.
+- 64 px column on the left, below the HUD, full height. Icons 28 px in 48 px framed buttons, grouped with thin separators: **colony** (Ville, Bâtiments, Technologies, Troupes, Défense, Déplacements), **empire** (Objectifs, Événements, Rapports, Journal, Alliance, Guildes, Classements, Profil, Bourse), then **Admin** (admins only) and **Se déconnecter** at the bottom. Since [`066`](../066-first-steps/spec.md): three named groups « Ville », « Suivi », « Monde », entries revealed progressively with a « Nouveau » plate, and Profil, Console opérateur and Se déconnecter moved to the HUD player menu.
 - Outpost locations show only the entries an outpost has (Ville, Troupes, Déplacements), as 041 does today.
 - Hover shows the label (French) in a framed tooltip; keyboard focus shows it too.
 - **Badges** (small red counters): Bâtiments, Technologies, Troupes, Défense = finished items not yet seen; Déplacements = movements in progress, red when an attack is incoming; Objectifs = claimable rewards (052); Rapports = unread reports and mail; Guildes = jobs needing action; Événements = an active event. Counts come from the queries and WebSocket events that already feed the 041 menu.
@@ -223,7 +224,7 @@ No sound toggle (no sound in this slice).
 - **Activity lines**: the queue progress lines of the 041 left column are gone; the dashboard cards and the dock badges cover them, a hover card on the dock entries could bring the countdowns back.
 - **Upcoming events**: the HUD shows active events only; announced ones reach the player as a MONDE radio message and on Événements.
 - **Server clock**: the HUD uses the client clock in Paris time; no server offset is exposed.
-- **Short screens**: under about 700 px of height the dock may still overflow (mobile and small screens are out of scope).
+- **Short screens**: under about 700 px of height the dock may still overflow (mobile and small screens are out of scope). Resolved for 720 px by [`066`](../066-first-steps/spec.md): the dock lost three buttons and a new player starts with three entries.
 
 ## Journal discovery ([`059`](../059-journal-discovery/spec.md))
 
@@ -244,6 +245,14 @@ The Station de terraformation's detail panel lists the four tracks with their th
 - **Lore text**: building, technology, troop and defense descriptions are flavour text in the detail panel (`ui/lore-text.tsx`): `text-meta`, italic, `text-label`, a rust rule on the left; an empty one is not drawn. Same place as before (after the action block).
 - **« Nouvelle version disponible »**: a small HUD notice before the clock with « Recharger » and « × » when a newer build is deployed ([`062`](../062-alpha-hardening/spec.md) « Deploys »). Not a radio message: radio messages can be pushed out of the stack of three, the notice must stay.
 - Tests: `ui/shell/hud.test.tsx` (HUD layer, version notice), `ui/entity-hero.test.tsx`.
+
+## First steps ([`066`](../066-first-steps/spec.md))
+
+- **Dock** (`ui/shell/dock.tsx`): groups « Ville » (Ville, Bâtiments, Technologies, Troupes, Défense, Déplacements), « Suivi » (Objectifs, Événements, Rapports, Journal) and « Monde » (Alliance, Guildes, Classements, Bourse), each a list named after the group, with a separator between drawn groups; an empty group is not drawn. An entry shows once revealed (`GET /player/onboarding`); while loading only Ville, Bâtiments and Objectifs, on an error every entry. A revealed entry not opened yet carries the « Nouveau » plate (`.dock-new`), « · Nouveau » in its tooltip and « nouveau » in its accessible name, before the badge part. Outposts keep Avant-poste, Troupes, Déplacements.
+- **Reveal during a session**: the completion burst on the icon (nothing under reduced motion) and an INFO radio « Nouvel accès dans le dock : <label>. » with « Ouvrir »; the Journal keeps its 059 MONDE message instead. Quiet on the first answer of a session.
+- **HUD**: `PlayerMenu` after `HudClock`; the bug-report button and the version notice stay before the clock.
+- **Tutorial**: a portal overlay above the shell; the shell root is `inert` while it is open. Escape inside the tutorial is a skip and never reaches the panels' Escape listener (a capture listener stops it).
+- **Screens**: `profile` left `DockEntryKey`; the own profile keeps the title « Profil » with `entry: null`.
 
 ## Evidence index
 
@@ -272,3 +281,7 @@ The Station de terraformation's detail panel lists the four tracks with their th
 6. **Frame art** is generated with the 047 pipeline as 9-slice images; a CSS fallback (borders and brackets) ships first if the art is not ready.
 7. A **stencil display face** is used for panel titles and the HUD location name only; body text stays on the 040 fonts.
 8. No game rule, API or database change; the WebSocket and query sources of the 041 menu feed the dock badges.
+
+## UI consistency (slice 067)
+
+§3 Routing: coordinates links push `x`, `y` and `detail=cell:x:y` on the current path (Back returns to the previous detail); radio messages keep coordinates as text; the location switcher uses « (x, y) » and sorts numerically.

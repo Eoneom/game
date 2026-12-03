@@ -4,6 +4,7 @@ import { generateWorld } from '#app/command/world/generate'
 import { ensureSystemPlayers } from '#app/command/player/ensure-system'
 import { ensureBattleRecordBackfill } from '#app/command/player/backfill-battle-record'
 import { ensureObjectiveBackfill } from '#app/command/objective/backfill'
+import { ensureDockBackfill } from '#app/command/onboarding/backfill'
 import { registerObjectiveListeners } from '#app/command/objective/listener'
 import { STORY_QUESTS } from '#content/quests/story'
 import { assertStoryQuestsValid } from '#core/objective/story'
@@ -68,6 +69,8 @@ import { nextGuildFadeAt } from '#app/command/guild/schedule'
   await migrateToLatest()
   // Slice 052: once slice 054's battle record backfill is done, before the jobs start.
   await ensureObjectiveBackfill({ at: now() })
+  // Slice 066: revealed dock entries of existing players, as seen; reads the Guide position backfilled just above.
+  await ensureDockBackfill({ at: now() })
   await jobQueue.start()
   await registerJobWorkers(jobQueue)
   await jobQueue.ensureCityResourcesGatherScheduled({ execute_at: now() })

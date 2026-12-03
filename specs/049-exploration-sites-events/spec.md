@@ -774,3 +774,7 @@ The Journal now shows only what the player has discovered. `GET /journal` return
 | 13 | Content as TypeScript modules (not JSON) under `apps/server/src/content/` with the `#content/*` alias (created by 052, first in the build order); texts are served by the API, never bundled in the web. |
 | 15 | **Build order**: after 048 and 052, before 050 and 051. Until 051 lands there is no site type, so no site spawns; `relic_dig` and `holdsRelic` go through stubs until 050. |
 | 14 | Story quests start at chain start and mirror fragments (`story:has_fragment`); fragments still come from trace events, `StoryGrantPort` grants are an extra channel limited to the player's next step. |
+
+## UI consistency (slice 067)
+
+Expedition report and dialog: site and trail coordinates are links, event and outcome texts are linkified, found and left resources are `ResourceList`s.

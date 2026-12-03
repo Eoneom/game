@@ -102,3 +102,7 @@ New report types `world_event` (`report_world_event`: `metadata_json` with a hor
 | Jobs | `apps/server/src/adapter/job-queue/communication/cleanup-old-read-reports.ts` |
 | HTTP | `apps/server/src/web/handler/communication/report/` |
 | Web | `apps/web/src/modules/communication/` (`report/details.tsx`, `report/battle-toast.tsx`, `ws-listener.ts`), `apps/web/src/routes/inbox/report.tsx` |
+
+## UI consistency (slice 067)
+
+Report coordinates are coordinates links (« (x, y) », centre the world and open the cell detail); amounts are drawn by the shared `ResourceList` / `ResourceAmount` with their icons; report lines that held coordinates or amounts return React nodes; the report list shows the type label (it showed the raw code) and its coordinates sit under the row button.

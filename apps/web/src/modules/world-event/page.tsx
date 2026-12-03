@@ -6,8 +6,12 @@ import { useListCities } from '#city/hooks'
 import { useLocation } from '#location/context'
 import { useNow } from '#hook/now'
 import { cellKey, useWorldExploration } from '#map/hooks'
-import { movementSendPath, usePathNavigate, worldMapPath, type MovementOrigin } from '#movement/navigation'
+import { movementSendPath, usePathNavigate, type MovementOrigin } from '#movement/navigation'
 import { Button } from '#ui/button'
+import { CoordinatesLink, useShowOnMap } from '#ui/coordinates-link'
+import { LinkifiedText } from '#ui/linkified-text'
+import { ResourceAmount } from '#ui/resource/resource-amount'
+import { ResourceList } from '#ui/resource/resource-list'
 import { useHordeDetail, useWorldEvents } from '#world-event/hooks'
 import {
   CARAVAN_RESOURCE_NAMES,
@@ -27,8 +31,6 @@ const KIND_GLYPHS: Record<WorldEventView['kind'], string> = {
   opportunity: '◆',
   story: '✦',
 }
-
-const coords = (point: { x: number, y: number }) => `(${point.x}, ${point.y})`
 
 /** The city links act from: the current one, else the first city. */
 const useEventOrigin = (): MovementOrigin | null => {
@@ -105,7 +107,7 @@ const HordeSection: React.FC<{ event: WorldEventView, origin: MovementOrigin | n
               <tbody>
                 {detail.my_cities.map(city => (
                   <tr key={city.city_id} className="text-ink">
-                    <td>{city.name} <span className="text-muted">{coords(city.coordinates)}</span></td>
+                    <td>{city.name} <CoordinatesLink coordinates={city.coordinates} /></td>
                     <td>{city.city_power.toLocaleString('fr-FR')}</td>
                     <td>{city.next_wave_power ? city.next_wave_power.toLocaleString('fr-FR') : '—'}</td>
                     <td className="space-x-1">
@@ -137,7 +139,7 @@ const HordeSection: React.FC<{ event: WorldEventView, origin: MovementOrigin | n
                 {detail.alliance_cities.map(city => (
                   <li key={city.city_id} className="flex flex-wrap items-center justify-between gap-2 text-ink">
                     <span>
-                      {city.player_name} — {city.name} <span className="text-muted">{coords(city.coordinates)}</span>
+                      {city.player_name} — {city.name} <CoordinatesLink coordinates={city.coordinates} />
                       {' · '}
                       <span className={city.next_wave_power > city.city_power ? 'text-danger' : 'text-label'}>
                         vague {city.next_wave_power.toLocaleString('fr-FR')} / défense {city.city_power.toLocaleString('fr-FR')}
@@ -189,7 +191,7 @@ const CaravanSection: React.FC<{ event: WorldEventView, origin: MovementOrigin |
   return (
     <div className="space-y-2 text-meta text-ink">
       <p className="m-0">
-        Achète {CARAVAN_RESOURCE_NAMES[caravan.resource]} à <span className="text-amber">{caravan.price}&nbsp;eau</span> le lot pour votre faction.
+        Achète {CARAVAN_RESOURCE_NAMES[caravan.resource]} à <ResourceAmount resource="water" amount={caravan.price} className="text-amber" /> le lot pour votre faction.
       </p>
       <p className="m-0">
         Lots restants : {caravan.remaining_lots.toLocaleString('fr-FR')} / {caravan.total_lots.toLocaleString('fr-FR')} · votre part : {caravan.player_remaining_lots.toLocaleString('fr-FR')}
@@ -214,7 +216,7 @@ const ConvoySection: React.FC<{ event: WorldEventView, origin: MovementOrigin | 
   return (
     <div className="space-y-2 text-meta text-ink">
       <p className="m-0">
-        Restant : {(remaining.plastic ?? 0).toLocaleString('fr-FR')} plastique, {(remaining.mushroom ?? 0).toLocaleString('fr-FR')} champignons, {(remaining.plasma ?? 0).toLocaleString('fr-FR')} plasma
+        Restant : <ResourceList amounts={{ plastic: remaining.plastic ?? 0, mushroom: remaining.mushroom ?? 0, plasma: remaining.plasma ?? 0 }} zeros />
       </p>
       <p className="m-0 text-label">{WORLD_EVENT_COPY.firstComeFirstServed}</p>
       {origin && event.status === 'active' ? (
@@ -228,8 +230,8 @@ const ConvoySection: React.FC<{ event: WorldEventView, origin: MovementOrigin | 
 
 /** One event card of « En cours et à venir » or « Chroniques ». */
 const WorldEventCard: React.FC<{ event: WorldEventView, now: number, expanded?: boolean }> = ({ event, now, expanded = true }) => {
-  const navigate = usePathNavigate()
   const origin = useEventOrigin()
+  const showOnMap = useShowOnMap()
   const where = event.region?.center ?? event.point
   const timing = event.status === 'announced'
     ? `Début dans ${formatCountdown(event.starts_at - now)}`
@@ -249,16 +251,16 @@ const WorldEventCard: React.FC<{ event: WorldEventView, now: number, expanded?: 
       {where ? (
         <div className="flex flex-wrap items-center gap-2 text-meta text-ink">
           <span>
-            {event.region ? `Région de ${coords(event.region.center)}, rayon ${event.region.radius}` : `Lieu : ${coords(where)}`}
+            {event.region
+              ? <>Région de <CoordinatesLink coordinates={event.region.center} />, rayon {event.region.radius}</>
+              : <>Lieu : <CoordinatesLink coordinates={where} /></>}
           </span>
-          {origin ? (
-            <Button
+          <Button
               variant="ghost"
-              onClick={() => navigate({ to: worldMapPath(origin), search: { x: where.x, y: where.y, zoom: 3, layers: 'movements,wreckage,sites,events' } })}
+              onClick={() => showOnMap(where)}
             >
               {WORLD_EVENT_COPY.viewOnMap}
             </Button>
-          ) : null}
         </div>
       ) : null}
       {effectLines(event).length > 0 ? (
@@ -266,7 +268,7 @@ const WorldEventCard: React.FC<{ event: WorldEventView, now: number, expanded?: 
           {effectLines(event).map(line => <li key={line}>{line}</li>)}
         </ul>
       ) : null}
-      {event.story ? <p className="m-0 whitespace-pre-line text-body text-ink">{event.story.body}</p> : null}
+      {event.story ? <p className="m-0 whitespace-pre-line text-body text-ink"><LinkifiedText text={event.story.body} /></p> : null}
       {expanded && event.kind === 'horde' && event.status !== 'cancelled' ? <HordeSection event={event} origin={origin} now={now} /> : null}
       {!expanded && event.kind === 'horde' && event.horde ? <HordeRatioBar ratio={event.horde.destroyed_ratio} tier={event.horde.tier} /> : null}
       {expanded && event.code === 'merchant_caravan' ? <CaravanSection event={event} origin={origin} /> : null}

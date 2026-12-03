@@ -134,7 +134,7 @@ describe('OutpostDashboard', () => {
     renderDashboard(outpost())
 
     expect(screen.getByRole('heading', { level: 1, name: 'Avant-poste' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 1 }).parentElement).toHaveTextContent('Avant-poste5.6')
+    expect(screen.getByRole('heading', { level: 1 }).parentElement).toHaveTextContent('Avant-poste(5, 6)')
     expect(screen.getAllByRole('heading', { level: 2 }).map(heading => heading.textContent?.replace(' →', ''))).toEqual([
       'Objectifs',
       'Stocks et production',
@@ -211,16 +211,18 @@ describe('OutpostDashboard — abandon (slice 058)', () => {
   })
 
   it('abandons the outpost only after the confirmation', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
     renderDashboard(outpost({ type: OutpostType.PERMANENT }))
 
     const status = screen.getByRole('region', { name: 'Statut' })
-    const button = within(status).getByRole('button', { name: 'Abandonner l\'avant-poste' })
-    await userEvent.click(button)
+    await userEvent.click(within(status).getByRole('button', { name: 'Abandonner l\'avant-poste' }))
     expect(mockAbandon).not.toHaveBeenCalled()
-    await userEvent.click(button)
-    expect(confirm).toHaveBeenLastCalledWith(expect.stringContaining('son stock est perdu'))
+    // In place, two steps (slice 067): « Non » goes back, « Confirmer ? » abandons; the consequence is spelled out.
+    await userEvent.click(within(status).getByRole('button', { name: 'Non' }))
+    expect(mockAbandon).not.toHaveBeenCalled()
+    await userEvent.click(within(status).getByRole('button', { name: 'Abandonner l\'avant-poste' }))
+    const confirm = within(status).getByRole('button', { name: 'Confirmer ?' })
+    expect(confirm).toHaveAccessibleDescription(expect.stringContaining('son stock est perdu'))
+    await userEvent.click(confirm)
     expect(mockAbandon).toHaveBeenCalledTimes(1)
-    confirm.mockRestore()
   })
 })

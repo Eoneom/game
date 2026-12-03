@@ -149,6 +149,12 @@
   100% { box-shadow: 0 0 0 0 rgba(232, 197, 71, 0); }
 }
 
+/* « Premiers pas » (slice 066): the bubble fades in; nothing moves under reduced motion. */
+@keyframes tutorial-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 @layer base {
   html {
     color-scheme: dark;
@@ -373,11 +379,44 @@
     @apply animate-panel-slide;
   }
 
+  /* « Nouveau » plate of a revealed dock entry (slice 066 §3): across the bottom edge, clear of the count badge. */
+  .dock-new {
+    @apply pointer-events-none absolute -bottom-1.5 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-sm border border-copper bg-plate px-1 font-stencil text-caption uppercase leading-4 tracking-wider text-amber;
+  }
+
+  /* Tutorial spotlight (slice 066 §5.3): the screen dimmed except a rounded hole around the anchor, a thin amber ring. */
+  .tutorial-hole {
+    position: absolute;
+    pointer-events: none;
+    border-radius: 6px;
+    outline: 2px solid var(--color-amber);
+    box-shadow: 0 0 0 200vmax rgb(0 0 0 / 0.6);
+  }
+
+  .tutorial-dim {
+    background: rgb(0 0 0 / 0.6);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .tutorial-overlay:not([data-motion="reduce"]) .tutorial-hole {
+      transition: left 220ms ease-out, top 220ms ease-out, width 220ms ease-out, height 220ms ease-out;
+    }
+  }
+
+  .tutorial-bubble {
+    animation: tutorial-in 180ms ease-out 1;
+  }
+
+  .tutorial-overlay[data-motion="reduce"] .tutorial-bubble {
+    animation: none;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .radio-message,
     .terminal-flicker,
     .full-blink,
-    .dock-glow {
+    .dock-glow,
+    .tutorial-bubble {
       animation: none;
     }
 

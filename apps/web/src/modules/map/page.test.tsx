@@ -258,7 +258,7 @@ describe('MapPage (slices 044, 057)', () => {
 
     fireEvent.click(screen.getByRole('menuitem', { name: 'Détails' }))
     const drawer = screen.getByRole('complementary', { name: 'Case (50, 50)' })
-    expect(within(drawer).getByText('▣ 27 500 ◍ 18 750 ✦ 0')).toBeInTheDocument()
+    expect(drawer).toHaveTextContent(/27\s500 plastique, 18\s750 champignon, 0 plasma/)
     expect(within(drawer).getByText('vues il y a 3 h · par espionnage')).toBeInTheDocument()
     fireEvent.click(within(drawer).getByRole('button', { name: 'Récupérer' }))
     const wizard = JSON.parse(screen.getByTestId('wizard').textContent ?? '{}')

@@ -10,6 +10,14 @@ vi.mock('@tanstack/react-router', () => ({
 import { RelicReportDetails, battleRelicLines, relicReportLines } from '#communication/report/relic-details'
 import type { Report } from '#types'
 
+/** The text of report lines, now React nodes (slice 067). */
+const textOf = (nodes: React.ReactNode[]): string[] => nodes.map(node => {
+  const { container, unmount } = render(<>{node}</>)
+  const text = container.textContent ?? ''
+  unmount()
+  return text
+})
+
 const city = { id: 'c1', name: 'Cendrelune', coordinates: { x: 10, y: 12 } }
 const base: ReportRelicMetadata = {
   event: 'stolen',
@@ -24,19 +32,19 @@ describe('relic reports (slice 050)', () => {
     const report = { id: 'r1', type: ReportType.RELIC, relic: base } as unknown as Report
     render(<RelicReportDetails report={report} relic={base} />)
     expect(screen.getByRole('heading', { name: 'Relique — Le Prisme Ostrel' })).toBeInTheDocument()
-    expect(screen.getByText('Le Prisme Ostrel vous a été volée à la chute de Cendrelune (10, 12).')).toBeInTheDocument()
+    expect(document.body).toHaveTextContent('Le Prisme Ostrel vous a été volée à la chute de Cendrelune (10, 12).')
     expect(screen.getByText('Plus aucun refuge : aucune autre ville ne pouvait l\'accueillir.')).toBeInTheDocument()
     expect(screen.getByText('Risque de vol : 57 % · tirage : 31 %.')).toBeInTheDocument()
     expect(screen.getByText('Voir le rapport de bataille')).toBeInTheDocument()
   })
 
   it('words every event', () => {
-    expect(relicReportLines({ ...base, event: 'rebuilt', theft: undefined })).toEqual([ 'Le Prisme Ostrel a été reconstituée à Cendrelune (10, 12).' ])
-    expect(relicReportLines({ ...base, event: 'dispersed', theft: undefined, reason: 'rebuild_city_captured' })[1])
+    expect(textOf(relicReportLines({ ...base, event: 'rebuilt', theft: undefined }))).toEqual([ 'Le Prisme Ostrel a été reconstituée à Cendrelune (10, 12).' ])
+    expect(textOf(relicReportLines({ ...base, event: 'dispersed', theft: undefined, reason: 'rebuild_city_captured' }))[1])
       .toBe('La ville de la reconstitution est tombée : le travail est perdu.')
-    expect(relicReportLines({ ...base, event: 'power_revealed', theft: undefined, by: 'study', power: { id: 'prism.resonance', name: 'Résonance' } }))
+    expect(textOf(relicReportLines({ ...base, event: 'power_revealed', theft: undefined, by: 'study', power: { id: 'prism.resonance', name: 'Résonance' } })))
       .toEqual([ 'Un pouvoir de Le Prisme Ostrel s\'est révélé au terme d\'une étude : « Résonance ».' ])
-    expect(relicReportLines({ ...base, event: 'world_effect', theft: undefined, power: { id: 'heart.swarm', name: 'Essaimage' }, effects: { sites_spawned: 3 } }))
+    expect(textOf(relicReportLines({ ...base, event: 'world_effect', theft: undefined, power: { id: 'heart.swarm', name: 'Essaimage' }, effects: { sites_spawned: 3 } })))
       .toEqual([ '« Essaimage » de Le Prisme Ostrel a agi.', '3 sites d\'intérêt sont apparus non loin.' ])
   })
 

@@ -10,9 +10,9 @@ describe('location labels (slice 045)', () => {
   }
 
   it('names own cities, own outposts and allied cities, else shows the coordinates', () => {
-    expect(formatLocationLabel({ x: 3, y: 4 }, directory)).toBe('Alpha (3.4)')
-    expect(formatLocationLabel({ x: 5, y: 6 }, directory)).toBe('Avant-poste (5.6)')
-    expect(formatLocationLabel({ x: 7, y: 8 }, directory)).toBe('[VEIL] Bastion (7.8)')
-    expect(formatLocationLabel({ x: 9, y: 9 }, directory)).toBe('9.9')
+    expect(formatLocationLabel({ x: 3, y: 4 }, directory)).toBe('Alpha (3, 4)')
+    expect(formatLocationLabel({ x: 5, y: 6 }, directory)).toBe('Avant-poste (5, 6)')
+    expect(formatLocationLabel({ x: 7, y: 8 }, directory)).toBe('[VEIL] Bastion (7, 8)')
+    expect(formatLocationLabel({ x: 9, y: 9 }, directory)).toBe('(9, 9)')
   })
 })

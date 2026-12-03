@@ -7,10 +7,10 @@ import { useActivateRelic } from '#relic/hooks'
 import {
   RelicPowerKindLabels,
   RelicUnknownPowerLabels,
-  formatRelicCost,
   formatRelicSeconds,
   formatRemaining,
 } from '#relic/translations'
+import { RelicCost } from '#relic/cost'
 
 /** The power can be activated from the panel: an active, or a world power fired on activation. */
 const isActivatable = (power: RelicPowerView): boolean => power.kind === 'active' || power.world?.trigger === 'on_activate'
@@ -70,7 +70,7 @@ export const RelicPowerRow: React.FC<{
   const greyed = copy?.dormant || copy?.state === 'in_transit'
   const running = copy?.active_effects.find(effect => effect.power_id === power.id && effect.ends_at > now)
   const cost = power.active?.cost ?? {}
-  const costLabel = formatRelicCost(cost)
+  const hasCost = Object.values(cost).some(amount => (amount ?? 0) > 0)
 
   return (
     <li className={classNames('space-y-1 border-t border-rust/30 pt-2', greyed && 'opacity-80')}>
@@ -95,7 +95,7 @@ export const RelicPowerRow: React.FC<{
         <p className="m-0 text-caption text-label">
           {power.active.duration_s ? `Durée : ${formatRelicSeconds(power.active.duration_s)} · ` : ''}
           Recharge : {formatRelicSeconds(power.active.cooldown_s)}
-          {costLabel ? ` · ${costLabel}` : ''}
+          {hasCost ? <> · <RelicCost cost={cost} cityId={copy?.city.id} /></> : null}
         </p>
       )}
       {power.revealed && power.world?.trigger === 'held_for' && power.world.held_for_s && (
@@ -116,7 +116,7 @@ export const RelicPowerRow: React.FC<{
               ...(power.active?.target === 'cell' ? { target } : {}),
             })}
           >
-            {costLabel ? `Activer · ${costLabel}` : 'Activer'}
+            Activer{hasCost ? <> · <RelicCost cost={cost} cityId={copy.city.id} /></> : null}
           </Button>
           {block && <span className="text-meta text-label">{block}</span>}
         </div>

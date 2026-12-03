@@ -6,10 +6,7 @@ import type { City, Outpost } from '#types'
 import { transformApproximateTimeUntilSeconds, transformHourlyEarnings } from '#helpers/transform'
 import { Button } from '#ui/button'
 import { EnergyReadout } from '#ui/energy-readout'
-import { IconMushroom } from '#ui/icon/mushroom'
-import { IconPlasma } from '#ui/icon/plasma'
-import { IconPlastic } from '#ui/icon/plastic'
-import { IconWater } from '#ui/icon/water'
+import { ResourceIcon } from '#ui/resource/resources'
 import {
   cityProductionRows,
   outpostProductionRows,
@@ -106,7 +103,7 @@ const sectionTitleClass = 'm-0 mb-2 text-caption uppercase tracking-wider text-l
 const cityStockRows = (city: City): StockRow[] => [
   {
     name: 'Plastique',
-    icon: <IconPlastic />,
+    icon: <ResourceIcon resource="plastic" />,
     stock: city.plastic,
     capacity: city.warehouses_capacity.plastic,
     earningsPerSecond: city.earnings_per_second.plastic,
@@ -114,7 +111,7 @@ const cityStockRows = (city: City): StockRow[] => [
   },
   {
     name: 'Champignon',
-    icon: <IconMushroom />,
+    icon: <ResourceIcon resource="mushroom" />,
     stock: city.mushroom,
     capacity: city.warehouses_capacity.mushroom,
     earningsPerSecond: city.earnings_per_second.mushroom,
@@ -122,13 +119,13 @@ const cityStockRows = (city: City): StockRow[] => [
   },
   {
     name: 'Plasma',
-    icon: <IconPlasma />,
+    icon: <ResourceIcon resource="plasma" />,
     stock: city.plasma,
     earningsPerSecond: city.earnings_per_second.plasma,
   },
   {
     name: 'Eau pure',
-    icon: <IconWater />,
+    icon: <ResourceIcon resource="water" />,
     stock: city.water,
     earningsPerSecond: city.earnings_per_second.water,
   },
@@ -137,7 +134,7 @@ const cityStockRows = (city: City): StockRow[] => [
 const outpostStockRows = (outpost: Outpost, producing: boolean): StockRow[] => [
   {
     name: 'Plastique',
-    icon: <IconPlastic />,
+    icon: <ResourceIcon resource="plastic" />,
     stock: outpost.plastic,
     capacity: outpost.warehouses_capacity.plastic,
     earningsPerSecond: producing ? outpost.earnings_per_second.plastic : undefined,
@@ -145,7 +142,7 @@ const outpostStockRows = (outpost: Outpost, producing: boolean): StockRow[] => [
   },
   {
     name: 'Champignon',
-    icon: <IconMushroom />,
+    icon: <ResourceIcon resource="mushroom" />,
     stock: outpost.mushroom,
     capacity: outpost.warehouses_capacity.mushroom,
     earningsPerSecond: producing ? outpost.earnings_per_second.mushroom : undefined,
@@ -153,7 +150,7 @@ const outpostStockRows = (outpost: Outpost, producing: boolean): StockRow[] => [
   },
   {
     name: 'Plasma',
-    icon: <IconPlasma />,
+    icon: <ResourceIcon resource="plasma" />,
     stock: outpost.plasma,
     earningsPerSecond: producing ? outpost.earnings_per_second.plasma : undefined,
   },

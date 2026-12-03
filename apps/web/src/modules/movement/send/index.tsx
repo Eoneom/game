@@ -4,7 +4,7 @@ import { CombatStrategy, Coordinates, MovementAction, OutpostType, TechnologyCod
 
 import { Button } from '#ui/button'
 import { LayoutPage } from '#ui/layout/page'
-import { formatCoordinates } from '#helpers/transform'
+import { formatCoordinates } from '#helpers/coordinates'
 import { useNow } from '#hook/now'
 import { useGetCity } from '#city/hooks'
 import { useGetOutpost, useListOutposts } from '#outpost/hooks'
@@ -250,7 +250,7 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
   const destinationLabel = destinationInfo ? describeDestination(destinationInfo) : null
   const currentActionLabel = action ? actionLabel(action, kind) : null
   const orderLine = destination && currentActionLabel
-    ? `${currentActionLabel} — ${destinationLabel ?? 'Case'} (${formatCoordinates(destination)}) depuis ${originLabel}`
+    ? `${currentActionLabel} — ${destinationLabel ?? 'Case'} ${formatCoordinates(destination)} depuis ${originLabel}`
     : ''
 
   const stepIndex = MOVEMENT_SEND_STEPS.indexOf(step)

@@ -112,10 +112,10 @@ describe('RouteForm (slice 061)', () => {
     const origin = screen.getByRole('combobox', { name: 'Départ' }) as HTMLSelectElement
     expect(origin.value).toBe('outpost:o1')
     // The temporary outpost cannot be a route origin.
-    expect(within(origin).queryByText('Avant-poste (9.9)')).toBeNull()
+    expect(within(origin).queryByText('Avant-poste (9, 9)')).toBeNull()
     const destination = screen.getByRole('combobox', { name: 'Destination' }) as HTMLSelectElement
     expect(destination.value).toBe('city:c1')
-    expect(within(destination).getByText('[RTE] Allié · Gamma (20.20)')).toBeInTheDocument()
+    expect(within(destination).getByText('[RTE] Allié · Gamma (20, 20)')).toBeInTheDocument()
     expect(within(destination).queryByText(/Avant-poste/)).toBeNull()
     expect(screen.getByText('/ 3 libres')).toBeInTheDocument()
     // Only carrier-role units can be assigned.

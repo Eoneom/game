@@ -2,6 +2,7 @@ import React from 'react'
 import { Link } from '@tanstack/react-router'
 import { Coordinates, MovementAction, WorldMarkerCity, WorldMarkerOutpost, WorldSite, WorldTargetIntel, WorldWreckageKnowledge } from '@eoneom/api-client'
 
+import { formatCoordinates } from '#helpers/coordinates'
 import { allianceDisplayName } from '#alliance/translations'
 import { FactionTranslations } from '#faction/translations'
 import { RELATION_NAMES } from '#map/helper'
@@ -18,9 +19,12 @@ import {
 import { TerrainMetric } from '#map/search'
 import { MapCellAction } from '#map/cell-menu'
 import { IntelSummary, NO_REPORT } from '#map/drawer/targets'
-import { formatWreckageAmounts, wreckageSeenLine } from '#map/wreckage'
+import { wreckageSeenLine } from '#map/wreckage'
 import { PlayerLink } from '#player/link'
+import { CopyCoordinatesButton } from '#ui/copy-coordinates'
 import { EntityHero } from '#ui/entity-hero'
+import { ResourceLabel } from '#ui/resource/resource-label'
+import { ResourceList } from '#ui/resource/resource-list'
 import { siteArtSrc } from '#expedition/art'
 import { SITE_KIND_LABELS, siteLines } from '#expedition/translations'
 import { improvementLine } from '#terraform/format'
@@ -91,7 +95,8 @@ export const MapDrawerCell: React.FC<Props> = ({
   return (
     <div className="space-y-3">
       <p className="m-0 text-meta text-label">
-        Case <span className="font-mono tabular-nums text-ink">({coordinates.x}, {coordinates.y})</span> · {terrainLabel(terrain?.terrain)}
+        Case <span className="font-mono tabular-nums text-ink">{formatCoordinates(coordinates)}</span>{' '}
+        <CopyCoordinatesButton coordinates={coordinates} /> · {terrainLabel(terrain?.terrain)}
       </p>
       {terrain && <p className="m-0 text-meta text-label">{terrainDescription(terrain)}</p>}
 
@@ -134,9 +139,9 @@ export const MapDrawerCell: React.FC<Props> = ({
         <div className="details-block">
           <h3 className="m-0 field-label">Coefficients de la cellule</h3>
           <ul className="m-0 list-none space-y-1 p-0 text-body text-ink">
-            <li>Plastique : <span className="font-mono tabular-nums">{formatCoefficient(explored.plastic)}</span></li>
-            <li>Champignon : <span className="font-mono tabular-nums">{formatCoefficient(explored.mushroom)}</span></li>
-            <li>Eau : <span className="font-mono tabular-nums">{formatCoefficient(explored.water)}</span></li>
+            <li><ResourceLabel resource="plastic">: <span className="font-mono tabular-nums">{formatCoefficient(explored.plastic)}</span></ResourceLabel></li>
+            <li><ResourceLabel resource="mushroom">: <span className="font-mono tabular-nums">{formatCoefficient(explored.mushroom)}</span></ResourceLabel></li>
+            <li><ResourceLabel resource="water">: <span className="font-mono tabular-nums">{formatCoefficient(explored.water)}</span></ResourceLabel></li>
             <li>Solaire : <span className="font-mono tabular-nums">{formatCoefficient(explored.solar)}</span></li>
           </ul>
           {improvementLine(explored.improvement) && <p className="m-0 mt-1 text-meta text-terminal">{improvementLine(explored.improvement)}</p>}
@@ -153,7 +158,7 @@ export const MapDrawerCell: React.FC<Props> = ({
       {wreckage && (
         <div className="details-block space-y-1">
           <h3 className="m-0 field-label">Épaves</h3>
-          <p className="m-0 font-mono text-body tabular-nums text-ink">{formatWreckageAmounts(wreckage.wreckage)}</p>
+          <p className="m-0 font-mono text-body tabular-nums text-ink"><ResourceList amounts={wreckage.wreckage} zeros /></p>
           <p className="m-0 text-meta text-label">{wreckageSeenLine(wreckage, now)}</p>
           {collect && (
             <div>

@@ -2,6 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Coordinates, MovementAction, Terrain, WorldMarkerRelation, isLivableTerrain, isOutpostAllowedTerrain, isPassableTerrain } from '@eoneom/api-client'
 import classNames from 'classnames'
 
+import { formatCoordinates } from '#helpers/coordinates'
 import { SendableAction } from '#movement/send/search'
 import { TERRAIN_LABELS } from '#map/relief'
 import { useDialogFocus } from '#ui/dialog-focus'
@@ -278,7 +279,7 @@ export const MapCellMenu: React.FC<MapCellMenuProps> = ({
     <div
       ref={ref}
       role="menu"
-      aria-label={`Actions sur la case (${coordinates.x}, ${coordinates.y})`}
+      aria-label={`Actions sur la case ${formatCoordinates(coordinates)}`}
       className="map-cell-menu absolute z-20 w-60 surface-panel border-edge p-1 shadow-lg"
       style={{ left, top }}
       onKeyDown={onKeyDown}

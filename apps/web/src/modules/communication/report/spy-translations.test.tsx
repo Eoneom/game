@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { FactionCode, ReportType } from '@eoneom/api-client'
 
 import { ReportTypeLabels } from '#communication/report/translations'
-import { formatSpyRoll, formatSpyTarget, spyOutcomeLabel } from '#communication/report/spy-translations'
+import React from 'react'
+import { render } from '@testing-library/react'
+
+import { formatSpyRoll, spyOutcomeLabel } from '#communication/report/spy-translations'
+import { SpyTargetLabel } from '#communication/report/spy-target-label'
 
 describe('spy report labels (slice 030)', () => {
   it('labels both report types', () => {
@@ -11,22 +15,22 @@ describe('spy report labels (slice 030)', () => {
   })
 
   it('describes the spied target', () => {
-    expect(formatSpyTarget({
+    expect(render(<SpyTargetLabel target={{
       kind: 'city',
       id: 'c',
       name: 'Bastion',
       owner_name: 'Cible',
       faction_code: FactionCode.THE_ASH_LITURGY,
       coordinates: { x: 4, y: 4 },
-    })).toBe('Ville Bastion (4.4) — Cible, Liturgie des cendres')
-    expect(formatSpyTarget({
+    }} />).container.textContent).toBe('Ville Bastion (4, 4) — Cible, Liturgie des cendres')
+    expect(render(<SpyTargetLabel target={{
       kind: null,
       id: null,
       name: null,
       owner_name: null,
       faction_code: null,
       coordinates: { x: 4, y: 4 },
-    })).toBe('Case (4.4)')
+    }} />).container.textContent).toBe('Case (4, 4)')
   })
 
   it('states the outcome and the roll', () => {

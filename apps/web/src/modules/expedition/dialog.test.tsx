@@ -52,7 +52,7 @@ describe('ExpeditionDialog (slice 049)', () => {
   it('shows the scene, the troops, the choices with their disabled reason and the timeout', async () => {
     render(<ExpeditionDialog siteEventId="e1" onClose={vi.fn()} />)
     expect(screen.getByText('La porte qui respire')).toBeInTheDocument()
-    expect(screen.getByText('Bunker effondré · Danger ●●○ · (42, 57)')).toBeInTheDocument()
+    expect(document.body).toHaveTextContent('Bunker effondré · Danger ●●○ · (42, 57)')
     expect(screen.getByText(/^Vos troupes : 12 .+, 4 .+ \(cap\. 4.800\)$/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Forcer la porte blindée/ })).toBeDisabled()
     expect(screen.getByText('Il faut au moins 1 unité de combat')).toBeInTheDocument()

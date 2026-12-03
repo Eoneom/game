@@ -248,7 +248,7 @@ describe('ExchangePage (slice 046)', () => {
       await waitFor(() => expect(placeButton()).toBeEnabled())
       expect(screen.getByTestId('quick-trade-issue')).toHaveTextContent('')
       expect(screen.getByText(/Vous recevrez au moins/)).toHaveTextContent('Vous recevrez au moins 36 eau pure')
-      expect(screen.getByText('300 plastique réservés')).toBeInTheDocument()
+      expect(document.body).toHaveTextContent('300 plastique réservés')
       expect(screen.getByText('1 Transporteur léger')).toBeInTheDocument()
       expect(screen.getByText('≈ 25 min vers une ville typique de la faction')).toBeInTheDocument()
       expect(screen.getByText('Votre ordre attendra dans le carnet')).toBeInTheDocument()

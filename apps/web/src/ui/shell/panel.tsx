@@ -73,6 +73,7 @@ export const MainPanel: React.FC<MainPanelProps> = ({ screen, wide, onToggleWide
       as="section"
       aria-labelledby="main-panel-title"
       data-screen={screen.key}
+      data-tutorial="main-panel"
       className="main-panel panel-enter flex h-full max-w-full shrink-0 flex-col"
       style={{ width: wide ? MAIN_PANEL_WIDE_WIDTH : MAIN_PANEL_WIDTH }}
     >

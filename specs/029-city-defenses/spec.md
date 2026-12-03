@@ -313,6 +313,10 @@ The terrain multiplier of 055 §7 applies to defending troops only: city defense
 
 Guild defenses « Bastion mobile » (absorbs 10 % of the damage aimed at the other defenses while one stands) and « Tourelle lourde »; the Gardiens build defenses 25 % faster, their boost multiplies defense structure and damage like Fortification, and the Atelier de réparation restores (5 × level) % of the defenses lost in a held defense. « Brise-murs » hit defenses twice as hard. « Fortification » and « Réparation » are board services.
 
+## First steps ([`066`](../066-first-steps/spec.md))
+
+The Défense dock entry appears when the Enceinte becomes buildable (Architecture 2), since the Enceinte is built from that tab; also when the Guide reaches `guide_wall`, with an Enceinte built, or with any defense owned. The Guide step `guide_wall` « Y aller » now opens Défense.
+
 ## Evidence index
 
 | Area | Paths |

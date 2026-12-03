@@ -1,7 +1,7 @@
 import React from 'react'
-
-import { transformDecimals } from '#helpers/transform'
 import { Resource } from '@eoneom/api-client'
+
+import { ResourceList } from '#ui/resource/resource-list'
 
 interface Props {
   currentSheltered: Resource
@@ -10,10 +10,7 @@ interface Props {
 
 const ShelteredLine: React.FC<{ label: string, sheltered: Resource }> = ({ label, sheltered }) => {
   return <>
-    {label} : <strong>{transformDecimals(sheltered.plastic)}</strong> plastique,{' '}
-    <strong>{transformDecimals(sheltered.mushroom)}</strong> champignons,{' '}
-    <strong>{transformDecimals(sheltered.plasma)}</strong> plasma,{' '}
-    <strong>{transformDecimals(sheltered.water)}</strong> eau pure
+    {label} : <ResourceList amounts={sheltered} format="compact" zeros />
   </>
 }
 

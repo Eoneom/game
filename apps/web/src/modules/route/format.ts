@@ -2,8 +2,6 @@ import {
   ROUTE_RESOURCES,
   resource_transport_weight,
   type RouteAmounts,
-  type RouteCargo,
-  type RouteEndpointItem,
   type RouteItem,
   type RoutePauseReason,
   type RouteResource,
@@ -12,14 +10,14 @@ import {
   type RouteTripOutcome,
 } from '@eoneom/api-client'
 
-import { formatCompactDuration, formatCoordinates } from '#helpers/transform'
+import { formatCompactDuration } from '#helpers/transform'
+import { formatResourceAmount, formatResources } from '#ui/resource/format'
+import { resourceLabel } from '#ui/resource/resources'
 
-export const RouteResourceLabels: Record<RouteResource, string> = {
-  plastic: 'plastique',
-  mushroom: 'champignon',
-  plasma: 'plasma',
-  water: 'eau pure',
-}
+/** « Plastique », from the shared resource table (slice 067). */
+export const RouteResourceLabels = Object.fromEntries(
+  ROUTE_RESOURCES.map(resource => [ resource, resourceLabel(resource) ])
+) as Record<RouteResource, string>
 
 /** Why a route is paused (§3–§5). */
 export const RoutePauseReasonLabels: Record<RoutePauseReason, string> = {
@@ -67,29 +65,12 @@ export const formatRule = (rule: RouteRule): string => {
     case 'origin_fill':
       return `Départ ≥ ${rule.percent} % plein`
     case 'destination_below':
-      return `Destination < ${rule.amount.toLocaleString('fr-FR')} ${RouteResourceLabels[rule.resource]}`
+      return `Destination < ${formatResourceAmount(rule.resource, rule.amount)}`
   }
 }
 
-/** « 10 000 plastique · 500 eau pure »; « — » when nothing. */
-export const formatAmounts = (amounts: RouteAmounts): string => {
-  const parts = ROUTE_RESOURCES
-    .filter(resource => amounts[resource] > 0)
-    .map(resource => `${amounts[resource].toLocaleString('fr-FR')} ${RouteResourceLabels[resource]}`)
-  return parts.length ? parts.join(' · ') : '—'
-}
-
-/** Cargo of one trip with its reserves: « 10 000 plastique (réserve 2 000) ». */
-export const formatCargo = (cargo: RouteCargo): string => {
-  const parts = ROUTE_RESOURCES
-    .filter(resource => cargo[resource].amount > 0)
-    .map(resource => {
-      const { amount, reserve } = cargo[resource]
-      const base = `${amount.toLocaleString('fr-FR')} ${RouteResourceLabels[resource]}`
-      return reserve > 0 ? `${base} (réserve ${reserve.toLocaleString('fr-FR')})` : base
-    })
-  return parts.length ? parts.join(' · ') : '—'
-}
+/** Radio text: « 10 000 plastique · 500 eau pure »; « — » when nothing. */
+export const formatAmounts = (amounts: RouteAmounts): string => formatResources(amounts, { separator: ' · ' }) || '—'
 
 /** Transport load of amounts (weights of 010: plastic 1, mushroom 1, plasma 100, water 2). */
 export const loadOf = (amounts: RouteAmounts): number => ROUTE_RESOURCES
@@ -97,15 +78,6 @@ export const loadOf = (amounts: RouteAmounts): number => ROUTE_RESOURCES
 
 /** Trips per day of an interval rule, one decimal. */
 export const tripsPerDay = (every_ms: number): number => Math.round((24 * HOUR_MS / every_ms) * 10) / 10
-
-/** « Alpha (3.4) », « Avant-poste (5.6) », « [TAG] Joueur · Bastion (7.8) », « Lieu disparu ». */
-export const formatEndpoint = (endpoint: RouteEndpointItem): string => {
-  if (!endpoint.label || !endpoint.coordinates) return 'Lieu disparu'
-  const place = `${endpoint.label} (${formatCoordinates(endpoint.coordinates)})`
-  if (!endpoint.owner) return place
-  const tag = endpoint.owner.tag ? `[${endpoint.owner.tag}] ` : ''
-  return `${tag}${endpoint.owner.name} · ${place}`
-}
 
 /** State column: the pause reason, « En route », the next interval departure, or the threshold to wait for. */
 export const formatRouteStatus = (route: RouteItem, now: number): string => {

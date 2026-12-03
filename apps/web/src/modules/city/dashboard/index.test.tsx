@@ -444,7 +444,7 @@ describe('CityDashboard', () => {
     wrap(<CityDashboard cityId="c1" />)
 
     expect(screen.getByRole('heading', { level: 1, name: 'Nouvelle-Rouille' })).toBeInTheDocument()
-    expect(screen.getByText('12.7')).toBeInTheDocument()
+    expect(screen.getByText('(12, 7)')).toBeInTheDocument()
     expect(screen.getByText(/Niveaux de bâtiments/)).toHaveTextContent('Niveaux de bâtiments 34 / 40')
     expect(screen.getAllByRole('heading', { level: 2 }).map(heading => heading.textContent?.replace(' →', ''))).toEqual([
       // Slice 052 strip, above the grid cards.

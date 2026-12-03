@@ -610,3 +610,7 @@ Player decision (2026-11-29): the **Reliquaire does not exist for a player** unt
 | 13 | System players hold stolen relics with passives only, and the Ash Liturgy AI is drawn to the holder of the Encensoir through `system_aggression`. |
 | 14 | `trigger_world_event` uses 053's story trigger kind `{ kind: 'relic', relic_code, power_id }` and its `WorldEventService.triggerStory({ code, relic_code, power_id, at })` entry point, reached through `WorldEventPort` (a logged no-op until 053 ships, per the build order). « Résurgence » surfacing sites allow unlimited attempts by anyone and skip the chain fragment; 053 ends them with `RelicWorldPort.endSurfacing`. |
 | 15 | Relic theft on capture follows 048's corrected loot rule: a capture takes no loot, the theft roll is independent of loot and haul, and a horde win (no capture) never involves relics. |
+
+## UI consistency (slice 067)
+
+Relic report lines carry city links and resource icons; relic costs (study, awaken, rebuild, powers) are `ResourceList`s against the city stock and say « manque N » when short; buttons keep the cost in words in their `aria-label`.

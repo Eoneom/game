@@ -1,5 +1,6 @@
 import React from 'react'
 
+import { factionColor } from '#faction/color'
 import { FactionTranslations } from '#faction/translations'
 import { formatDurationMmSs } from '#helpers/transform'
 import { useCountdownProgress } from '#hook/countdown-progress'
@@ -54,7 +55,7 @@ export const IncomingAlert: React.FC<{ location: MovementOrigin }> = ({ location
           {' · '}première arrivée <FirstArrival arriveAt={first.arrive_at} />
           {first.world_event_id ? <> · <span className="font-semibold text-danger">{WORLD_EVENT_COPY.hordeTag(first.horde_wave)}</span></> : null}
           {first.attacker ? (
-            <> · <span className="text-amber">{first.attacker.name}</span> <span className="text-label">({FactionTranslations[first.attacker.faction_code].name})</span></>
+            <> · <span style={{ color: factionColor(first.attacker.faction_code) }}>{first.attacker.name}</span> <span className="text-label">({FactionTranslations[first.attacker.faction_code].name})</span></>
           ) : null}
           {first.unit_count !== undefined ? <> · {formatIncomingUnitCount(first.unit_count)}</> : null}
         </p>

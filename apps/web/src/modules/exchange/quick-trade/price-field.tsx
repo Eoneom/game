@@ -3,6 +3,7 @@ import { ExchangeSide, type ExchangeSummaryPair } from '@eoneom/api-client'
 
 import { stepperClass, textButtonClass } from '#exchange/styles'
 import { parsePositiveInteger } from '#exchange/quick-trade/validation'
+import { IconButton } from '#ui/icon-button'
 
 /** Best price a new order of `side` can match: the best bid when selling, the best ask when buying. */
 const marketPrice = (side: ExchangeSide, pair: ExchangeSummaryPair | undefined): number | null =>
@@ -30,7 +31,7 @@ export const PriceField: React.FC<{
     <div className="space-y-1">
       <label htmlFor={id} className="field-label">Prix</label>
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className={stepperClass} aria-label="Baisser le prix" disabled={price === null || price <= 1} onClick={() => step(-1)}>−</button>
+        <IconButton label="Baisser le prix" className={stepperClass} disabled={price === null || price <= 1} onClick={() => step(-1)}>−</IconButton>
         <div className="w-28">
           <input
             id={id}
@@ -43,7 +44,7 @@ export const PriceField: React.FC<{
             onChange={event => onChange(event.target.value)}
           />
         </div>
-        <button type="button" className={stepperClass} aria-label="Monter le prix" onClick={() => step(1)}>+</button>
+        <IconButton label="Monter le prix" className={stepperClass} onClick={() => step(1)}>+</IconButton>
         <span className="text-meta text-label">eau pure / lot</span>
         <button
           type="button"

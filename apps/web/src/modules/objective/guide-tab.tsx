@@ -23,8 +23,8 @@ const RouterLink = Link as unknown as React.ComponentType<{
   children: React.ReactNode
 }>
 
-/** Route of a hint's « Y aller »; city pages need a city. */
-const guideLink = (target: ObjectiveLinkTarget, cityId: string | null): { to: string, params?: Record<string, string> } | null => {
+/** Route of a hint's « Y aller »; city pages need a city. The tutorial's last step follows it too (slice 066). */
+export const guideLink = (target: ObjectiveLinkTarget, cityId: string | null): { to: string, params?: Record<string, string> } | null => {
   switch (target) {
   case 'exchange':
     return { to: '/exchange' }
@@ -37,6 +37,7 @@ const guideLink = (target: ObjectiveLinkTarget, cityId: string | null): { to: st
   case 'building':
   case 'technology':
   case 'troop':
+  case 'defense':
     return cityId ? { to: `/city/$cityId/base/${target}`, params: { cityId } } : null
   }
 }

@@ -503,6 +503,9 @@ export interface Player {
   password_hash: string | null;
   system_controlled: boolean;
   title_code: string | null;
+  tutorial_closed_at: Timestamp | null;
+  tutorial_closed_step: number | null;
+  tutorial_state: Generated<string>;
 }
 
 export interface PlayerAchievement {
@@ -540,6 +543,13 @@ export interface PlayerCounter {
   player_id: string;
   updated_at: Generated<Timestamp>;
   value: Generated<Int8>;
+}
+
+export interface PlayerDockEntry {
+  entry: string;
+  player_id: string;
+  revealed_at: Timestamp;
+  seen_at: Timestamp | null;
 }
 
 export interface PlayerObjective {
@@ -1017,6 +1027,7 @@ export interface DB {
   player_battle_record: PlayerBattleRecord;
   player_block: PlayerBlock;
   player_counter: PlayerCounter;
+  player_dock_entry: PlayerDockEntry;
   player_objective: PlayerObjective;
   system_player_memory: SystemPlayerMemory;
   ranking_entry: RankingEntry;

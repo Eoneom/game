@@ -5,6 +5,7 @@ import { Coordinates, WORLD_SIZE } from '@eoneom/api-client'
 import { MAX_ZOOM_LEVEL, MIN_ZOOM_LEVEL, MapZoomLevel } from '#map/viewport'
 import { MapLayers, TERRAIN_METRICS, TerrainMetric } from '#map/search'
 import { TERRAIN_METRIC_LABELS } from '#map/overlays'
+import { IconButton } from '#ui/icon-button'
 
 const GO_TO_RANGE_ERROR = `Coordonnées entre 1 et ${WORLD_SIZE}`
 
@@ -82,7 +83,7 @@ export const MapToolbar: React.FC<Props> = ({
     <div className="map-toolbar frame frame--compact absolute right-3 top-3 z-20 flex flex-col gap-2 px-3 py-2 text-meta" style={style}>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="flex items-center gap-1" role="group" aria-label="Zoom">
-          <button type="button" className={buttonClass} aria-label="Zoom arrière" disabled={zoom >= MAX_ZOOM_LEVEL} onClick={() => onZoom(zoom + 1)}>−</button>
+          <IconButton label="Zoom arrière" className={buttonClass} disabled={zoom >= MAX_ZOOM_LEVEL} onClick={() => onZoom(zoom + 1)}>−</IconButton>
           {levels.map(level => (
             <button
               key={level}
@@ -93,7 +94,7 @@ export const MapToolbar: React.FC<Props> = ({
               onClick={() => onZoom(level)}
             />
           ))}
-          <button type="button" className={buttonClass} aria-label="Zoom avant" disabled={zoom <= MIN_ZOOM_LEVEL} onClick={() => onZoom(zoom - 1)}>+</button>
+          <IconButton label="Zoom avant" className={buttonClass} disabled={zoom <= MIN_ZOOM_LEVEL} onClick={() => onZoom(zoom - 1)}>+</IconButton>
           <span className="ml-2 font-mono tabular-nums text-label"><span aria-hidden>{rows}×{columns}</span><span className="sr-only">{rows} lignes sur {columns} colonnes</span></span>
         </div>
 

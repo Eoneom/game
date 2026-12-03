@@ -444,7 +444,7 @@ describe('signupAuth', () => {
     assert.strictEqual(exploration.player_id, created_player.id)
   })
 
-  it('should start the Guide at step 1 and mark the player as not needing the objective backfill (slice 052)', async () => {
+  it('should start the Guide at step 1 and mark the player as not needing the objective and dock backfills (slices 052, 066)', async () => {
     await signupAuth({
       player_name,
       password,
@@ -465,7 +465,10 @@ describe('signupAuth', () => {
     })
     assert.deepStrictEqual(counterRaiseTo.mock.calls[0][0], {
       player_id: created_player.id,
-      values: { 'meta:backfill_version': 1 }
+      values: {
+        'meta:backfill_version': 1,
+        'meta:dock_backfill_version': 1
+      }
     })
   })
 

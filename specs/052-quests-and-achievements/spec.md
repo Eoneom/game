@@ -6,7 +6,7 @@
 
 An **objective engine** driven by game facts, and the « Objectifs » panel that shows it. Four kinds of objectives share one engine, one claim flow and one panel:
 
-1. **Guide** (« Guide ») — an ordered line of 25 steps that teaches the game (build → research → recruit → explore → sites and Journal → outpost → its gatherers → carriers → transport → defend → water and trade → alliance → fight; 23 at first, [`056`](../056-guilds/spec.md) and the [outpost loop](#early-game-rebalance-the-outpost-loop) added one each), each with a resource reward. It **replaces a tutorial**: no scripted overlay, no locked UI, just the next useful thing to do and why.
+1. **Guide** (« Guide ») — an ordered line of 25 steps that teaches the game (build → research → recruit → explore → sites and Journal → outpost → its gatherers → carriers → transport → defend → water and trade → alliance → fight; 23 at first, [`056`](../056-guilds/spec.md) and the [outpost loop](#early-game-rebalance-the-outpost-loop) added one each), each with a resource reward. It stays the long-term onboarding: just the next useful thing to do and why. A six-bubble interface tutorial ([`066`](../066-first-steps/spec.md)) introduces the screen once and hands over to it; still no locked UI (hidden dock icons, no gated route).
 2. **Achievements** (« Succès ») — 24 achievements with **bronze / argent / or** tiers, earned automatically, dated, shown on player profiles [`054`](../054-player-profiles/spec.md). Each gold tier unlocks a cosmetic **title** (« titre »).
 3. **Tasks** (« Tâches ») — 3 **daily** and 3 **weekly** tasks per player, drawn from a pool among what the player can actually do, rewarded with a share of the player's own production.
 4. **Story quests** (« Quêtes ») — steps of the authored exploration chains of [`049`](../049-exploration-sites-events/spec.md) / [`051`](../051-lore-and-story-content/spec.md). This slice defines the **contract** (definition shape, start, progress, reward, the ports `StoryStatePort` / `StoryGrantPort` and the entry point `startStoryQuest`); the content (`STORY_QUESTS`) lives in [`051`](../051-lore-and-story-content/spec.md).
@@ -697,6 +697,15 @@ The loop is taught in the order it is played: « Un avant-poste » (any unit, a 
 - **Players already in the line** at deploy: « Transporteurs » active → « Un avant-poste » opens first and the carriers row waits; « Transporteurs » to claim → claim first, then the outpost; carriers claimed, outpost open or claimed → the gatherers step comes next, « Transporteurs » is never shown again. `passed_with: 'guide_transport'`: a player who had already claimed or skipped « Ravitailler la ville » is past the new step; when the position reaches it, it closes at once, `completed` (reward to claim, toast) if they already have a worked outpost, `skipped` otherwise, so it never stands in front of their current step. A finished line stays finished (or reopens only for that one claimable reward). Nobody loses a claimable reward and no claimed step comes back.
 - The admin funnel (« bloqués à l'étape n ») may count a player of the first case on two steps until the position reaches the old carriers row.
 
+## First steps ([`066`](../066-first-steps/spec.md))
+
+- The dock reveal reads the Guide position by step code: Événements once `guide_explore` is closed, Classements once `guide_outpost` is closed, Guildes at `guide_guild` reached, all of them once the line is finished. Any Guide step whose « Y aller » leads to a dock entry also reveals that entry when it becomes the current step (`GUIDE_STEP_DOCK_LINK`, checked against the web links by a test).
+- The tutorial's last bubble points at the dashboard objectives strip, quotes the current step title and follows its link on « Commencer ».
+- `guide_wall` « Y aller » now opens Défense (new `defense` link target, label « Défense »): the Enceinte is built there, not from Bâtiments.
+- Claiming or skipping an objective refreshes the onboarding state (`useObjectiveMutation` invalidates `['onboarding']`).
+- The players' counter `meta:dock_backfill_version` sits next to `meta:backfill_version` in `player_counter`; the dock backfill runs after this slice's objective backfill and waits for it per player.
+- `CONTEXT.md`: « Guide » now points to « Tutorial ».
+
 ## Evidence index
 
 | Area | Paths |
@@ -729,3 +738,7 @@ The loop is taught in the order it is played: « Un avant-poste » (any unit, a 
 13. **Unshipped dependencies**: steps and tasks relying on the counters of [`049`](../049-exploration-sites-events/spec.md), [`050`](../050-relics/spec.md) or [`053`](../053-world-events/spec.md) are auto-skipped / ineligible until those slices land, so 052 ships before them ([`048`](../048-battle-wreckage/spec.md) and [`054`](../054-player-profiles/spec.md) ship before 052).
 14. **Story quest start** is driven by [`049`](../049-exploration-sites-events/spec.md) (chain start, first fragment of a lore arc) and by [`051`](../051-lore-and-story-content/spec.md) story events through [`053`](../053-world-events/spec.md); story quests never expire. `story_chains_completed` is counted by [`049`](../049-exploration-sites-events/spec.md) when the Journal chain completes, not by claiming the final quest. Story texts are served by the API from server content.
 15. **Build order**: this slice ships after [`048`](../048-battle-wreckage/spec.md) and [`054`](../054-player-profiles/spec.md) and before [`049`](../049-exploration-sites-events/spec.md), [`050`](../050-relics/spec.md), [`051`](../051-lore-and-story-content/spec.md) and [`053`](../053-world-events/spec.md); it creates `apps/server/src/content/` and the `#content/*` alias.
+
+## UI consistency (slice 067)
+
+Objective rewards are drawn by the shared `ResourceList`; story step texts are linkified.

@@ -21,6 +21,7 @@ import { GuildEndpoint } from './endpoints/guild'
 import { ResourceRouteEndpoint } from './endpoints/route'
 import { TerraformEndpoint } from './endpoints/terraform'
 import { BugReportEndpoint } from './endpoints/bug-report'
+import { OnboardingEndpoint } from './endpoints/onboarding'
 import { ApiCallFailure, Fetcher } from './fetcher'
 export { TechnologyCode } from '@server-core/technology/constant/code'
 export { BuildingCode } from '@server-core/building/constant/code'
@@ -216,6 +217,15 @@ export {
   ACHIEVEMENT_TIERS,
 } from '@server-core/objective/constant/achievement'
 export { GUIDE_STEP_CODES } from '@server-core/objective/constant/guide'
+export {
+  ALWAYS_DOCK_ENTRIES,
+  DOCK_ENTRY_CODES,
+  DOCK_GROUPS,
+  GUIDE_STEP_DOCK_LINK,
+  TUTORIAL_STEP_COUNT,
+  type DockGroupCode,
+} from '@server-core/onboarding/constant'
+export { OnboardingError } from '@server-core/onboarding/error'
 export { TASK_CODES } from '@server-core/objective/constant/task'
 export { RequestError } from './error/request'
 export type { ApiCallFailure } from './fetcher'
@@ -275,6 +285,7 @@ export class Client {
   public route: ResourceRouteEndpoint
   public terraform: TerraformEndpoint
   public bugReport: BugReportEndpoint
+  public onboarding: OnboardingEndpoint
 
   constructor({ base_url, on_error }: { base_url: string, on_error?: (failure: ApiCallFailure) => void }) {
     this.fetcher = new Fetcher({ base_url, on_error })
@@ -302,5 +313,6 @@ export class Client {
     this.route = new ResourceRouteEndpoint({ fetcher: this.fetcher })
     this.terraform = new TerraformEndpoint({ fetcher: this.fetcher })
     this.bugReport = new BugReportEndpoint({ fetcher: this.fetcher })
+    this.onboarding = new OnboardingEndpoint({ fetcher: this.fetcher })
   }
 }

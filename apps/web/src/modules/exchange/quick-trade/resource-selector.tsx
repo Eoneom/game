@@ -1,16 +1,14 @@
 import React from 'react'
 import { ExchangeResource, type ExchangeSummaryPair } from '@eoneom/api-client'
 
-import { IconMushroom } from '#ui/icon/mushroom'
-import { IconPlasma } from '#ui/icon/plasma'
-import { IconPlastic } from '#ui/icon/plastic'
+import { ResourceIcon } from '#ui/resource/resources'
 import { ExchangeResourceLabels } from '#exchange/translations'
 import { segmentClass } from '#exchange/styles'
 
 const ResourceIcons: Record<ExchangeResource, React.ReactNode> = {
-  [ExchangeResource.PLASTIC]: <IconPlastic />,
-  [ExchangeResource.MUSHROOM]: <IconMushroom />,
-  [ExchangeResource.PLASMA]: <IconPlasma />,
+  [ExchangeResource.PLASTIC]: <ResourceIcon resource="plastic" />,
+  [ExchangeResource.MUSHROOM]: <ResourceIcon resource="mushroom" />,
+  [ExchangeResource.PLASMA]: <ResourceIcon resource="plasma" />,
 }
 
 /** « 12 | 14 »: best bid | best ask, « — » for an empty side. */

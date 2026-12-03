@@ -3,12 +3,15 @@ import classNames from 'classnames'
 import { ExchangeSide, type ExchangeEstimateOrderDataResponse } from '@eoneom/api-client'
 
 import { TroopTranslations } from '#troop/translations'
-import { formatDeliveryDuration, formatReservedResources } from '#exchange/translations'
+import { formatDeliveryDuration } from '#exchange/translations'
+import { formatResourceAmount } from '#ui/resource/format'
+import { ResourceAmount } from '#ui/resource/resource-amount'
+import { ResourceList } from '#ui/resource/resource-list'
 
 /** « ≈ 3 lots exécutés tout de suite pour ≈ 38 eau pure, le reste attend dans le carnet ». */
 const formatImmediateFill = (fill: { lots: number, water: number }, lots: number): string => {
   if (fill.lots <= 0) return 'Votre ordre attendra dans le carnet'
-  const head = `≈ ${fill.lots} lot${fill.lots > 1 ? 's' : ''} exécuté${fill.lots > 1 ? 's' : ''} tout de suite pour ≈ ${fill.water} eau pure`
+  const head = `≈ ${fill.lots} lot${fill.lots > 1 ? 's' : ''} exécuté${fill.lots > 1 ? 's' : ''} tout de suite pour ≈ ${formatResourceAmount('water', fill.water)}`
   return fill.lots < lots ? `${head}, le reste attend dans le carnet` : head
 }
 
@@ -38,11 +41,11 @@ export const QuickTradeSummary: React.FC<{
         {total === null
           ? '—'
           : side === ExchangeSide.SELL
-            ? <>Vous recevrez au moins <strong className="font-mono text-amber">{total}</strong> eau pure</>
-            : <>Vous paierez au plus <strong className="font-mono text-amber">{total}</strong> eau pure</>}
+            ? <>Vous recevrez au moins <strong className="font-mono text-amber"><ResourceAmount resource="water" amount={total} /></strong></>
+            : <>Vous paierez au plus <strong className="font-mono text-amber"><ResourceAmount resource="water" amount={total} /></strong></>}
       </Line>
       <Line label="Réservé">
-        {estimate ? `${formatReservedResources(estimate.reserved_resources)} réservés` : '—'}
+        {estimate ? <><ResourceList amounts={estimate.reserved_resources} /> réservés</> : '—'}
       </Line>
       <Line label="Transporteurs">
         {!estimate

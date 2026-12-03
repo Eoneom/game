@@ -8,6 +8,8 @@ interface Props {
   variant?: 'primary' | 'danger' | 'ghost'
   type?: 'button' | 'submit'
   className?: string
+  /** Accessible name when the visible content is not plain text (icons in a cost, slice 067). */
+  'aria-label'?: string
 }
 
 export const Button: React.FC<Props> = ({
@@ -17,11 +19,13 @@ export const Button: React.FC<Props> = ({
   variant = 'primary',
   type = 'button',
   className,
+  'aria-label': ariaLabel,
 }) => {
   return (
     <button
       type={type}
       disabled={disabled}
+      aria-label={ariaLabel}
       onClick={() => onClick && onClick()}
       className={classNames(
         'cursor-pointer rounded-sm border px-3 py-2 text-meta font-semibold uppercase tracking-wide transition active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40',

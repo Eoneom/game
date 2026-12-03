@@ -1,10 +1,8 @@
 import React from 'react'
 import classNames from 'classnames'
 
-import { IconMushroom } from '#ui/icon/mushroom'
-import { IconPlastic } from '#ui/icon/plastic'
-import { IconPlasma } from '#ui/icon/plasma'
-import { IconWater } from '#ui/icon/water'
+import { ResourceLabel } from '#ui/resource/resource-label'
+import { resourceLabel } from '#ui/resource/resources'
 import { MovementSendCargo } from '#movement/send/search'
 
 interface Props {
@@ -19,12 +17,8 @@ interface Props {
 
 const formatAmount = (value: number): string => new Intl.NumberFormat('fr-FR').format(value)
 
-const ROWS: { key: keyof MovementSendCargo; label: string; icon: React.ReactNode }[] = [
-  { key: 'plastic', label: 'Plastique', icon: <IconPlastic /> },
-  { key: 'mushroom', label: 'Champignon', icon: <IconMushroom /> },
-  { key: 'plasma', label: 'Plasma', icon: <IconPlasma /> },
-  { key: 'water', label: 'Eau pure', icon: <IconWater /> },
-]
+const ROWS: { key: keyof MovementSendCargo, label: string }[] = ([ 'plastic', 'mushroom', 'plasma', 'water' ] as const)
+  .map(key => ({ key, label: resourceLabel(key) }))
 
 /** Transport cargo (slice 045): one input per resource with « Max », and the weighted load against the capacity. */
 export const MovementSendResources: React.FC<Props> = ({
@@ -56,9 +50,7 @@ export const MovementSendResources: React.FC<Props> = ({
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
         {ROWS.filter(row => row.key !== 'water' || showWater).map(row => (
           <li key={row.key} className="flex items-center justify-between gap-3">
-            <span className="flex items-center gap-1.5 text-body text-amber-dim">
-              {row.icon} {row.label}
-            </span>
+            <ResourceLabel resource={row.key} className="gap-1.5 text-body text-amber-dim" />
             <span className="flex items-center gap-2">
               <input
                 type="number"

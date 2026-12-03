@@ -358,7 +358,7 @@ API client: `client.reconnaissance`, `ReconnaissanceError`, fog constants (§2),
 
 ## 13. Migration of the alpha
 
-Migration `00038_fog_and_reconnaissance` (latest is `00037_bug_reports`), in one transaction, TypeScript loops over the world in memory:
+Migration `000NN_fog_and_reconnaissance`, **next free number at implementation time** (`00038` was taken by [`066`](../066-first-steps/spec.md)'s `00038_first_steps`, so `00039` is expected), in one transaction, TypeScript loops over the world in memory:
 
 1. Create `player_map`, `map_sighting`, `player_contact`, `reconnaissance`, `report_exploration`, `report_contact`; add `movement.arrive_at`.
 2. For every player: bits of their `exploration_cell` rows; plus the Manhattan disc of radius 4 around each of their cities and radius 2 around each of their outposts (3 when the player has Détection 4); plus the destination cells of their `battle` and `spy` reports as attacker and the origin cells of `battle` reports as defender (relationships already formed stay on the map).
@@ -407,7 +407,7 @@ On deploy, explores in flight finish under the new rules; waiting expeditions de
 | Commands (changed) | `app/command/troop/movement/finish/{explore,spy,base}.ts`, `app/command/troop/movement/{create,shared}.ts`, `app/command/expedition/{arrive,finish}.ts`, `app/command/player/bootstrap.ts`, `app/command/city/settle.ts`, `app/command/combat/apply-battle-outcomes.ts`, `app/command/alliance/{depart,answer-invitation,answer-application}.ts`, `app/command/guild/{trigger,params,exclusive,board}.ts` (job acceptance in `board.ts`; weekly site reveal and road tracing in `exclusive.ts`), `app/command/troop/movement/finish/collect.ts` (salvager wreckage on known cells only), `app/command/troop/movement/attack-target.ts` (Ombre-only stacks ignored below Détection 5), `app/command/relic/apply-effects.ts`, `app/command/outpost/abandon.ts` (058), `app/command/technology/finish-research.ts` (Détection 4 maps the outposts' widened ring), `app/service.ts` (`getMovementCapacity`; `getExploredCellIds` and `getCellsAround` removed) |
 | Queries | New `app/query/world/{knowledge,sightings}.ts`, `app/query/troop/reconnaissance/list.ts`; changed `app/query/world/{terrain,exploration,markers,get-cells,settlements,sites,targets,wreckage}.ts`, `app/query/troop/movement/capacity.ts`, `app/query/player/profile.ts`, `app/query/player/system/ai-state.ts`, `app/query/objective/state.ts`, `app/query/communication/report/get.ts` |
 | Jobs | `apps/server/src/adapter/job-queue/reconnaissance/expire.ts`, `adapter/job-queue/{job-queue,register-workers}.ts`, `app/port/job-queue.ts` |
-| Persistence | `apps/server/src/adapter/database/migrations/00038_fog_and_reconnaissance.ts`, `adapter/database/types.ts`, new `adapter/database/repository/{map-knowledge,reconnaissance,report-exploration}.ts`, changed `repository/{movement,cell-wreckage,index}.ts` (`exploration.ts` removed), `app/port/repository/{map-knowledge,reconnaissance,generic}.ts` |
+| Persistence | `apps/server/src/adapter/database/migrations/000NN_fog_and_reconnaissance.ts`, `adapter/database/types.ts`, new `adapter/database/repository/{map-knowledge,reconnaissance,report-exploration}.ts`, changed `repository/{movement,cell-wreckage,index}.ts` (`exploration.ts` removed), `app/port/repository/{map-knowledge,reconnaissance,generic}.ts` |
 | HTTP | `apps/server/src/web/handler/world/{terrain,exploration,markers,get-cells,sites,targets}.ts`, new `web/handler/world/sightings.ts`, new `web/handler/troop/reconnaissance/index.ts`, `web/router.ts`, `web/ws.ts`, `app/event-bus.ts` |
 | API client | `packages/api-client/src/endpoints/world/{terrain,exploration,markers,get-cells,targets,sightings}.ts`, new `packages/api-client/src/endpoints/reconnaissance/*`, `packages/api-client/src/{index,events}.ts`, `endpoints/communication/report/get.ts`, `endpoints/player/profile.ts` |
 | Web | `apps/web/src/modules/map/{relief,hooks,page,cell-menu,hover-card,minimap,legend,markers,movements,overlays}.ts(x)`, `map/layers/{terrain,markers,movements,overlay}.tsx`, `map/drawer/{cell,targets}.tsx`, new `map/ws-listener.ts`; `apps/web/src/modules/movement/{page,translations}.tsx`, `movement/list/{tabs,table}.tsx`, new `movement/reconnaissance/{hooks,row,details}.tsx`, `movement/send/{index,actions}.tsx`, `movement/api/destination.ts`; `apps/web/src/ui/shell/location-switcher.tsx`; `apps/web/src/modules/communication/report/{details,translations}.ts(x)` and a new `contact-details.tsx`; `apps/web/src/modules/objective/translations.ts`; `apps/web/src/modules/player/profile/*`; `apps/web/src/helpers/error-translations.ts` |
@@ -441,6 +441,7 @@ On implementation, add a « Fog and reconnaissance (slice 064) » section or lin
 | [`056`](../056-guilds/spec.md) | « Repérage » and the Fouilleurs' weekly site reveal through `revealCells`; accepting a job (« Expédition commandée » included) maps its target cell; Ombre-only reconnaissances and missions hidden below Détection 5; the salvager reveals wreckage on known cells only; roads can only be traced over known cells. |
 | [`057`](../057-game-shell/spec.md) | Location switcher lists reconnaissances; radio lines. |
 | [`060`](../060-terraforming/spec.md) | Improvements shown on known cells. |
+| [`066`](../066-first-steps/spec.md) | One sentence on the fog in tutorial step 2 « Le monde » (`apps/web/src/modules/onboarding/tutorial/steps.ts`); the new Guide step shifts no dock reveal (conditions use step codes; if `guide_reconnaissance` links to the map, it needs no `GUIDE_STEP_DOCK_LINK` entry). |
 
 ## Out of scope
 
@@ -449,3 +450,7 @@ On implementation, add a « Fog and reconnaissance (slice 064) » section or lin
 - A map-share ranking (034) and map trading between non-allied players.
 - Auto-routing chains of hops (« Explorer jusqu'à … »).
 - A warning before a reconnaissance expires.
+
+## UI consistency (slice 067)
+
+Interaction with 067: coordinates links centre the world on any cell and open its cell detail; the map shows what the viewer knows of it.

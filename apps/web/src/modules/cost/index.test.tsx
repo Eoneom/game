@@ -1,6 +1,6 @@
 import React from 'react'
 import { render, screen } from '@testing-library/react'
-import { vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { Cost } from './index'
 
@@ -11,7 +11,7 @@ vi.mock('#city/hooks', () => ({
 }))
 
 const plasmaItem = (container: HTMLElement): Element | null =>
-  container.querySelector('.game-icon--plasma')?.closest('.resource-item') ?? null
+  container.querySelector('.resource-amount[data-resource="plasma"]')
 
 describe('Cost', () => {
   it('hides plasma when the cost is 0', () => {
@@ -30,17 +30,19 @@ describe('Cost', () => {
 
     expect(screen.getAllByRole('listitem')).toHaveLength(4)
     const item = plasmaItem(container)
-    expect(item).toHaveTextContent('40')
+    expect(item).toHaveTextContent('40 plasma')
     expect(item).toHaveClass('text-terminal')
+    expect(item).not.toHaveAttribute('data-short')
   })
 
-  it('flags plasma as short when above city stock', () => {
+  it('flags plasma as short when above city stock and says how much is missing (slice 067)', () => {
     const { container } = render(
       <Cost cityId="city-1" plastic={100} mushroom={100} plasma={60} duration={60} />
     )
 
     const item = plasmaItem(container)
-    expect(item).toHaveTextContent('60')
+    expect(item).toHaveTextContent('60 plasma manque 10')
     expect(item).toHaveClass('text-danger')
+    expect(item).toHaveAttribute('data-short', 'true')
   })
 })

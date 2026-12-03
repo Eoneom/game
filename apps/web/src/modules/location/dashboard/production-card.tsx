@@ -7,10 +7,7 @@ import { useGetCity } from '#city/hooks'
 import { useGetOutpost } from '#outpost/hooks'
 import { Button } from '#ui/button'
 import { useResourcePanel } from '#ui/header/resources/context'
-import { IconMushroom } from '#ui/icon/mushroom'
-import { IconPlasma } from '#ui/icon/plasma'
-import { IconPlastic } from '#ui/icon/plastic'
-import { IconWater } from '#ui/icon/water'
+import { ResourceIcon } from '#ui/resource/resources'
 import type { City, Outpost } from '#types'
 import { DashboardCard, queryCardState } from '#location/dashboard/card'
 import { WORLD_EVENT_COPY } from '#world-event/translations'
@@ -113,7 +110,7 @@ const cityRows = (city: City): StockRow[] => [
   {
     key: 'plastic',
     label: 'Plastique',
-    icon: <IconPlastic />,
+    icon: <ResourceIcon resource="plastic" />,
     stock: city.plastic,
     rate: city.earnings_per_second.plastic,
     fill: warehouseFillPercent(city.warehouses_capacity.plastic, city.warehouses_capacity.plastic - city.warehouse_space_remaining.plastic),
@@ -122,14 +119,14 @@ const cityRows = (city: City): StockRow[] => [
   {
     key: 'mushroom',
     label: 'Champignon',
-    icon: <IconMushroom />,
+    icon: <ResourceIcon resource="mushroom" />,
     stock: city.mushroom,
     rate: city.earnings_per_second.mushroom,
     fill: warehouseFillPercent(city.warehouses_capacity.mushroom, city.warehouses_capacity.mushroom - city.warehouse_space_remaining.mushroom),
     fullInSeconds: city.warehouse_full_in_seconds.mushroom,
   },
-  { key: 'plasma', label: 'Plasma', icon: <IconPlasma />, stock: city.plasma, rate: city.earnings_per_second.plasma, fill: null, fullInSeconds: null },
-  { key: 'water', label: 'Eau pure', icon: <IconWater />, stock: city.water, rate: city.earnings_per_second.water, fill: null, fullInSeconds: null },
+  { key: 'plasma', label: 'Plasma', icon: <ResourceIcon resource="plasma" />, stock: city.plasma, rate: city.earnings_per_second.plasma, fill: null, fullInSeconds: null },
+  { key: 'water', label: 'Eau pure', icon: <ResourceIcon resource="water" />, stock: city.water, rate: city.earnings_per_second.water, fill: null, fullInSeconds: null },
 ]
 
 /** « Production et entrepôts » (slice 042): stocks, hourly rates, warehouse fill; the breakdown is in the header panel. */
@@ -174,7 +171,7 @@ const outpostRows = (outpost: Outpost): StockRow[] => {
     {
       key: 'plastic',
       label: 'Plastique',
-      icon: <IconPlastic />,
+      icon: <ResourceIcon resource="plastic" />,
       stock: outpost.plastic,
       rate: permanent ? outpost.earnings_per_second.plastic : null,
       fill: warehouseFillPercent(outpost.warehouses_capacity.plastic, outpost.plastic),
@@ -183,7 +180,7 @@ const outpostRows = (outpost: Outpost): StockRow[] => {
     {
       key: 'mushroom',
       label: 'Champignon',
-      icon: <IconMushroom />,
+      icon: <ResourceIcon resource="mushroom" />,
       stock: outpost.mushroom,
       rate: permanent ? outpost.earnings_per_second.mushroom : null,
       fill: warehouseFillPercent(outpost.warehouses_capacity.mushroom, outpost.mushroom),
@@ -192,7 +189,7 @@ const outpostRows = (outpost: Outpost): StockRow[] => {
     {
       key: 'plasma',
       label: 'Plasma',
-      icon: <IconPlasma />,
+      icon: <ResourceIcon resource="plasma" />,
       stock: outpost.plasma,
       rate: permanent ? outpost.earnings_per_second.plasma : null,
       fill: null,

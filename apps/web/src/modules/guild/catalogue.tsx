@@ -4,7 +4,8 @@ import type { GuildCatalogueEntry, GuildOverviewDataResponse } from '@eoneom/api
 
 import { Button } from '#ui/button'
 import { useJoinGuild } from '#guild/hooks'
-import { EXCLUSIVE_KIND_LABELS, GUILD_COPY, GUILD_GLYPHS, formatWater } from '#guild/translations'
+import { EXCLUSIVE_KIND_LABELS, GUILD_COPY, GUILD_GLYPHS } from '#guild/translations'
+import { ResourceAmount } from '#ui/resource/resource-amount'
 
 /** One guild of the catalogue (slice 056 §8): faction name, domain, passive, boost, exclusives and services. */
 const GuildCard: React.FC<{
@@ -53,7 +54,7 @@ const GuildCard: React.FC<{
           {guild.services.map(service => (
             <li key={service.code} className="text-meta">
               <span className="text-amber">{service.name}</span>
-              <span className="text-label"> · dès {formatWater(service.min_reward)}</span>
+              <span className="text-label"> · dès <ResourceAmount resource="water" amount={service.min_reward} /></span>
               <p className="m-0 text-caption text-muted">{service.description}</p>
             </li>
           ))}
