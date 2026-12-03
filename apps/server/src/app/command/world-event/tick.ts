@@ -1,7 +1,11 @@
 import { Factory } from '#adapter/factory'
 import { runCommand } from '#command/run'
 import { transitionWorldEvent } from '#app/command/world-event/lifecycle'
-import { planWorldEvents } from '#app/command/world-event/plan'
+import { trackEnvironmentCoverage } from '#app/command/world-event/environment'
+import {
+  assignLegacyTracks,
+  planWorldEvents,
+} from '#app/command/world-event/plan'
 import { checkStoryTriggers } from '#app/command/world-event/story'
 import { WORLD_EVENT_TICK_INTERVAL_MS } from '#core/world-event/constant/rules'
 import type { WorldEventRecord } from '#core/world-event/type'
@@ -23,9 +27,11 @@ const nextStatus = (event: WorldEventRecord, at: number): 'announced' | 'active'
 }
 
 /**
- * The scheduler's safety net (slice 053 `world-event.tick`, every 5 min): applies overdue transitions (the exact jobs
- * may have been lost), then plans the calendar and checks the story triggers unless the scheduler is paused, then
- * reloads the modifier cache and schedules itself again. One failing event never blocks the others.
+ * The scheduler's safety net (slice 053 `world-event.tick`, every 5 min): gives the scheduled storms and mists planned
+ * before slice 071 their track, applies overdue transitions (the exact jobs may have been lost), compares the
+ * settlements under each drifting cloud with the previous tick (slice 071 §4), then plans the calendar and checks the
+ * story triggers unless the scheduler is paused, then reloads the modifier cache and schedules itself again. One
+ * failing event never blocks the others.
  */
 export async function tickWorldEvents({
   at,
@@ -37,6 +43,7 @@ export async function tickWorldEvents({
   const repository = Factory.getRepository()
   const logger = Factory.getLogger('app:command:world-event:tick')
   try {
+    await assignLegacyTracks().catch(err => logger.error('legacy tracks failed', { err }))
     for (const event of await repository.world_event.listDue(at)) {
       let to = nextStatus(event, at)
       // An event overdue for both its start and its end (server down) still runs its start, then finishes.
@@ -62,6 +69,7 @@ export async function tickWorldEvents({
         }
       }
     }
+    await trackEnvironmentCoverage({ at }).catch(err => logger.error('coverage tracking failed', { err }))
     await runCommand('world-event:plan', () => planWorldEvents({ at }))
     const settings = await repository.world_event.getSettings()
     if (settings.scheduler_enabled) {

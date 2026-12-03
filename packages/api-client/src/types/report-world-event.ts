@@ -21,7 +21,10 @@ export type ReportWorldEventMetadata = { world_event_id: string } & (
     code: string
     region: { center: Coordinates; radius: number }
     ends_at: number
-    locations: { name: string | null; coordinates: Coordinates }[]
+    /** Heading of a drifting cloud (slice 071), `null` or absent for a static one. */
+    heading?: number | null
+    /** Settlements on the track; `from` / `to`: their cover window (drifting cloud, slice 071). */
+    locations: { name: string | null; coordinates: Coordinates; from?: number; to?: number }[]
   }
   | {
     kind: 'story'

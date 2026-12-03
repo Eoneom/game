@@ -437,3 +437,7 @@ Entry times and the current cell use `MovementTimeline`; passages are scheduled 
 ## Occupation, milice et révolte (slice 070)
 
 Territory never changes hands; « a capture keeps it » is removed. See [`070`](../070-occupation/spec.md).
+
+## Nuages mobiles (slice 071)
+
+Mist checks for passages and « Voir sur la carte » use the cloud's position at the instant of the check. See [`071`](../071-drifting-weather/spec.md).

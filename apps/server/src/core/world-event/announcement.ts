@@ -6,6 +6,7 @@ import {
   type WorldEventCode,
 } from '#core/world-event/constant/code'
 import { WORLD_EVENT_TIME_ZONE } from '#core/world-event/constant/rules'
+import { towardCompass } from '#core/world-event/drift'
 import {
   type HordeTier,
   tierLabel,
@@ -77,7 +78,11 @@ type AnnouncementContext = {
   resource?: ExchangeResource
   story?: { title: string, body: string }
   first_wave_at?: number
+  /** Heading of a drifting storm or mist (slice 071); `null` or absent when static. */
+  heading?: number | null
 }
+
+const hasHeading = (context: AnnouncementContext): context is AnnouncementContext & { heading: number } => typeof context.heading === 'number'
 
 export const announcedMessage = (context: AnnouncementContext): string => {
   const delay = formatDelay(context.starts_at - context.now)
@@ -85,9 +90,13 @@ export const announcedMessage = (context: AnnouncementContext): string => {
   case 'ash_night':
     return `[Annonce] La Nuit des cendres tombera dans ${delay}.`
   case 'radioactive_storm':
-    return `[Annonce] Une tempête radioactive approche de ${at(context.region_center)}.`
+    return hasHeading(context)
+      ? `[Annonce] Une tempête radioactive se forme près de ${at(context.region_center)} et dérivera ${towardCompass(context.heading)}.`
+      : `[Annonce] Une tempête radioactive approche de ${at(context.region_center)}.`
   case 'mist':
-    return `[Annonce] Une brume épaisse va se lever autour de ${at(context.region_center)}.`
+    return hasHeading(context)
+      ? `[Annonce] Une brume épaisse se forme près de ${at(context.region_center)} et dérivera ${towardCompass(context.heading)}.`
+      : `[Annonce] Une brume épaisse va se lever autour de ${at(context.region_center)}.`
   case 'merchant_caravan':
     return `[Annonce] Une caravane marchande arrive en ${at(context.point)} dans ${delay}${NNBSP}: elle achètera ${context.resource ? RESOURCE_NAMES[context.resource] : 'des marchandises'} contre de l'eau.`
   case 'crashed_convoy':
@@ -104,9 +113,13 @@ export const startedMessage = (context: AnnouncementContext): string => {
   case 'ash_night':
     return `La Nuit des cendres commence. Première vague à ${formatClock(context.first_wave_at ?? context.starts_at)}.`
   case 'radioactive_storm':
-    return `La tempête radioactive s'abat sur ${at(context.region_center)}.`
+    return hasHeading(context)
+      ? `La tempête radioactive s'abat sur ${at(context.region_center)} et dérive ${towardCompass(context.heading)}.`
+      : `La tempête radioactive s'abat sur ${at(context.region_center)}.`
   case 'mist':
-    return `La brume recouvre la région de ${at(context.region_center)}.`
+    return hasHeading(context)
+      ? `La brume recouvre la région de ${at(context.region_center)} et dérive ${towardCompass(context.heading)}.`
+      : `La brume recouvre la région de ${at(context.region_center)}.`
   case 'merchant_caravan':
     return `La caravane marchande est arrivée en ${at(context.point)}.`
   case 'crashed_convoy':

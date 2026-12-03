@@ -730,3 +730,7 @@ On implementation, add a « Halte, redirection et interception (slice 068) » se
 ## Occupation, milice et révolte (slice 070)
 
 Combat units heading to an occupied own place halt at the door as a `halt` post; tribute convoys are ordinary convoys for interception and ambush; « Reprendre » toward a place that became occupied re-validates as a liberation. See [`070`](../070-occupation/spec.md).
+
+## Nuages mobiles (slice 071)
+
+« Misted » (interception targets, `movement:incoming-withdrawn`, the storm and mist speed multiplier of a redirection) means inside the cloud at the instant of the check, the cloud standing where its drift has taken it. See [`071`](../071-drifting-weather/spec.md).

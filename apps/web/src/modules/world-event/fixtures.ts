@@ -10,7 +10,7 @@ export const worldEventView = (overrides: Partial<WorldEventView> = {}): WorldEv
   starts_at: 0,
   ends_at: 5 * 3_600_000 + 10 * 60_000,
   finished_at: null,
-  region: { center: { x: 42, y: 57 }, radius: 6 },
+  region: { center: { x: 42, y: 57 }, radius: 6, drift: null, current_center: { x: 42, y: 57 } },
   point: null,
   effects: { production_multiplier: 0.7, movement_duration_multiplier: 1.25 },
   horde: null,

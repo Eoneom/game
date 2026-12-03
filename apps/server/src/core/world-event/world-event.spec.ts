@@ -11,6 +11,7 @@ import {
   announcedMessage,
   finishedMessage,
   firstSentence,
+  startedMessage,
   waveMessage,
 } from '#core/world-event/announcement'
 import {
@@ -612,6 +613,54 @@ describe('world events (slice 053) — domain', () => {
         arrive_to: 0,
       })).toMatch(/^Vague 3\/6\u202F: les hordes sont en marche/)
       expect(firstSentence('Une phrase. Une autre.')).toBe('Une phrase.')
+    })
+
+    it('announces where a drifting cloud forms and where it drifts (slice 071)', () => {
+      expect(announcedMessage({
+        code: 'radioactive_storm',
+        now: 0,
+        starts_at: HOUR,
+        point: null,
+        region_center: {
+          x: 42,
+          y: 57,
+        },
+        heading: 45,
+      })).toBe('[Annonce] Une tempête radioactive se forme près de (42, 57) et dérivera vers le nord-est.')
+      expect(announcedMessage({
+        code: 'mist',
+        now: 0,
+        starts_at: HOUR,
+        point: null,
+        region_center: {
+          x: 42,
+          y: 57,
+        },
+        heading: 270,
+      })).toBe('[Annonce] Une brume épaisse se forme près de (42, 57) et dérivera vers l\'ouest.')
+      expect(startedMessage({
+        code: 'radioactive_storm',
+        now: 0,
+        starts_at: 0,
+        point: null,
+        region_center: {
+          x: 42,
+          y: 57,
+        },
+        heading: 180,
+      })).toBe('La tempête radioactive s\'abat sur (42, 57) et dérive vers le sud.')
+      // Static (a row planned before slice 071): the 053 copy.
+      expect(startedMessage({
+        code: 'mist',
+        now: 0,
+        starts_at: 0,
+        point: null,
+        region_center: {
+          x: 42,
+          y: 57,
+        },
+        heading: null,
+      })).toBe('La brume recouvre la région de (42, 57).')
     })
   })
 

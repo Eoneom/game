@@ -1,8 +1,9 @@
-import React from 'react'
+import React, { useMemo } from 'react'
 import classNames from 'classnames'
 import { MovementAction, type WorldEventView } from '@eoneom/api-client'
 
 import { useListCities } from '#city/hooks'
+import { useListOutposts } from '#outpost/hooks'
 import { useLocation } from '#location/context'
 import { useNow } from '#hook/now'
 import { cellKey, useWorldExploration } from '#map/hooks'
@@ -14,6 +15,7 @@ import { LinkifiedText } from '#ui/linkified-text'
 import { ResourceAmount } from '#ui/resource/resource-amount'
 import { ResourceList } from '#ui/resource/resource-list'
 import { useHordeDetail, useWorldEvents } from '#world-event/hooks'
+import { driftLine, formatWindow, settlementWindows } from '#world-event/drift'
 import {
   CARAVAN_RESOURCE_NAMES,
   HORDE_TIER_LABELS,
@@ -230,11 +232,43 @@ const ConvoySection: React.FC<{ event: WorldEventView, origin: MovementOrigin | 
   )
 }
 
+/** The viewer's cities and outposts, named, for the drift windows (slice 071). */
+const useOwnSettlements = (): { name: string, coordinates: { x: number, y: number } }[] => {
+  const { data: cities } = useListCities()
+  const { data: outposts } = useListOutposts()
+  return useMemo(() => [
+    ...(cities?.cities ?? []).map(city => ({ name: city.name, coordinates: city.coordinates })),
+    ...(outposts?.outposts ?? []).map(outpost => ({ name: 'Avant-poste', coordinates: outpost.coordinates })),
+  ], [ cities, outposts ])
+}
+
+/** « Passe sur vos emplacements » (slice 071): each settlement on the track with its window. */
+const DriftSection: React.FC<{ event: WorldEventView, now: number }> = ({ event, now }) => {
+  const settlements = useOwnSettlements()
+  // The windows depend on the event and the settlements only: recomputed when either changes, not every second.
+  const windows = useMemo(() => settlementWindows(event, settlements, event.starts_at), [ event, settlements ])
+  const upcoming = windows.filter(entry => entry.window.to > now)
+  if (upcoming.length === 0) return null
+  return (
+    <section aria-label="Passe sur vos emplacements" className="space-y-1">
+      <h4 className="m-0 text-body font-semibold text-amber">Passe sur vos emplacements</h4>
+      <ul className="m-0 list-none space-y-0.5 p-0 text-meta text-ink">
+        {upcoming.map(entry => (
+          <li key={`${entry.coordinates.x}:${entry.coordinates.y}`}>
+            {entry.name} <CoordinatesLink coordinates={entry.coordinates} /> {formatWindow(entry.window, now)}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 /** One event card of « En cours et à venir » or « Chroniques ». */
 const WorldEventCard: React.FC<{ event: WorldEventView, now: number, expanded?: boolean }> = ({ event, now, expanded = true }) => {
   const origin = useEventOrigin()
   const showOnMap = useShowOnMap()
-  const where = event.region?.center ?? event.point
+  // A drifting cloud is shown where it stands now (slice 071).
+  const where = event.region?.current_center ?? event.region?.center ?? event.point
   const timing: React.ReactNode = event.status === 'announced'
     ? `Début dans ${formatCountdown(event.starts_at - now)}`
     : event.status === 'active'
@@ -254,7 +288,7 @@ const WorldEventCard: React.FC<{ event: WorldEventView, now: number, expanded?: 
         <div className="flex flex-wrap items-center gap-2 text-meta text-ink">
           <span>
             {event.region
-              ? <>Région de <CoordinatesLink coordinates={event.region.center} />, rayon {event.region.radius}</>
+              ? <>Région de <CoordinatesLink coordinates={event.region.current_center} />, rayon {event.region.radius}</>
               : <>Lieu : <CoordinatesLink coordinates={where} /></>}
           </span>
           <Button
@@ -265,6 +299,8 @@ const WorldEventCard: React.FC<{ event: WorldEventView, now: number, expanded?: 
             </Button>
         </div>
       ) : null}
+      {driftLine(event) && event.status !== 'finished' && event.status !== 'cancelled' ? <p className="m-0 text-meta text-ink">{driftLine(event)}</p> : null}
+      {expanded && event.kind === 'environment' ? <DriftSection event={event} now={now} /> : null}
       {effectLines(event).length > 0 ? (
         <ul className="m-0 list-disc space-y-0.5 pl-5 text-meta text-ink">
           {effectLines(event).map(line => <li key={line}>{line}</li>)}

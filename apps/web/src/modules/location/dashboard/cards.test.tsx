@@ -18,6 +18,8 @@ import { cityKeys } from '#city/hooks'
 import { outpostKeys } from '#outpost/hooks'
 import { technologyKeys } from '#technology/hooks'
 import { troopKeys } from '#troop/hooks'
+import { worldEventKeys } from '#world-event/hooks'
+import { worldEventView } from '#world-event/fixtures'
 import type { City, MovementItem, Outpost } from '#types'
 
 import { DashboardCard } from './card'
@@ -251,6 +253,37 @@ describe('OutpostProductionCard', () => {
     const mushroom = screen.getByRole('rowheader', { name: /Champignon/ }).closest('tr') as HTMLElement
     expect(mushroom).toHaveTextContent('plein')
     expect(screen.queryByRole('rowheader', { name: /Eau pure/ })).not.toBeInTheDocument()
+  })
+})
+
+describe('storm and mist chips (slice 071)', () => {
+  const HOUR = 3_600_000
+  // Eastwards along y = 7 from (6, 7) at 4 cells per hour: over the city (12, 7) now, over (24, 7) in about 2 h.
+  const storm = worldEventView({
+    starts_at: NOW - HOUR,
+    ends_at: NOW + 5 * HOUR,
+    region: { center: { x: 6, y: 7 }, radius: 6, drift: { heading: 90, cells_per_hour: 4 }, current_center: { x: 10, y: 7 } },
+  })
+
+  it('shows the storm chip while it covers the city', () => {
+    queryClient.setQueryData(cityKeys.detail('c1'), city())
+    queryClient.setQueryData(worldEventKeys.list, { current: [ storm ], recent: [] })
+    wrap(<CityProductionCard cityId="c1" />)
+    expect(screen.getByText(/^Tempête −30 % · encore /)).toHaveClass('text-danger')
+  })
+
+  it('announces a mist approaching the outpost within 2 h', () => {
+    queryClient.setQueryData(outpostKeys.detail('o1'), outpost({ coordinates: { x: 20, y: 7 } }))
+    queryClient.setQueryData(worldEventKeys.list, { current: [ { ...storm, code: 'mist' } ], recent: [] })
+    wrap(<OutpostProductionCard outpostId="o1" />)
+    expect(screen.getByText(/^Brume dans /)).toHaveClass('text-amber')
+  })
+
+  it('shows nothing off the track', () => {
+    queryClient.setQueryData(outpostKeys.detail('o1'), outpost({ coordinates: { x: 20, y: 60 } }))
+    queryClient.setQueryData(worldEventKeys.list, { current: [ storm ], recent: [] })
+    wrap(<OutpostProductionCard outpostId="o1" />)
+    expect(screen.queryByText(/Tempête|Brume/)).not.toBeInTheDocument()
   })
 })
 

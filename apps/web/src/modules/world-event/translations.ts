@@ -113,7 +113,7 @@ export const bannerLine = (event: WorldEventView, now: number, touched = false):
       const name = WORLD_EVENT_NAMES[event.code] ?? ''
       const when = event.status === 'announced' ? `dans ${formatCountdown(event.starts_at - now)}` : `encore ${formatCountdown(event.ends_at - now)}`
       return {
-        text: `${name} sur ${at(event.region?.center)} — ${when}${touched ? ' · vos emplacements sont touchés' : ''}`,
+        text: `${name} sur ${at(event.region?.current_center ?? event.region?.center)} — ${when}${touched ? ' · vos emplacements sont touchés' : ''}`,
         tone: 'warning',
       }
     }

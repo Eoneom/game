@@ -48,6 +48,8 @@ export interface AdminWorldEventCreateRequest {
   region?: { center: Coordinates; radius: number }
   point?: Coordinates
   params?: { difficulty?: number; resource?: string; story_code?: string }
+  /** Storm or mist track (slice 071): heading in degrees (0° north, 90° east), speed in cells per game hour (0 = static). The region centre is the heart of the track. */
+  drift?: { heading?: number; speed?: number }
   force?: boolean
 }
 

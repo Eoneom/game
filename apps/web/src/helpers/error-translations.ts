@@ -187,6 +187,7 @@ const ErrorTranslations: Record<string, string> = {
   [WorldEventError.CARAVAN_CARRIERS_ONLY]: 'Seuls des transporteurs peuvent vendre à la caravane',
   [WorldEventError.INVALID_SCHEDULE]: 'Calendrier ou paramètres invalides',
   [WorldEventError.OVERLAP]: 'Un autre événement occupe déjà ce créneau ou cette région',
+  [WorldEventError.INVALID_DRIFT]: 'Dérive invalide : cap en degrés et vitesse de 0 à 20 cases par heure',
   [WorldEventError.INVALID_STORY_EVENTS]: 'Contenu des chroniques invalide',
   [RouteError.NOT_FOUND]: 'Route introuvable',
   [RouteError.INVALID_NAME]: 'Le nom d’une route ne dépasse pas 40 caractères',

@@ -570,3 +570,7 @@ The owner confirmed every number and rule below on 2026-12-03, except the occupa
 - **Alliances**: reinforcements are not sent home automatically when their owner leaves the occupier's alliance (`onTroopsLeft` is not wired to alliance changes).
 - **Map**: occupations and the répit are shown on live markers only (snapshots keep what was seen); inside a mist region the occupier's name is hidden like the owner's. The canvas draws the répit shield for as long as the last markers read says so; the hover card and drawer check the time.
 - **Web**: the send wizard gives the répit reason without its end time (the estimate carries no `immune_until`); the location switcher lists the player's own occupations and opens the « Occupations » tab; the defense lock shows in the defense details panel.
+
+## Nuages mobiles (slice 071)
+
+The occupier's name is hidden on map markers while the drifting mist covers the place at the instant of the read. See [`071`](../071-drifting-weather/spec.md).

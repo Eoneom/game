@@ -1,16 +1,22 @@
 import type { Coordinates } from '../world/value/coordinates'
+import { DRIFT_LOBE_TURN_MAX } from './constant/rules'
 import { seededUnit } from './seed'
 
 /**
  * Organic outline of an environmental region (slice 053: « Brume », « Tempête radioactive »): a lobed blob around the
  * centre instead of a square. The outline gives a radius per angle, `mean × (1 + Σ a_k × cos(k × θ + φ_k))`, seeded by
  * the centre and the radius only, so the server's membership test and the map's drawing agree without storing a shape.
+ * A drifting region (slice 071) keeps the seed of its start centre and turns its lobes with the distance travelled.
  * Shared with the web through `@server-core`.
  */
 
 export interface ShapedRegion {
   center: Coordinates
   radius: number
+  /** The outline's seed (slice 071): the start centre and radius of a drifting region; the region itself when absent. */
+  seed?: { center: Coordinates, radius: number }
+  /** Radii travelled since the start (slice 071): each lobe turns by `w_k × turn`. 0 when absent. */
+  turn?: number
 }
 
 /** Mean radius factor: a disc of `radius × 2 / √π` covers about the area of the old `(2r + 1)²` square. */
@@ -47,12 +53,15 @@ interface Harmonic {
   order: number
   amplitude: number
   phase: number
+  /** Phase turn per radius travelled, in [−DRIFT_LOBE_TURN_MAX, DRIFT_LOBE_TURN_MAX] (slice 071 §1.3). */
+  turn_rate: number
 }
 
 const harmonics_cache = new Map<string, Harmonic[]>()
 
 const harmonicsOf = (region: ShapedRegion): Harmonic[] => {
-  const key = `${region.center.x}:${region.center.y}:${region.radius}`
+  const seed = region.seed ?? region
+  const key = `${seed.center.x}:${seed.center.y}:${seed.radius}`
   const cached = harmonics_cache.get(key)
   if (cached) {
     return cached
@@ -62,6 +71,7 @@ const harmonicsOf = (region: ShapedRegion): Harmonic[] => {
     // Each lobe keeps 60 to 100 % of its amplitude, so no two regions share a silhouette.
     amplitude: amplitude * (0.6 + 0.4 * seededUnit(`region:${key}:amplitude:${order}`)),
     phase: 2 * Math.PI * seededUnit(`region:${key}:phase:${order}`),
+    turn_rate: (2 * seededUnit(`region:${key}:turn:${order}`) - 1) * DRIFT_LOBE_TURN_MAX,
   }))
   if (harmonics_cache.size >= 256) {
     harmonics_cache.clear()
@@ -72,9 +82,10 @@ const harmonicsOf = (region: ShapedRegion): Harmonic[] => {
 
 /** Distance from the centre to the outline at `angle` (radians, world axes: x east, y north), in cells. */
 export const regionBoundary = (region: ShapedRegion, angle: number): number => {
+  const turn = region.turn ?? 0
   let factor = 1
-  for (const { order, amplitude, phase } of harmonicsOf(region)) {
-    factor += amplitude * Math.cos(order * angle + phase)
+  for (const { order, amplitude, phase, turn_rate } of harmonicsOf(region)) {
+    factor += amplitude * Math.cos(order * angle + phase + turn_rate * turn)
   }
   return region.radius * MEAN_RADIUS_FACTOR * factor
 }

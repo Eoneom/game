@@ -13,6 +13,7 @@ import { TroopCode } from '#core/troop/constant/code'
 import { MovementAction } from '#core/troop/constant/movement-action'
 import { TroopEntity } from '#core/troop/entity'
 import { MovementEntity } from '#core/troop/movement/entity'
+import type { WorldEventRecord } from '#core/world-event/type'
 
 describe('TroopMovementIncomingQuery', () => {
   const player_id = 'defender-id'
@@ -205,5 +206,48 @@ describe('TroopMovementIncomingQuery', () => {
       'attack-2',
       'attack-1' 
     ])
+  })
+
+  it('hides an attack while a drifting mist covers its target and shows it once the mist moved off (slice 071)', async () => {
+    const at = Date.UTC(2026, 11, 3, 12, 0)
+    vi.spyOn(Date, 'now').mockReturnValue(at)
+    const mist = (starts_at: number): WorldEventRecord => ({
+      id: 'mist',
+      kind: 'environment',
+      code: 'mist',
+      status: 'active',
+      source: 'admin',
+      announce_at: starts_at,
+      starts_at,
+      ends_at: at + 24 * 60 * 60 * 1000,
+      finished_at: null,
+      // Starts over the target (2, 3) and drifts east at 2 cells per hour.
+      region: {
+        center: {
+          x: 2,
+          y: 3,
+        },
+        radius: 5,
+      },
+      point: null,
+      params: {
+        drift: {
+          heading: 90,
+          speed: 2,
+        },
+      },
+      state: {},
+      created_by_player_id: null,
+      created_at: 0,
+    })
+    const service = Factory.getWorldEventService()
+    try {
+      service.loadModifiers([ mist(at - 60_000) ], 1)
+      assert.deepStrictEqual((await run()).movements, [])
+      service.loadModifiers([ mist(at - 10 * 60 * 60 * 1000) ], 1)
+      assert.deepStrictEqual((await run()).movements.map(movement => movement.id), [ 'attack-1' ])
+    } finally {
+      service.loadModifiers([])
+    }
   })
 })

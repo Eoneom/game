@@ -1,6 +1,6 @@
 # Slice 071 — Nuages mobiles: drifting storms and mists
 
-**Status**: Planned.
+**Status**: Implemented on `main` (slice 071). See [Implementation notes](#implementation-notes).
 
 ## Summary
 
@@ -29,7 +29,7 @@ This slice makes both environmental events **drift**:
 - [`068`](../068-halt-and-interception/spec.md) (targeting and ambushes);
 - [`070`](../070-occupation/spec.md) (occupier name in the mist).
 
-## Decisions (proposed, to confirm on review)
+## Decisions (locked)
 
 | Topic | Decision |
 | --- | --- |
@@ -45,7 +45,7 @@ This slice makes both environmental events **drift**:
 | Running events | Events already announced or active when this ships keep a fixed position until they end. Scheduled ones get a track at the next tick. |
 | Storage | No migration: the track lives in `world_event.params_json.drift`; `region_x` / `region_y` become the start centre for drifting events. |
 
-## Vocabulary (to add to `CONTEXT.md` on implementation)
+## Vocabulary (in `CONTEXT.md`)
 
 | Term | Meaning | Avoid |
 | --- | --- | --- |
@@ -273,7 +273,7 @@ In `core/world-event/constant/rules.ts`:
   - the city and outpost dashboard chips;
   - the legend.
 
-## Numbers to confirm on review
+## Numbers confirmed on review
 
 1. Speeds: storm 5 and mist 3 cells per game hour, ± 25 %.
 2. Sway of a quarter radius over three radii, and the lobe turn.
@@ -281,3 +281,70 @@ In `core/world-event/constant/rules.ts`:
 4. A movement is slowed only when its origin or destination is covered at creation.
 5. Radio lines on reach and leave.
 6. Running announced or active events stay static.
+
+## Implementation notes
+
+Shipped as specified, with these choices and deviations:
+
+**Core (`core/world-event/drift.ts`, `region-shape.ts`, `region.ts`)**
+
+- `drift.ts` holds `driftCenter`, `regionAt`, `trackOf`, `coverWindow`, `sweptCells`, plus `realDrift` (stored game-hour speed → real-time speed, with the same `ceil(1 h / scale)` as the event durations) and `towardCompass` (« vers le nord-est », « vers l'est »), shared by the chat copy and the web. `driftCenter` and `sweptCells` take `{ sway: false }` for the scheduler's sweep count and the overlap test.
+- `trackOf` takes an optional `from` instant, so the map can draw the remaining track only.
+- `coverWindow.to` is the first sample after the last covered one, or `ends_at`. When lobes make a cell covered twice, the window spans both passes.
+- `ShapedRegion` gains `seed` (the start centre and radius) and `turn` (radii travelled). Each harmonic's turn rate is seeded as `region:x:y:r:turn:k`. At the start a drifting outline is exactly the static outline of 053.
+- **Overlap.** `tracksOverlap` samples the **sway-free** centres every 15 game minutes over the common shown window, then compares them to `(r1 + r2) × REGION_EXTENT_FACTOR + A1 + A2`, plus the travel of both clouds over one step as margin. A bounding-box test rejects distant tracks first. Two static regions reduce to `regionsOverlap`.
+- `overlapProblem` checks regions against every pending event whose shown window (`announce_at` → `ends_at`) meets the candidate's. Before, it only checked those whose `starts_at` → `ends_at` windows overlapped.
+- **Heart.** `pickRegionCenter` gains an `overlaps` predicate. The scheduler uses it to skip a heart that another pending cloud passes over while this one would sit there (treated as a static cloud over the shown window). Then `planTrack` fits the track.
+- `planTrack` stores the heading rounded to 0.1° and the speed to 0.001 cell per game hour, and computes the fit and the sweep from those rounded values.
+
+**Planning and admin**
+
+- When no track fits even at a quarter length:
+  - the **scheduler** throws `world-event:invalid-schedule`, so 053's planner pushes the start after the blocking events;
+  - an **admin** create takes the best heading at full length, ignoring the world bounds and the other regions; the overlap rule then refuses it unless `force`;
+  - a **legacy scheduled row** becomes static (`speed: 0`).
+- `drift: { speed: 0 }` stores `drift: { heading, speed: 0 }`, not an absent drift, so the tick never mistakes it for a pre-071 row.
+- A `drift` given for a non-environmental code is validated, then ignored.
+- The admin page gains « Cap » and « Vitesse » fields.
+
+**Rows already in the database (§2.4)**
+
+- `assignLegacyTracks` runs first in each world-event tick, one transaction per row.
+- Announced and active rows without `drift` are static through `driftingRegionOf`.
+
+**Tick, reports, emissions**
+
+- The world-event tick runs in this order:
+  1. legacy tracks;
+  2. overdue transitions;
+  3. the coverage diff (`trackEnvironmentCoverage`, one transaction per event);
+  4. planning;
+  5. the cache reload.
+- The radio lines go out as a new per-player WebSocket event `world-event:coverage` (`{ world_event_id, code, change: 'reached' | 'left', location, coordinates }`). The web composes the « MONDE » copy of §4 and refreshes that settlement's detail (storm production) and, for a mist, the incoming attacks.
+- **Mist reveals.** 053 never emitted `movement:incoming` when a mist ended, despite the wording of §3.
+  - For every incoming attack into a settlement the mist leaves, the server now re-runs `notifyIncomingAttack`, which applies Détection, the relic bonus and any other mist.
+  - The same runs for the settlements still covered when an active mist finishes **or is cancelled**.
+  - It runs after the commit, following a modifier reload, so an early finish no longer counts in the cache.
+- **Start report.** The `world_event` report metadata gains `heading` (`null` when static) and `from` / `to` on each location.
+  - A static cloud keeps 053's report: settlements inside at the start, 053 copy.
+  - The web reads the windows from the report's moment, so an old report still reads « de 14:20 à 19:05 ».
+- The chat start message of a drifting cloud adds its heading: « La tempête radioactive s'abat sur (x, y) et dérive vers … », « La brume recouvre la région de (x, y) et dérive vers … ». The announcement copy follows §6. Static clouds keep 053's copy.
+
+**API**
+
+- `region.current_center` is rounded and clamped to the world. For a finished event it is the position at its end.
+- The admin view still shows the stored region (the start centre).
+
+**Web**
+
+- **Events layer.** It is now its **own Konva layer** (the fifth canvas), so the texture drift redraws nothing else.
+  - The layer sits right above the terrain, which puts the clouds under the overlay and territory layers; before, they were drawn just above them.
+  - The storm hatch slides along the heading at 3 px/s. The mist gains a denser inner veil that sways along the heading.
+  - An announced cloud shows no texture motion.
+- **Dashboard approach chip.** The 2 h notice is applied in real time, since the web has no game-time scale (the two match at scale 1, as in production).
+- **Dashboard chips.** They are computed client-side from `GET /world-event`, replacing the city card's server `world_event` storm chip; the outpost card gets them too.
+- **Hover card only.** The cell drawer never listed world events, so the drift lines are in the hover card only. A cloud that will reach the hovered cell adds « Tempête radioactive — Atteint cette case vers 14:20 ».
+- **Moments and banner.**
+  - « vers 16:40 » and « de 14:20 à 19:05 » reuse `formatGameTime` (« demain vers 01:05 »).
+  - The banner names the cloud by `current_center`.
+- **No migration.**

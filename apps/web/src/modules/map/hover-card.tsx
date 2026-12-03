@@ -14,6 +14,8 @@ import { formatGameTime } from '#ui/game-time'
 import { wreckageHoverLine } from '#map/wreckage'
 import { siteLines } from '#expedition/translations'
 import { worldEventHoverLine } from '#world-event/map'
+import { cellDriftLine, driftLine } from '#world-event/drift'
+import { worldEventName } from '#world-event/translations'
 import { improvementLine } from '#terraform/format'
 import { ResourceIcon, type ResourceKey } from '#ui/resource/resources'
 import { FOG_COPY, seenLabel } from '#map/fog'
@@ -46,6 +48,8 @@ interface Props {
   site?: WorldSite
   /** World events over the hovered cell (slice 053). */
   events?: WorldEventView[]
+  /** Drifting clouds whose track passes over the hovered cell later (slice 071). */
+  approachingEvents?: WorldEventView[]
   /** Inconnu, Cartographié or En vue (slice 064); absent = known and in view. */
   state?: CellState
   /** Who claims the hovered cell, as the viewer may see it (slice 065); `null` when free. */
@@ -62,7 +66,23 @@ const STATE_LINE: Record<Exclude<CellState, 'unknown'>, string> = {
   in_view: FOG_COPY.state.in_view,
 }
 
-export const MapHoverCard: React.FC<Props> = ({ target, anchor, stage, terrain, explored, intel, wreckage, site, events = [], state = 'in_view', territory = null, now }) => {
+/** The event lines of a cell (slices 053, 071): name, effect and time left, then the drift and when it leaves or reaches the cell. */
+const EventLines: React.FC<{ events: WorldEventView[], approaching: WorldEventView[], cell: Coordinates, now: number }> = ({ events, approaching, cell, now }) => (
+  <>
+    {events.map(event => (
+      <React.Fragment key={event.id}>
+        <p className="m-0 text-amber">{worldEventHoverLine(event, now)}</p>
+        {driftLine(event) && <p className="m-0 text-amber-dim">{driftLine(event)}</p>}
+        {cellDriftLine(event, cell, now) && <p className="m-0 text-amber-dim">{cellDriftLine(event, cell, now)}</p>}
+      </React.Fragment>
+    ))}
+    {approaching.map(event => (
+      <p key={event.id} className="m-0 text-amber-dim">{worldEventName(event)} — {cellDriftLine(event, cell, now)}</p>
+    ))}
+  </>
+)
+
+export const MapHoverCard: React.FC<Props> = ({ target, anchor, stage, terrain, explored, intel, wreckage, site, events = [], approachingEvents = [], state = 'in_view', territory = null, now }) => {
   const left = anchor.x + 8 + CARD_WIDTH > stage.width ? Math.max(0, anchor.x - CARD_WIDTH - 8) : anchor.x + 8
   const top = Math.max(0, Math.min(anchor.y, stage.height - 140))
   const coordinates = formatCoordinates(target.coordinates)
@@ -114,7 +134,7 @@ export const MapHoverCard: React.FC<Props> = ({ target, anchor, stage, terrain, 
         <p className="m-0 text-ink">{FOG_COPY.unknownCell}</p>
         <p className="m-0">{FOG_COPY.unknownHint}</p>
         {territoryLine(territory) && <p className="m-0 text-amber-dim">{territoryLine(territory)}</p>}
-        {events.map(event => <p key={event.id} className="m-0 text-amber">{worldEventHoverLine(event, now)}</p>)}
+        <EventLines events={events} approaching={approachingEvents} cell={target.coordinates} now={now} />
         {site && (
           <>
             <p className="m-0 text-body font-semibold text-ink">{site.name}</p>
@@ -140,7 +160,7 @@ export const MapHoverCard: React.FC<Props> = ({ target, anchor, stage, terrain, 
           : <p className="m-0">Coefficients inconnus</p>}
         {improvementLine(explored?.improvement) && <p className="m-0 text-terminal">{improvementLine(explored?.improvement)}</p>}
         {wreckage && <p className="m-0 text-amber-dim">{wreckageHoverLine(wreckage, now)}</p>}
-        {events.map(event => <p key={event.id} className="m-0 text-amber">{worldEventHoverLine(event, now)}</p>)}
+        <EventLines events={events} approaching={approachingEvents} cell={target.coordinates} now={now} />
         {site && (
           <>
             <p className="m-0 text-body font-semibold text-ink">{site.name}</p>

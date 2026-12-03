@@ -8,45 +8,49 @@ import {
   STORM_MOVEMENT_MULTIPLIER,
   STORM_PRODUCTION_MULTIPLIER,
 } from '#core/world-event/constant/rules'
-import { regionContains } from '#core/world-event/region'
-import type {
-  WorldEventRecord,
-  WorldEventRegion,
-} from '#core/world-event/type'
+import { regionAt, type DriftingRegion } from '#core/world-event/drift'
+import {
+  driftingRegionOf,
+  regionContains,
+} from '#core/world-event/region'
+import type { WorldEventRecord } from '#core/world-event/type'
+import { gameTimeScale } from '#shared/game-time-scale'
 
 type CachedRegion = {
   id: string
   code: WorldEventCode
-  region: WorldEventRegion
+  /** The stored region with its real-time drift (slice 071). */
+  region: DriftingRegion
   starts_at: number
   ends_at: number
 }
 
 /**
  * Active environmental events with their regions (slice 053), kept in memory so the 5 s gather pulse, movement
- * creation and the incoming list stay cheap. Reloaded on each transition and at boot.
+ * creation and the incoming list stay cheap. Reloaded on each transition and at boot. A drifting region (slice 071) is
+ * tested at its position at the instant read, so every reader follows the cloud.
  */
 class WorldEventModifierCache {
   private regions: CachedRegion[] = []
 
-  load(events: WorldEventRecord[]): void {
+  load(events: WorldEventRecord[], scale = gameTimeScale): void {
     this.regions = events
       .filter(event => event.kind === 'environment' && event.status === 'active' && event.region)
       .map(event => ({
         id: event.id,
         code: event.code,
-        region: event.region as WorldEventRegion,
+        region: driftingRegionOf(event, scale) as DriftingRegion,
         starts_at: event.starts_at,
         ends_at: event.ends_at,
       }))
   }
 
-  /** Regions of `code` active at `at` that contain the cell. */
+  /** Regions of `code` active at `at` whose cloud covers the cell at that instant (slice 071: drifting regions move). */
   covering(code: WorldEventCode, cell: Coordinates, at: number): CachedRegion[] {
     return this.regions.filter(entry => entry.code === code
       && entry.starts_at <= at
       && at < entry.ends_at
-      && regionContains(entry.region, cell))
+      && regionContains(regionAt(entry.region, entry.starts_at, at), cell))
   }
 }
 
@@ -85,8 +89,8 @@ export class WorldEventService implements WorldEventPort {
   }
 
   /** Test helper and transition hook: replaces the cached events. */
-  loadModifiers(events: WorldEventRecord[]): void {
-    this.cache.load(events)
+  loadModifiers(events: WorldEventRecord[], scale?: number): void {
+    this.cache.load(events, scale)
   }
 
   /** « Tempête radioactive »: production × 0.7 inside the region (1 elsewhere). */

@@ -84,7 +84,7 @@ Intervals are measured from the previous event of the same code (`max(starts_at)
 | One horde | At most one `ash_night` announced or active; the next is at least 5 days after the previous end. |
 | Horde priority | While a horde is announced or active, no environmental or opportunity event **starts**: the planner pushes them to after the horde's end. Story events still run. |
 | Concurrency | At most 2 environmental events, 1 caravan, 2 convoys, 1 relic surfacing at a time; at most 4 non-story events active in total. |
-| Regions | Two active regions never overlap: Euclidean distance between centres > `(r1 + r2) × REGION_EXTENT_FACTOR` (the farthest an outline reaches). |
+| Regions | Two regions never overlap while both are shown: Euclidean distance between centres > `(r1 + r2) × REGION_EXTENT_FACTOR` (the farthest an outline reaches). Since slice 071 the test runs along both tracks (`tracksOverlap`, plus each sway amplitude), from `announce_at` to `ends_at`; two static regions reduce to the distance test. |
 | Quiet hours | With `gameTimeScale = 1`, `starts_at` is moved into 10:00–22:00 `Europe/Paris` (hordes: 18:00). Ignored for admin events and other scales. |
 | Paused | `world_event_settings.scheduler_enabled = false` stops planning; already planned events still run (admin can cancel them). Env `WORLD_EVENT_SCHEDULER_ENABLED=false` forces the pause at boot (tests, dev). |
 
@@ -186,7 +186,7 @@ Each reward is a `player_objective` row (`kind = 'reward'`, `code = 'ash_night'`
 
 - `center` + `radius` (seeded; admin may choose its own), clipped to the world. The cells covered are those inside the region's organic outline (« Region outline » below).
 - Centre chosen among cells with at least **3 human settlements** within the radius, preferring regions without an active event nearby (so it matters and spreads over time).
-- Static for the event's duration.
+- Drifts along a track (slice 071): the stored centre is the start centre, the cloud moves from `starts_at` with a seeded heading and speed, and every effect below applies to the cells it covers at the instant read. Rows without a drift (planned before slice 071, or admin speed 0) stay static. See [`071`](../071-drifting-weather/spec.md).
 
 ### Effects
 
@@ -201,7 +201,7 @@ Each reward is a `player_objective` row (`kind = 'reward'`, `code = 'ash_night'`
 
 - Effects are read from an in-memory `WorldEventModifierCache` (active environmental events with their regions), reloaded on each transition and at boot, so the 5 s gather pulse stays cheap.
 - System players' locations are affected too.
-- A `world_event` report goes to each human player with a city or outpost inside the region at start (« Une tempête radioactive s'abat sur vos emplacements : … »).
+- A `world_event` report goes to each human player with a city or outpost on the track (slice 071: every settlement the cloud will pass over, each with its time window; inside the region at start for a static one): « Une tempête radioactive dérive vers le nord-est et passera sur vos emplacements : Ville (12, 40) de 14:20 à 19:05 ; … » (static: « Une tempête radioactive s'abat sur vos emplacements : … »).
 
 ## 3. Opportunities
 
@@ -284,7 +284,7 @@ export type StoryEventEffect =
 | Moment | Banner | Chat system message (global) | Report | WS |
 | --- | --- | --- | --- | --- |
 | Announced | Yes | « [Annonce] La Nuit des cendres tombera dans 48 h. » / « Une tempête radioactive approche de (42, 57). » | — | `world-event:updated` |
-| Started | Yes | « La Nuit des cendres commence. Première vague à 18:00. » | Environment: players inside the region. Story: everyone. | `world-event:updated` |
+| Started | Yes | « La Nuit des cendres commence. Première vague à 18:00. » | Environment: players with a settlement on the track (slice 071; inside the region for a static one). Story: everyone. | `world-event:updated` |
 | Horde wave spawned | Countdown to arrival | « Vague 3/6 : les hordes sont en marche (arrivées de 06:00 à 06:20). » | — | `world-event:horde-wave` |
 | Finished | Hidden after 1 h | « Nuit des cendres terminée : 72 % des hordes repoussées (palier Argent). » / « La caravane est repartie. » | Horde: each participant. Caravan: each seller (per sale). | `world-event:updated` |
 | Cancelled | Hidden | « Événement annulé : … » | — | `world-event:updated` |
@@ -434,11 +434,11 @@ New empire entry « Événements » → `/events`, after « Objectifs » ([`052`
 | Item | Change |
 | --- | --- |
 | Layer | New toggle « Événements » (`events` in the `layers` URL param), **on by default**. |
-| Regions | Storm: hatched fill `danger` at 25 % + border; mist: flat grey fill at 35 %. Drawn under markers, in one Konva shape per region. |
+| Regions | Storm: hatched fill `danger` at 25 % + border; mist: flat grey fill at 35 %. Drawn under markers, in one Konva shape per region. Since slice 071: drawn where the cloud stands now (recomputed every 5 s, in its own Konva layer), with the track ahead (dashed line, arrowhead, a tick per game hour); dashed outline and the whole track while announced; the storm hatch and the mist veil drift slowly (at most 4 redraws per second, paused while hidden, off under reduced motion). |
 | Points | Caravan, convoy, relic site icons (one shape each). |
 | Hover card | Event name, effects, time left. |
 | Cell menu | On the caravan cell: « Vendre à la caravane »; on the convoy cell: « Récupérer » ([`048`](../048-battle-wreckage/spec.md), offered once the cell is explored and the visible wreckage shows). |
-| Minimap | Region outlines and point dots. |
+| Minimap | Region outlines (where the cloud stands now, slice 071) with the remaining track as a thin line, and point dots. |
 | Legend | Rows for the active layer items. |
 | Movements | Incoming horde arrows tagged « Horde »; misted incoming attacks are absent (server-side). |
 
@@ -522,7 +522,7 @@ The page shows the calendar (timeline of the next 30 days), the active events wi
 
 ## Out of scope
 
-- Moving or growing regions; weather on individual cells.
+- Growing regions; weather on individual cells. (Moving regions: slice 071.)
 - Attacking horde origins or intercepting horde movements.
 - Player- or alliance-triggered events, voting on events.
 - Alliance rewards (alliance score is display only).
@@ -646,7 +646,7 @@ The shell banner (`ui/world-event-banner`) is replaced by HUD badges of the acti
 4. **Horde battles credit the [`034`](../034-rankings/spec.md) military score** as any battle against a system player does.
 5. **Scaling formula**: `max(stationed power, empire share) × wave factor (0.5 → 1.6) × difficulty`, using attack + life sums; a simulator-based calibration is left for later if waves feel off.
 6. **Server score is a ratio** of horde value destroyed over sent, with tiers at 40 / 60 / 80 %, so it is fair whatever the number of players; rewards are production shares (2 h / 4 h / 8 h, top 10 bonus) claimed in « Objectifs » within 14 days.
-7. **Environmental values**: storm production × 0.7 and movement × 1.25; mist movement × 1.1, hidden incoming attacks, spy tier − 1, anonymised markers; regions are static organic patches (squares before the outline update).
+7. **Environmental values**: storm production × 0.7 and movement × 1.25; mist movement × 1.1, hidden incoming attacks, spy tier − 1, anonymised markers; regions are organic patches (squares before the outline update) that drift along a track since slice 071.
 8. **Caravan** is a direct sale outside the order book (keeping 035's "no system market maker" for the book), 1.5 × the 7-day median price per faction with fixed fallbacks, shared demand `min(3 000, 30 × active players)` lots, 10 % per-player cap, and it counts toward the movement cap.
 9. **Crashed convoy** uses [`048`](../048-battle-wreckage/spec.md)'s `cell_wreckage.visible` / `world_event_id` and its emptied callback (`WorldEventPort.onWreckageEmptied`); the stash is shown to every player who explored the cell, and « Récupérer » keeps [`048`](../048-battle-wreckage/spec.md)'s explored-cell rule, so players who never explored the cell must explore it first.
 10. **Relic surfacing** is offered only when [`050`](../050-relics/spec.md) has a dig-type relic with a free copy; [`050`](../050-relics/spec.md) owns the site rules and deletes the site through `RelicWorldPort.endSurfacing` when the event ends without a winner.
@@ -688,3 +688,7 @@ Hordes are never intercepted nor ambushed and never intercept; misted movements 
 ## Occupation, milice et révolte (slice 070)
 
 Hordes fight the militia and never occupy; wave sizing counts the militia's power. See [`070`](../070-occupation/spec.md).
+
+## Nuages mobiles (slice 071)
+
+Storms and mists drift: each gets a track at planning time (a heading and a speed chosen to sweep the most human settlements, centred on the old region centre, now the « cœur »), its outline turns slowly as it travels, and every environmental effect applies to the cells the cloud covers at the instant it is read. The overlap rule runs along both tracks; the start report lists each settlement on the track with its time window; a « MONDE » radio line tells an owner when a cloud reaches or leaves one of their settlements, and a leaving mist pushes the incoming attacks it hid. Events already announced or active when this shipped stay static; scheduled ones got a track at the next tick. See [`071`](../071-drifting-weather/spec.md).

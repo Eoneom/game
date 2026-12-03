@@ -8,5 +8,7 @@ export enum WorldEventError {
   CARAVAN_CARRIERS_ONLY = 'world-event:caravan-carriers-only',
   INVALID_SCHEDULE = 'world-event:invalid-schedule',
   OVERLAP = 'world-event:overlap',
+  /** Admin drift (slice 071): heading not finite or speed outside 0–20 cells per game hour. */
+  INVALID_DRIFT = 'world-event:invalid-drift',
   INVALID_STORY_EVENTS = 'world-event:invalid-story-events',
 }

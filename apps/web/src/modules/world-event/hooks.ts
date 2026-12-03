@@ -1,10 +1,10 @@
 import { useQuery, type QueryClient } from '@tanstack/react-query'
 import type { GenericResponse, WorldEventView } from '@eoneom/api-client'
-import { regionShapeContains } from '@server-core/world-event/region-shape'
 
 import { client } from '#helpers/api'
 import { isError } from '#helpers/assertion'
 import { useAuth } from '#auth/context'
+import { eventCoversAt } from '#world-event/drift'
 
 /** Query keys of slice 053. */
 export const worldEventKeys = {
@@ -63,6 +63,6 @@ export const activeEvents = (events: WorldEventView[] | undefined): WorldEventVi
 export const caravanAt = (events: WorldEventView[] | undefined, cell: { x: number, y: number } | null | undefined): WorldEventView | undefined =>
   cell ? activeEvents(events).find(event => event.code === 'merchant_caravan' && event.point?.x === cell.x && event.point?.y === cell.y) : undefined
 
-/** Is the cell inside any announced or active region? */
-export const regionEventsAt = (events: WorldEventView[] | undefined, cell: { x: number, y: number }): WorldEventView[] =>
-  (events ?? []).filter(event => event.region && regionShapeContains(event.region, cell))
+/** Announced or active regions over the cell at `now`: a drifting cloud where it stands then (slice 071). */
+export const regionEventsAt = (events: WorldEventView[] | undefined, cell: { x: number, y: number }, now: number): WorldEventView[] =>
+  (events ?? []).filter(event => eventCoversAt(event, cell, now))

@@ -71,7 +71,7 @@ Feature specs live under `specs/<slice>-<name>/spec.md`. Status reflects **imple
 | 068 | Halte, redirection et interception: stopping, redirecting and meeting movements in the field | Implemented | [spec](./068-halt-and-interception/spec.md) |
 | 069 | Landing page for logged-out visitors | Implemented | [spec](./069-landing-page/spec.md) |
 | 070 | Occupation, milice et révolte: settlements are occupied, never taken; tribute, resistance, revolts and a civil militia | Implemented | [spec](./070-occupation/spec.md) |
-| 071 | Nuages mobiles: storms and mists drift along a track, with their effects following the cloud | Planned | [spec](./071-drifting-weather/spec.md) |
+| 071 | Nuages mobiles: storms and mists drift along a track, with their effects following the cloud | Implemented | [spec](./071-drifting-weather/spec.md) |
 
 **Merged slices** (stubs point to canonical spec): **003** → [002](./003-player-registration-signup/spec.md); **020** → [021](./020-system-player-observability/spec.md); **023** → [008](./023-technology-research-queue/spec.md).
 

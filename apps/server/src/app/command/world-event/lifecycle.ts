@@ -12,7 +12,10 @@ import {
   finishHorde,
   startHorde,
 } from '#app/command/world-event/horde'
-import { startEnvironment } from '#app/command/world-event/environment'
+import {
+  releaseMist,
+  startEnvironment,
+} from '#app/command/world-event/environment'
 import {
   announceCaravan,
   endConvoy,
@@ -32,6 +35,9 @@ import { WorldEventError } from '#core/world-event/error'
 import { waveAt } from '#core/world-event/horde'
 import type { WorldEventRecord } from '#core/world-event/type'
 
+/** Heading of a drifting storm or mist (slice 071), for the announcement copy; `null` when static. */
+const driftHeading = (event: WorldEventRecord): number | null => event.params.drift && event.params.drift.speed > 0 ? event.params.drift.heading : null
+
 type HookContext = { event: WorldEventRecord, at: number }
 
 /** Announcement: prices of a caravan, the chat message (except for events announced and started at once). */
@@ -49,6 +55,7 @@ async function onAnnounce({
     starts_at: ready.starts_at,
     point: ready.code === 'merchant_caravan' ? ready.point : null,
     region_center: ready.region?.center ?? null,
+    heading: driftHeading(ready),
     resource: ready.params.resource,
     story: storyText(ready.code),
   }), at)
@@ -107,6 +114,12 @@ async function onFinish({
   case 'crashed_convoy':
     await endConvoy({ event })
     break
+  case 'mist':
+    await releaseMist({
+      event,
+      at,
+    })
+    break
   case 'relic_surfacing':
     if (!early) {
       await endRelicSurfacing({
@@ -131,6 +144,12 @@ async function onCancel({
   }
   if (event.code === 'crashed_convoy') {
     await endConvoy({ event })
+  }
+  if (event.code === 'mist' && event.status === 'active') {
+    await releaseMist({
+      event,
+      at,
+    })
   }
   if (event.code === 'relic_surfacing') {
     await endRelicSurfacing({
@@ -281,6 +300,7 @@ export async function transitionWorldEvent({
           starts_at: started.starts_at,
           point: started.point,
           region_center: started.region?.center ?? null,
+          heading: driftHeading(started),
           resource: started.params.resource,
           story: storyText(started.code),
           first_wave_at: started.kind === 'horde' ? waveAt(started.starts_at, 0, worldEventScale()) : undefined,

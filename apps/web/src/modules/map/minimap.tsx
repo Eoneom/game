@@ -1,11 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Coordinates, VisionSource, WORLD_SIZE } from '@eoneom/api-client'
+import { Coordinates, VisionSource, WORLD_SIZE, WorldEventView } from '@eoneom/api-client'
+import { trackOf } from '@server-core/world-event/drift'
 import { regionOutline } from '@server-core/world-event/region-shape'
 
 import { DANGER_COLOR, PRIVATE_SITE_OUTLINE, RELATION_STYLES } from '#map/helper'
 import { reliefImage, visionWash } from '#map/layers/terrain'
 import { WorldTerrainGrid } from '#map/relief'
 import { MapPoint, MapWindow } from '#map/viewport'
+import { EVENT_POSITION_REFRESH_MS, MIST_COLOR, STORM_COLOR, TRACK_COLOR } from '#map/layers/events'
+import { useNow } from '#hook/now'
+import { eventRegion, eventShapeAt, isDriftingEvent } from '#world-event/drift'
 
 /** Half a CSS pixel per cell on the 400 × 400 continent (slice 055): the canvas keeps one pixel per cell. */
 const CELL_PX = 0.5
@@ -23,8 +27,8 @@ interface Props {
   threatened: Coordinates[]
   /** The viewer's private sites as gold dots (slice 049); public sites are left out (density). */
   privateSites?: Coordinates[]
-  /** World event regions (outlines) and points (dots), slice 053. */
-  eventRegions?: { center: Coordinates; radius: number; color: string }[]
+  /** World event regions (outlines where they stand now, plus the remaining track of a drifting cloud) and points (dots), slices 053 / 071. */
+  eventRegions?: WorldEventView[]
   eventPoints?: Coordinates[]
   onRecenter: (center: MapPoint) => void
 }
@@ -42,6 +46,9 @@ export const MapMinimap: React.FC<Props> = ({ view, grid, vision, own, allied, t
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [ hidden, setHidden ] = useState(false)
   const dragging = useRef(false)
+  // Drifting clouds move: redraw every 5 s while one is shown (slice 071), never otherwise.
+  const tick = useNow(EVENT_POSITION_REFRESH_MS)
+  const now = eventRegions.some(isDriftingEvent) ? tick : 0
 
   useEffect(() => {
     const ctx = canvasRef.current?.getContext('2d')
@@ -59,19 +66,33 @@ export const MapMinimap: React.FC<Props> = ({ view, grid, vision, own, allied, t
     allied.forEach(coordinates => dot(coordinates, RELATION_STYLES.ally.fill))
     own.forEach(coordinates => dot(coordinates, RELATION_STYLES.mine.fill))
     privateSites.forEach(coordinates => dot(coordinates, PRIVATE_SITE_OUTLINE))
-    for (const region of eventRegions) {
-      ctx.strokeStyle = region.color
-      ctx.lineWidth = 2
-      // The organic outline of slice 053 regions; a cell centre (x, y) sits at pixel (x − 0.5, WORLD_SIZE − y + 0.5).
+    const trace = (points: Coordinates[], close: boolean) => {
+      // A cell centre (x, y) sits at pixel (x − 0.5, WORLD_SIZE − y + 0.5).
       ctx.beginPath()
-      regionOutline(region, 48).forEach((point, index) => {
+      points.forEach((point, index) => {
         const px = point.x - 0.5
         const py = WORLD_SIZE - point.y + 0.5
         if (index === 0) ctx.moveTo(px, py)
         else ctx.lineTo(px, py)
       })
-      ctx.closePath()
+      if (close) ctx.closePath()
       ctx.stroke()
+    }
+    const at = now || Date.now()
+    for (const event of eventRegions) {
+      const shape = eventShapeAt(event, at)
+      const region = eventRegion(event)
+      if (!shape || !region) continue
+      // The organic outline of slice 053 regions, where the cloud stands now (slice 071).
+      ctx.strokeStyle = event.code === 'radioactive_storm' ? STORM_COLOR : MIST_COLOR
+      ctx.lineWidth = 2
+      trace(regionOutline(shape, 48), true)
+      if (isDriftingEvent(event)) {
+        // The remaining track as a thin line.
+        ctx.strokeStyle = TRACK_COLOR
+        ctx.lineWidth = 1
+        trace(trackOf(region, event.starts_at, event.ends_at, 16, at), false)
+      }
     }
     eventPoints.forEach(coordinates => dot(coordinates, '#7dcea0'))
     ctx.strokeStyle = DANGER_COLOR
@@ -81,7 +102,7 @@ export const MapMinimap: React.FC<Props> = ({ view, grid, vision, own, allied, t
       ctx.arc(coordinates.x - 0.5, WORLD_SIZE - coordinates.y + 0.5, 9, 0, Math.PI * 2)
       ctx.stroke()
     }
-  }, [ grid, vision, own, allied, threatened, privateSites, eventRegions, eventPoints, hidden ])
+  }, [ grid, vision, own, allied, threatened, privateSites, eventRegions, eventPoints, hidden, now ])
 
   const recenterAt = (event: React.PointerEvent<HTMLDivElement>) => {
     const rect = event.currentTarget.getBoundingClientRect()

@@ -51,8 +51,9 @@ import { useWorldTerritory } from '#territory/hooks'
 import { territoryOwnersByCell } from '#territory/borders'
 import { siteAt, useWorldSites } from '#expedition/hooks'
 import { MapMinimap } from '#map/minimap'
-import { EventsLayer, MIST_COLOR, STORM_COLOR } from '#map/layers/events'
+import { EventsLayer } from '#map/layers/events'
 import { caravanAt, regionEventsAt, useWorldEvents } from '#world-event/hooks'
+import { approachingEventsAt } from '#world-event/drift'
 import { toMapArrows } from '#map/movements'
 import { movementTokens, tokenTargets } from '#map/token'
 import { combatAttack, terraformedCells } from '#map/overlays'
@@ -259,9 +260,7 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
   // « Événements » (slice 053): announced and active regions and points; the minimap always shows them.
   const currentEvents = useMemo(() => worldEvents?.current ?? [], [ worldEvents ])
   const shownEvents = layers.events ? currentEvents : []
-  const eventRegions = useMemo(() => currentEvents.flatMap(event => event.region
-    ? [ { ...event.region, color: event.code === 'radioactive_storm' ? STORM_COLOR : MIST_COLOR } ]
-    : []), [ currentEvents ])
+  const eventRegions = useMemo(() => currentEvents.filter(event => event.region), [ currentEvents ])
   const eventPoints = useMemo(() => currentEvents.flatMap(event => event.point && !event.region ? [ event.point ] : []), [ currentEvents ])
 
   // Landing (slice 057): the home cell in the middle of the part of the world the panels leave visible.
@@ -614,10 +613,11 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
             onPointerHover={onHover}
             onKeyDown={onKeyDown}
           >
-            {/* Konva layers stay under five (one canvas each): static terrain, the scene, movements (1 Hz), UI. */}
+            {/* Five Konva layers at most (one canvas each): static terrain, world events (5 s, texture ≤ 4 fps, slice 071), the scene, movements (1 Hz), UI. */}
             <Layer listening={false}>
               <TerrainLayer view={view} grid={grid} vision={vision} />
             </Layer>
+            <EventsLayer view={view} events={shownEvents} />
             <Layer listening={false}>
               <OverlayLayer
                 view={view}
@@ -630,7 +630,6 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
                 now={now}
               />
               {layers.territory && <TerritoryLayer view={view} territory={territory} zoom={zoom} />}
-              <EventsLayer view={view} events={shownEvents} />
               <SitesLayer view={view} sites={shownSites} showPips={zoom <= 4} />
               <TerraformLayer view={view} cells={terraformed} />
               <PathLayer view={view} paths={routes} />
@@ -673,8 +672,9 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
               wreckage={hover.kind === 'movement' ? undefined : wreckageAt(knownWreckage, hover.coordinates)}
               site={hover.kind === 'cell' && layers.sites ? siteAt(sites, hover.coordinates) : undefined}
               events={hover.kind === 'cell' && layers.events
-                ? shownEvents.filter(event => sameCell(event.point, hover.coordinates)).concat(regionEventsAt(shownEvents, hover.coordinates))
+                ? shownEvents.filter(event => sameCell(event.point, hover.coordinates)).concat(regionEventsAt(shownEvents, hover.coordinates, now))
                 : undefined}
+              approachingEvents={hover.kind === 'cell' && layers.events ? approachingEventsAt(shownEvents, hover.coordinates, now) : undefined}
               now={now}
             />
           )}

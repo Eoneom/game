@@ -517,3 +517,7 @@ Territory follows settlement visibility: a claimed cell shows on the map, in `/w
 ## Occupation, milice et révolte (slice 070)
 
 An occupation garrison sees with radius 1; the place's disc is mapped for the occupier at the start. See [`070`](../070-occupation/spec.md).
+
+## Nuages mobiles (slice 071)
+
+Mist checks (sightings, Détection mapping at creation) use the cloud's position at the instant of the read: a movement misted a moment ago may show once the mist has drifted off its cell, and the reverse. See [`071`](../071-drifting-weather/spec.md).

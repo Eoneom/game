@@ -8,6 +8,7 @@ import type {
   WorldEventStatus,
 } from '#core/world-event/constant/code'
 import type { Resource } from '#shared/resource'
+import type { StoredDrift } from '#core/world-event/drift'
 
 export type WorldEventRegion = { center: Coordinates, radius: number }
 
@@ -23,6 +24,11 @@ export type WorldEventParams = {
   player_cap?: number
   /** Story event code run by an admin `story_*` event (unused for scheduled codes). */
   story_code?: string
+  /**
+   * Track of a drifting storm or mist (slice 071): heading in degrees (0° north, 90° east) and speed in cells per game
+   * hour, 0 for a static region. `region` is then the start centre. Absent on rows planned before slice 071.
+   */
+  drift?: StoredDrift
 }
 
 export type HordeWaveState = {
@@ -49,6 +55,8 @@ export type WorldEventState = {
   story_applied?: boolean
   /** Horde tier announced in chat so far. */
   announced_tier?: number
+  /** Settlements under a drifting cloud at the previous tick (slice 071 §4): `city:<id>` / `outpost:<id>`. */
+  covered?: string[]
 }
 
 /** One `world_event` row. Times in ms. */
@@ -105,7 +113,10 @@ export type ReportWorldEventMetadata =
     code: WorldEventCode
     region: WorldEventRegion
     ends_at: number
-    locations: { name: string | null, coordinates: Coordinates }[]
+    /** Heading of a drifting cloud (slice 071), `null` or absent for a static one. */
+    heading?: number | null
+    /** Every settlement on the track, with its cover window for a drifting cloud (slice 071 §4). */
+    locations: { name: string | null, coordinates: Coordinates, from?: number, to?: number }[]
   }
   | {
     kind: 'story'

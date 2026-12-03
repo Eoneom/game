@@ -273,6 +273,16 @@ type WorldEventScoreUpdatedPayload = {
   tier: number
 }
 
+/** Slice 071: a drifting cloud reached or left a settlement of `player_id`. */
+type WorldEventCoveragePayload = {
+  player_id: string
+  world_event_id: string
+  code: string
+  change: 'reached' | 'left'
+  location: { kind: 'city' | 'outpost', id: string, name: string | null }
+  coordinates: { x: number, y: number }
+}
+
 export type TroopRecruitmentUpdatedPayload = {
   city_id: string
   player_id: string
@@ -573,6 +583,7 @@ export type AppEventMap = {
   [AppEvent.WorldEventUpdated]: WorldEventUpdatedPayload
   [AppEvent.WorldEventHordeWave]: WorldEventHordeWavePayload
   [AppEvent.WorldEventScoreUpdated]: WorldEventScoreUpdatedPayload
+  [AppEvent.WorldEventCoverage]: WorldEventCoveragePayload
   [AppEvent.TroopRecruitmentUpdated]: TroopRecruitmentUpdatedPayload
   [AppEvent.TroopQueueItemDropped]: TroopQueueItemDroppedPayload
   [AppEvent.DefenseBuildUpdated]: DefenseBuildUpdatedPayload

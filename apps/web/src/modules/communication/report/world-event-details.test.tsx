@@ -45,6 +45,25 @@ describe('world event and caravan reports (slice 053)', () => {
     expect(lines[1]).toBe('Aube (40, 55)')
   })
 
+  it('lists every settlement on a drifting cloud\'s track with its window (slice 071)', () => {
+    const at = (hour: number, minute: number) => new Date(2026, 11, 3, hour, minute).getTime()
+    const lines = textOf(worldEventReportLines({
+      world_event_id: 'e',
+      kind: 'environment',
+      code: 'radioactive_storm',
+      region: { center: { x: 2, y: 30 }, radius: 13 },
+      ends_at: at(23, 0),
+      heading: 45,
+      locations: [
+        { name: 'Aube', coordinates: { x: 12, y: 40 }, from: at(14, 20), to: at(19, 5) },
+        { name: null, coordinates: { x: 18, y: 44 }, from: at(16, 10), to: at(20, 30) },
+      ],
+    }, at(11, 0)))
+    expect(lines[0]).toBe('Une tempête radioactive dérive vers le nord-est et passera sur vos emplacements :')
+    expect(lines[1]).toBe('Aube (12, 40) de 14:20 à 19:05')
+    expect(lines[2]).toBe('Avant-poste (18, 44) de 16:10 à 20:30')
+  })
+
   it('writes the caravan receipt, unsold lots and a late arrival', () => {
     expect(textOf(caravanReportLines({ world_event_id: 'e', resource: 'plastic' as never, lots_sold: 10, price: 15, water: 150, unsold_lots: 5 }))).toEqual([
       '10 lots vendus à 15 eau pure pièce : 150 eau pure.',

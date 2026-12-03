@@ -190,6 +190,15 @@ export type WorldEventScoreUpdatedEventPayload = {
   tier: number
 }
 
+/** A drifting storm or mist reached or left one of the player's settlements (slice 071); the radio « MONDE » line. */
+export type WorldEventCoverageEventPayload = {
+  world_event_id: string
+  code: string
+  change: 'reached' | 'left'
+  location: { kind: 'city' | 'outpost'; id: string; name: string | null }
+  coordinates: { x: number; y: number }
+}
+
 /** A member's boost changed: purchase, daily fade, leave (slice 056). */
 export type GuildBoostChangedEventPayload = {
   boost_steps: number

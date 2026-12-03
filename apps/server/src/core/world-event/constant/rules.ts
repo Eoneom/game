@@ -150,6 +150,26 @@ export const STORM_MOVEMENT_MULTIPLIER = 1.25
 export const MIST_MOVEMENT_MULTIPLIER = 1.1
 export const MIST_ESPIONAGE_PENALTY = 1
 
+/** Drifting storms and mists (slice 071 §7). Speeds in cells per game hour, each varied by a seeded ± 25 %. */
+export const DRIFT_SPEED_CELLS_PER_GAME_HOUR = {
+  radioactive_storm: 5,
+  mist: 3,
+} as const
+export const DRIFT_SPEED_JITTER = 0.25
+/** Sideways sway: a quarter radius wide, over three radii of travel. */
+export const DRIFT_SWAY_AMPLITUDE_RADII = 0.25
+export const DRIFT_SWAY_WAVELENGTH_RADII = 3
+/** The most a lobe of the outline turns per radius travelled, in radians. */
+export const DRIFT_LOBE_TURN_MAX = 0.5
+/** Candidate headings of the scheduler, evenly spaced from a seeded offset. */
+export const DRIFT_HEADING_CANDIDATES = 8
+/** Admin speed bound (cells per game hour); 0 is a static region. */
+export const DRIFT_ADMIN_MAX_SPEED = 20
+/** The dashboard chip announces a cloud whose window starts within this delay (game time). */
+export const DRIFT_APPROACH_NOTICE_MS = 2 * HOUR_MS
+/** The track overlap test samples both clouds every 15 game minutes. */
+export const DRIFT_OVERLAP_STEP_MS = 15 * 60 * 1000
+
 /** Caravan (slice 053 §3). */
 export const CARAVAN_PRICE_MULTIPLIER = 1.5
 export const CARAVAN_MEDIAN_WINDOW_MS = 7 * DAY_MS

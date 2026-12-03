@@ -165,8 +165,22 @@ One round of a Horde world event: every human city is attacked once, at about th
 _Avoid_: round (a battle round is slice 024), assault
 
 **Region** (FR « région »):
-The square area of the map affected by an environmental world event.
+The organic, lobed patch of the map affected by an environmental world event (a square before the outline update of slice 053). Since slice 071 a storm's or a mist's region drifts: its effects apply to the cells it covers at each instant.
 _Avoid_: zone, area, sector, territory
+
+**Drift** (FR « dérive »):
+The motion of a storm or mist: heading, speed, sway. See [`specs/071`](specs/071-drifting-weather/spec.md).
+_Avoid_: « déplacement » (used for troop movements)
+
+**Track** (FR « trajectoire »):
+The line a drifting cloud's centre follows from its Start centre to where it will be at the event's end.
+_Avoid_: « chemin » (used for movement paths)
+
+**Start centre** (FR « centre de départ »):
+The stored region centre of a drifting event: where the cloud sits while announced and where it starts moving.
+
+**Heart** (FR « cœur »):
+The point the scheduler wants a drifting cloud to pass over at mid-event: the old region centre, chosen by slice 053's settlement rule. Not stored.
 
 **Caravan** (FR « caravane marchande »):
 A world event that buys one resource for Water at a premium from any Player who brings it with carriers.

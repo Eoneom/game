@@ -56,6 +56,8 @@ export enum AppEvent {
   WorldEventHordeWave = 'world-event:horde-wave',
   /** The horde server ratio moved; throttled to once per 30 s per event in `ws.ts`. */
   WorldEventScoreUpdated = 'world-event:score-updated',
+  /** Slice 071: a drifting storm or mist reached or left one of the player's settlements (the owner, for the radio). */
+  WorldEventCoverage = 'world-event:coverage',
   /** Slice 056: a member's boost changed (purchase, fade, leave). */
   GuildBoostChanged = 'guild:boost-changed',
   /** A guild job changed state: to its requester and its taker. */

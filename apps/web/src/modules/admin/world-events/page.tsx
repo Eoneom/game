@@ -44,6 +44,8 @@ const CreateForm: React.FC<{ onCreate: (body: AdminWorldEventCreateRequest) => v
   const [ radius, setRadius ] = useState('')
   const [ difficulty, setDifficulty ] = useState('')
   const [ resource, setResource ] = useState('')
+  const [ heading, setHeading ] = useState('')
+  const [ speed, setSpeed ] = useState('')
   const [ force, setForce ] = useState(false)
   const field = 'space-y-1'
 
@@ -52,6 +54,8 @@ const CreateForm: React.FC<{ onCreate: (body: AdminWorldEventCreateRequest) => v
     const cy = toNumber(y)
     const r = toNumber(radius)
     const starts = toNumber(startsIn)
+    const driftHeading = toNumber(heading)
+    const driftSpeed = toNumber(speed)
     const body: AdminWorldEventCreateRequest = {
       code,
       ...(starts !== undefined ? { starts_at: Date.now() + starts * 60_000 } : {}),
@@ -63,6 +67,9 @@ const CreateForm: React.FC<{ onCreate: (body: AdminWorldEventCreateRequest) => v
         ...(toNumber(difficulty) !== undefined ? { difficulty: toNumber(difficulty) } : {}),
         ...(resource ? { resource } : {}),
       },
+      ...(driftHeading !== undefined || driftSpeed !== undefined
+        ? { drift: { ...(driftHeading !== undefined ? { heading: driftHeading } : {}), ...(driftSpeed !== undefined ? { speed: driftSpeed } : {}) } }
+        : {}),
       ...(force ? { force: true } : {}),
     }
     if (window.confirm(`Créer l'événement « ${WORLD_EVENT_NAMES[code] ?? code} » ?`)) onCreate(body)
@@ -102,6 +109,14 @@ const CreateForm: React.FC<{ onCreate: (body: AdminWorldEventCreateRequest) => v
       <div className={field}>
         <label htmlFor="we-radius" className="field-label">Rayon (région, 2–15)</label>
         <input id="we-radius" className="field-input" inputMode="numeric" value={radius} onChange={event => setRadius(event.target.value)} />
+      </div>
+      <div className={field}>
+        <label htmlFor="we-heading" className="field-label">Cap (°, tempête ou brume)</label>
+        <input id="we-heading" className="field-input" inputMode="decimal" value={heading} onChange={event => setHeading(event.target.value)} placeholder="meilleur cap" />
+      </div>
+      <div className={field}>
+        <label htmlFor="we-speed" className="field-label">Vitesse (cases/h, 0–20)</label>
+        <input id="we-speed" className="field-input" inputMode="decimal" value={speed} onChange={event => setSpeed(event.target.value)} placeholder="0 = immobile" />
       </div>
       <div className={field}>
         <label htmlFor="we-difficulty" className="field-label">Difficulté (0,25–3)</label>

@@ -11,6 +11,7 @@ let data: { current: WorldEventView[], recent: WorldEventView[] } | undefined
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useRouterState: () => '/world/event', Link: () => null }))
 vi.mock('#location/context', () => ({ useLocation: () => ({ cityId: 'c1', outpostId: null }) }))
 vi.mock('#city/hooks', () => ({ useListCities: () => ({ data: { cities: [ { id: 'c1', name: 'Aube', coordinates: { x: 40, y: 55 } } ] } }) }))
+vi.mock('#outpost/hooks', () => ({ useListOutposts: () => ({ data: { outposts: [ { id: 'o1', coordinates: { x: 90, y: 90 } } ] } }) }))
 vi.mock('#map/hooks', () => ({
   cellKey: ({ x, y }: { x: number, y: number }) => `${x}:${y}`,
   useWorldExploration: () => ({ data: new Map([ [ '20:20', {} ] ]) }),
@@ -75,5 +76,26 @@ describe('world events page (slice 053)', () => {
     // The convoy cell is explored: « Récupérer » rather than « Explorer ».
     fireEvent.click(screen.getByRole('button', { name: 'Récupérer' }))
     expect(navigate).toHaveBeenLastCalledWith({ to: '/city/c1/world/movement/send', search: { step: 'ordre', x: 20, y: 20, action: 'collect' } })
+  })
+
+  it('shows a drifting cloud where it stands, its heading and speed, and the windows over the viewer\'s settlements (slice 071)', () => {
+    const now = Date.now()
+    data = {
+      current: [
+        worldEventView({
+          status: 'announced',
+          starts_at: now + 3_600_000,
+          ends_at: now + 7 * 3_600_000,
+          // Eastwards along y = 55 from (34, 55): over Aube (40, 55) mid-way, never over the outpost (90, 90).
+          region: { center: { x: 34, y: 55 }, radius: 5, drift: { heading: 90, cells_per_hour: 2 }, current_center: { x: 34, y: 55 } },
+        }),
+      ],
+      recent: [],
+    }
+    render(<WorldEventsPage />)
+    expect(screen.getByText('Se déplace vers l\'est · 2 cases/h')).toBeInTheDocument()
+    const section = screen.getByRole('region', { name: 'Passe sur vos emplacements' })
+    expect(section).toHaveTextContent(/^Passe sur vos emplacementsAube \(40, 55\) de .+ à .+$/)
+    expect(section).not.toHaveTextContent('Avant-poste')
   })
 })

@@ -617,3 +617,7 @@ The « Fog » row is replaced by three states: parchment on Inconnu cells, a 35 
 ## Halte, redirection et interception (slice 068)
 
 Own movement tokens open the drawer with « Halte » and « Modifier »; foreign movement tokens are selectable and offer « Intercepter » (or the reason: ally, same faction, world movement); post markers by stance (reconnaissance, halt, ambush ring, interception target); « Embuscade » in the cell menu of known empty cells; a « Sur le terrain » legend section. See [`068`](../068-halt-and-interception/spec.md).
+
+## Nuages mobiles (slice 071)
+
+Storms and mists drift: the events layer moves to its own Konva layer (five in all), right above the terrain, and is redrawn every 5 s so a drifting region stands where it is now. A drifting region draws its remaining track (a dashed pale line with an arrowhead and a tick per remaining whole hour); an announced one is drawn dashed at its start centre with its whole track. The storm hatching and the mist veil slide along the heading at most 4 times a second, paused while the tab is hidden and off under reduced motion. The legend gains a « Trajectoire » row; the minimap draws each region at its current position with the rest of its track; the hover card adds « Se déplace vers … · N cases/h » and « Atteint / Quitte cette case vers HH:MM ». See [`071`](../071-drifting-weather/spec.md).

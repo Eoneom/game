@@ -4,6 +4,9 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { FactionCode, Feature, Terrain, type WorldMarkerCity } from '@eoneom/api-client'
 
 import { MapHoverCard } from '#map/hover-card'
+import { worldEventView } from '#world-event/fixtures'
+import { regionEventsAt } from '#world-event/hooks'
+import { approachingEventsAt } from '#world-event/drift'
 
 afterEach(cleanup)
 
@@ -140,5 +143,44 @@ describe('map hover card on occupied places (slice 070 §11)', () => {
     cleanup()
     renderMarker(city({ occupation_immune_until: until }), until + 1)
     expect(screen.getByRole('tooltip')).not.toHaveTextContent('En répit')
+  })
+})
+
+describe('map hover card over a drifting cloud (slice 071)', () => {
+  const HOUR = 3_600_000
+  const now = new Date(2026, 11, 3, 12, 0).getTime()
+  // Eastwards along y = 100 from (90, 100) at 4 cells per hour, started an hour ago, for 6 h.
+  const storm = worldEventView({
+    starts_at: now - HOUR,
+    ends_at: now + 5 * HOUR,
+    region: { center: { x: 90, y: 100 }, radius: 6, drift: { heading: 90, cells_per_hour: 4 }, current_center: { x: 94, y: 100 } },
+  })
+  const renderCard = (cell: { x: number, y: number }) => render(
+    <MapHoverCard
+      target={{ kind: 'cell', coordinates: cell }}
+      anchor={{ x: 10, y: 10 }}
+      stage={{ width: 900, height: 600 }}
+      terrain={{ terrain: Terrain.PLAIN, altitude: 100, features: [] }}
+      explored={undefined}
+      intel={undefined}
+      events={regionEventsAt([ storm ], cell, now)}
+      approachingEvents={approachingEventsAt([ storm ], cell, now)}
+      now={now}
+    />
+  )
+
+  it('tells where the cloud goes and when it leaves a covered cell', () => {
+    renderCard({ x: 94, y: 100 })
+    const card = screen.getByRole('tooltip')
+    expect(card).toHaveTextContent('Se déplace vers l\'est · 4 cases/h')
+    expect(card).toHaveTextContent(/Quitte cette case vers \d\d:\d\d/)
+  })
+
+  it('tells when the cloud reaches a cell ahead on its track, and nothing off the track', () => {
+    renderCard({ x: 108, y: 100 })
+    expect(screen.getByRole('tooltip')).toHaveTextContent(/Tempête radioactive — Atteint cette case vers \d\d:\d\d/)
+    cleanup()
+    renderCard({ x: 108, y: 140 })
+    expect(screen.getByRole('tooltip')).not.toHaveTextContent('Atteint')
   })
 })

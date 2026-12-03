@@ -20,8 +20,18 @@ export interface WorldEventView {
   starts_at: number
   ends_at: number
   finished_at: number | null
-  /** Environmental events. */
-  region: { center: Coordinates; radius: number } | null
+  /**
+   * Environmental events. `center` is the start centre of a drifting cloud (slice 071), the only centre of a static
+   * one; `drift` its heading and real-time speed (already divided by the game time scale), so `driftCenter` /
+   * `regionAt` (`@server-core/world-event/drift`) place it at any instant; `current_center` the cell under its centre
+   * when read (links, cards).
+   */
+  region: {
+    center: Coordinates
+    radius: number
+    drift: { heading: number; cells_per_hour: number } | null
+    current_center: Coordinates
+  } | null
   /** Caravan, convoy, relic site (`null` until revealed). */
   point: Coordinates | null
   effects: {

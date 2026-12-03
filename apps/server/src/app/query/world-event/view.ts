@@ -18,6 +18,9 @@ import {
   hordeTier,
 } from '#core/world-event/score'
 import type { WorldEventRecord } from '#core/world-event/type'
+import { WORLD_SIZE } from '#core/world/constant/size'
+import { driftCenter } from '#core/world-event/drift'
+import { driftingRegionOf } from '#core/world-event/region'
 import { gameTimeScale } from '#shared/game-time-scale'
 
 const KIND_ORDER: Record<WorldEventRecord['kind'], number> = {
@@ -99,6 +102,21 @@ export async function toWorldEventView(event: WorldEventRecord, viewer: WorldEve
   }
 
   const text = event.kind === 'story' ? STORY_EVENT_TEXTS[event.code] : undefined
+  // Slice 071: the drift in real time and the cell under the centre now (at the end once finished).
+  const drifting = driftingRegionOf(event, gameTimeScale)
+  const current = drifting ? driftCenter(drifting, event.starts_at, Math.min(at, event.finished_at ?? event.ends_at)) : null
+  const clamp = (value: number) => Math.min(WORLD_SIZE, Math.max(1, Math.round(value)))
+  const region: WorldEventView['region'] = drifting && current
+    ? {
+      center: drifting.center,
+      radius: drifting.radius,
+      drift: drifting.drift ?? null,
+      current_center: {
+        x: clamp(current.x),
+        y: clamp(current.y),
+      },
+    }
+    : null
   return {
     id: event.id,
     kind: event.kind,
@@ -108,7 +126,7 @@ export async function toWorldEventView(event: WorldEventRecord, viewer: WorldEve
     starts_at: event.starts_at,
     ends_at: event.ends_at,
     finished_at: event.finished_at,
-    region: event.region,
+    region,
     point,
     effects,
     horde,

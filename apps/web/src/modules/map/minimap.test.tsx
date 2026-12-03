@@ -4,6 +4,8 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 
 import { MapMinimap } from '#map/minimap'
 import { mapWindow } from '#map/viewport'
+import { STORM_COLOR, TRACK_COLOR } from '#map/layers/events'
+import { worldEventView } from '#world-event/fixtures'
 
 afterEach(cleanup)
 
@@ -42,5 +44,43 @@ describe('MapMinimap (slice 044)', () => {
     expect(screen.queryByTestId('minimap-viewport')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Afficher la minicarte' }))
     expect(screen.getByTestId('minimap-viewport')).toBeInTheDocument()
+  })
+})
+
+describe('MapMinimap drifting clouds (slice 071)', () => {
+  const view = mapWindow({ center: { x: 20, y: 80 }, zoom: 3, stage: { width: 1480, height: 860 } })
+
+  it('strokes the outline where the cloud stands now and its remaining track as a thin line', () => {
+    const strokes: { style: string, width: number, points: number }[] = []
+    let style = ''
+    let width = 0
+    let points = 0
+    const context = new Proxy({} as Record<string, unknown>, {
+      get: (target, property) => {
+        if (property === 'strokeStyle') return style
+        if (property === 'lineWidth') return width
+        if (property === 'beginPath') return () => { points = 0 }
+        if (property === 'moveTo' || property === 'lineTo') return () => { points += 1 }
+        if (property === 'stroke') return () => { strokes.push({ style, width, points }) }
+        return target[property as string] ?? (() => undefined)
+      },
+      set: (target, property, value) => {
+        if (property === 'strokeStyle') style = value
+        else if (property === 'lineWidth') width = value
+        else target[property as string] = value
+        return true
+      },
+    })
+    const spy = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as never)
+    const now = Date.now()
+    const storm = worldEventView({
+      starts_at: now - 3_600_000,
+      ends_at: now + 5 * 3_600_000,
+      region: { center: { x: 100, y: 100 }, radius: 13, drift: { heading: 90, cells_per_hour: 5 }, current_center: { x: 105, y: 100 } },
+    })
+    render(<MapMinimap view={view} grid={undefined} vision={undefined} own={[]} allied={[]} threatened={[]} eventRegions={[ storm ]} onRecenter={vi.fn()} />)
+    expect(strokes).toContainEqual({ style: STORM_COLOR, width: 2, points: 48 })
+    expect(strokes).toContainEqual({ style: TRACK_COLOR, width: 1, points: 17 })
+    spy.mockRestore()
   })
 })

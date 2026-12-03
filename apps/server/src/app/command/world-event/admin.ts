@@ -2,6 +2,7 @@ import { Factory } from '#adapter/factory'
 import { runCommand } from '#command/run'
 import { transitionWorldEvent } from '#app/command/world-event/lifecycle'
 import {
+  type AdminDriftInput,
   buildWorldEvent,
   overlapProblem,
   PENDING_WORLD_EVENT_STATUSES,
@@ -17,6 +18,7 @@ import {
   isStoryWorldEventCode,
 } from '#core/world-event/constant/code'
 import {
+  DRIFT_ADMIN_MAX_SPEED,
   HORDE_MAX_DIFFICULTY,
   HORDE_MIN_DIFFICULTY,
 } from '#core/world-event/constant/rules'
@@ -37,11 +39,37 @@ export type AdminCreateWorldEventInput = {
   region?: WorldEventRegion
   point?: Coordinates
   params?: { difficulty?: number, resource?: string, story_code?: string }
+  /** Storm or mist track (slice 071 §2.2): heading in degrees, speed in cells per game hour (0 = static). */
+  drift?: { heading?: number, speed?: number }
   force?: boolean
 }
 
 const isCell = (cell: Coordinates | undefined): boolean => !cell
   || (Number.isInteger(cell.x) && Number.isInteger(cell.y) && cell.x >= 1 && cell.y >= 1 && cell.x <= WORLD_SIZE && cell.y <= WORLD_SIZE)
+
+/** Admin drift (slice 071 §2.2): a finite heading, normalised later; a speed from 0 to 20. */
+const parseDrift = (drift: AdminCreateWorldEventInput['drift']): AdminDriftInput | undefined => {
+  if (drift === undefined || drift === null) {
+    return undefined
+  }
+  if (typeof drift !== 'object') {
+    throw new Error(WorldEventError.INVALID_DRIFT)
+  }
+  const parsed: AdminDriftInput = {}
+  if (drift.heading !== undefined) {
+    if (typeof drift.heading !== 'number' || !Number.isFinite(drift.heading)) {
+      throw new Error(WorldEventError.INVALID_DRIFT)
+    }
+    parsed.heading = drift.heading
+  }
+  if (drift.speed !== undefined) {
+    if (typeof drift.speed !== 'number' || !(drift.speed >= 0 && drift.speed <= DRIFT_ADMIN_MAX_SPEED)) {
+      throw new Error(WorldEventError.INVALID_DRIFT)
+    }
+    parsed.speed = drift.speed
+  }
+  return parsed
+}
 
 /**
  * `POST /admin/world-event` (slice 053): any code, time, region and parameters, defaults from the calendar; validated
@@ -91,8 +119,10 @@ export async function adminCreateWorldEvent({
       }
       params.resource = input.params.resource
     }
+    const drift = parseDrift(input.drift)
     const pending = await Factory.getRepository().world_event.listByStatuses([ ...PENDING_WORLD_EVENT_STATUSES ])
     const record = await buildWorldEvent({
+      drift,
       code,
       at,
       source: 'admin',

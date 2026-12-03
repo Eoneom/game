@@ -11,7 +11,9 @@ import { useResourcePanel } from '#ui/header/resources/context'
 import { ResourceIcon } from '#ui/resource/resources'
 import type { City, Outpost } from '#types'
 import { DashboardCard, queryCardState } from '#location/dashboard/card'
-import { WORLD_EVENT_COPY } from '#world-event/translations'
+import { useNow } from '#hook/now'
+import { useWorldEvents } from '#world-event/hooks'
+import { weatherChips } from '#world-event/drift'
 
 /** Fill from 90 % shows in danger (slice 042). */
 const WAREHOUSE_DANGER_PERCENT = 90
@@ -98,6 +100,32 @@ const StockTable: React.FC<{ rows: StockRow[] }> = ({ rows }) => (
   </table>
 )
 
+/**
+ * Storm and mist chips of a settlement (slices 053, 071): « Tempête −30 % · encore 2 h 10 » while a cloud covers it,
+ * « Tempête dans 1 h 20 » when a drifting one reaches it within 2 h; the same pair for the mist.
+ */
+const WeatherChips: React.FC<{ coordinates: { x: number, y: number } }> = ({ coordinates }) => {
+  const { data } = useWorldEvents()
+  const now = useNow(30_000)
+  const chips = weatherChips(data?.current, coordinates, now)
+  if (chips.length === 0) return null
+  return (
+    <p className="m-0 mb-2 flex flex-wrap gap-2">
+      {chips.map(chip => (
+        <span
+          key={chip.key}
+          className={classNames(
+            'inline-block rounded-sm border px-1.5 py-0.5 text-caption uppercase tracking-wider',
+            chip.covered ? 'border-danger text-danger' : 'border-amber text-amber'
+          )}
+        >
+          {chip.text}
+        </span>
+      ))}
+    </p>
+  )
+}
+
 const DetailButton: React.FC = () => {
   const { open } = useResourcePanel()
   return (
@@ -147,13 +175,7 @@ export const CityProductionCard: React.FC<{ cityId: string }> = ({ cityId }) => 
     >
       {city ? (
         <>
-          {city.world_event?.code === 'radioactive_storm' ? (
-            <p className="m-0 mb-2">
-              <span className="inline-block rounded-sm border border-danger px-1.5 py-0.5 text-caption uppercase tracking-wider text-danger">
-                {WORLD_EVENT_COPY.stormChip}
-              </span>
-            </p>
-          ) : null}
+          <WeatherChips coordinates={city.coordinates} />
           <StockTable rows={cityRows(city)} />
           {city.production_energy_ratio < 1 ? (
             <p className="m-0 mt-2 text-meta text-danger">
@@ -212,7 +234,12 @@ export const OutpostProductionCard: React.FC<{ outpostId: string }> = ({ outpost
       action={<DetailButton />}
       className="col-span-2"
     >
-      {outpost ? <StockTable rows={outpostRows(outpost)} /> : null}
+      {outpost ? (
+        <>
+          <WeatherChips coordinates={outpost.coordinates} />
+          <StockTable rows={outpostRows(outpost)} />
+        </>
+      ) : null}
     </DashboardCard>
   )
 }

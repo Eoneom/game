@@ -601,6 +601,14 @@ export function setupWebSocketServer(
     ...payload,
   }, () => true))
 
+  // Slice 071: a drifting cloud reached or left one of the player's settlements (radio « MONDE »).
+  eventBus.on(AppEvent.WorldEventCoverage, ({
+    player_id, ...payload
+  }) => sendToPlayer(player_id, {
+    type: AppEvent.WorldEventCoverage,
+    ...payload,
+  }))
+
   eventBus.on(AppEvent.WorldEventHordeWave, payload => sendToGamePlayers({
     type: AppEvent.WorldEventHordeWave,
     ...payload,
