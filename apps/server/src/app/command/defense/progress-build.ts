@@ -78,18 +78,27 @@ export async function progressDefenseBuild({
       let next_finish_at = progressed.recruitment.finish_at
 
       if (built_count > 0) {
-        const city_wall_level = await repository.building.getLevel({
-          city_id,
-          code: BuildingCode.CITY_WALL,
-        })
+        const [
+          city_wall_level,
+          { defense_duration },
+        ] = await Promise.all([
+          repository.building.getLevel({
+            city_id,
+            code: BuildingCode.CITY_WALL,
+          }),
+          Factory.getGuildPort().bonuses({ player_id }),
+        ])
 
-        const { duration } = PricingService.getDefenseCost({
+        const { duration: base_duration } = PricingService.getDefenseCost({
           code: defense_code,
           count: progressed.recruitment.remaining_count,
           city_wall_level,
         })
 
-        next_finish_at = progress_time + duration * 1000
+        // Same Gardiens reduction as at start (slice 056); the end never moves later,
+        // so rounding or a lost bonus cannot push the batch (and its progress bar) back.
+        const duration = Math.max(1, Math.ceil(base_duration * defense_duration))
+        next_finish_at = Math.min(progressed.recruitment.finish_at, progress_time + duration * 1000)
       }
 
       await job_queue.scheduleDefenseBuildProgress({

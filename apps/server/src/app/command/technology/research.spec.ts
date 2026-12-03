@@ -372,5 +372,8 @@ describe('researchTechnology', () => {
     assert.strictEqual(scheduled.technology_id, technology.id)
     assert.strictEqual(scheduled.level, technology.level)
     assert.ok(scheduled.execute_at > Date.now())
+    // The real start is stored with the job: progress bars never rebuild it from a later duration.
+    assert.ok(typeof scheduled.started_at === 'number' && scheduled.started_at <= Date.now())
+    assert.ok(scheduled.started_at < scheduled.execute_at)
   })
 })

@@ -8,6 +8,7 @@ import { PricingService } from '#core/pricing/service'
 import { TechnologyCode } from '#core/technology/constant/code'
 import { TroopEntity } from '#core/troop/entity'
 import { TroopService } from '#core/troop/service'
+import { BARRACKS_RECRUIT_PER_LEVEL } from '#core/guild/constant/rules'
 import { now } from '#shared/time'
 
 export interface ProgressTroopRecruitmentParams {
@@ -78,6 +79,7 @@ export async function progressTroopRecruitment({
         const [
           cloning_factory_level,
           replication_catalyst_level,
+          barracks_level,
         ] = await Promise.all([
           repository.building.getLevel({
             city_id,
@@ -87,16 +89,23 @@ export async function progressTroopRecruitment({
             player_id,
             code: TechnologyCode.REPLICATION_CATALYST,
           }),
+          Factory.getGuildPort().buildingLevel({
+            city_id,
+            code: BuildingCode.ARMY_BARRACKS,
+          }),
         ])
 
-        const { duration } = PricingService.getTroopCost({
+        const { duration: base_duration } = PricingService.getTroopCost({
           code: troop.code,
           count: progressed.recruitment.remaining_count,
           cloning_factory_level,
           replication_catalyst_level,
         })
 
-        next_finish_at = progress_time + duration * 1000
+        // Same reduction as at start (Caserne d'élite, slice 056); the end never moves later,
+        // so rounding or a lost bonus cannot push the batch (and its progress bar) back.
+        const duration = Math.max(1, Math.ceil(base_duration * Math.max(0, 1 - BARRACKS_RECRUIT_PER_LEVEL * barracks_level)))
+        next_finish_at = Math.min(progressed.recruitment.finish_at, progress_time + duration * 1000)
       }
 
       await job_queue.scheduleTroopRecruitProgress({

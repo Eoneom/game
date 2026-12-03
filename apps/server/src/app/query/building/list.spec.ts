@@ -158,6 +158,32 @@ describe('BuildingListQuery', () => {
       .toBe(10_000 - upgrading!.upgrade_cost.duration * 1000)
   })
 
+  it('returns the stored start, stable when the duration changes afterwards', async () => {
+    getPendingBuildingUpgrade.mockResolvedValue({
+      player_id,
+      city_id: city.id,
+      building_id: building_id_upgrade,
+      level: 0,
+      execute_at: 10_000,
+      started_at: 4_000,
+      job_id: 'job'
+    })
+    const pick = (result: Awaited<ReturnType<BuildingListQuery['run']>>) => {
+      const entry = result.buildings.find(b => b.id === b_upgrade.id)
+      return entry && 'upgrade_at' in entry ? entry : undefined
+    }
+
+    const before = pick(await new BuildingListQuery().run({ city_id: city.id, player_id }))
+    // A higher Architecture shortens the current duration of the level being built.
+    architecture = TechnologyEntity.create({ ...architecture, level: 10 })
+    ;(repository.technology.get as unknown as MockInstance).mockResolvedValue(architecture)
+    const after = pick(await new BuildingListQuery().run({ city_id: city.id, player_id }))
+
+    expect(before!.upgrade_cost.duration).not.toBe(after!.upgrade_cost.duration)
+    expect(before!.upgrade_started_at).toBe(4_000)
+    expect(after!.upgrade_started_at).toBe(4_000)
+  })
+
   it('prices entries like the details query', async () => {
     const wall = BuildingEntity.create({
       id: id(),

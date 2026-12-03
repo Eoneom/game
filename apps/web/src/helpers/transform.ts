@@ -88,6 +88,22 @@ export const transformDecimals = (value?: number): string => {
   return `${value}`
 }
 
+/** Coarser compact number for capacities (HUD): 5000 → "5k", 12500 → "12.5k", 150000 → "150k", 800 → "800". */
+export const formatCompactAmount = (value: number): string => {
+  const steps = [
+    { threshold: 1000000000, unit: 'T' },
+    { threshold: 1000000, unit: 'M' },
+    { threshold: 1000, unit: 'k' }
+  ]
+  for (const step of steps) {
+    if (value >= step.threshold) {
+      const scaled = value / step.threshold
+      return `${floorValue(scaled, scaled < 100 ? 1 : 0)}${step.unit}`
+    }
+  }
+  return `${Math.floor(value)}`
+}
+
 const floorValue = (value: number, decimals = 2): number => {
   const factor = Math.pow(10, decimals)
   return Math.floor(value*factor)/factor

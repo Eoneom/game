@@ -156,7 +156,7 @@ export class LocationActivityQuery extends GenericQuery<
         code: building_entity.code,
         level: building_entity.level,
         upgrade_at,
-        upgrade_started_at: upgrade_at - duration * 1000,
+        upgrade_started_at: pending_upgrade.started_at ?? upgrade_at - duration * 1000,
       }
     }
 
@@ -184,7 +184,7 @@ export class LocationActivityQuery extends GenericQuery<
         code: technology.code,
         level: technology.level,
         research_at,
-        research_started_at: research_at - duration * 1000,
+        research_started_at: pending_research.started_at ?? research_at - duration * 1000,
         city_id: pending_research.city_id,
         city_name: research_city.name,
       }

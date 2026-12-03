@@ -40,7 +40,10 @@ const WorkBlock: React.FC<{ data: TerraformOutpostData }> = ({ data }) => {
   const work = data.work
   const running = work?.status === 'convoy' ? work.arrive_at : work?.status === 'working' ? work.finish_at : null
   const { remainingSeconds, elapsedProgress } = useCountdownProgress({
-    startAt: work?.status === 'working' ? work.started_at ?? undefined : undefined,
+    // From the whole work duration: after a resume, started_at is the resume time and the bar would restart at 0.
+    startAt: work?.status === 'working'
+      ? (work.finish_at != null ? work.finish_at - work.duration_ms : work.started_at ?? undefined)
+      : undefined,
     endAt: running ?? undefined,
     onDone: () => invalidateTerraform(queryClient),
   })

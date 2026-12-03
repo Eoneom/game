@@ -247,6 +247,7 @@ export class JobQueue implements JobQueuePort {
     building_id: string
     level: number
     execute_at: number
+    started_at?: number
   }): Promise<string | null> {
     return scheduleBuildingUpgradeFinish(this.ctx, args)
   }
@@ -265,6 +266,7 @@ export class JobQueue implements JobQueuePort {
     technology_id: string
     level: number
     execute_at: number
+    started_at?: number
   }): Promise<string | null> {
     return scheduleTechnologyResearchFinish(this.ctx, args)
   }

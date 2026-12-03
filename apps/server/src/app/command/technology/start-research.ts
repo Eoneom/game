@@ -110,7 +110,8 @@ export async function startTechnologyResearch({
     player_id
   })
   const updated_stock = stock.purchase({ resource })
-  const execute_at = (started_at ?? now()) + duration * 1000
+  const start_time = started_at ?? now()
+  const execute_at = start_time + duration * 1000
 
   await repository.resource_stock.updateOne(updated_stock)
 
@@ -118,6 +119,7 @@ export async function startTechnologyResearch({
     player_id,
     city_id,
     technology_id: technology.id,
+    started_at: start_time,
     level: technology.level,
     execute_at
   })

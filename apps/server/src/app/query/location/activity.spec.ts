@@ -188,6 +188,27 @@ describe('LocationActivityQuery', () => {
     assert.strictEqual(repo.technology_research_queue.listByPlayer.mock.calls[0][0].player_id, player_id)
   })
 
+  it('returns the starts stored with the building and research jobs', async () => {
+    job_queue.getPendingBuildingUpgrade.mockResolvedValue({
+      player_id,
+      city_id,
+      building_id: 'building-id',
+      level: 5,
+      execute_at: 20_000,
+      started_at: 2_500,
+      job_id: 'job-building',
+    })
+    pending_research = {
+      ...(pending_research as object),
+      started_at: 7_500,
+    }
+
+    const result = await runCity()
+
+    assert.strictEqual(result.building?.upgrade_started_at, 2_500)
+    assert.strictEqual(result.research?.research_started_at, 7_500)
+  })
+
   it('returns the city id and name of the running research', async () => {
     const result = await runCity()
 

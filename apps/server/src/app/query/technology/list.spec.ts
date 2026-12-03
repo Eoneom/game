@@ -94,6 +94,35 @@ describe('TechnologyListQuery', () => {
     })
   })
 
+  it('returns the stored start, stable when the duration changes afterwards', async () => {
+    getPendingTechnologyResearch.mockResolvedValue({
+      player_id,
+      city_id,
+      technology_id: technology_id_research,
+      level: 0,
+      execute_at: 10_000,
+      started_at: 4_000,
+      job_id: 'job'
+    })
+    const pick = (result: Awaited<ReturnType<TechnologyListQuery['run']>>) => {
+      const entry = result.technologies.find(t => t.id === t_research.id)
+      return entry && 'research_at' in entry ? entry : undefined
+    }
+
+    const before = pick(await new TechnologyListQuery().run({ player_id }))
+    // A bigger research lab shortens the current duration of the level being researched.
+    ;(repository.building.getLevel as unknown as MockInstance).mockResolvedValue(10)
+    const after = pick(await new TechnologyListQuery().run({ player_id }))
+
+    expect(before!.research_started_at).toBe(4_000)
+    expect(after!.research_started_at).toBe(4_000)
+  })
+
+  it('falls back to the current duration for a job without a stored start', async () => {
+    const researching = (await new TechnologyListQuery().run({ player_id })).technologies.find(t => t.id === t_research.id)
+    expect(researching && 'research_at' in researching && researching.research_started_at).toBeLessThan(10_000)
+  })
+
   it('returns idle technologies when no research pending', async () => {
     getPendingTechnologyResearch.mockResolvedValue(null)
 

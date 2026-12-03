@@ -123,6 +123,27 @@ describe('HUD (slice 057)', () => {
     expect(mushroom).toHaveAttribute('title', expect.stringContaining('Plein'))
   })
 
+  it('shows the compact warehouse capacity and a fill gauge for stored resources only', () => {
+    renderHud()
+    const counters = screen.getByRole('group', { name: 'Ressources' })
+    const plastic = within(counters).getByRole('button', { name: /^Plastique/ })
+    expect(plastic.querySelector('[data-capacity]')).toHaveTextContent('/ 5k')
+    const plasticGauge = plastic.querySelector('[data-gauge]')
+    expect(plasticGauge).toHaveAttribute('aria-hidden')
+    const plasticFill = plasticGauge?.firstElementChild as HTMLElement
+    expect(plasticFill.style.width).toBe('10%')
+    expect(plasticFill).toHaveClass('bg-amber')
+
+    // 4 990 / 5 000: past the warning ratio, the gauge turns red.
+    const mushroom = within(counters).getByRole('button', { name: /^Champignon/ })
+    expect(mushroom.querySelector('[data-gauge] > span')).toHaveClass('bg-danger')
+
+    // Unlimited storage: neither capacity nor gauge.
+    const plasma = within(counters).getByRole('button', { name: /^Plasma/ })
+    expect(plasma.querySelector('[data-capacity]')).toBeNull()
+    expect(plasma.querySelector('[data-gauge]')).toBeNull()
+  })
+
   it('opens the production breakdown from any counter', () => {
     renderHud()
     const plastic = screen.getByRole('button', { name: /^Plastique/ })

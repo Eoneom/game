@@ -68,7 +68,7 @@ export class TechnologyGetQuery extends GenericQuery<TechnologyGetQueryRequest, 
       requirement,
       research_at,
       research_started_at:
-        research_at != null ? research_at - cost.duration * 1000 : undefined,
+        research_at != null ? pending_research?.started_at ?? research_at - cost.duration * 1000 : undefined,
     }
   }
 }

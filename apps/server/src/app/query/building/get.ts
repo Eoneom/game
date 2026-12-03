@@ -90,7 +90,7 @@ export class BuildingGetQuery extends GenericQuery<BuildingGetQueryRequest, Buil
       cost,
       upgrade_at,
       upgrade_started_at:
-        upgrade_at != null ? upgrade_at - cost.duration * 1000 : undefined,
+        upgrade_at != null ? pending_upgrade?.started_at ?? upgrade_at - cost.duration * 1000 : undefined,
     }
   }
 

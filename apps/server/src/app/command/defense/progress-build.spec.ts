@@ -12,6 +12,8 @@ import { AppEvent } from '#core/events'
 import * as time from '#shared/time'
 import { id } from '#shared/identification'
 import { spyObjectiveRecorder } from '#app/test-support/objective-recorder'
+import { NEUTRAL_GUILD_BONUSES } from '#core/guild/service'
+import type { GuildPort } from '#app/port/guild'
 
 describe('progressDefenseBuild', () => {
   const player_id = id()
@@ -66,8 +68,36 @@ describe('progressDefenseBuild', () => {
       count: 5
     })
     assert.strictEqual(scheduleDefenseBuildProgress.mock.calls[0][0].remaining_count, 5)
+    // The 5 ramparts left would take longer than planned at the current levels: the end stays put.
+    assert.strictEqual(scheduleDefenseBuildProgress.mock.calls[0][0].finish_at, 100_000)
+    assert.strictEqual(scheduleDefenseBuildProgress.mock.calls[0][0].started_at, 0)
     assert.strictEqual(processQueue.mock.calls.length, 0)
     assert.strictEqual(emit.mock.calls[0][0], AppEvent.DefenseBuildUpdated)
+  })
+
+  it('keeps the Gardiens reduction when it recomputes the end', async () => {
+    vi.spyOn(time, 'now').mockReturnValue(100_000)
+    vi.spyOn(Factory, 'getGuildPort').mockReturnValue({
+      bonuses: vi.fn().mockResolvedValue({
+        ...NEUTRAL_GUILD_BONUSES,
+        defense_duration: 0.75
+      })
+    } as unknown as GuildPort)
+
+    await progressDefenseBuild({
+      player_id,
+      city_id: city.id,
+      defense_code: DefenseCode.RAMPART,
+      remaining_count: 10,
+      finish_at: 1_000_000,
+      started_at: 0,
+      last_progress: 0,
+    })
+
+    const scheduled = scheduleDefenseBuildProgress.mock.calls[0][0]
+    assert.strictEqual(scheduled.remaining_count, 9)
+    // 9 ramparts × 60 s × 0.75
+    assert.strictEqual(scheduled.finish_at, 100_000 + 405_000)
   })
 
   it('finishes the batch and starts the next queued one', async () => {

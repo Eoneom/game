@@ -107,7 +107,8 @@ export class BuildingListQuery extends GenericQuery<ListBuildingRequest, ListBui
       return {
         ...base,
         upgrade_at,
-        upgrade_started_at: upgrade_at - upgrade_cost.duration * 1000
+        // The stored start: the current duration may differ from the one charged at start.
+        upgrade_started_at: pending_upgrade.started_at ?? upgrade_at - upgrade_cost.duration * 1000
       }
     })
 

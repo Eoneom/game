@@ -316,6 +316,9 @@ describe('upgradeBuilding', () => {
     assert.strictEqual(args.building_id, building.id)
     assert.strictEqual(args.level, building.level)
     assert.ok(typeof args.execute_at === 'number')
+    // The real start is stored with the job: progress bars never rebuild it from a later duration.
+    assert.ok(typeof args.started_at === 'number' && args.started_at <= Date.now())
+    assert.ok(args.started_at < args.execute_at)
   })
 
   it('should drain a stuck queue before starting a new upgrade when nothing is in progress', async () => {

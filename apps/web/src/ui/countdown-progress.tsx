@@ -37,7 +37,9 @@ export const CountdownProgress: React.FC<CountdownProgressProps> = ({
           >
             <div className="countdown-progress__track h-2 overflow-hidden rounded-sm border border-rust/50 bg-chrome">
               <div
-                className="countdown-progress__fill h-full bg-gradient-to-r from-copper to-amber transition-[width] duration-500"
+                // No CSS transition: the width is already updated every frame, and a transition would lag behind it
+                // and visibly slide back to 0 when the next job of the queue takes over.
+                className="countdown-progress__fill h-full bg-gradient-to-r from-copper to-amber"
                 style={{ width: `${fillPct}%` }}
               />
             </div>

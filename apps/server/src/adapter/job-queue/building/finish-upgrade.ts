@@ -8,6 +8,8 @@ export type BuildingUpgradeFinishJobData = {
   city_id: string
   building_id: string
   level: number
+  /** Real start (ms); absent on jobs scheduled before it was stored. */
+  started_at?: number
 }
 
 export type { PendingBuildingUpgrade }
@@ -19,20 +21,23 @@ export const scheduleBuildingUpgradeFinish = async (
     city_id,
     building_id,
     level,
-    execute_at
+    execute_at,
+    started_at
   }: {
     player_id: string
     city_id: string
     building_id: string
     level: number
     execute_at: number
+    started_at?: number
   }
 ): Promise<string | null> => {
   const data: BuildingUpgradeFinishJobData = {
     player_id,
     city_id,
     building_id,
-    level
+    level,
+    ...(started_at === undefined ? {} : { started_at })
   }
 
   ctx.logger.info('schedule building upgrade finish', {
@@ -94,6 +99,8 @@ export const getPendingBuildingUpgrade = async (
     building_id: job.data.building_id,
     level: job.data.level,
     execute_at: job.startAfter.getTime(),
+    // Jobs scheduled before the start was stored: their creation is the start.
+    started_at: job.data.started_at ?? job.createdOn.getTime(),
     job_id: job.id
   }
 }

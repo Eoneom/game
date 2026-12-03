@@ -4,7 +4,7 @@ import { useRouterState } from '@tanstack/react-router'
 
 import type { City, Outpost } from '#types'
 import { useNow } from '#hook/now'
-import { formatCompactDuration, transformDecimals } from '#helpers/transform'
+import { formatCompactAmount, formatCompactDuration, transformDecimals } from '#helpers/transform'
 import { getEnergyDisplayStatus } from '#helpers/energy'
 import { IconEnergy } from '#ui/icon/energy'
 import { IconMushroom } from '#ui/icon/mushroom'
@@ -45,10 +45,15 @@ interface StockCounterProps {
 
 const counterClass = 'hud-counter relative flex cursor-pointer items-center gap-2 rounded-sm border px-2 py-0.5 text-left transition-colors'
 
-/** One resource: icon, live amount, hourly rate below; red and slowly blinking when the store is full. */
+/**
+ * One resource: icon, live amount and compact warehouse capacity, hourly rate below, a 2 px fill gauge along the
+ * bottom; red and slowly blinking when the store is full.
+ */
 const StockCounter: React.FC<StockCounterProps> = ({ name, icon, value, perSecond, capacity, expanded, onToggle }) => {
   const full = capacity !== undefined && capacity > 0 && value >= capacity
   const near = !full && capacity !== undefined && capacity > 0 && value >= capacity * WAREHOUSE_WARN_RATIO
+  const limited = capacity !== undefined && capacity > 0
+  const fillPct = limited ? Math.min(100, Math.max(0, value / capacity * 100)) : 0
   const toFull = capacity !== undefined && capacity > 0 && perSecond > 0 && !full ? (capacity - value) / perSecond : null
   const title = [
     `${name} : ${formatExactAmount(value)}${capacity !== undefined ? ` / ${formatExactAmount(capacity)}` : ''}`,
@@ -74,12 +79,20 @@ const StockCounter: React.FC<StockCounterProps> = ({ name, icon, value, perSecon
       <span className="flex flex-col leading-none">
         <span aria-hidden className={classNames('font-mono text-body font-medium tabular-nums', full ? 'text-danger' : 'text-amber')}>
           {transformDecimals(Math.floor(value))}
+          {limited ? (
+            <span className="ml-0.5 text-caption font-normal text-label" data-capacity>/ {formatCompactAmount(capacity)}</span>
+          ) : null}
           {near ? <span className="ml-1 inline-block h-1.5 w-1.5 rounded-full bg-danger align-middle" data-warning="near" /> : null}
         </span>
         <span aria-hidden className={classNames('font-mono text-caption tabular-nums', perSecond < 0 ? 'text-danger' : 'text-terminal')}>
           {formatHourlyRate(perSecond)}
         </span>
       </span>
+      {limited ? (
+        <span aria-hidden className="pointer-events-none absolute inset-x-1 bottom-0 h-0.5 overflow-hidden rounded-full bg-rust/30" data-gauge>
+          <span className={classNames('block h-full', full || near ? 'bg-danger' : 'bg-amber')} style={{ width: `${fillPct}%` }} />
+        </span>
+      ) : null}
       <span className="sr-only">{`${title}${near ? ', entrepôt presque plein' : ''}. Afficher le détail de la production.`}</span>
     </button>
   )

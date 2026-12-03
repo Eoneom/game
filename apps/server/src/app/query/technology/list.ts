@@ -153,7 +153,8 @@ export class TechnologyListQuery extends GenericQuery<TechnologyListRequest, Tec
       return {
         ...base,
         research_at,
-        research_started_at: research_at - duration * 1000
+        // The stored start: the current duration may differ from the one charged at start.
+        research_started_at: pending_research.started_at ?? research_at - duration * 1000
       }
     })
 

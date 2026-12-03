@@ -72,4 +72,26 @@ describe('TechnologyGetQuery', () => {
     expect(result.research_at).toBe(10_000)
     expect(result.research_started_at).toBeDefined()
   })
+
+  it('returns the start stored with the job rather than one rebuilt from the current duration', async () => {
+    vi.spyOn(Factory, 'getJobQueue').mockReturnValue({
+      getPendingTechnologyResearch: vi.fn().mockResolvedValue({
+        player_id,
+        city_id,
+        technology_id: technology.id,
+        level: 0,
+        execute_at: 10_000,
+        started_at: 4_000,
+        job_id: 'job'
+      })
+    } as unknown as JobQueue)
+
+    const result = await new TechnologyGetQuery().run({
+      city_id,
+      technology_code: TechnologyCode.ARCHITECTURE,
+      player_id
+    })
+
+    expect(result.research_started_at).toBe(4_000)
+  })
 })

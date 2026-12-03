@@ -7,6 +7,8 @@ export type PendingBuildingUpgrade = {
   building_id: string
   level: number
   execute_at: number
+  /** Real start of the upgrade (ms), stored with the job so progress stays stable when durations change. */
+  started_at?: number
   job_id: string
 }
 
@@ -16,6 +18,8 @@ export type PendingTechnologyResearch = {
   technology_id: string
   level: number
   execute_at: number
+  /** Real start of the research (ms), stored with the job so progress stays stable when durations change. */
+  started_at?: number
   job_id: string
 }
 
@@ -119,6 +123,7 @@ export interface JobQueue {
     building_id: string
     level: number
     execute_at: number
+    started_at?: number
   }): Promise<string | null>
 
   /** Daily purge of expired sessions (slice 062, queue `auth.session.purge`), self-rescheduling; ensured at boot. */
@@ -137,6 +142,7 @@ export interface JobQueue {
     technology_id: string
     level: number
     execute_at: number
+    started_at?: number
   }): Promise<string | null>
 
   cancelTechnologyResearchFinish(args: { player_id: string }): Promise<void>

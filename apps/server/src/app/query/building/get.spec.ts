@@ -110,6 +110,29 @@ describe('BuildingGetQuery', () => {
     })).rejects.toThrow(CityError.NOT_OWNER)
   })
 
+  it('returns the start stored with the job rather than one rebuilt from the current duration', async () => {
+    vi.spyOn(Factory, 'getJobQueue').mockReturnValue({
+      getPendingBuildingUpgrade: vi.fn().mockResolvedValue({
+        player_id,
+        city_id: city.id,
+        building_id: building.id,
+        level: building.level,
+        execute_at: 10_000_000,
+        started_at: 4_000,
+        job_id: 'job'
+      })
+    } as unknown as import('#app/port/job-queue').JobQueue)
+
+    const result = await new BuildingGetQuery().run({
+      city_id: city.id,
+      building_code: BuildingCode.RESEARCH_LAB,
+      player_id
+    })
+
+    expect(result.upgrade_at).toBe(10_000_000)
+    expect(result.upgrade_started_at).toBe(4_000)
+  })
+
   it('returns consumption metadata for research lab building', async () => {
     const result = await new BuildingGetQuery().run({
       city_id: city.id,

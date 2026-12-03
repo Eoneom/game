@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { formatDate, transformDecimals } from './transform'
+import { formatCompactAmount, formatDate, transformDecimals } from './transform'
 
 describe('formatDate', () => {
   it('returns DD/MM/YYYY HH:mm with zero-padded parts', () => {
@@ -32,5 +32,15 @@ describe('transformDecimals', () => {
     expect(transformDecimals(950)).toBe('950')
     expect(transformDecimals(12480)).toBe('12.48k')
     expect(transformDecimals(3_400_000)).toBe('3.4M')
+  })
+})
+
+describe('formatCompactAmount', () => {
+  it('keeps at most one decimal below 100 units and none above', () => {
+    expect(formatCompactAmount(800)).toBe('800')
+    expect(formatCompactAmount(5000)).toBe('5k')
+    expect(formatCompactAmount(12_580)).toBe('12.5k')
+    expect(formatCompactAmount(150_900)).toBe('150k')
+    expect(formatCompactAmount(1_250_000)).toBe('1.2M')
   })
 })

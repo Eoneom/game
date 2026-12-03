@@ -8,6 +8,8 @@ export type TechnologyResearchFinishJobData = {
   city_id: string
   technology_id: string
   level: number
+  /** Real start (ms); absent on jobs scheduled before it was stored. */
+  started_at?: number
 }
 
 export type { PendingTechnologyResearch }
@@ -19,20 +21,23 @@ export const scheduleTechnologyResearchFinish = async (
     city_id,
     technology_id,
     level,
-    execute_at
+    execute_at,
+    started_at
   }: {
     player_id: string
     city_id: string
     technology_id: string
     level: number
     execute_at: number
+    started_at?: number
   }
 ): Promise<string | null> => {
   const data: TechnologyResearchFinishJobData = {
     player_id,
     city_id,
     technology_id,
-    level
+    level,
+    ...(started_at === undefined ? {} : { started_at })
   }
 
   ctx.logger.info('schedule technology research finish', {
@@ -95,6 +100,8 @@ export const getPendingTechnologyResearch = async (
     technology_id: job.data.technology_id,
     level: job.data.level,
     execute_at: job.startAfter.getTime(),
+    // Jobs scheduled before the start was stored: their creation is the start.
+    started_at: job.data.started_at ?? job.createdOn.getTime(),
     job_id: job.id
   }
 }
