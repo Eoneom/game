@@ -1,3 +1,4 @@
+import type { ArrivalMap } from '#core/world/fog/report'
 import type { FactionCode } from '#core/faction/constant/code'
 import type {
   ArcId,
@@ -26,6 +27,8 @@ export interface TroopProfile {
   combat_attack: number
   /** With the faction logistics bonus on carriers. */
   transport_capacity: number
+  /** What the arrival mapped (slice 064), for the report written at resolution. */
+  arrival_map?: ArrivalMap
 }
 
 /**

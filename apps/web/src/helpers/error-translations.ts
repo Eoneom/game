@@ -8,6 +8,7 @@ import {
   DefenseError,
   ExchangeError,
   FactionError,
+  FieldPostError,
   OutpostError,
   PlayerError,
   RequestError,
@@ -313,8 +314,13 @@ const ErrorTranslations: Record<string, string> = {
   'world:terrain-outdated': 'Carte du monde périmée : rechargez la page (Ctrl+Maj+R)',
   [WorldError.CELL_CITY_MISMATCH]: 'La case ne correspond pas à cette ville',
   [WorldError.CELL_OUTPOST_MISMATCH]: 'La case ne correspond pas à cet avant-poste',
-  [WorldError.EXPLORATION_NOT_FOUND]: 'Exploration introuvable',
+  [WorldError.CELL_UNKNOWN]: 'Case inconnue : explorez-la d\'abord',
   [WorldError.INVALID_BOUNDS]: 'Limites de carte invalides',
+
+  [FieldPostError.NOT_FOUND]: 'Cette reconnaissance n\'existe plus',
+  [FieldPostError.SAME_CELL]: 'Vos éclaireurs sont déjà sur cette case',
+  [FieldPostError.USE_ACTIONS]: 'Ces troupes sont en reconnaissance : faites-les avancer ou rentrer',
+  [FieldPostError.INVALID_HOME]: 'Choisissez une de vos villes ou un de vos avant-postes',
 
   [RequestError.CITY_ID_NOT_FOUND]: 'Paramètre manquant',
   [RequestError.BUILDING_CODE_NOT_FOUND]: 'Paramètre manquant',

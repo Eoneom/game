@@ -8,6 +8,8 @@ interface TroopMovementCapacityQueryRequest {
 interface TroopMovementCapacityQueryResponse {
   used: number
   limit: number
+  /** Of `used`, the field posts (slice 064). */
+  posts: number
 }
 
 export class TroopMovementCapacityQuery extends GenericQuery<TroopMovementCapacityQueryRequest, TroopMovementCapacityQueryResponse> {

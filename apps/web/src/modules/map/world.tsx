@@ -21,9 +21,9 @@ export const World: React.FC = () => {
   const navigate = useNavigate() as unknown as ShellNavigate
   const pathname = useRouterState({ select: state => state.location.pathname })
   const raw = useRouterState({ select: state => state.location.search as Record<string, unknown> })
-  const { x, y, zoom, layers } = validateMapSearch(raw)
+  const { x, y, zoom, layers, from } = validateMapSearch(raw)
   const detail = validateDetail(raw.detail)
-  const search = useMemo<MapSearch>(() => ({ x, y, zoom, layers }), [ x, y, zoom, layers ])
+  const search = useMemo<MapSearch>(() => ({ x, y, zoom, layers, from }), [ x, y, zoom, layers, from ])
 
   const onSearchChange = useCallback((patch: Partial<MapSearch>) => {
     navigate({ to: pathname, search: previous => ({ ...previous, ...patch }), replace: true })

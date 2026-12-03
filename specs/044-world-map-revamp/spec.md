@@ -605,3 +605,7 @@ The map is the world behind every panel (`modules/map/world.tsx` wraps `MapPage`
 ## UI consistency (slice 067)
 
 External focus is the entry point of every coordinates link (`x`, `y`, `detail=cell:x:y` on the current path; forms and « centre only » links keep their detail); the cell detail title has « Copier les coordonnées »; terrain coefficients use `ResourceLabel`, the hover card coefficients show resource icons (solar keeps « ☼ »); drawer wreckage is a `ResourceList` (zeros shown); the « Cibles et menaces » list coordinates are links; zoom buttons are `IconButton`s.
+
+## Fog and reconnaissance (slice 064)
+
+The « Fog » row is replaced by three states: parchment on Inconnu cells, a 35 % wash on Cartographié cells outside vision, full relief En vue (map and minimap). Markers carry `seen_at` / `stale` (remembered settlements faded with a dashed outline); targets only list known settlements; the cell menu follows the cell state and offers « Avancer vers… » from a reconnaissance; foreign stacks and movements in view come from `GET /world/sightings`. See [`064`](../064-fog-and-reconnaissance/spec.md).

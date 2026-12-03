@@ -285,3 +285,7 @@ The Station de terraformation's detail panel lists the four tracks with their th
 ## UI consistency (slice 067)
 
 §3 Routing: coordinates links push `x`, `y` and `detail=cell:x:y` on the current path (Back returns to the previous detail); radio messages keep coordinates as text; the location switcher uses « (x, y) » and sorts numerically.
+
+## Fog and reconnaissance (slice 064)
+
+The HUD location switcher lists the player's reconnaissances (« Éclaireurs (12, 40) »), each opening the « Avancer vers… » mode of the world; new radio lines (first contact, sites found, end of a reconnaissance, the one-time « Le brouillard est tombé »). See [`064`](../064-fog-and-reconnaissance/spec.md).

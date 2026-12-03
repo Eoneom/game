@@ -11,6 +11,10 @@ import { CityEntity } from '#core/city/entity'
 import { OutpostEntity } from '#core/outpost/entity'
 import { id } from '#shared/identification'
 import { emptyExplorationRepositories } from '#app/test-support/exploration'
+import {
+  fakeViewer,
+  stubViewer,
+} from '#app/test-support/fog'
 
 describe('WorldGetCellsQuery', () => {
   const player_id = id()
@@ -23,7 +27,7 @@ describe('WorldGetCellsQuery', () => {
   const cell_id_1 = id()
   const cell_id_2 = id()
   let cells: CellEntity[]
-  let repository: Pick<Repository, 'cell' | 'exploration' | 'player' | 'city' | 'outpost' | 'alliance'>
+  let repository: Pick<Repository, 'cell' | 'player' | 'city' | 'outpost' | 'alliance'>
 
   beforeEach(() => {
     cells = [
@@ -45,14 +49,6 @@ describe('WorldGetCellsQuery', () => {
     repository = {
       ...emptyExplorationRepositories(),
       cell: { getByBounds: vi.fn().mockResolvedValue(cells) } as unknown as Repository['cell'],
-      exploration: {
-        get: vi.fn().mockResolvedValue({
-          cell_ids: [
-            cell_id_1,
-            cell_id_2
-          ]
-        })
-      } as unknown as Repository['exploration'],
       player: {
         get: vi.fn().mockImplementation(async (requested_id: string) => PlayerEntity.create({
           id: requested_id,
@@ -112,40 +108,107 @@ describe('WorldGetCellsQuery', () => {
     vi.restoreAllMocks()
   })
 
-  it('returns cells in bounds, explored ids, and settlements', async () => {
+  it('returns cells in bounds, known ids, and settlements', async () => {
     const result = await new WorldGetCellsQuery().run({
       ...bounds,
       player_id
     })
 
     expect(result.cells).toBe(cells)
-    expect(result.explored_cell_ids).toEqual([
-      cell_id_1,
-      cell_id_2
-    ])
+    expect(result.known_cell_ids).toEqual([ cell_id_1 ])
     expect(result.viewer_faction_code).toBe(FactionCode.THE_CONFEDERATION)
     expect(result.settlements.cities).toHaveLength(1)
     expect(result.settlements.outposts).toHaveLength(1)
     expect(result.settlements.outposts[0].faction_code).toBe(FactionCode.THE_CONFEDERATION)
     expect(repository.cell.getByBounds).toHaveBeenCalledWith(bounds)
-    expect(repository.exploration.get).toHaveBeenCalledWith({ player_id })
     expect(repository.city.listInBounds).toHaveBeenCalledWith(bounds)
     expect(repository.outpost.listInBounds).toHaveBeenCalledWith(bounds)
   })
 
-  it('loads settlements but skips exploration when detail is terrain', async () => {
-    const result = await new WorldGetCellsQuery().run({
-      ...bounds,
-      player_id,
-      detail: 'terrain',
+  describe('under the fog (slice 064)', () => {
+    it('hides unknown cells and the settlements standing on them, keeps own ones', async () => {
+      stubViewer(fakeViewer({
+        player_id,
+        known: [],
+      }))
+      const result = await new WorldGetCellsQuery().run({
+        ...bounds,
+        player_id,
+      })
+
+      expect(result.known_cell_ids).toEqual([])
+      expect(result.settlements.cities).toEqual([])
+      expect(result.settlements.outposts).toHaveLength(1)
+      expect(result.settlements.outposts[0].player_id).toBe(player_id)
     })
 
-    expect(result.cells).toBe(cells)
-    expect(result.settlements.cities).toHaveLength(1)
-    expect(result.explored_cell_ids).toEqual([])
-    expect(repository.exploration.get).not.toHaveBeenCalled()
-    expect(repository.city.listInBounds).toHaveBeenCalledWith(bounds)
-    expect(repository.outpost.listInBounds).toHaveBeenCalledWith(bounds)
+    it('shows a settlement live on an En vue cell', async () => {
+      stubViewer(fakeViewer({
+        player_id,
+        known: [
+          {
+            x: 1,
+            y: 1,
+          },
+        ],
+        in_view: [
+          {
+            x: 1,
+            y: 1,
+          },
+        ],
+      }))
+      const result = await new WorldGetCellsQuery().run({
+        ...bounds,
+        player_id,
+      })
+
+      expect(result.known_cell_ids).toEqual([ cell_id_1 ])
+      expect(result.settlements.cities).toHaveLength(1)
+      expect(result.settlements.cities[0].seen_at).toBeNull()
+    })
+
+    it('shows the sighting with its date on a known cell out of view', async () => {
+      const owner = id()
+      stubViewer(fakeViewer({
+        player_id,
+        known: [
+          {
+            x: 1,
+            y: 1,
+          },
+        ],
+        sightings: [
+          {
+            player_id,
+            coordinates: {
+              x: 1,
+              y: 1,
+            },
+            kind: 'city',
+            settlement_id: 'old-city',
+            owner_player_id: owner,
+            city_name: 'Brasier',
+            city_size: 2,
+            outpost_type: null,
+            seen_at: 1_000,
+          },
+        ],
+      }))
+      const result = await new WorldGetCellsQuery().run({
+        ...bounds,
+        player_id,
+      })
+
+      expect(result.settlements.cities).toEqual([
+        expect.objectContaining({
+          id: 'old-city',
+          name: 'Brasier',
+          player_id: owner,
+          seen_at: 1_000,
+        }),
+      ])
+    })
   })
 
   it('rejects invalid bounds', async () => {

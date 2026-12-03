@@ -29,6 +29,13 @@ import { worldTargetsHandler } from '#web/handler/world/targets'
 import { worldIntelHandler } from '#web/handler/world/intel'
 import { worldWreckageHandler } from '#web/handler/world/wreckage'
 import { worldSitesHandler } from '#web/handler/world/sites'
+import { worldSightingsHandler } from '#web/handler/world/sightings'
+import {
+  troopPostAdvanceHandler,
+  troopPostExtendHandler,
+  troopPostListHandler,
+  troopPostReturnHandler,
+} from '#web/handler/troop/post/index'
 import {
   relicActivateHandler,
   relicCancelRebuildHandler,
@@ -298,6 +305,10 @@ export const router = (): Router => {
   r.get('/troop/movement/incoming', authMiddleware, troopListIncomingMovementHandler)
   r.get('/troop/movement/:movement_id', authMiddleware, troopGetMovementHandler)
   r.post('/troop/movement/estimate', authMiddleware, troopEstimateMovementHandler)
+  r.get('/troop/post', authMiddleware, troopPostListHandler)
+  r.post('/troop/post/:post_id/advance', authMiddleware, troopPostAdvanceHandler)
+  r.post('/troop/post/:post_id/return', authMiddleware, troopPostReturnHandler)
+  r.post('/troop/post/:post_id/extend', authMiddleware, troopPostExtendHandler)
 
   r.get('/troop/reinforcement', authMiddleware, troopReinforcementListHandler)
   r.get('/troop/reinforcement/abroad', authMiddleware, troopReinforcementAbroadHandler)
@@ -331,6 +342,7 @@ export const router = (): Router => {
   r.get('/world/intel', authMiddleware, worldIntelHandler)
   r.get('/world/wreckage', authMiddleware, worldWreckageHandler)
   r.get('/world/sites', authMiddleware, worldSitesHandler)
+  r.get('/world/sightings', authMiddleware, worldSightingsHandler)
 
   // Expeditions and the Journal (slice 049).
   r.get('/expedition/event', authMiddleware, expeditionEventListHandler)

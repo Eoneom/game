@@ -1,8 +1,12 @@
+import { Factory } from '#adapter/factory'
 import { listVisibleWorldSites } from '#app/query/world/sites'
 import type { WorldSite } from '@eoneom/api-client/src/endpoints/world/sites'
 import { CellEntity } from '#core/world/cell/entity'
+import { isKnownTo } from '#app/port/fog'
 import { CityInBounds } from '#app/port/repository/city'
+import type { MapSighting } from '#app/port/repository/map-knowledge'
 import { OutpostInBounds } from '#app/port/repository/outpost'
+import { filterSettlementsForViewer } from '#app/query/world/settlements'
 import { GenericQuery } from '#query/generic'
 import { MAX_VIEWPORT_SIDE } from '#core/world/constant/size'
 import { assertWorldBounds } from '#app/query/world/bounds'
@@ -29,6 +33,8 @@ export interface WorldMapCityMarker {
   /** Owner's alliance tag (slice 033). */
   alliance_tag: string | null
   coordinates: Coordinates
+  /** `null` when seen live; otherwise the date of the latest sighting (slice 064). */
+  seen_at: number | null
 }
 
 export interface WorldMapOutpostMarker {
@@ -38,11 +44,13 @@ export interface WorldMapOutpostMarker {
   alliance_tag: string | null
   type: OutpostType
   coordinates: Coordinates
+  seen_at: number | null
 }
 
 export interface WorldGetCellsQueryResponse {
   cells: CellEntity[]
-  explored_cell_ids: string[]
+  /** Cells in bounds Cartographié for the viewer (own ∪ allies, slice 064). */
+  known_cell_ids: string[]
   viewer_faction_code: FactionCode
   settlements: {
     cities: WorldMapCityMarker[]
@@ -52,6 +60,11 @@ export interface WorldGetCellsQueryResponse {
   sites: WorldSite[]
 }
 
+/**
+ * A rectangle of the world as the viewer knows it (slices 005 / 064): cells with whether they are known, the
+ * settlements as the markers show them (live on En vue cells, sightings elsewhere on known cells, none on Inconnu
+ * cells) and the visible sites. The handler strips unknown cells down to their coordinates.
+ */
 export class WorldGetCellsQuery extends GenericQuery<WorldGetCellsQueryRequest, WorldGetCellsQueryResponse> {
   constructor() {
     super({ name: 'world:cells:get' })
@@ -63,7 +76,6 @@ export class WorldGetCellsQuery extends GenericQuery<WorldGetCellsQueryRequest, 
     min_y,
     max_y,
     player_id,
-    detail = 'full'
   }: WorldGetCellsQueryRequest): Promise<WorldGetCellsQueryResponse> {
     assertWorldBounds({
       min_x,
@@ -79,81 +91,63 @@ export class WorldGetCellsQuery extends GenericQuery<WorldGetCellsQueryRequest, 
       max_y
     }
 
-    if (detail === 'terrain') {
-      const [
-        cells,
-        viewer,
-        cities_in_bounds,
-        outposts_in_bounds
-      ] = await Promise.all([
-        this.repository.cell.getByBounds(bounds),
-        this.repository.player.get(player_id),
-        this.repository.city.listInBounds(bounds),
-        this.repository.outpost.listInBounds(bounds)
-      ])
-      const settlements = await this.mapSettlements({
-        cities_in_bounds,
-        outposts_in_bounds
-      })
-      return {
-        cells,
-        explored_cell_ids: [],
-        viewer_faction_code: viewer.faction_code,
-        settlements,
-        // The send wizard reads the destination's site from this 1 × 1 read (slice 049).
-        sites: await listVisibleWorldSites({
-          player_id,
-          bounds,
-        }),
-      }
-    }
-
     const [
       cells,
-      exploration,
-      viewer
+      player,
+      knowledge,
+      all_cities,
+      all_outposts,
     ] = await Promise.all([
       this.repository.cell.getByBounds(bounds),
-      this.repository.exploration.get({ player_id }),
-      this.repository.player.get(player_id)
-    ])
-
-    const [
-      cities_in_bounds,
-      outposts_in_bounds
-    ] = await Promise.all([
+      this.repository.player.get(player_id),
+      Factory.getFogPort().viewer(player_id),
       this.repository.city.listInBounds(bounds),
-      this.repository.outpost.listInBounds(bounds)
+      this.repository.outpost.listInBounds(bounds),
     ])
 
-    const settlements = await this.mapSettlements({
-      cities_in_bounds,
-      outposts_in_bounds
+    const {
+      cities,
+      outposts,
+      sightings,
+    } = await filterSettlementsForViewer({
+      viewer: knowledge,
+      cities: all_cities,
+      outposts: all_outposts,
+      bounds,
     })
 
     return {
       cells,
-      explored_cell_ids: exploration.cell_ids,
-      viewer_faction_code: viewer.faction_code,
-      settlements,
+      known_cell_ids: cells.filter(cell => isKnownTo(knowledge, cell.coordinates)).map(cell => cell.id),
+      viewer_faction_code: player.faction_code,
+      settlements: await this.mapSettlements({
+        cities_in_bounds: cities,
+        outposts_in_bounds: outposts,
+        sightings,
+      }),
+      // The send wizard reads the destination's site from this 1 × 1 read (slice 049).
       sites: await listVisibleWorldSites({
         player_id,
         bounds,
+        viewer: knowledge,
       }),
     }
   }
 
   private async mapSettlements({
     cities_in_bounds,
-    outposts_in_bounds
+    outposts_in_bounds,
+    sightings,
   }: {
     cities_in_bounds: CityInBounds[]
     outposts_in_bounds: OutpostInBounds[]
+    sightings: MapSighting[]
   }): Promise<WorldGetCellsQueryResponse['settlements']> {
     const player_ids = [
       ...new Set([
         ...cities_in_bounds.map(({ city }) => city.player_id),
-        ...outposts_in_bounds.map(({ outpost }) => outpost.player_id)
+        ...outposts_in_bounds.map(({ outpost }) => outpost.player_id),
+        ...sightings.map(sighting => sighting.owner_player_id),
       ])
     ]
 
@@ -178,7 +172,8 @@ export class WorldGetCellsQuery extends GenericQuery<WorldGetCellsQueryRequest, 
       player_id: city.player_id,
       faction_code: faction_by_player_id.get(city.player_id) as FactionCode,
       alliance_tag: tag_by_player_id.get(city.player_id) ?? null,
-      coordinates
+      coordinates,
+      seen_at: null,
     }))
 
     const outposts: WorldMapOutpostMarker[] = outposts_in_bounds.map(({ outpost, coordinates }) => ({
@@ -187,8 +182,35 @@ export class WorldGetCellsQuery extends GenericQuery<WorldGetCellsQueryRequest, 
       faction_code: faction_by_player_id.get(outpost.player_id) as FactionCode,
       alliance_tag: tag_by_player_id.get(outpost.player_id) ?? null,
       type: outpost.type,
-      coordinates
+      coordinates,
+      seen_at: null,
     }))
+
+    for (const sighting of sightings) {
+      const faction_code = faction_by_player_id.get(sighting.owner_player_id)
+      if (!faction_code) {
+        continue
+      }
+      const owner = {
+        id: sighting.settlement_id,
+        player_id: sighting.owner_player_id,
+        faction_code: faction_code as FactionCode,
+        alliance_tag: tag_by_player_id.get(sighting.owner_player_id) ?? null,
+        coordinates: sighting.coordinates,
+        seen_at: sighting.seen_at,
+      }
+      if (sighting.kind === 'city') {
+        cities.push({
+          ...owner,
+          name: sighting.city_name ?? '',
+        })
+      } else if (sighting.outpost_type) {
+        outposts.push({
+          ...owner,
+          type: sighting.outpost_type,
+        })
+      }
+    }
 
     return {
       cities,

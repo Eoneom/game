@@ -148,21 +148,15 @@ export class PostgresCellWreckageRepository implements CellWreckageRepository {
       .execute()
   }
 
-  async listVisibleOnExplored({
-    player_id,
-    include_hidden = false,
-  }: { player_id: string, include_hidden?: boolean }): Promise<(CellWreckage & { coordinates: Coordinates })[]> {
+  async listVisible({ include_hidden = false }: { include_hidden?: boolean }): Promise<(CellWreckage & { coordinates: Coordinates })[]> {
     let query = this.db
       .selectFrom('cell_wreckage')
       .innerJoin('cell', 'cell.id', 'cell_wreckage.cell_id')
-      .innerJoin('exploration_cell', 'exploration_cell.cell_id', 'cell_wreckage.cell_id')
-      .innerJoin('exploration', 'exploration.id', 'exploration_cell.exploration_id')
       .select([
         ...COLUMNS,
         'cell.x',
         'cell.y',
       ])
-      .where('exploration.player_id', '=', player_id)
     if (!include_hidden) {
       query = query.where('cell_wreckage.visible', '=', true)
     }

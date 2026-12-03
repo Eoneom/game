@@ -327,6 +327,7 @@ export class TroopService {
       exchange_trade_id,
       is_return,
       started_at: start_at,
+      arrive_at,
       path,
       route_id,
     })

@@ -1,4 +1,7 @@
 import { Factory } from '#adapter/factory'
+import { isKnownTo } from '#app/port/fog'
+import { WorldError } from '#core/world/error'
+import { WreckageSource } from '#core/wreckage/type'
 import { runCommand } from '#command/run'
 import { raiseBuilding } from '#app/command/guild/board'
 import {
@@ -195,6 +198,11 @@ export async function layGuildRoad({
     if (route.steps < 1 || route.steps > ROAD_MAX_CELLS) {
       throw new Error(GuildError.INVALID_ROAD)
     }
+    // Roads are traced over known cells only (slice 064).
+    const viewer = await Factory.getFogPort().viewer(player_id)
+    if (cells.some(coordinates => !isKnownTo(viewer, coordinates))) {
+      throw new Error(WorldError.CELL_UNKNOWN)
+    }
     const cell_entities = await Promise.all(cells.map(coordinates => repository.cell.getCell({ coordinates })))
     const road_revision = await repository.guild.layRoad({
       cell_ids: cell_entities.map(cell => cell.id),
@@ -247,16 +255,23 @@ export async function revealWithMapper({
     if ((membership.state.mapper_used_at ?? 0) + scaleGameDurationMs(MAPPER_COOLDOWN_MS) > at) {
       throw new Error(GuildError.ON_COOLDOWN)
     }
-    const exploration = await repository.exploration.get({ player_id })
-    const known = new Set(exploration.cell_ids)
+    const viewer = await Factory.getFogPort().viewer(player_id)
     const hidden = (await repository.site.listVisible({
       player_id,
       at,
     })).filter(site => site.kind !== 'public' && site.owner_player_id === player_id
-      && SiteService.isVisibleTo(site, player_id, at) && !known.has(site.cell_id))
+      && SiteService.isVisibleTo(site, player_id, at) && !isKnownTo(viewer, site.coordinates))
     const chosen = hidden.slice(0, level)
     if (chosen.length > 0) {
-      await repository.exploration.updateOne(exploration.exploreCells(chosen.map(site => site.cell_id)))
+      // Through the fog's reveal (slice 064): sightings, contacts, counters and wreckage like any other reveal.
+      await Factory.getFogPort().reveal({
+        player_id,
+        cells: chosen.map(site => site.coordinates),
+        cell_ids: chosen.map(site => site.cell_id),
+        at,
+        source: 'guild',
+        wreckage: WreckageSource.EXPLORATION,
+      })
     }
     await repository.guild.saveMembership({
       ...membership,

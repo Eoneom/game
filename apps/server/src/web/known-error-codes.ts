@@ -26,6 +26,7 @@ import { SiteError } from '#core/site/error'
 import { TechnologyError } from '#core/technology/error'
 import { TerraformError } from '#core/terraform/error'
 import { TroopError } from '#core/troop/error'
+import { FieldPostError } from '#core/troop/post/error'
 import { WorldError } from '#core/world/error'
 import { WorldEventError } from '#core/world-event/error'
 import { WreckageError } from '#core/wreckage/error'
@@ -63,6 +64,7 @@ const KNOWN_ERROR_ENUMS: Record<string, string>[] = [
   TechnologyError,
   TerraformError,
   TroopError,
+  FieldPostError,
   WorldError,
   WorldEventError,
   WreckageError,

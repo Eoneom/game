@@ -58,6 +58,10 @@ export const formatCount = (value: number): string => value.toLocaleString('fr-F
 
 export const cityCountLabel = (count: number): string => plural(count, 'ville')
 
+/** « Carte : 4,2 % du continent » from a share per mille (slice 064). */
+export const mapShareLabel = (per_mille: number): string =>
+  `Carte : ${(per_mille / 10).toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} % du continent`
+
 /** « 1ᵉʳ / 340 », « 12ᵉ / 340 ». */
 export const formatRankPosition = (rank: number, rankedCount: number): string =>
   `${rank}${rank === 1 ? 'ᵉʳ' : 'ᵉ'} / ${formatCount(rankedCount)}`

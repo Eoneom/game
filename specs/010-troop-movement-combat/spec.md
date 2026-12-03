@@ -147,3 +147,7 @@ A route trip is a normal `transport` created by the `route.check` job through `c
 | Jobs | `apps/server/src/adapter/job-queue/troop/movement-finish.ts`, `apps/server/src/adapter/job-queue/combat/advance-round.ts` |
 | HTTP | `apps/server/src/web/handler/troop/movement/` |
 | Web | `apps/web/src/modules/movement/` |
+
+## Fog and reconnaissance (slice 064)
+
+An explore maps every crossed cell and a disc around its destination (radius 0 without a scout). A scout-only party with no cargo stays « En reconnaissance » on a field cell (a `field_post`), and goes on with « Avancer vers… » or « Rentrer »; a hop's return trip goes to the nearest own place. Every action but `explore` and the caravan is refused on a cell the sender does not know (`world:cell-unknown`, human players only). See [`064`](../064-fog-and-reconnaissance/spec.md).

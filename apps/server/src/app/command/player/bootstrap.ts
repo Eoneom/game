@@ -6,7 +6,6 @@ import { CityService } from '#core/city/service'
 import { PlayerService } from '#core/player/service'
 import { TechnologyService } from '#core/technology/service'
 import { TroopService } from '#core/troop/service'
-import { ExplorationEntity } from '#core/world/exploration/entity'
 import { ResourcesService } from '#core/resources/service'
 import { CellEntity } from '#core/world/cell/entity'
 import { now } from '#shared/time'
@@ -52,8 +51,6 @@ export async function bootstrapPlayer({
     city_first_cell_override ?? AppService.selectCityFirstCell(),
   ])
 
-  const cells_around_city = await AppService.getCellsAround({ coordinates: city_first_cell.coordinates })
-
   const player = PlayerService.init({
     name: player_name,
     faction_code,
@@ -80,13 +77,6 @@ export async function bootstrapPlayer({
     cell_id: city_first_cell.id,
     faction_code: player.faction_code
   })
-  const exploration = ExplorationEntity.init({
-    player_id: player.id,
-    cell_ids: [
-      ...cells_around_city.map(c => c.id),
-      city_first_cell.id
-    ]
-  })
 
   await repository.player.create(player)
   await repository.city.create(city)
@@ -96,11 +86,17 @@ export async function bootstrapPlayer({
     ...defenses.map(defense => repository.defense.create(defense)),
     repository.resource_stock.updateOne(stock_for_first_city),
     ...troops.map(troop => repository.troop.create(troop)),
-    repository.exploration.create(exploration)
   ])
   // A site on the first city's cell moves away (slice 049).
   await relocateSitesOnCell({
     cell_id: city_first_cell.id,
+    at: gather_at,
+  })
+  // The start disc (and the nearest tier-1 site) is Cartographié (slice 064 §4).
+  await Factory.getFogPort().onSignup({
+    player_id: player.id,
+    city: city_first_cell.coordinates,
+    system_controlled,
     at: gather_at,
   })
 

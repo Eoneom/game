@@ -12,6 +12,7 @@ import { STANCE_LABELS, dangerLabel } from '#expedition/translations'
 import { CoordinatesLink } from '#ui/coordinates-link'
 import { LinkifiedText } from '#ui/linkified-text'
 import { ResourceList } from '#ui/resource/resource-list'
+import { ReportMapSection } from '#communication/report/map-details'
 
 type Amounts = { plastic: number; mushroom: number; plasma: number; water?: number }
 
@@ -152,5 +153,6 @@ export const ExpeditionReportDetails: React.FC<{ report: Report; expedition: Rep
       </p>
     )}
     <ExpeditionOutcome expedition={expedition} carried={report.resources} />
+    {report.map && <ReportMapSection map={report.map} />}
   </LayoutDetailsContent>
 )

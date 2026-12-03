@@ -29,7 +29,6 @@ import { MovementKind } from '#core/troop/constant/movement-kind'
 import { TroopEntity } from '#core/troop/entity'
 import { TroopError } from '#core/troop/error'
 import { MovementEntity } from '#core/troop/movement/entity'
-import { ExplorationEntity } from '#core/world/exploration/entity'
 import { now } from '#shared/time'
 import { testWreckageRepositories } from '#app/test-support/wreckage'
 import { spyObjectiveRecorder } from '#app/test-support/objective-recorder'
@@ -111,7 +110,6 @@ describe('finishTroopSpyMovement', () => {
     troopUpdateOne = vi.fn().mockResolvedValue(undefined)
     movementDelete = vi.fn().mockResolvedValue(undefined)
     movementCreate = vi.fn().mockResolvedValue(undefined)
-    explorationUpdateOne = vi.fn().mockResolvedValue(undefined)
     scheduleTroopMovementFinish = vi.fn().mockResolvedValue('job-id')
     // 7 000 plastic and 600 plasma of wreckage on the spied cell (slice 048).
     wreck = testWreckageRepositories([
@@ -134,6 +132,8 @@ describe('finishTroopSpyMovement', () => {
     ])) as never)
 
     vi.spyOn(Factory, 'getJobQueue').mockReturnValue({ scheduleTroopMovementFinish } as unknown as JobQueue)
+    // Slice 064: a successful mission maps the target cell through the fog.
+    explorationUpdateOne = vi.spyOn(Factory.getFogPort(), 'reveal')
     vi.spyOn(Factory, 'getRepository').mockReturnValue({
       movement: {
         getById: vi.fn().mockResolvedValue(MovementEntity.create({
@@ -235,14 +235,6 @@ describe('finishTroopSpyMovement', () => {
           plasma: 15.9,
           water: 42.5
         }) 
-      },
-      exploration: {
-        get: vi.fn().mockResolvedValue(ExplorationEntity.create({
-          id: 'exploration-id',
-          player_id: spy_id,
-          cell_ids: [ 'known-cell' ] 
-        })),
-        updateOne: explorationUpdateOne,
       },
       report: { createSpyReports },
       ...wreck.repositories,
@@ -360,11 +352,16 @@ describe('finishTroopSpyMovement', () => {
     it('marks the target cell explored for the spy owner', async () => {
       await run(0)
 
-      const exploration = explorationUpdateOne.mock.calls[0][0] as ExplorationEntity
-      assert.deepStrictEqual([ ...exploration.cell_ids ].sort(), [
-        destination_cell_id,
-        'known-cell' 
-      ].sort())
+      expect(explorationUpdateOne).toHaveBeenCalledWith(expect.objectContaining({
+        cells: [
+          {
+            x: 4,
+            y: 4,
+          },
+        ],
+        source: 'spy',
+        cell_ids: [ destination_cell_id ],
+      }))
     })
 
     it('gives tier 1 on a lucky success with gap ≤ 0', async () => {

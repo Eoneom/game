@@ -694,6 +694,21 @@ export async function applyBattleOutcomes({
       })
     }
 
+    // Slice 064: the defender maps the attacker's origin, a capture moves vision and discs, a wiped post ends.
+    await Factory.getFogPort().onBattleFinished({
+      attacker_player_id: battle.attacker_player_id,
+      defender_player_id: battle.defender_player_id,
+      origin: movement.origin,
+      destination: destination_cell.coordinates,
+      destination_cell_id: destination_cell.id,
+      target_kind: battle.target_kind,
+      captured: captures_location && battle.target_id
+        ? (battle.target_kind === BattleTargetKind.CITY ? 'city' : 'outpost')
+        : null,
+      destroyed_outpost: outcome.destroyed_temp_outpost,
+      at: finished_at,
+    })
+
     const return_movement_id = has_trip
       ? await createCarriersReturnTrip({
         attack_movement: movement,

@@ -29,13 +29,61 @@ export async function createReturnBaseTrip({
   home?: Coordinates
 }): Promise<{ base_movement: MovementEntity; base_arrive_at: number }> {
   const repository = Factory.getRepository()
+
+  const {
+    movement: base_movement,
+    arrive_at: base_arrive_at,
+  } = await createTripHome({
+    player_id: inbound_movement.player_id,
+    from: inbound_movement.destination,
+    home: home ?? inbound_movement.origin,
+    troops,
+    start_at: arrived_at,
+    resources,
+    schedule,
+    // The carriers' return trip of an exchange convoy stays out of the movement cap (slice 035).
+    exchange_trade_id: inbound_movement.exchange_trade_id,
+    // The carriers of a resource route trip come home as part of the route (slice 061).
+    route_id: inbound_movement.route_id,
+  })
+
+  await repository.movement.delete(inbound_movement.id)
+
+  return { base_movement, base_arrive_at }
+}
+
+/**
+ * A return trip (`is_return`, listed under « Retours ») of troops standing on or arriving at `from`: the movement is
+ * created, the troops attached to it and its finish scheduled. Field posts (slice 064) send their troops home with it.
+ */
+export async function createTripHome({
+  player_id,
+  from,
+  home,
+  troops,
+  start_at,
+  resources,
+  schedule,
+  exchange_trade_id = null,
+  route_id = null,
+}: {
+  player_id: string
+  from: Coordinates
+  home: Coordinates
+  troops: TroopEntity[]
+  start_at: number
+  resources?: Resource
+  schedule: 'if_future' | 'always'
+  exchange_trade_id?: string | null
+  route_id?: string | null
+}): Promise<{ movement: MovementEntity; arrive_at: number }> {
+  const repository = Factory.getRepository()
   const job_queue = Factory.getJobQueue()
 
-  const destination = home ?? inbound_movement.origin
   // The way home follows its own fastest path (slice 055 §4).
   const route = await planMovementRoute({
-    origin: inbound_movement.destination,
-    destination,
+    origin: from,
+    destination: home,
   })
   const distance = route.distance
 
@@ -45,70 +93,70 @@ export async function createReturnBaseTrip({
     relic_speed_multiplier,
     guild_speed_multiplier
   ] = await Promise.all([
-    AppService.getTacticalPropulsionLevel({ player_id: inbound_movement.player_id }),
+    AppService.getTacticalPropulsionLevel({ player_id }),
     // Returns without combat units get the faction logistics speed bonus (slice 039).
-    AppService.getLogisticsModifier({ player_id: inbound_movement.player_id }),
+    AppService.getLogisticsModifier({ player_id }),
     // Relic `player`-scope speed effects (slice 050); a return never leaves the holding city.
     AppService.getRelicSpeedMultiplier({
-      player_id: inbound_movement.player_id,
-      origin: inbound_movement.destination,
+      player_id,
+      origin: from,
       troop_codes: troops.map(troop => troop.code),
     }),
     // Returning carriers of a Convoyeur, Relais routier at home (slice 056).
     AppService.getGuildSpeedMultiplier({
-      player_id: inbound_movement.player_id,
-      origin: inbound_movement.destination,
-      destination,
+      player_id,
+      origin: from,
+      destination: home,
       troop_codes: troops.map(troop => troop.code),
       is_return: true,
     }),
   ])
 
-  const { movement: base_movement, arrive_at: base_arrive_at } = TroopService.createMovement({
+  const {
+    movement,
+    arrive_at,
+  } = TroopService.createMovement({
     troops,
-    start_at: arrived_at,
+    start_at,
     distance,
-    origin: inbound_movement.destination,
-    destination,
-    player_id: inbound_movement.player_id,
+    origin: from,
+    destination: home,
+    player_id,
     action: MovementAction.BASE,
     resources,
     propulsion_level,
     non_combat_speed_multiplier: logistics.non_combat_speed,
     relic_speed_multiplier: relic_speed_multiplier * guild_speed_multiplier,
     // A return leaving or entering a storm or mist region is slowed too (slice 053).
-    duration_multiplier: Factory.getWorldEventService().getMovementDurationMultiplier(inbound_movement.destination, destination, arrived_at),
-    // The carriers' return trip of an exchange convoy stays out of the movement cap (slice 035).
-    exchange_trade_id: inbound_movement.exchange_trade_id,
+    duration_multiplier: Factory.getWorldEventService().getMovementDurationMultiplier(from, home, start_at),
+    exchange_trade_id,
     // Listed under « Retours » (or « Convois » for exchange carriers) on the movements page (slice 045).
     is_return: true,
     path: route.path,
-    // The carriers of a resource route trip come home as part of the route (slice 061).
-    route_id: inbound_movement.route_id,
+    route_id,
   })
 
-  const base_troops = TroopService.assignToMovement({
+  const movement_troops = TroopService.assignToMovement({
     troops,
-    movement_id: base_movement.id,
+    movement_id: movement.id,
   })
 
-  await repository.movement.create(base_movement)
+  await repository.movement.create(movement)
+  await Promise.all(movement_troops.map(troop => repository.troop.updateOne(troop)))
 
-  await Promise.all([
-    repository.movement.delete(inbound_movement.id),
-    ...base_troops.map(troop => repository.troop.updateOne(troop)),
-  ])
-
-  const should_schedule = schedule === 'always' || base_arrive_at > now()
+  const should_schedule = schedule === 'always' || arrive_at > now()
   if (should_schedule) {
     await job_queue.scheduleTroopMovementFinish({
-      player_id: inbound_movement.player_id,
-      movement_id: base_movement.id,
-      execute_at: base_arrive_at,
+      player_id,
+      movement_id: movement.id,
+      execute_at: arrive_at,
     })
   }
 
-  return { base_movement, base_arrive_at }
+  return {
+    movement,
+    arrive_at,
+  }
 }
 
 export async function resolveOwnedDepositTarget({

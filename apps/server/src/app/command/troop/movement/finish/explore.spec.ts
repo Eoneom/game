@@ -12,7 +12,7 @@ import { TroopError } from '#core/troop/error'
 import { MovementEntity } from '#core/troop/movement/entity'
 import { now } from '#shared/time'
 import { TroopEntity } from '#core/troop/entity'
-import { ExplorationEntity } from '#core/world/exploration/entity'
+import { TechnologyCode } from '#core/technology/constant/code'
 import { id } from '#shared/identification'
 import { testWreckageRepositories } from '#app/test-support/wreckage'
 import { spyObjectiveRecorder } from '#app/test-support/objective-recorder'
@@ -23,21 +23,18 @@ describe('finishTroopExploreMovement', () => {
   const other_player_id = id()
   const movement_id = id()
   const troop_id = id()
-  const exploration_id = id()
   const already_explored_cell_id = id()
   const cell_id = id()
   const city_cell_id = id()
   const arrived_at = now() - 5000
   let movement: MovementEntity
   let troop: TroopEntity
-  let exploration: ExplorationEntity
   let movementDelete: MockInstance
   let movementCreate: MockInstance
   let troopUpdateOne: MockInstance
-  let explorationUpdateOne: MockInstance
   let reportCreate: MockInstance
   let scheduleTroopMovementFinish: MockInstance
-  let repository: Pick<Repository, 'troop' | 'movement' | 'exploration' | 'report' | 'cell' | 'player' | 'cell_wreckage' | 'wreckage_knowledge'>
+  let repository: Pick<Repository, 'troop' | 'movement' | 'report' | 'cell' | 'player' | 'cell_wreckage' | 'wreckage_knowledge'>
   let wreck: ReturnType<typeof testWreckageRepositories>
 
   beforeEach(() => {
@@ -69,16 +66,9 @@ describe('finishTroopExploreMovement', () => {
       movement_id: null 
     })
 
-    exploration = ExplorationEntity.create({
-      id: exploration_id,
-      player_id,
-      cell_ids: [ already_explored_cell_id ] 
-    })
-
     movementDelete = vi.fn().mockResolvedValue(undefined)
     movementCreate = vi.fn().mockResolvedValue(undefined)
     troopUpdateOne = vi.fn().mockResolvedValue(undefined)
-    explorationUpdateOne = vi.fn().mockResolvedValue(undefined)
     reportCreate = vi.fn().mockResolvedValue(undefined)
     scheduleTroopMovementFinish = vi.fn().mockResolvedValue('job-id')
     wreck = testWreckageRepositories([
@@ -124,16 +114,12 @@ describe('finishTroopExploreMovement', () => {
         delete: movementDelete,
         create: movementCreate 
       } as unknown as Repository['movement'],
-      exploration: {
-        get: vi.fn().mockResolvedValue(exploration),
-        updateOne: explorationUpdateOne 
-      } as unknown as Repository['exploration'],
       report: { create: reportCreate } as unknown as Repository['report'] 
     }
 
     vi.spyOn(Factory, 'getRepository').mockReturnValue(repository as unknown as Repository)
     vi.spyOn(Factory, 'getJobQueue').mockReturnValue({ scheduleTroopMovementFinish } as unknown as JobQueue)
-    vi.spyOn(AppService, 'getExploredCellIds').mockResolvedValue([ cell_id ])
+    vi.spyOn(AppService, 'getTechnologyLevels').mockResolvedValue({ [TechnologyCode.ESPIONAGE]: 0 } as never)
     // No trouvaille in these cases (slice 049 rolls 12 %).
     Factory.setRandomSource({
       next: () => 0.99,
@@ -162,16 +148,64 @@ describe('finishTroopExploreMovement', () => {
     )
   })
 
-  it('should mark the cell as explored', async () => {
+  it('maps the destination and the scout disc of radius 1 around it (slice 064)', async () => {
+    const reveal = vi.spyOn(Factory.getFogPort(), 'reveal')
     await finishTroopExploreMovement({
       player_id,
       movement_id,
       arrived_at 
     })
 
-    const updated_exploration = explorationUpdateOne.mock.calls[0][0]
-    assert.strictEqual(updated_exploration.cell_ids.length, 2)
-    assert.ok(updated_exploration.cell_ids.some((c: string) => c))
+    expect(reveal).toHaveBeenCalledTimes(1)
+    const [ args ] = reveal.mock.calls[0]
+    expect(args.source).toBe('explore')
+    const cells = new Set(args.cells.map(cell => `${cell.x}:${cell.y}`))
+    expect([ ...cells ].sort()).toEqual([
+      '4:6',
+      '5:5',
+      '5:6',
+      '5:7',
+      '6:6',
+    ])
+  })
+
+  it('maps the destination alone without a scout (slice 064)', async () => {
+    repository.troop.listByMovement = vi.fn().mockResolvedValue([
+      TroopEntity.create({
+        ...troop,
+        code: TroopCode.LEGIONNAIRE,
+      }),
+    ])
+    const reveal = vi.spyOn(Factory.getFogPort(), 'reveal')
+    await finishTroopExploreMovement({
+      player_id,
+      movement_id,
+      arrived_at 
+    })
+
+    expect(reveal.mock.calls[0][0].cells).toEqual([
+      {
+        x: 5,
+        y: 6,
+      },
+      {
+        x: 5,
+        y: 6,
+      },
+    ])
+  })
+
+  it('stays in reconnaissance when the fog keeps the scouts on the cell (slice 064)', async () => {
+    vi.spyOn(Factory.getFogPort(), 'stay').mockResolvedValue({ id: 'post-1' } as never)
+    const save_map = vi.spyOn(Factory.getFogPort(), 'saveReportMap')
+    await finishTroopExploreMovement({
+      player_id,
+      movement_id,
+      arrived_at 
+    })
+
+    expect(movementCreate).not.toHaveBeenCalled()
+    expect(save_map.mock.calls[0][0].map.outcome).toBe('reconnaissance')
   })
 
   it('should send the troop back to base at the origin', async () => {

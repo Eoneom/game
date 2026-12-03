@@ -195,7 +195,7 @@ In one transaction (`haltTroopMovement`, `app/command/troop/movement/control.ts`
 | `resume_json` | `{ action, destination, combat_strategy, site_id, site_stance, origin }` of a halted movement, or null. `origin` keeps the movement's original origin for reports and 024 retreats. |
 | `arrived_at`, `expires_at` | 24 h stay, as 064. |
 
-**Migration path**: if 064 has shipped, this slice renames `reconnaissance` to `field_post` and adds the columns, with `kind = 'reconnaissance'` for existing rows. If both slices are implemented together, 064 creates `field_post` directly with these columns. `ReconnaissanceService` becomes `FieldPostService` (`core/troop/post/`), and `reconnaissance.expire` becomes `field-post.expire`.
+**Migration path**: if 064 has shipped, this slice renames `reconnaissance` to `field_post` and adds the columns, with `kind = 'reconnaissance'` for existing rows. If both slices are implemented together, 064 creates `field_post` directly with these columns. **Done**: 064 shipped with `field_post` in this shape (only `reconnaissance` / `hold` rows), `FieldPostService` in `core/troop/post/`, `field-post.expire`, `field-post:updated`, `/troop/post/*` and the `post:*` errors (`FieldPostError`), so no rename is needed. `ReconnaissanceService` becomes `FieldPostService` (`core/troop/post/`), and `reconnaissance.expire` becomes `field-post.expire`.
 
 ### 4.2 Rules
 
@@ -571,7 +571,7 @@ The AI uses halts, redirections, interceptions and ambushes through the 058 pipe
 
 ## 14. Persistence and migration
 
-Migration **`000NN_movement_control`**, number: **next free at implementation** (066 took 00038; 064, 065 and 067 take the next ones). It must follow 064's and 065's migrations.
+Migration **`000NN_movement_control`**, number: **next free at implementation** (066 took 00038, 064 took `00039_fog_and_reconnaissance`; 065 takes the next one). It must follow 064's and 065's migrations. 064 already created `field_post` in its 068 shape (`kind` `reconnaissance` / `halt`, `stance` `hold` / `ambush` / `intercept`, `combat_strategy`, `intercept_movement_id`, `intercept_meet_at`, cargo, `resume_json`) with the `(stance, x, y)` and `(x, y)` indexes: this migration only adds what 068 needs beyond it.
 
 | Change | Detail |
 | --- | --- |

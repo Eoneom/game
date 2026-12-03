@@ -86,14 +86,15 @@ describe('battle wreckage persistence (slice 048)', () => {
     expect(queries[0].parameters).toEqual([ 'event-1' ])
   })
 
-  it('lists visible rows on cells the player explored only', async () => {
-    await new PostgresCellWreckageRepository().listVisibleOnExplored({ player_id: 'p1' })
-    expect(queries[0].sql).toContain('inner join "exploration" on "exploration"."id" = "exploration_cell"."exploration_id"')
-    expect(queries[0].sql).toContain('where "exploration"."player_id" = $1 and "cell_wreckage"."visible" = $2')
-    expect(queries[0].parameters).toEqual([
-      'p1',
-      true
-    ])
+  it('lists the visible rows with their coordinates; the query keeps those on known cells (slice 064)', async () => {
+    await new PostgresCellWreckageRepository().listVisible({})
+    expect(queries[0].sql).toContain('inner join "cell" on "cell"."id" = "cell_wreckage"."cell_id"')
+    expect(queries[0].sql).toContain('where "cell_wreckage"."visible" = $1')
+    expect(queries[0].parameters).toEqual([ true ])
+
+    queries = []
+    await new PostgresCellWreckageRepository().listVisible({ include_hidden: true })
+    expect(queries[0].sql).not.toContain('where')
   })
 
   it('upserts knowledge on (player, cell) and lists one player\'s records with coordinates', async () => {

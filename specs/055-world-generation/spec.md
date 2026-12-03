@@ -382,3 +382,7 @@ Terrain coefficients never change: terraforming stores a bonus per resource in `
 8. **System players** spawn anywhere livable like humans; no faction home terrain.
 9. **053 regions** scale their radius by 2.5 and skip water cells.
 10. **049 site count** scales to about one site per 125 land cells (≈ 900 sites).
+
+## Fog and reconnaissance (slice 064)
+
+`GET /world/terrain` is per viewer: Inconnu cells carry terrain index 255 (`unknown_index`), altitude 0 and no feature; `private, no-cache` with an ETag on the world key and the viewer's knowledge key (no more `?key` immutable cache). See [`064`](../064-fog-and-reconnaissance/spec.md).

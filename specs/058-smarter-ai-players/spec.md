@@ -345,3 +345,7 @@ Gatherers now unlock at cloning factory 2 and carriers at 3 for every faction, A
 8. Harrow joins Nuit des cendres waves with its own army during the event.
 9. The 016 fixed category ring and prepends are removed; existing scoring and executors are reused.
 10. Shipping resets the whole database (player decision); migration number **00035** (00032–00034 were taken by 059, 061 and 060 meanwhile).
+
+## Fog and reconnaissance (slice 064)
+
+System players ignore the fog (`ai-state.ts` reads `map_knowledge` for its own exploration targets); their explores never stay in reconnaissance. See [`064`](../064-fog-and-reconnaissance/spec.md).

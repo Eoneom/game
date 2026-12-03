@@ -1,15 +1,17 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Coordinates, MovementAction, Terrain, WorldMarkerRelation, isLivableTerrain, isOutpostAllowedTerrain, isPassableTerrain } from '@eoneom/api-client'
+import { CellState, Coordinates, MovementAction, Terrain, WorldMarkerRelation, isLivableTerrain, isOutpostAllowedTerrain, isPassableTerrain } from '@eoneom/api-client'
 import classNames from 'classnames'
 
 import { formatCoordinates } from '#helpers/coordinates'
 import { SendableAction } from '#movement/send/search'
 import { TERRAIN_LABELS } from '#map/relief'
 import { useDialogFocus } from '#ui/dialog-focus'
+import { staleHint } from '#map/fog'
 
-/** What the client knows about a cell when the player clicks it (slice 044). */
+/** What the client knows about a cell when the player clicks it (slices 044 / 064). */
 export interface MapCellContext {
-  explored: boolean
+  /** Inconnu, Cartographié or En vue for the viewer's side (slice 064). */
+  state: CellState
   city: { id: string; relation: WorldMarkerRelation } | null
   outpost: { id: string; relation: WorldMarkerRelation } | null
   /** The cell of the location the map acts from (route city or outpost). */
@@ -27,6 +29,12 @@ export interface MapCellContext {
   caravan?: boolean
   /** Terrain of the cell (slice 055): impassable cells take no movement, settling rules grey out actions. */
   terrain?: Terrain
+  /** The clicked cell (« Avancer vers… » compares it with the reconnaissance's own cell). */
+  coordinates?: Coordinates
+  /** The settlement shown is a sighting: when it was last seen (slice 064). */
+  seenAt?: number | null
+  /** « Avancer vers… » mode (slice 064): the reconnaissance the map acts from. */
+  fromReconnaissance?: { post_id: string; coordinates: Coordinates } | null
 }
 
 /** A relic power the viewer may use on a cell (« Relevé », « Regard »). */
@@ -52,6 +60,8 @@ export interface MapCellAction {
   hint?: string
   /** « Utiliser une relique ici » (slice 050): asks for a confirmation, then activates the power on the cell. */
   relic?: MapRelicPower
+  /** « Avancer vers… » (slice 064): the scouts of this reconnaissance explore the cell. */
+  advance?: { post_id: string }
 }
 
 export const SAME_FACTION_NOTICE = 'Aucune action possible sur un emplacement de votre faction'
@@ -63,6 +73,7 @@ const EXPLORE_SITE_LABEL = 'Explorer le site'
 const SITE_VISITED_REASON = 'Déjà fouillé'
 const SITE_BASE_REASON = 'Impossible sur un site d\'intérêt'
 const RELIC_USE_LABEL = 'Utiliser une relique ici'
+const ADVANCE_LABEL = 'Avancer vers…'
 
 /** « Infranchissable (Mer) » (slice 055 §4). */
 export const impassableReason = (terrain: Terrain): string => `Infranchissable (${TERRAIN_LABELS[terrain]})`
@@ -86,7 +97,7 @@ const send = (action: SendableAction, label: string, disabledReason?: string, hi
  * Actions the server would accept for this destination, from what the client knows (slice 044). Troop composition
  * is chosen in the wizard, where the remaining rules apply; the server stays the authority.
  */
-export const mapCellActions = (context: MapCellContext): { actions: MapCellAction[]; notice?: string } => {
+export const mapCellActions = (context: MapCellContext): { actions: MapCellAction[]; notice?: string; stale?: string } => {
   const capacity = context.movementCapacity
   const capReason = capacity && capacity.used >= capacity.limit ? movementLimitReason(capacity) : undefined
   const withCap = (action: MapCellAction): MapCellAction =>
@@ -99,8 +110,8 @@ export const mapCellActions = (context: MapCellContext): { actions: MapCellActio
   let actions: MapCellAction[] = []
   let notice: string | undefined
 
-  // A settlement is visible on the map even where the cell is unexplored: its actions apply there too.
-  if (!context.explored && !settlement) {
+  // Inconnu (slice 064): nothing is shown there, only « Explorer » (or « Explorer le site » below) reaches it.
+  if (context.state === 'unknown') {
     actions = [ send(MovementAction.EXPLORE, 'Explorer') ]
   } else if (!settlement) {
     const outposts = context.outpostCapacity
@@ -137,7 +148,7 @@ export const mapCellActions = (context: MapCellContext): { actions: MapCellActio
   }
 
   // « Explorer le site » (slice 049) replaces the plain explore on a cell holding a visible site.
-  if (context.site && !settlement) {
+  if (context.site && (!settlement || context.state === 'unknown')) {
     actions = actions
       .filter(action => action.action !== MovementAction.EXPLORE)
       .map(action => action.action === MovementAction.BASE && context.site?.kind === 'public' && !action.disabledReason
@@ -172,8 +183,8 @@ export const mapCellActions = (context: MapCellContext): { actions: MapCellActio
     })
   }
 
-  // « Récupérer » (slice 048) on any explored cell with known wreckage, the route location's own cell included.
-  if (context.explored && context.knownWreckage) {
+  // « Récupérer » (slice 048) on any known cell with known wreckage, the route location's own cell included.
+  if (context.state !== 'unknown' && context.knownWreckage) {
     actions.push(send(MovementAction.COLLECT, 'Récupérer'))
     if (notice === SAME_FACTION_NOTICE || notice === CURRENT_LOCATION_NOTICE) notice = undefined
   }
@@ -194,7 +205,22 @@ export const mapCellActions = (context: MapCellContext): { actions: MapCellActio
     })
   }
 
-  return { actions: actions.map(withCap), notice }
+  // « Avancer vers… » (slice 064): from a reconnaissance, any passable cell; its own cell only to explore a site there.
+  const from = context.fromReconnaissance
+  if (from && (!terrain || isPassableTerrain(terrain))) {
+    const here = from.coordinates.x === context.coordinates?.x && from.coordinates.y === context.coordinates?.y
+    if (!here || context.site) {
+      actions.unshift({
+        key: 'advance',
+        label: context.site ? EXPLORE_SITE_LABEL : ADVANCE_LABEL,
+        hint: `Depuis la reconnaissance ${formatCoordinates(from.coordinates)}`,
+        advance: { post_id: from.post_id },
+      })
+    }
+  }
+
+  const stale = settlement && context.seenAt ? staleHint(context.seenAt) : undefined
+  return { actions: actions.map(withCap), notice, stale }
 }
 
 interface MapCellMenuProps {
@@ -205,6 +231,8 @@ interface MapCellMenuProps {
   title: string
   actions: MapCellAction[]
   notice?: string
+  /** « Vu il y a 3 j : la situation a pu changer » under the title (slice 064). */
+  stale?: string
   onAction: (action: MapCellAction) => void
   onDetails: () => void
   onClose: () => void
@@ -220,6 +248,7 @@ export const MapCellMenu: React.FC<MapCellMenuProps> = ({
   title,
   actions,
   notice,
+  stale,
   onAction,
   onDetails,
   onClose,
@@ -285,6 +314,7 @@ export const MapCellMenu: React.FC<MapCellMenuProps> = ({
       onKeyDown={onKeyDown}
     >
       <p className="m-0 px-3 pb-1 pt-1.5 text-meta text-label">{title}</p>
+      {stale && <p className="m-0 px-3 pb-1 text-caption text-amber-dim">{stale}</p>}
       {actions.map(action => (
         <button
           key={action.key}

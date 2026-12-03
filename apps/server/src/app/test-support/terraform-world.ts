@@ -425,6 +425,7 @@ export class TerraformWorld {
     vi.spyOn(AppService, 'getMovementCapacity').mockImplementation(async ({ player_id }) => ({
       used: [ ...this.movements.values() ].filter(movement => movement.player_id === player_id).length,
       limit: 20,
+      posts: 0,
     }))
     Factory.setTerraformPort(new EngineTerraformPort())
   }

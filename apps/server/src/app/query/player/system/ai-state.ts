@@ -348,7 +348,7 @@ export async function collectAiState({
     AppService.getOutpostWarehousesCapacity({ player_id }),
     repository.movement.list({ player_id }),
     AppService.getMovementCapacity({ player_id }),
-    repository.exploration.get({ player_id }),
+    repository.map_knowledge.get(player_id),
     repository.exchange.listOpenByPlayer(player_id),
   ])
 
@@ -453,7 +453,7 @@ export async function collectAiState({
     ...outposts_around.map(entry => key(entry.coordinates)),
   ])
   const site_cells = new Set(public_sites.map(site => key(site.coordinates)))
-  const explored = new Set(exploration.cell_ids)
+  const explored = exploration.knowledge
   const enemy_points: Coordinates[] = [
     ...cities_around.filter(entry => entry.city.player_id !== player_id).map(entry => entry.coordinates),
     ...outposts_around.filter(entry => entry.outpost.player_id !== player_id).map(entry => entry.coordinates),
@@ -500,7 +500,7 @@ export async function collectAiState({
     }
     known_cells.push({
       ...toAiCell(cell),
-      explored: explored.has(cell.id),
+      explored: explored.has(cell.coordinates),
       steps: entry.steps,
       nearest_city_id: entry.city_id,
       occupied: settled.has(cell_key),
@@ -583,7 +583,7 @@ export async function collectAiState({
     })),
   ].filter(entry => {
     const cell = cellAt(entry.coordinates.x, entry.coordinates.y)
-    return cell && (explored.has(cell.id) || (ash_night_active && entry.kind === 'city' && ranking.scores.has(entry.player_id)))
+    return cell && (explored.has(cell.coordinates) || (ash_night_active && entry.kind === 'city' && ranking.scores.has(entry.player_id)))
   })
   const owners = foreign.length > 0
     ? await repository.player.listByIds([ ...new Set(foreign.map(entry => entry.player_id)) ])

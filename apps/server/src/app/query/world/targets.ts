@@ -1,8 +1,10 @@
+import { Factory } from '#adapter/factory'
 import { GenericQuery } from '#query/generic'
 import { WorldCellCache } from '#app/query/world/world-cells'
 import {
   CityMarker,
   describeSettlements,
+  filterSettlementsForViewer,
   OutpostMarker
 } from '#app/query/world/settlements'
 import {
@@ -44,6 +46,8 @@ interface WorldTarget {
   faction_code: FactionCode
   size: CitySize | null
   coordinates: Coordinates
+  /** `null` when seen live; otherwise the sighting's date (slice 064). */
+  seen_at: number | null
   nearest: OwnLocation & { distance: number }
   intel: TargetIntel | null
 }
@@ -64,7 +68,8 @@ const clampCoordinate = (value: number): number => Math.max(1, Math.min(WORLD_SI
 /**
  * « Cibles et menaces » (slice 044): system cities and outposts and enemy-faction outposts are targets, enemy-faction
  * human cities are threats, within `TARGET_SCAN_RADIUS` cells of the nearest own city or outpost. Each carries the
- * viewer's latest successful spy report on its cell, if any.
+ * viewer's latest successful spy report on its cell, if any. Known settlements only (slice 064): live on En vue cells,
+ * else the latest sighting with its date.
  */
 export class WorldTargetsQuery extends GenericQuery<WorldTargetsQueryRequest, WorldTargetsQueryResponse> {
   constructor() {
@@ -87,12 +92,24 @@ export class WorldTargetsQuery extends GenericQuery<WorldTargetsQueryRequest, Wo
       max_y: clampCoordinate(Math.max(...own.map(location => location.coordinates.y)) + TARGET_SCAN_RADIUS)
     }
     const [
-      cities_in_bounds,
-      outposts_in_bounds
+      all_cities,
+      all_outposts,
+      viewer,
     ] = await Promise.all([
       this.repository.city.listInBounds(bounds),
-      this.repository.outpost.listInBounds(bounds)
+      this.repository.outpost.listInBounds(bounds),
+      Factory.getFogPort().viewer(player_id),
     ])
+    const {
+      cities: cities_in_bounds,
+      outposts: outposts_in_bounds,
+      sightings,
+    } = await filterSettlementsForViewer({
+      viewer,
+      cities: all_cities,
+      outposts: all_outposts,
+      bounds,
+    })
 
     const nearestOf = (coordinates: Coordinates): OwnLocation & { distance: number } => own
       .map(location => ({
@@ -108,7 +125,8 @@ export class WorldTargetsQuery extends GenericQuery<WorldTargetsQueryRequest, Wo
       repository: this.repository,
       viewer_id: player_id,
       cities: in_radius(cities_in_bounds),
-      outposts: in_radius(outposts_in_bounds)
+      outposts: in_radius(outposts_in_bounds),
+      sightings: in_radius(sightings),
     })
 
     const candidates = [
@@ -192,6 +210,7 @@ export class WorldTargetsQuery extends GenericQuery<WorldTargetsQueryRequest, Wo
       faction_code: city.faction_code,
       size: city.size,
       coordinates: city.coordinates,
+      seen_at: city.seen_at,
       nearest,
       intel: null
     }
@@ -214,6 +233,7 @@ export class WorldTargetsQuery extends GenericQuery<WorldTargetsQueryRequest, Wo
       faction_code: outpost.faction_code,
       size: null,
       coordinates: outpost.coordinates,
+      seen_at: outpost.seen_at,
       nearest,
       intel: null
     }

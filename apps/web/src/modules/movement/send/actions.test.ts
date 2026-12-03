@@ -21,7 +21,7 @@ const { EXPLORE, BASE, TRANSPORT, ATTACK, SPY, REINFORCE, EXCHANGE, COLLECT, SUP
 describe('send wizard destination × action matrix (slice 045)', () => {
   it('offers exactly the actions of the spec table for each destination', () => {
     const expected: Record<DestinationKind, MovementAction[]> = {
-      unexplored: [ EXPLORE ],
+      unknown: [ EXPLORE ],
       empty: [ BASE, EXPLORE, ATTACK, SPY ],
       own_city: [ BASE, TRANSPORT ],
       own_outpost: [ BASE, TRANSPORT ],
@@ -60,7 +60,7 @@ describe('send wizard destination × action matrix (slice 045)', () => {
   it('ignores a prefilled action the destination refuses and preselects a lone choice', () => {
     expect(resolveAction({ requested: ATTACK, kind: 'enemy_city', espionage_level: 0 })).toBe(ATTACK)
     expect(resolveAction({ requested: ATTACK, kind: 'own_city', espionage_level: 0 })).toBeUndefined()
-    expect(resolveAction({ requested: undefined, kind: 'unexplored', espionage_level: 0 })).toBe(EXPLORE)
+    expect(resolveAction({ requested: undefined, kind: 'unknown', espionage_level: 0 })).toBe(EXPLORE)
     expect(resolveAction({ requested: REINFORCE, kind: 'allied_city', espionage_level: 0 })).toBe(REINFORCE)
     expect(resolveAction({ requested: undefined, kind: 'allied_city', espionage_level: 0 })).toBeUndefined()
     // Spy disabled at Espionnage 0: attack is the only enabled choice.
@@ -77,13 +77,13 @@ describe('send wizard « Récupérer » and « Fouiller la case » (slice 048)',
     expect(search).toMatchObject({ label: 'Fouiller la case', hint: SEARCH_CELL_HINT })
   })
 
-  it('offers « Récupérer » on every explored destination with known wreckage, never on an unexplored one', () => {
+  it('offers « Récupérer » on every explored destination with known wreckage, never on an unknown one', () => {
     const kinds: DestinationKind[] = [ 'empty', 'own_city', 'own_outpost', 'allied_city', 'friendly', 'enemy_city', 'enemy_outpost' ]
     for (const kind of kinds) {
       expect(offered({ kind, espionage_level: 1, wreckage_known: true })).toContain(COLLECT)
       expect(offered({ kind, espionage_level: 1 })).not.toContain(COLLECT)
     }
-    expect(offered({ kind: 'unexplored', espionage_level: 1, wreckage_known: true })).toEqual([ EXPLORE ])
+    expect(offered({ kind: 'unknown', espionage_level: 1, wreckage_known: true })).toEqual([ EXPLORE ])
   })
 
   it('keeps a prefilled « Récupérer » without knowledge, hinting a blind pickup', () => {
@@ -174,9 +174,9 @@ describe('send wizard: expeditions (slice 049)', () => {
       [ ATTACK, 'Attaquer', null ],
       [ SPY, 'Espionner', null ],
     ])
-    const visited = actionChoices({ kind: 'unexplored', espionage_level: 0, site: { kind: 'public', visited_by_me: true } })
+    const visited = actionChoices({ kind: 'unknown', espionage_level: 0, site: { kind: 'public', visited_by_me: true } })
     expect(visited).toEqual([ expect.objectContaining({ action: EXPLORE, disabled_reason: 'Vous avez déjà fouillé ce site.' }) ])
-    expect(resolveAction({ requested: EXPLORE, kind: 'unexplored', espionage_level: 0, site: { kind: 'public', visited_by_me: true } })).toBeUndefined()
+    expect(resolveAction({ requested: EXPLORE, kind: 'unknown', espionage_level: 0, site: { kind: 'public', visited_by_me: true } })).toBeUndefined()
   })
 })
 

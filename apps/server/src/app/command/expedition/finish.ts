@@ -1,9 +1,12 @@
 import { Factory } from '#adapter/factory'
 import { applyStoryChanges } from '#app/command/journal/grant'
 import { createReturnBaseTrip } from '#app/command/troop/movement/shared'
-import { revealWreckage } from '#app/command/wreckage/reveal'
 import { AppService } from '#app/service'
-import { WorldCellCache } from '#app/query/world/world-cells'
+import { discCells } from '#core/world/fog/vision'
+import type {
+  ArrivalMap,
+  ReportMap,
+} from '#core/world/fog/report'
 import type {
   ChoiceDefinition,
   OutcomeDefinition,
@@ -61,13 +64,6 @@ const EMPTY = () => ({
 })
 
 /** Cells of the Manhattan disc of `radius` around a point. */
-const discCellIds = async (center: Coordinates, radius: number): Promise<string[]> => {
-  const { cells } = await WorldCellCache.get(Factory.getRepository())
-  return cells
-    .filter(cell => Math.abs(cell.coordinates.x - center.x) + Math.abs(cell.coordinates.y - center.y) <= radius)
-    .map(cell => cell.id)
-}
-
 /**
  * Writes a resolved outcome (slice 049 « Resolving a choice » steps 3–5), shared by choices, timeouts, trouvailles and
  * dropped events: story changes, revealed area, site depletion, relic dig, troops (losses and recruits), the
@@ -91,6 +87,7 @@ export async function finishExpedition({
   wreckage_seen,
   note,
   outcome_text,
+  map = null,
 }: {
   player_id: string
   movement: MovementEntity
@@ -109,6 +106,8 @@ export async function finishExpedition({
   wreckage_seen: ReportExpeditionMetadata['wreckage_seen']
   note: string | null
   outcome_text: string
+  /** What the explore arrival mapped (slice 064): the report's map block. */
+  map?: ArrivalMap | null
 }): Promise<FinishExpeditionResult> {
   const repository = Factory.getRepository()
   const content = Factory.getExplorationContent()
@@ -136,16 +135,15 @@ export async function finishExpedition({
   // « Du haut de la tour, vous voyez loin. »
   let revealed_cells = 0
   if (plan && plan.reveal_area_radius > 0) {
-    const cell_ids = await discCellIds(origin, plan.reveal_area_radius)
-    const exploration = await repository.exploration.get({ player_id })
-    await repository.exploration.updateOne(exploration.exploreCells(cell_ids))
-    await revealWreckage({
-      player_ids: [ player_id ],
-      cell_ids,
-      seen_at: at,
-      source: WreckageSource.EXPLORATION,
+    const cells = discCells(origin, plan.reveal_area_radius)
+    await Factory.getFogPort().reveal({
+      player_id,
+      cells,
+      at,
+      source: 'expedition',
+      wreckage: WreckageSource.EXPLORATION,
     })
-    revealed_cells = cell_ids.length
+    revealed_cells = cells.length
   }
 
   // Depletion of a public site.
@@ -303,7 +301,20 @@ export async function finishExpedition({
 
   let base_movement: MovementEntity | null = null
   let base_arrive_at: number | null = null
-  if (kept.length > 0) {
+  let outcome_kind: ReportMap['outcome'] = 'return'
+  // A scout-only party with nothing to carry stays in reconnaissance on the site's cell (slice 064 §5).
+  const post = kept.length > 0
+    ? await Factory.getFogPort().stay({
+      movement,
+      troops: kept,
+      cargo: carried,
+      at,
+    })
+    : null
+  const home = kept.length > 0 && !post ? await Factory.getFogPort().returnHome({ movement }) : null
+  if (post) {
+    outcome_kind = 'reconnaissance'
+  } else if (kept.length > 0 && home) {
     const delay_ms = scaleGameDurationMs((plan?.delay_minutes ?? 0) * 60_000)
     const trip = await createReturnBaseTrip({
       inbound_movement: movement,
@@ -311,10 +322,13 @@ export async function finishExpedition({
       arrived_at: at + (plan?.delay_minutes ? delay_ms : 0),
       resources: carried,
       schedule: 'always',
+      home,
     })
     base_movement = trip.base_movement
     base_arrive_at = trip.base_arrive_at
   } else {
+    // Every unit died, or no settlement is left to go home to (slice 064): the troops are lost.
+    await Promise.all(kept.map(troop => repository.troop.delete(troop.id)))
     await repository.movement.delete(movement.id)
   }
 
@@ -393,6 +407,15 @@ export async function finishExpedition({
     site_event_id,
     metadata,
   })
+  if (map) {
+    await Factory.getFogPort().saveReportMap({
+      report_id: report.id,
+      map: {
+        ...map,
+        outcome: outcome_kind,
+      },
+    })
+  }
 
   // « Expédition commandée » (slice 056): fragments found are copied to the requester.
   if (site) {

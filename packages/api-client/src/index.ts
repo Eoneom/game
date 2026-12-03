@@ -116,6 +116,21 @@ export { ResourceStockError } from '@server-core/resources/resource-stock/error'
 export { TechnologyError } from '@server-core/technology/error'
 export { TroopError } from '@server-core/troop/error'
 export { WorldError } from '@server-core/world/error'
+export {
+  CITY_VISION_RADIUS,
+  OUTPOST_VISION_RADIUS,
+  RECONNAISSANCE_VISION_RADIUS,
+  SETTLEMENT_VISION_DETECTION_BONUS,
+  SETTLEMENT_VISION_DETECTION_LEVEL,
+  SIGHTINGS_POLL_MS,
+  UNKNOWN_TERRAIN_INDEX,
+  cellState,
+} from '@server-core/world/fog/constant'
+export type { CellState, VisionSource, VisionSourceKind } from '@server-core/world/fog/constant'
+export { FieldPostError } from '@server-core/troop/post/error'
+export type { ReportMap, ReportMapContact, ReportMapSite } from '@server-core/world/fog/report'
+export { FIELD_POST_MAX_STAY_MS } from '@server-core/troop/post/constant'
+export type { FieldPostKind, FieldPostStance } from '@server-core/troop/post/constant'
 export { WreckageError } from '@server-core/wreckage/error'
 export {
   WRECKAGE_LOCAL_COLLECT_SECONDS,

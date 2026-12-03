@@ -261,14 +261,24 @@ export interface ExchangeTrade {
   seq: Generated<Int8>;
 }
 
-export interface Exploration {
-  id: Generated<string>;
-  player_id: string;
-}
-
-export interface ExplorationCell {
+export interface FieldPost {
+  arrived_at: Timestamp;
   cell_id: string;
-  exploration_id: string;
+  combat_strategy: string | null;
+  expires_at: Timestamp;
+  id: Generated<string>;
+  intercept_meet_at: Timestamp | null;
+  intercept_movement_id: string | null;
+  kind: Generated<string>;
+  mushroom: Generated<number>;
+  plasma: Generated<number>;
+  plastic: Generated<number>;
+  player_id: string;
+  resume_json: Json | null;
+  stance: Generated<string>;
+  water: Generated<number>;
+  x: number;
+  y: number;
 }
 
 export interface JournalFragment {
@@ -280,6 +290,19 @@ export interface JournalFragment {
   rendered_text: string;
   site_event_id: string | null;
   title: string;
+}
+
+export interface MapSighting {
+  city_name: string | null;
+  city_size: number | null;
+  kind: string;
+  outpost_type: string | null;
+  owner_player_id: string;
+  player_id: string;
+  seen_at: Timestamp;
+  settlement_id: string;
+  x: number;
+  y: number;
 }
 
 export interface Mail {
@@ -298,6 +321,7 @@ export interface Mail {
 
 export interface Movement {
   action: string;
+  arrive_at: Timestamp | null;
   combat_strategy: string | null;
   destination_x: number;
   destination_y: number;
@@ -538,6 +562,14 @@ export interface PlayerBlock {
   created_at: Timestamp;
 }
 
+export interface PlayerContact {
+  first_seen_at: Timestamp;
+  other_player_id: string;
+  player_id: string;
+  x: number;
+  y: number;
+}
+
 export interface PlayerCounter {
   code: string;
   player_id: string;
@@ -550,6 +582,15 @@ export interface PlayerDockEntry {
   player_id: string;
   revealed_at: Timestamp;
   seen_at: Timestamp | null;
+}
+
+export interface PlayerMap {
+  fog_notice: Generated<boolean>;
+  mapped: Buffer;
+  mapped_count: Generated<number>;
+  player_id: string;
+  revision: Generated<number>;
+  updated_at: Generated<Timestamp>;
 }
 
 export interface PlayerObjective {
@@ -708,6 +749,15 @@ export interface ReportRelic {
   report_id: string;
 }
 
+export interface ReportContact {
+  faction_code: string;
+  kind: string;
+  other_player_id: string | null;
+  report_id: string;
+  x: number;
+  y: number;
+}
+
 export interface ReportDelivery {
   report_id: string;
   route_name: string;
@@ -724,6 +774,16 @@ export interface ReportWorldEvent {
   metadata_json: Json;
   report_id: string;
   world_event_id: string;
+}
+
+export interface ReportExploration {
+  cells_revealed: number;
+  contacts: Json;
+  outcome: string;
+  path_cells: number;
+  radius: number;
+  report_id: string;
+  sites_found: Json;
 }
 
 export interface ReportExpedition {
@@ -1006,11 +1066,11 @@ export interface DB {
   exchange_carrier_reservation: ExchangeCarrierReservation;
   exchange_order: ExchangeOrder;
   exchange_trade: ExchangeTrade;
-  exploration: Exploration;
+  field_post: FieldPost;
   guild_job: GuildJob;
-  exploration_cell: ExplorationCell;
   journal_fragment: JournalFragment;
   mail: Mail;
+  map_sighting: MapSighting;
   movement: Movement;
   outpost: Outpost;
   "pgboss.bam": PgbossBam;
@@ -1026,8 +1086,10 @@ export interface DB {
   player_achievement: PlayerAchievement;
   player_battle_record: PlayerBattleRecord;
   player_block: PlayerBlock;
+  player_contact: PlayerContact;
   player_counter: PlayerCounter;
   player_dock_entry: PlayerDockEntry;
+  player_map: PlayerMap;
   player_objective: PlayerObjective;
   system_player_memory: SystemPlayerMemory;
   ranking_entry: RankingEntry;
@@ -1042,7 +1104,9 @@ export interface DB {
   relic_world_trigger: RelicWorldTrigger;
   report_expedition: ReportExpedition;
   report_caravan: ReportCaravan;
+  report_contact: ReportContact;
   report_delivery: ReportDelivery;
+  report_exploration: ReportExploration;
   report_guild: ReportGuild;
   report_relic: ReportRelic;
   report_reinforcement: ReportReinforcement;

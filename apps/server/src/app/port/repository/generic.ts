@@ -8,7 +8,8 @@ import { TechnologyRepository } from '#app/port/repository/technology'
 import { CellRepository } from '#app/port/repository/cell'
 import { BaseEntity } from '#core/type/base/entity'
 import { TroopRepository } from '#app/port/repository/troop'
-import { ExplorationRepository } from '#app/port/repository/exploration'
+import { MapKnowledgeRepository } from '#app/port/repository/map-knowledge'
+import { FieldPostRepository } from '#app/port/repository/field-post'
 import { MovementRepository } from '#app/port/repository/movement'
 import { ReportRepository } from '#app/port/repository/report'
 import { OutpostRepository } from '#app/port/repository/outpost'
@@ -62,7 +63,10 @@ export interface Repository {
   cell: CellRepository
   resource_stock: ResourceStockRepository
   city: CityRepository
-  exploration: ExplorationRepository
+  /** Slice 064: per-player map bitmaps, sightings, contacts and report map blocks. */
+  map_knowledge: MapKnowledgeRepository
+  /** Slices 064 / 068: troops kept on a field cell. */
+  field_post: FieldPostRepository
   movement: MovementRepository
   outpost: OutpostRepository
   player: PlayerRepository

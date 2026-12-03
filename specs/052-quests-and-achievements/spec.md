@@ -742,3 +742,7 @@ The loop is taught in the order it is played: « Un avant-poste » (any unit, a 
 ## UI consistency (slice 067)
 
 Objective rewards are drawn by the shared `ResourceList`; story step texts are linkified.
+
+## Fog and reconnaissance (slice 064)
+
+Counters `cells_mapped`, `reconnaissance_hops`, `first_contacts`; achievement `cartographer` « Cartographe » (1 000 / 5 000 / 20 000 cells, 26 achievements); Guide step `guide_reconnaissance` « Pousser plus loin » after `guide_explore`, passed with `guide_site`. See [`064`](../064-fog-and-reconnaissance/spec.md).

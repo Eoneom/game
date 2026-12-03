@@ -87,3 +87,7 @@ System players spawn on livable cells like humans. Since slice 058 the AI measur
 | Jobs | `apps/server/src/adapter/job-queue/player/system-tick.ts`, `app/scheduling/intervals.ts` (`systemPlayerTickIntervalMs`) |
 
 Tests: `apps/server/src/app/command/player/ensure-system.spec.ts`, `app/command/player/system/tick.spec.ts`, `core/player/system/{planner,memory,ai-profile}.spec.ts`, `core/player/system/goal/*.spec.ts`, `core/player/constant/system.spec.ts`; simulation `apps/server/scripts/ai-simulate.ts` (058).
+
+## Fog and reconnaissance (slice 064)
+
+System players ignore the fog: their AI reads the repositories, their reveals only write their bitmap, the `world:cell-unknown` gate skips them, and their explores never stay in reconnaissance. See [`064`](../064-fog-and-reconnaissance/spec.md).

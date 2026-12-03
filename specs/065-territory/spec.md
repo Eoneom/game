@@ -273,7 +273,7 @@ API client: `client.world.territory`, `TerritoryError`, `TERRITORY_RADIUS`, the 
 
 ## 7. Persistence and migration of the alpha
 
-Migration **`000NN_territory`**, next free number at implementation time. It must come after 064's migration, now expected to be `00039` since [`066`](../066-first-steps/spec.md) took `00038`. If 064 lands later or takes another number, renumber this one to follow it.
+Migration **`000NN_territory`**, next free number at implementation time (`00040` or later: [`066`](../066-first-steps/spec.md) took `00038` and [`064`](../064-fog-and-reconnaissance/spec.md) took `00039_fog_and_reconnaissance`). It must come after 064's migration.
 
 | Change | Detail |
 | --- | --- |

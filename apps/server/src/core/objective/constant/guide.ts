@@ -16,6 +16,8 @@ export const GUIDE_STEP_CODES = [
   'guide_cloning',
   'guide_scouts',
   'guide_explore',
+  // Slice 064: « Pousser plus loin », a first hop from a reconnaissance.
+  'guide_reconnaissance',
   'guide_site',
   'guide_journal',
   'guide_outpost',
@@ -153,6 +155,17 @@ export const GUIDE_STEPS: GuideStep[] = [
     },
     reward: reward(1000, 1000),
     skippable: false,
+  },
+  {
+    code: 'guide_reconnaissance',
+    condition: {
+      kind: 'counter',
+      counter: 'reconnaissance_hops',
+      target: 1,
+    },
+    reward: reward(1000, 1000),
+    skippable: false,
+    passed_with: 'guide_site',
   },
   {
     code: 'guide_site',

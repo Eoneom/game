@@ -45,6 +45,8 @@ import { EngineGuildPort } from '#adapter/guild/engine'
 import type { ResourceRoutePort } from '#app/port/resource-route'
 import { EngineResourceRoutePort } from '#adapter/resource-route/engine'
 import type { TerraformPort } from '#app/port/terraform'
+import type { FogPort } from '#app/port/fog'
+import { EngineFogPort } from '#adapter/fog/engine'
 import { EngineTerraformPort } from '#adapter/terraform/engine'
 import {
   RELIC_CONTENT,
@@ -77,6 +79,7 @@ export class Factory {
   private static guild: GuildPort
   private static resourceRoute: ResourceRoutePort
   private static terraform: TerraformPort
+  private static fog: FogPort
 
   static getRepository(): Repository {
     if (!this.repository) {
@@ -275,6 +278,19 @@ export class Factory {
 
   static setTerraformPort(port: TerraformPort): void {
     this.terraform = port
+  }
+
+  /** Reveals, knowledge, field posts and settlement hooks of the fog (slice 064); tests bind a neutral one. */
+  static getFogPort(): FogPort {
+    if (!this.fog) {
+      this.fog = new EngineFogPort()
+    }
+
+    return this.fog
+  }
+
+  static setFogPort(port: FogPort): void {
+    this.fog = port
   }
 
   /** « Résurgence » surfacing sites for world events (slice 050 → 053). */

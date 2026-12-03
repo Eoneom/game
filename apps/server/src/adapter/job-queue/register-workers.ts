@@ -34,6 +34,8 @@ import {
   type SiteMaintainJobData,
   SITE_EVENT_EXPIRE_QUEUE,
   type SiteEventExpireJobData,
+  FIELD_POST_EXPIRE_QUEUE,
+  type FieldPostExpireJobData,
   RELIC_JOB_QUEUES,
   TERRAFORM_JOB_QUEUES,
   WORLD_EVENT_HORDE_WAVE_QUEUE,
@@ -72,6 +74,7 @@ import { backfillBattleRecords } from '#app/command/player/backfill-battle-recor
 import { recomputeAllObjectives } from '#app/command/objective/admin'
 import { maintainSites } from '#app/command/site/maintain'
 import { expireSiteEvent } from '#app/command/expedition/resolve'
+import { expireFieldPost } from '#app/command/troop/post/actions'
 import { tickWorldEvents } from '#app/command/world-event/tick'
 import {
   GUILD_BOOST_FADE_QUEUE,
@@ -408,6 +411,24 @@ export const registerJobWorkers = async (jobQueue: JobQueue = Factory.getJobQueu
         })
         await expireSiteEvent({
           site_event_id: data.site_event_id,
+          at: job.startAfter.getTime(),
+        })
+      }
+    }
+  )
+
+  // Slice 064: a field post's stay ended.
+  await queue.work<FieldPostExpireJobData, void, { includeMetadata: true }>(
+    FIELD_POST_EXPIRE_QUEUE,
+    { includeMetadata: true },
+    async (jobs) => {
+      for (const job of jobs) {
+        if (!job.data) {
+          logger.warn('field post expire job missing data', { job_id: job.id })
+          continue
+        }
+        await expireFieldPost({
+          post_id: job.data.post_id,
           at: job.startAfter.getTime(),
         })
       }

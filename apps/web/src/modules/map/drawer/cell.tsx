@@ -1,6 +1,6 @@
 import React from 'react'
 import { Link } from '@tanstack/react-router'
-import { Coordinates, MovementAction, WorldMarkerCity, WorldMarkerOutpost, WorldSite, WorldTargetIntel, WorldWreckageKnowledge } from '@eoneom/api-client'
+import { CellState, Coordinates, MovementAction, WorldMarkerCity, WorldMarkerOutpost, WorldSite, WorldTargetIntel, WorldWreckageKnowledge } from '@eoneom/api-client'
 
 import { formatCoordinates } from '#helpers/coordinates'
 import { allianceDisplayName } from '#alliance/translations'
@@ -18,6 +18,7 @@ import {
 } from '#map/overlays'
 import { TerrainMetric } from '#map/search'
 import { MapCellAction } from '#map/cell-menu'
+import { FOG_COPY } from '#map/fog'
 import { IntelSummary, NO_REPORT } from '#map/drawer/targets'
 import { wreckageSeenLine } from '#map/wreckage'
 import { PlayerLink } from '#player/link'
@@ -29,11 +30,22 @@ import { siteArtSrc } from '#expedition/art'
 import { SITE_KIND_LABELS, siteLines } from '#expedition/translations'
 import { improvementLine } from '#terraform/format'
 
+/** The cell's state for the viewer's side (slice 064). */
+const CELL_STATE_LINE: Record<CellState, string> = {
+  unknown: `${FOG_COPY.state.unknown} : ${FOG_COPY.unknownHint}`,
+  mapped: `${FOG_COPY.state.mapped} : ${FOG_COPY.mappedHint}`,
+  in_view: `${FOG_COPY.state.in_view} : ${FOG_COPY.inViewHint}`,
+}
+
 interface Props {
   coordinates: Coordinates
   /** Terrain, altitude and features of the cell (slice 055). */
   terrain: CellTerrain | undefined
   explored: ExploredCell | undefined
+  /** Inconnu, Cartographié or En vue (slice 064); absent = known and in view. */
+  state?: CellState
+  /** The settlement shown is remembered (slice 064): « Vu il y a 3 j : la situation a pu changer ». */
+  stale?: string
   /** Active « Bonus de terrain » metric, to show the cell's bin. */
   metric: TerrainMetric | null
   city: WorldMarkerCity | null
@@ -72,6 +84,8 @@ export const MapDrawerCell: React.FC<Props> = ({
   coordinates,
   terrain,
   explored,
+  state = 'in_view',
+  stale,
   metric,
   city,
   outpost,
@@ -99,8 +113,10 @@ export const MapDrawerCell: React.FC<Props> = ({
         <CopyCoordinatesButton coordinates={coordinates} /> · {terrainLabel(terrain?.terrain)}
       </p>
       {terrain && <p className="m-0 text-meta text-label">{terrainDescription(terrain)}</p>}
+      <p className="m-0 text-meta text-amber-dim">{CELL_STATE_LINE[state]}</p>
 
       <SettlementBlock city={city} outpost={outpost} />
+      {stale && <p className="m-0 text-meta text-amber-dim">{stale}</p>}
 
       {site && (
         <div className="details-block space-y-2">
@@ -152,7 +168,7 @@ export const MapDrawerCell: React.FC<Props> = ({
           )}
         </div>
       ) : (
-        <p className="m-0 text-meta text-label">Case inexplorée : coefficients inconnus.</p>
+        <p className="m-0 text-meta text-label">{state === 'unknown' ? 'Personne n\'a vu ces terres : coefficients inconnus.' : 'Coefficients inconnus.'}</p>
       )}
 
       {wreckage && (

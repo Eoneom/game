@@ -390,3 +390,7 @@ A free Bâtisseurs « Ingénieur de chantier » can ride with an outpost improve
 ## UI consistency (slice 067)
 
 Job card: target cells are coordinates links, goods, rewards and escrow show resource icons, requester and taker are `PlayerLink`s; « Rendre » asks for confirmation (« Vous recevez un avertissement. »); leaving a guild uses the shared `ConfirmButton`; the job form and the conversion result use resource icons.
+
+## Fog and reconnaissance (slice 064)
+
+« Repérage » and the Fouilleurs' weekly site reveal go through `revealCells`; accepting a job (« Expédition commandée » included) maps its target cell for the member; Ombre-only reconnaissances and missions are hidden from sightings and targets below Détection 5; the salvager reveals wreckage on known cells only; roads can only be traced over known cells (`world:cell-unknown`). See [`064`](../064-fog-and-reconnaissance/spec.md).

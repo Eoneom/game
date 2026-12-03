@@ -1,5 +1,6 @@
 import { Factory } from '#adapter/factory'
 import { GenericQuery } from '#query/generic'
+import { isKnownTo } from '#app/port/fog'
 import { WorldWreckageDataResponse } from '@eoneom/api-client/src/endpoints/world/wreckage'
 
 interface WorldWreckageQueryRequest {
@@ -8,7 +9,7 @@ interface WorldWreckageQueryRequest {
 
 /**
  * The viewer's wreckage knowledge (slice 048): every record (a snapshot, « vu il y a … »), plus the visible event
- * wreckage (slice 053) on cells the viewer explored, with live amounts. A visible entry replaces a record on its cell.
+ * wreckage (slice 053) on cells the viewer knows (Cartographié, own ∪ allies, slice 064), with live amounts. A visible entry replaces a record on its cell.
  */
 export class WorldWreckageQuery extends GenericQuery<WorldWreckageQueryRequest, WorldWreckageDataResponse> {
   constructor() {
@@ -16,20 +17,22 @@ export class WorldWreckageQuery extends GenericQuery<WorldWreckageQueryRequest, 
   }
 
   protected async get({ player_id }: WorldWreckageQueryRequest): Promise<WorldWreckageDataResponse> {
-    // The Ombres see every wreckage on the cells they explored, with live amounts (slice 056).
-    const { hidden_wreckage_visible } = await Factory.getGuildPort().bonuses({ player_id })
+    // The Ombres see every wreckage on the cells they know, with live amounts (slice 056).
+    const [
+      { hidden_wreckage_visible },
+      viewer,
+    ] = await Promise.all([
+      Factory.getGuildPort().bonuses({ player_id }),
+      Factory.getFogPort().viewer(player_id),
+    ])
     const [
       records,
-      visible,
+      all_visible,
     ] = await Promise.all([
       this.repository.wreckage_knowledge.listByPlayer({ player_id }),
-      this.repository.cell_wreckage.listVisibleOnExplored(hidden_wreckage_visible
-        ? {
-          player_id,
-          include_hidden: true,
-        }
-        : { player_id }),
+      this.repository.cell_wreckage.listVisible(hidden_wreckage_visible ? { include_hidden: true } : {}),
     ])
+    const visible = all_visible.filter(row => isKnownTo(viewer, row.coordinates))
     const visible_cells = new Set(visible.map(row => row.cell_id))
 
     return {

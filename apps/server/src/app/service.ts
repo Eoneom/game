@@ -76,12 +76,6 @@ const NEUTRAL_FACTION_PRODUCTION_MULTIPLIER: Resource = {
 }
 
 export class AppService {
-  static async getExploredCellIds({ coordinates }: { coordinates: Coordinates }): Promise<string[]> {
-    const repository = Factory.getRepository()
-    const cell = await repository.cell.getCell({ coordinates })
-    return [ cell.id ]
-  }
-
   static async getCityMaximumBuildingLevels({ city_id }: { city_id: string }): Promise<number> {
     const repository = Factory.getRepository()
     await repository.city.get(city_id)
@@ -662,13 +656,16 @@ export class AppService {
   }
 
   /** Movements the player owns (`used`) against the command-center cap (`limit`), slice 028. */
-  static async getMovementCapacity({ player_id }: { player_id: string }): Promise<{ used: number, limit: number }> {
+  /** Movements in flight plus field posts (slice 064: a reconnaissance holds one slot, as a waiting expedition). */
+  static async getMovementCapacity({ player_id }: { player_id: string }): Promise<{ used: number, limit: number, posts: number }> {
     const repository = Factory.getRepository()
     const [
-      used,
+      movements,
+      posts,
       command_center_levels
     ] = await Promise.all([
       repository.movement.countByPlayer({ player_id }),
+      Factory.getFogPort().countPosts(player_id),
       repository.building.getTotalLevelForPlayer({
         player_id,
         code: BuildingCode.COMMAND_CENTER
@@ -678,8 +675,9 @@ export class AppService {
     // The Armée get one more movement (slice 056).
     const { movement_cap_extra } = await this.getGuildBonuses({ player_id })
     return {
-      used,
-      limit: TroopService.getMovementLimit({ command_center_levels }) + movement_cap_extra
+      used: movements + posts,
+      limit: TroopService.getMovementLimit({ command_center_levels }) + movement_cap_extra,
+      posts,
     }
   }
 
@@ -964,36 +962,6 @@ export class AppService {
         return cell
       }
     }
-  }
-
-  static async getCellsAround({ coordinates }: { coordinates: Coordinates }): Promise<CellEntity[]> {
-    const repository = Factory.getRepository()
-    const candidates: Coordinates[] = [
-      {
-        x: coordinates.x - 1,
-        y: coordinates.y
-      },
-      {
-        x: coordinates.x,
-        y: coordinates.y - 1
-      },
-      {
-        x: coordinates.x + 1,
-        y: coordinates.y
-      },
-      {
-        x: coordinates.x,
-        y: coordinates.y + 1
-      }
-    ]
-    const all_coordinates = candidates.filter(cell_coordinates =>
-      cell_coordinates.x >= 1
-      && cell_coordinates.x <= WORLD_SIZE
-      && cell_coordinates.y >= 1
-      && cell_coordinates.y <= WORLD_SIZE
-    )
-
-    return Promise.all(all_coordinates.map(cell_coordinates => repository.cell.getCell({ coordinates: cell_coordinates })))
   }
 
   static assertResourceStockMatchesCityCell({

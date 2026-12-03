@@ -59,6 +59,8 @@ const response_mapper = ({
   guild,
   delivery,
   terraform,
+  map,
+  contact,
 }: CommunicationGetReportQueryResponse): CommunicationGetReportDataResponse => {
   const report_response: CommunicationGetReportDataResponse = {
     id: report.id,
@@ -96,6 +98,8 @@ const response_mapper = ({
     ...(guild ? { guild } : {}),
     ...(delivery ? { delivery } : {}),
     ...(terraform ? { terraform } : {}),
+    ...(map ? { map } : {}),
+    ...(contact ? { contact } : {}),
   }
 
   return report_response

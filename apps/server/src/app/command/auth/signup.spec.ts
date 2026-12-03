@@ -29,8 +29,6 @@ describe('signupAuth', () => {
   const city_name = 'city_name'
   const password = 'a strong password'
   const faction_code = FactionCode.THE_CONFEDERATION
-  const cell_id_1 = id()
-  const cell_id_2 = id()
   const cell_id_3 = id()
   const cell_id_4 = id()
   const default_cell_params = {
@@ -51,40 +49,6 @@ describe('signupAuth', () => {
     }
   })
 
-  const cells_around_city = [
-    CellEntity.create({
-      ...default_cell_params,
-      id: cell_id_1,
-      coordinates: {
-        x: 0,
-        y: 1
-      }
-    }),
-    CellEntity.create({
-      ...default_cell_params,
-      id: cell_id_2,
-      coordinates: {
-        x: 1,
-        y: 0
-      }
-    }),
-    CellEntity.create({
-      ...default_cell_params,
-      id: cell_id_3,
-      coordinates: {
-        x: 2,
-        y: 1
-      }
-    }),
-    CellEntity.create({
-      ...default_cell_params,
-      id: cell_id_4,
-      coordinates: {
-        x: 1,
-        y: 2
-      }
-    })
-  ]
 
   let playerExist: MockInstance
   let cityExist: MockInstance
@@ -96,11 +60,10 @@ describe('signupAuth', () => {
   let resourceStockGetByCellId: MockInstance
   let resourceStockUpdateOne: MockInstance
   let troopCreate: MockInstance
-  let explorationCreate: MockInstance
   let objectiveCreate: MockInstance
   let counterRaiseTo: MockInstance
   let setPasswordHash: MockInstance
-  let repository: Pick<Repository, 'player' | 'city' | 'building' | 'technology' | 'resource_stock' | 'troop' | 'exploration' | 'player_objective' | 'player_counter'>
+  let repository: Pick<Repository, 'player' | 'city' | 'building' | 'technology' | 'resource_stock' | 'troop' | 'player_objective' | 'player_counter'>
 
   beforeEach(() => {
     playerExist = vi.fn().mockResolvedValue(false)
@@ -111,7 +74,6 @@ describe('signupAuth', () => {
     technologyCreate = vi.fn().mockResolvedValue(undefined)
     defenseCreate = vi.fn().mockResolvedValue(undefined)
     troopCreate = vi.fn().mockResolvedValue(undefined)
-    explorationCreate = vi.fn().mockResolvedValue(undefined)
     objectiveCreate = vi.fn().mockResolvedValue('objective-id')
     counterRaiseTo = vi.fn().mockResolvedValue(undefined)
     setPasswordHash = vi.fn().mockResolvedValue(undefined)
@@ -142,14 +104,12 @@ describe('signupAuth', () => {
         updateOne: resourceStockUpdateOne
       } as unknown as Repository['resource_stock'],
       troop: { create: troopCreate } as unknown as Repository['troop'],
-      exploration: { create: explorationCreate } as unknown as Repository['exploration'],
       player_objective: { create: objectiveCreate } as unknown as Repository['player_objective'],
       player_counter: { raiseTo: counterRaiseTo } as unknown as Repository['player_counter']
     }
 
     vi.spyOn(Factory, 'getRepository').mockReturnValue(repository as unknown as Repository)
     vi.spyOn(AppService, 'selectCityFirstCell').mockResolvedValue(city_first_cell)
-    vi.spyOn(AppService, 'getCellsAround').mockResolvedValue(cells_around_city)
   })
 
   afterEach(() => {
@@ -285,9 +245,6 @@ describe('signupAuth', () => {
     const select_first_cell = AppService.selectCityFirstCell as unknown as MockInstance
     assert.strictEqual(select_first_cell.mock.calls.length, 1)
 
-    const get_cells_around = AppService.getCellsAround as unknown as MockInstance
-    assert.strictEqual(get_cells_around.mock.calls.length, 1)
-    assert.deepStrictEqual(get_cells_around.mock.calls[0][0], { coordinates: city_first_cell.coordinates })
   })
 
   it('should return player_id and city_id of the created entities', async () => {
@@ -425,7 +382,8 @@ describe('signupAuth', () => {
     assert.strictEqual(saved_stock.mushroom, STARTING_MUSHROOM)
   })
 
-  it('should init the exploration cells in the world next to the initial city', async () => {
+  it('hands the first city to the fog: its disc and the nearest site get mapped (slice 064)', async () => {
+    const on_signup = vi.spyOn(Factory.getFogPort(), 'onSignup')
     await signupAuth({
       player_name,
       password,
@@ -433,15 +391,12 @@ describe('signupAuth', () => {
       faction_code
     })
 
-    assert.strictEqual(explorationCreate.mock.calls.length, 1)
-    const exploration = explorationCreate.mock.calls[0][0]
     const created_player = playerCreate.mock.calls[0][0]
-    const expected_cell_ids = [
-      ...cells_around_city.map(cell => cell.id),
-      city_first_cell.id
-    ]
-    assert.deepStrictEqual(exploration.cell_ids, expected_cell_ids)
-    assert.strictEqual(exploration.player_id, created_player.id)
+    expect(on_signup).toHaveBeenCalledWith(expect.objectContaining({
+      player_id: created_player.id,
+      city: city_first_cell.coordinates,
+      system_controlled: false,
+    }))
   })
 
   it('should start the Guide at step 1 and mark the player as not needing the objective and dock backfills (slices 052, 066)', async () => {

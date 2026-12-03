@@ -1,7 +1,10 @@
+import { Factory } from '#adapter/factory'
 import { GenericQuery } from '#query/generic'
+import { isKnownTo } from '#app/port/fog'
 import { WorldCellCache } from '#app/query/world/world-cells'
 import { effectiveCoefficients } from '#core/terraform/coefficient'
 import type { CellImprovement } from '#core/terraform/type'
+import type { VisionSource } from '#core/world/fog/constant'
 
 interface WorldExplorationQueryRequest {
   player_id: string
@@ -20,13 +23,19 @@ type ExploredCell =
 
 interface WorldExplorationQueryResponse {
   cells: ExploredCell[]
+  vision_sources: VisionSource[]
+  mapped_count: number
+  land_count: number
+  revision: string
+  fog_notice: boolean
 }
 
 const round2 = (value: number): number => Math.round(value * 100) / 100
 
 /**
- * The viewer's explored cells with their coefficients (slice 044); coefficients stay hidden elsewhere (slice 005).
- * The world cache holds the terrain's base coefficients; the improvements are read fresh, since they change.
+ * The viewer's Cartographié cells (own ∪ allies, slice 064 §8) with their coefficients (slice 044), their vision
+ * sources, the map share figures and the one-time fog notice. The world cache holds the terrain's base coefficients;
+ * the improvements are read fresh, since they change.
  */
 export class WorldExplorationQuery extends GenericQuery<WorldExplorationQueryRequest, WorldExplorationQueryResponse> {
   constructor() {
@@ -36,14 +45,15 @@ export class WorldExplorationQuery extends GenericQuery<WorldExplorationQueryReq
   protected async get({ player_id }: WorldExplorationQueryRequest): Promise<WorldExplorationQueryResponse> {
     const [
       world,
-      exploration,
+      viewer,
+      own_map,
       improvements,
     ] = await Promise.all([
       WorldCellCache.get(this.repository),
-      this.repository.exploration.get({ player_id }),
+      Factory.getFogPort().viewer(player_id),
+      this.repository.map_knowledge?.get(player_id) ?? Promise.resolve(null),
       this.repository.cell.listImprovements?.() ?? Promise.resolve([]),
     ])
-    const explored = new Set(exploration.cell_ids)
     const improved = new Map<string, CellImprovement>(improvements.map(row => [
       row.cell_id,
       row.improvement,
@@ -51,7 +61,7 @@ export class WorldExplorationQuery extends GenericQuery<WorldExplorationQueryReq
 
     return {
       cells: world.cells
-        .filter(cell => explored.has(cell.id))
+        .filter(cell => isKnownTo(viewer, cell.coordinates))
         .map((cell): ExploredCell => {
           const improvement = improved.get(cell.id)
           const base = {
@@ -78,7 +88,12 @@ export class WorldExplorationQuery extends GenericQuery<WorldExplorationQueryReq
               ],
             ]
             : values
-        })
+        }),
+      vision_sources: viewer.vision_sources,
+      mapped_count: viewer.mapped_count,
+      land_count: world.land_count,
+      revision: viewer.revision_key,
+      fog_notice: own_map?.fog_notice ?? false,
     }
   }
 }

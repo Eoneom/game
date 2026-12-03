@@ -17,6 +17,8 @@ import { Factory } from '#adapter/factory'
 import type { SiteKind } from '#core/site/constant/type'
 import { SiteService } from '#core/site/service'
 import { now } from '#shared/time'
+import { scaleGameDurationMs } from '#shared/game-time-scale'
+import { FIELD_POST_LOCAL_EXPLORE_MS } from '#core/troop/post/constant'
 
 export interface TroopMovementEstimateQueryRequest {
   origin: Coordinates
@@ -102,9 +104,11 @@ export class TroopMovementEstimateQuery extends GenericQuery<TroopMovementEstima
     ])
     const relic_speed_multiplier = relic_only_multiplier * guild_speed_multiplier
 
+    // An expedition from a reconnaissance onto its own cell takes the short local delay (slice 064).
+    const local_explore = action === MovementAction.EXPLORE && distance === 0
     const duration = action === MovementAction.COLLECT && distance === 0
       ? TroopService.getLocalCollectDuration()
-      : TroopService.getMovementDuration({
+      : local_explore ? scaleGameDurationMs(FIELD_POST_LOCAL_EXPLORE_MS) : TroopService.getMovementDuration({
         distance,
         troop_codes,
         propulsion_level,

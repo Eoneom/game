@@ -79,16 +79,6 @@ describe('ensureSystemPlayers', () => {
       y: 80
     }
   })
-  const cells_around_city = [
-    CellEntity.create({
-      ...default_cell_params,
-      id: id(),
-      coordinates: {
-        x: 0,
-        y: 1
-      }
-    })
-  ]
 
   let exist: MockInstance
   let getByName: MockInstance
@@ -98,7 +88,6 @@ describe('ensureSystemPlayers', () => {
   let buildingCreate: MockInstance
   let technologyCreate: MockInstance
   let troopCreate: MockInstance
-  let explorationCreate: MockInstance
   let resourceStockGetByCellId: MockInstance
   let resourceStockUpdateOne: MockInstance
   let selectCityFirstCell: MockInstance
@@ -133,7 +122,6 @@ describe('ensureSystemPlayers', () => {
     buildingCreate = vi.fn().mockResolvedValue(undefined)
     technologyCreate = vi.fn().mockResolvedValue(undefined)
     troopCreate = vi.fn().mockResolvedValue(undefined)
-    explorationCreate = vi.fn().mockResolvedValue(undefined)
     resourceStockGetByCellId = vi.fn().mockImplementation(({ cell_id }: { cell_id: string }) => Promise.resolve(testResourceStock({
       cell_id,
       plastic: 0,
@@ -163,11 +151,9 @@ describe('ensureSystemPlayers', () => {
         getByCellId: resourceStockGetByCellId,
         updateOne: resourceStockUpdateOne
       },
-      troop: { create: troopCreate },
-      exploration: { create: explorationCreate }
+      troop: { create: troopCreate }
     } as unknown as Repository)
     vi.spyOn(AppService, 'selectCityFirstCell').mockImplementation(selectCityFirstCell)
-    vi.spyOn(AppService, 'getCellsAround').mockResolvedValue(cells_around_city)
   })
 
   afterEach(() => {

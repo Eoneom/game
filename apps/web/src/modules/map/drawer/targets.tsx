@@ -7,6 +7,7 @@ import { allianceDisplayName } from '#alliance/translations'
 import { outpostLabel } from '#map/markers'
 import { CoordinatesLink } from '#ui/coordinates-link'
 import { PlayerLink } from '#player/link'
+import { seenLabel } from '#map/fog'
 import {
   BALANCE_LABELS,
   Balance,
@@ -94,6 +95,7 @@ export const MapDrawerTargets: React.FC<Props> = ({ targets, loading, radius, at
                 <p className="m-0 text-meta text-label">
                   <PlayerLink id={target.owner_player_id} name={target.owner_name} alliance_tag={target.alliance_tag} /> · <CoordinatesLink coordinates={target.coordinates} /> · {target.nearest.distance} cases
                 </p>
+                {target.seen_at !== null && <p className="m-0 text-meta text-amber-dim">{seenLabel(target.seen_at, now)} : la situation a pu changer</p>}
               </div>
               <span className={classNames('shrink-0 text-caption uppercase tracking-wide', target.category === 'threat' ? 'text-danger' : 'text-amber')}>
                 {target.category === 'threat' ? 'Menace' : 'Cible'}

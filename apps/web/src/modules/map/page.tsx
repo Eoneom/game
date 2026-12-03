@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Coordinates, MovementAction, TechnologyCode, WorldTarget } from '@eoneom/api-client'
 
 import { formatCoordinates } from '#helpers/coordinates'
+import { CoordinatesLink } from '#ui/coordinates-link'
 import { useNow } from '#hook/now'
 import { useGetCity, useListCities } from '#city/hooks'
 import { useGetOutpost, useListOutposts } from '#outpost/hooks'
@@ -24,11 +25,15 @@ import { MapDrawerMovement } from '#map/drawer/movement'
 import { MapDrawerTargets } from '#map/drawer/targets'
 import { hitTest } from '#map/geometry'
 import { CURRENT_LOCATION_RING } from '#map/helper'
-import { cellTerrain } from '#map/relief'
+import { cellTerrain, isCellKnown } from '#map/relief'
+import { FOG_COPY, stateOfCell } from '#map/fog'
+import { SightingsLayer } from '#map/layers/sightings'
+import { useAdvanceReconnaissance, useReconnaissances } from '#movement/reconnaissance/hooks'
+import { pushRadio } from '#ui/radio/store'
 import { MapPath, PathLayer } from '#map/layers/path'
 import { MapHoverCard, MapHoverTarget } from '#map/hover-card'
 import { useMapView } from '#map/hook/world'
-import { cellKey, useCellIntel, useMinimapMarkers, useWorldExploration, useWorldMarkers, useWorldTargets, useWorldTerrain } from '#map/hooks'
+import { cellKey, useCellIntel, useMinimapMarkers, useWorldExploration, useWorldFog, useWorldMarkers, useWorldSightings, useWorldTargets, useWorldTerrain } from '#map/hooks'
 import { MarkersLayer } from '#map/layers/markers'
 import { MovementsLayer } from '#map/layers/movements'
 import { OverlayLayer } from '#map/layers/overlay'
@@ -88,6 +93,9 @@ const drawerOfDetail = (detail: string | undefined): DrawerState | null => {
     return null
   }
 }
+
+/** The « brouillard est tombé » line was shown in this browser (slice 064). */
+const FOG_NOTICE_KEY = 'eoneom.map.fog-notice'
 
 /** URL writes wait for the view to settle (pan end, zoom, minimap drag). */
 const URL_WRITE_DELAY_MS = 300
@@ -165,6 +173,25 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
   const [ plannedPath, setPlannedPath ] = useState<[number, number][] | null>(null)
   const terrainAt = (coordinates: Coordinates) => cellTerrain(grid, coordinates)
   const { data: exploration } = useWorldExploration()
+  // The fog (slice 064): what the viewer's side sees now, foreign troops in view, own reconnaissances.
+  const { data: fog } = useWorldFog()
+  const vision = fog?.vision_sources
+  const { data: sightings } = useWorldSightings()
+  const { data: reconnaissances } = useReconnaissances()
+  const advance = useAdvanceReconnaissance()
+  const stateAt = (coordinates: Coordinates) => grid
+    ? stateOfCell({ coordinates, known: isCellKnown(grid, coordinates), sources: vision })
+    : 'in_view' as const
+  // « Avancer vers… » mode: the reconnaissance named by `from`, while it still exists.
+  const advanceFrom = useMemo(
+    () => (search.from ? reconnaissances?.find(post => post.id === search.from) ?? null : null),
+    [ search.from, reconnaissances ]
+  )
+  const mapReconnaissances = useMemo(() => (reconnaissances ?? []).map(post => ({
+    id: post.id,
+    coordinates: post.coordinates,
+    count: post.troops.reduce((sum, troop) => sum + troop.count, 0),
+  })), [ reconnaissances ])
   const { data: markers } = useWorldMarkers(stage.height > 0 ? view.range : null)
   const { data: worldMarkers } = useMinimapMarkers()
   const { data: ownMovements } = useListMovements()
@@ -229,6 +256,18 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
     landed.current = true
     jumpTo(home)
   }, [ stage.height ])
+
+  // « Le brouillard est tombé » (slice 064 §13): once for the players of the alpha, remembered by this browser.
+  useEffect(() => {
+    if (!fog?.fog_notice) return
+    try {
+      if (window.localStorage.getItem(FOG_NOTICE_KEY) === '1') return
+      window.localStorage.setItem(FOG_NOTICE_KEY, '1')
+    } catch {
+      // Blocked storage: the line shows on each visit, which is harmless.
+    }
+    pushRadio({ id: 'fog-notice', channel: 'monde', text: FOG_COPY.notice })
+  }, [ fog?.fog_notice ])
 
   // A cell opened in the detail panel stays visible: when the panels cover it, the map recentres on it (§1).
   const detailCell = drawer?.kind === 'cell' ? drawer.coordinates : null
@@ -348,10 +387,11 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
       setMenuOpen(true)
     } else if (event.key === 'Escape') {
       // Handled here: the shell's Escape (detail, then main panel) skips prevented events (slice 057).
-      if (menuOpen || drawer || selected) event.preventDefault()
+      if (menuOpen || drawer || selected || advanceFrom) event.preventDefault()
       if (menuOpen) setMenuOpen(false)
       else if (drawer) closeDrawer()
-      else setSelected(null)
+      else if (selected) setSelected(null)
+      else if (advanceFrom) onSearchChange({ from: undefined })
     }
   }
 
@@ -368,8 +408,12 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
 
   const cellContext = (coordinates: Coordinates) => {
     const { city: cityMarker, outpost: outpostMarker } = settlementsAt(coordinates, markers)
+    const marker = cityMarker ?? outpostMarker
     const result = mapCellActions({
-      explored: Boolean(exploration?.has(cellKey(coordinates))),
+      state: stateAt(coordinates),
+      coordinates,
+      seenAt: marker?.seen_at ?? null,
+      fromReconnaissance: advanceFrom ? { post_id: advanceFrom.id, coordinates: advanceFrom.coordinates } : null,
       city: cityMarker,
       outpost: outpostMarker,
       isOrigin: sameCell(coordinates, home),
@@ -386,6 +430,14 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
   }
 
   const runAction = (coordinates: Coordinates) => (action: MapCellAction) => {
+    if (action.advance) {
+      setMenuOpen(false)
+      advance.mutate(
+        { post_id: action.advance.post_id, destination: coordinates },
+        { onSuccess: () => onSearchChange({ from: undefined }) }
+      )
+      return
+    }
     if (action.relic) {
       setMenuOpen(false)
       setRelicUse({ power: action.relic, coordinates })
@@ -444,6 +496,8 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
         coordinates={drawer.coordinates}
         terrain={terrainAt(drawer.coordinates)}
         explored={exploration?.get(cellKey(drawer.coordinates))}
+        state={stateAt(drawer.coordinates)}
+        stale={drawerContext.stale}
         metric={layers.terrain}
         city={drawerContext.city}
         outpost={drawerContext.outpost}
@@ -534,7 +588,7 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
           >
             {/* Konva layers stay under five (one canvas each): static terrain, the scene, movements (1 Hz), UI. */}
             <Layer listening={false}>
-              <TerrainLayer view={view} grid={grid} />
+              <TerrainLayer view={view} grid={grid} vision={vision} />
             </Layer>
             <Layer listening={false}>
               <OverlayLayer
@@ -551,6 +605,12 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
               <SitesLayer view={view} sites={shownSites} showPips={zoom <= 4} />
               <TerraformLayer view={view} cells={terraformed} />
               <PathLayer view={view} paths={routes} />
+              <SightingsLayer
+                view={view}
+                stacks={sightings?.stacks ?? []}
+                reconnaissances={mapReconnaissances}
+                ownColor={markers ? factionColor(markers.viewer.faction_code) : CURRENT_LOCATION_RING}
+              />
               <MarkersLayer markers={screen} showLabels={view.cellSize >= LABEL_MIN_CELL_PX} />
             </Layer>
             <MovementsLayer
@@ -562,6 +622,7 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
               hoveredId={hover?.kind === 'movement' ? hover.arrow.id : null}
               selectedId={drawer?.kind === 'movement' ? drawer.id : null}
               ownColor={markers ? factionColor(markers.viewer.faction_code) : CURRENT_LOCATION_RING}
+              sightings={sightings?.movements}
             />
             <SelectionLayer
               view={view}
@@ -577,6 +638,7 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
               stage={stage}
               terrain={terrainAt(hover.coordinates)}
               explored={exploration?.get(cellKey(hover.coordinates))}
+              state={stateAt(hover.coordinates)}
               intel={hoverIntel}
               wreckage={hover.kind === 'movement' ? undefined : wreckageAt(knownWreckage, hover.coordinates)}
               site={hover.kind === 'cell' && layers.sites ? siteAt(sites, hover.coordinates) : undefined}
@@ -597,6 +659,7 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
               title={menuTitle(selected, menuContext.city?.name ?? null, menuContext.outpost ? 'Avant-poste' : null)}
               actions={menuContext.actions}
               notice={menuContext.notice}
+              stale={menuContext.stale}
               onAction={runAction(selected)}
               onDetails={() => {
                 setMenuOpen(false)
@@ -610,7 +673,7 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
             <MapMinimap
               view={view}
               grid={grid}
-              explored={exploration}
+              vision={vision}
               own={ownLocations}
               allied={allied}
               threatened={threatened}
@@ -622,6 +685,12 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
           </div>
         </div>
       </div>
+      {advanceFrom && (
+        <div role="status" className="pointer-events-auto absolute left-1/2 top-14 z-10 flex -translate-x-1/2 items-center gap-3 frame frame--compact px-3 py-1.5 text-meta text-ink">
+          <span>Avancer vers… : choisissez une case pour vos éclaireurs en <CoordinatesLink coordinates={advanceFrom.coordinates} centreOnly /></span>
+          <button type="button" className="cursor-pointer text-amber hover:text-ink" onClick={() => onSearchChange({ from: undefined })}>Annuler</button>
+        </div>
+      )}
       {drawer && drawerContent && (
         <DetailPanel title={drawerTitle} onClose={closeDrawer}>{drawerContent}</DetailPanel>
       )}

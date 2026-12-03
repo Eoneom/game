@@ -15,7 +15,10 @@ import { worldExplorationHandler } from './exploration'
 import { worldIntelHandler } from './intel'
 import { worldMarkersHandler } from './markers'
 import { worldTargetsHandler } from './targets'
-import { worldTerrainHandler } from './terrain'
+import {
+  resetTerrainCache,
+  worldTerrainHandler,
+} from './terrain'
 import { worldWreckageHandler } from './wreckage'
 import { WorldWreckageQuery } from '#query/world/wreckage'
 
@@ -51,7 +54,7 @@ describe('world map handlers', () => {
 
   const call = (handler: (req: Request, res: Response, next: NextFunction) => unknown) => handler(req as Request, res as unknown as Response, next as unknown as NextFunction)
 
-  describe('terrain (slice 055)', () => {
+  describe('terrain (slices 055 / 064)', () => {
     const terrain = {
       size: 400,
       seed: 42,
@@ -61,14 +64,25 @@ describe('world map handlers', () => {
       altitude: 'SEhI',
       features: 'AAQA',
       terrain_ids: [],
+      unknown_index: 255,
     }
     const body = (end: MockInstance) => JSON.parse(String(end.mock.calls[0][0]))
+    let load: MockInstance
+
+    const answer = (key: string) => {
+      load = vi.fn().mockResolvedValue(terrain)
+      vi.spyOn(WorldTerrainQuery.prototype, 'run').mockResolvedValue({
+        key,
+        load,
+      } as never)
+    }
 
     beforeEach(() => {
-      vi.spyOn(WorldTerrainQuery.prototype, 'run').mockResolvedValue(terrain)
+      resetTerrainCache()
+      answer('42:1:0:k1')
     })
 
-    it('answers gzip with an ETag on seed:generator_version:road_revision and revalidation without the key', async () => {
+    it('answers gzip with an ETag on the world and knowledge keys, private and revalidated', async () => {
       req = {
         query: {},
         headers: { 'accept-encoding': 'gzip, br' },
@@ -76,8 +90,9 @@ describe('world map handlers', () => {
 
       await call(worldTerrainHandler)
 
-      expect(res.setHeader).toHaveBeenCalledWith('ETag', '"42:1:0"')
-      expect(res.setHeader).toHaveBeenCalledWith('Cache-Control', 'public, no-cache')
+      expect(WorldTerrainQuery.prototype.run).toHaveBeenCalledWith({ player_id: 'p1' })
+      expect(res.setHeader).toHaveBeenCalledWith('ETag', '"42:1:0:k1"')
+      expect(res.setHeader).toHaveBeenCalledWith('Cache-Control', 'private, no-cache')
       expect(res.setHeader).toHaveBeenCalledWith('Content-Encoding', 'gzip')
       const sent = res.end.mock.calls[0][0] as Buffer
       expect(JSON.parse(gunzipSync(sent).toString())).toEqual({
@@ -86,44 +101,43 @@ describe('world map handlers', () => {
       })
     })
 
-    it('is immutable for a year under its key, plain JSON without gzip', async () => {
+    it('answers plain JSON without gzip and encodes a knowledge key once', async () => {
       req = {
-        query: { key: '42:1:0' },
+        query: {},
         headers: {},
       }
 
       await call(worldTerrainHandler)
+      await call(worldTerrainHandler)
 
-      expect(res.setHeader).toHaveBeenCalledWith('Cache-Control', 'public, max-age=31536000, immutable')
       expect(res.setHeader).not.toHaveBeenCalledWith('Content-Encoding', 'gzip')
       expect(body(res.end).data.seed).toBe(42)
+      expect(load).toHaveBeenCalledTimes(1)
     })
 
-    it('changes its ETag when a guild road is laid (slice 056)', async () => {
-      vi.spyOn(WorldTerrainQuery.prototype, 'run').mockResolvedValue({
-        ...terrain,
-        road_revision: 3,
-      })
+    it('changes its ETag when the knowledge changes (a reveal, an alliance)', async () => {
+      answer('42:1:0:k2')
       req = {
         query: {},
-        headers: { 'if-none-match': '"42:1:0"' },
+        headers: { 'if-none-match': '"42:1:0:k1"' },
       }
 
       await call(worldTerrainHandler)
 
-      expect(res.setHeader).toHaveBeenCalledWith('ETag', '"42:1:3"')
+      expect(res.setHeader).toHaveBeenCalledWith('ETag', '"42:1:0:k2"')
       expect(res.status).not.toHaveBeenCalledWith(304)
     })
 
-    it('answers 304 when the ETag matches', async () => {
+    it('answers 304 when the ETag matches, without building the document', async () => {
       req = {
         query: {},
-        headers: { 'if-none-match': '"42:1:0"' },
+        headers: { 'if-none-match': '"42:1:0:k1"' },
       }
 
       await call(worldTerrainHandler)
 
       expect(res.status).toHaveBeenCalledWith(304)
+      expect(load).not.toHaveBeenCalled()
     })
   })
 

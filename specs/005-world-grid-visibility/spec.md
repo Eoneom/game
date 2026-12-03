@@ -89,3 +89,7 @@ Rebuilt by slice [`044`](../044-world-map-revamp/spec.md): full-workspace map wi
 | Query | `apps/server/src/app/query/world/get-cells.ts`; slice 044: `app/query/world/{world-cells,bounds,terrain,exploration,markers,settlements}.ts` (+ `map-queries.spec.ts`), `core/world/{marker,constant/marker}.ts` |
 | HTTP | `apps/server/src/web/handler/world/get-cells.ts`; slice 044: `web/handler/world/{terrain,exploration,markers,query-number}.ts` (+ `map-handlers.spec.ts`) |
 | Web | `apps/web/src/modules/map/` |
+
+## Fog and reconnaissance (slice 064)
+
+Terrain and settlements are no longer public: knowledge is a per-player bitmap (`player_map`, 20 000 bytes) shared with the alliance on read, and a cell is Inconnu, Cartographié or En vue. `exploration` / `exploration_cell` are gone (migration `00039`). See [`064`](../064-fog-and-reconnaissance/spec.md).

@@ -614,3 +614,7 @@ Player decision (2026-11-29): the **Reliquaire does not exist for a player** unt
 ## UI consistency (slice 067)
 
 Relic report lines carry city links and resource icons; relic costs (study, awaken, rebuild, powers) are `ResourceList`s against the city stock and say « manque N » when short; buttons keep the cost in words in their `aria-label`.
+
+## Fog and reconnaissance (slice 064)
+
+Reveal powers go through `revealCells`; surfacing sites stay public on every cell. See [`064`](../064-fog-and-reconnaissance/spec.md).

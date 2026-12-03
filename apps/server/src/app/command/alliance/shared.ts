@@ -77,4 +77,11 @@ export function emitAllianceJoined({
     alliance_id,
     player_ids: member_ids,
   })
+  // Slice 064: the newcomer and the members now read each other's map.
+  Factory.getFogPort().onAllianceJoined({
+    player_ids: [ ...new Set([
+      player_id,
+      ...member_ids,
+    ]) ],
+  })
 }

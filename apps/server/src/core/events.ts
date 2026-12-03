@@ -72,4 +72,14 @@ export enum AppEvent {
   TerraformStarted = 'terraform:started',
   /** Slice 060: a city project or an outpost work ended (finished or cancelled by the game). */
   TerraformFinished = 'terraform:finished',
+  /** Slice 064: cells became Cartographié for a player; to them and their alliance members, with the new cells. */
+  WorldMapRevealed = 'world:map-revealed',
+  /** Slice 064: an alliance join or departure changed what these players know. */
+  WorldKnowledgeChanged = 'world:knowledge-changed',
+  /** Slice 064: a vision source of these players (or an ally) appeared or disappeared. */
+  WorldVisionChanged = 'world:vision-changed',
+  /** Slice 064: the first time a player sees a settlement of another player. */
+  WorldFirstContact = 'world:first-contact',
+  /** Slices 064 / 068: a field post of the player arrived, advanced, returned, was extended, expired or was lost. */
+  FieldPostUpdated = 'field-post:updated',
 }

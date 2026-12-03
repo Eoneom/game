@@ -37,6 +37,8 @@ export const ACHIEVEMENT_CODES = [
   'guide_complete',
   // Slice 056: « Homme de métier », guild jobs delivered.
   'craftsman',
+  // Slice 064: « Cartographe », cells mapped.
+  'cartographer',
 ] as const
 
 export type AchievementCode = typeof ACHIEVEMENT_CODES[number]
@@ -89,6 +91,11 @@ export const ACHIEVEMENTS: Record<AchievementCode, AchievementDefinition> = {
   pathfinder: {
     measure: counter('explorations_finished'),
     thresholds: tiers(10, 100, 500),
+    visibility: 'public',
+  },
+  cartographer: {
+    measure: counter('cells_mapped'),
+    thresholds: tiers(1000, 5000, 20000),
     visibility: 'public',
   },
   site_seeker: {

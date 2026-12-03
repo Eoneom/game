@@ -22,4 +22,6 @@ export type TroopRepository = GenericRepository<TroopEntity> & {
   sumCountsByCodeForPlayer(query: { player_id: string }): Promise<Partial<Record<TroopCode, number>>>
   /** Troops of several movements in one request (movements list, slice 045). */
   listByMovementIds(query: { movement_ids: string[] }): Promise<TroopEntity[]>
+  /** Stationed troops (count > 0) of every player on cells holding no city nor outpost (slice 064 sightings). */
+  listFieldStacks(): Promise<(TroopEntity & { coordinates: { x: number, y: number } })[]>
 }

@@ -778,3 +778,7 @@ The Journal now shows only what the player has discovered. `GET /journal` return
 ## UI consistency (slice 067)
 
 Expedition report and dialog: site and trail coordinates are links, event and outcome texts are linkified, found and left resources are `ResourceList`s.
+
+## Fog and reconnaissance (slice 064)
+
+Public sites are hidden on Inconnu cells (the « regardless of fog » rule is gone); an explore becomes an expedition only for a site visible to the sender on a known cell; scout-only survivors without a haul stay on the site in reconnaissance; a plain explore rolls a trouvaille only after mapping at least 3 new cells. See [`064`](../064-fog-and-reconnaissance/spec.md).

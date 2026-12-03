@@ -1,4 +1,5 @@
 import { Factory } from '#adapter/factory'
+import type { ArrivalMap } from '#core/world/fog/report'
 import { finishExpedition } from '#app/command/expedition/finish'
 import { loadStoryContext } from '#app/command/expedition/story'
 import { AppService } from '#app/service'
@@ -62,12 +63,15 @@ export async function arriveAtSite({
   site,
   troops,
   arrived_at,
+  map = null,
 }: {
   owner: PlayerEntity
   movement: MovementEntity
   site: Site
   troops: TroopEntity[]
   arrived_at: number
+  /** What the arrival mapped (slice 064), kept for the report written at resolution. */
+  map?: ArrivalMap | null
 }): Promise<boolean> {
   const repository = Factory.getRepository()
   const content = Factory.getExplorationContent()
@@ -102,6 +106,9 @@ export async function arriveAtSite({
     })),
     carrier_capacity_multiplier: logistics.transport_capacity,
   })
+  if (map) {
+    profile.arrival_map = map
+  }
   const context = {
     story,
     profile,
@@ -206,6 +213,7 @@ export async function resolveTrouvaille({
   troops,
   arrived_at,
   wreckage_seen,
+  map = null,
 }: {
   owner: PlayerEntity
   movement: MovementEntity
@@ -213,6 +221,7 @@ export async function resolveTrouvaille({
   troops: TroopEntity[]
   arrived_at: number
   wreckage_seen: ReportExpeditionMetadata['wreckage_seen']
+  map?: ArrivalMap | null
 }): Promise<{ base_movement: MovementEntity | null, base_arrive_at: number | null }> {
   const content = Factory.getExplorationContent()
   const seed = Factory.getRandomSource().seed()
@@ -272,6 +281,7 @@ export async function resolveTrouvaille({
     wreckage_seen,
     note: null,
     outcome_text: outcome?.text ?? '',
+    map,
   })
   return {
     base_movement: result.base_movement,
@@ -290,6 +300,7 @@ export async function resolveWithoutEvent({
   arrived_at,
   wreckage_seen,
   note,
+  map = null,
 }: {
   owner: PlayerEntity
   movement: MovementEntity
@@ -297,6 +308,7 @@ export async function resolveWithoutEvent({
   arrived_at: number
   wreckage_seen: ReportExpeditionMetadata['wreckage_seen']
   note: string
+  map?: ArrivalMap | null
 }): Promise<{ base_movement: MovementEntity | null, base_arrive_at: number | null }> {
   const content = Factory.getExplorationContent()
   const snapshot = site ? SiteService.snapshot(site, content) : null
@@ -317,6 +329,7 @@ export async function resolveWithoutEvent({
     wreckage_seen,
     note,
     outcome_text: note,
+    map,
   })
   return {
     base_movement: result.base_movement,

@@ -1,7 +1,7 @@
 import React from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { FactionCode, MovementAction, TERRAIN_IDS, Terrain, WORLD_SIZE } from '@eoneom/api-client'
+import { FactionCode, MovementAction, TERRAIN_IDS, Terrain, UNKNOWN_TERRAIN_INDEX, WORLD_SIZE } from '@eoneom/api-client'
 
 import { MapPage } from '#map/page'
 
@@ -12,6 +12,9 @@ const data = vi.hoisted(() => ({
   espionage: 1,
   wreckage: new Map<string, unknown>(),
   sites: new Map<string, unknown>(),
+  posts: [] as unknown[],
+  advance: vi.fn(),
+  unknownCells: [] as [number, number][],
 }))
 
 vi.mock('react-konva', () => ({
@@ -81,12 +84,17 @@ vi.mock('#map/hooks', async importOriginal => {
       terrain: (() => {
         const terrain = new Uint8Array(WORLD_SIZE * WORLD_SIZE).fill(TERRAIN_IDS.indexOf(Terrain.PLAIN))
         terrain[(60 - 1) * WORLD_SIZE + 60 - 1] = TERRAIN_IDS.indexOf(Terrain.LAKE)
+        // Inconnu cells of the fog (slice 064).
+        for (const [ x, y ] of data.unknownCells) terrain[(y - 1) * WORLD_SIZE + x - 1] = UNKNOWN_TERRAIN_INDEX
         return terrain
       })(),
       ids: [ ...TERRAIN_IDS ],
       altitude: new Uint8Array(WORLD_SIZE * WORLD_SIZE).fill(100),
       features: new Uint8Array(WORLD_SIZE * WORLD_SIZE),
+      unknown_index: UNKNOWN_TERRAIN_INDEX,
     } }),
+    useWorldFog: () => ({ data: { vision_sources: [ { kind: 'city', x: 50, y: 50, radius: 3, owner_player_id: 'me' } ], mapped_count: 40, land_count: 1000, fog_notice: false } }),
+    useWorldSightings: () => ({ data: { stacks: [], movements: [] } }),
     useWorldExploration: () => ({ data: new Map([ [ '50:50', { plastic: 1, mushroom: 1, solar: 1, water: 1 } ], [ '52:50', { plastic: 1.5, mushroom: 0.9, solar: 1.1, water: 1.2 } ], [ '51:52', { plastic: 1, mushroom: 1, solar: 1, water: 1 } ] ]) }),
     useWorldMarkers: () => ({ data: markers }),
     useMinimapMarkers: () => ({ data: markers }),
@@ -108,6 +116,11 @@ vi.mock('#expedition/hooks', async importOriginal => ({
 vi.mock('#world-event/hooks', async importOriginal => ({
   ...await importOriginal<typeof import('#world-event/hooks')>(),
   useWorldEvents: () => ({ data: { current: [], recent: [] } }),
+}))
+
+vi.mock('#movement/reconnaissance/hooks', () => ({
+  useReconnaissances: () => ({ data: data.posts }),
+  useAdvanceReconnaissance: () => ({ mutate: data.advance, isPending: false }),
 }))
 
 vi.mock('#relic/hooks', () => ({
@@ -155,17 +168,20 @@ beforeEach(() => {
   data.espionage = 1
   data.wreckage = new Map()
   data.sites = new Map()
+  data.posts = []
+  data.advance = vi.fn()
+  data.unknownCells = []
 })
 
 afterEach(cleanup)
 
 /** The shell keeps `detail=` in the URL (slice 057); here a state stands in for it. */
-const Harness: React.FC<{ onSearchChange: (patch: object) => void, onDetailChange: (detail: string | undefined) => void }> = ({ onSearchChange, onDetailChange }) => {
+const Harness: React.FC<{ onSearchChange: (patch: object) => void, onDetailChange: (detail: string | undefined) => void, from?: string }> = ({ onSearchChange, onDetailChange, from }) => {
   const [ detail, setDetail ] = React.useState<string | undefined>()
   return (
     <MapPage
       origin={{ kind: 'city', id: 'c1' }}
-      search={{}}
+      search={{ from }}
       onSearchChange={onSearchChange}
       detail={detail}
       onDetailChange={next => {
@@ -176,8 +192,8 @@ const Harness: React.FC<{ onSearchChange: (patch: object) => void, onDetailChang
   )
 }
 
-const renderMap = (onSearchChange = vi.fn(), onDetailChange = vi.fn()) => {
-  render(<Harness onSearchChange={onSearchChange} onDetailChange={onDetailChange} />)
+const renderMap = (onSearchChange = vi.fn(), onDetailChange = vi.fn(), from?: string) => {
+  render(<Harness onSearchChange={onSearchChange} onDetailChange={onDetailChange} from={from} />)
   return onSearchChange
 }
 
@@ -313,5 +329,24 @@ describe('MapPage (slices 044, 057)', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('offers only « Explorer » on an Inconnu cell (slice 064)', () => {
+    data.unknownCells = [ [ 55, 55 ] ]
+    renderMap()
+    click(pointOf(55, 55))
+    expect(screen.getAllByRole('menuitem').map(item => item.textContent)).toEqual([ 'Explorer', 'Détails' ])
+  })
+
+  it('advances the scouts of a reconnaissance from the cell menu, then leaves the mode (slice 064)', () => {
+    data.posts = [ { id: 'post-1', coordinates: { x: 54, y: 54 }, troops: [ { code: 'explorer', count: 3 } ] } ]
+    data.unknownCells = [ [ 55, 55 ] ]
+    const onSearchChange = renderMap(vi.fn(), vi.fn(), 'post-1')
+    expect(screen.getByRole('status')).toHaveTextContent('Avancer vers…')
+    click(pointOf(55, 55))
+    fireEvent.click(screen.getByRole('menuitem', { name: /Avancer vers…/ }))
+    expect(data.advance).toHaveBeenCalledWith({ post_id: 'post-1', destination: { x: 55, y: 55 } }, expect.anything())
+    data.advance.mock.calls[0][1].onSuccess()
+    expect(onSearchChange).toHaveBeenCalledWith({ from: undefined })
   })
 })

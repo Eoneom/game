@@ -97,7 +97,7 @@ const seed = ({ capacity = { used: 1, limit: 5 }, espionage = 1 } = {}) => {
   queryClient.setQueryData(allianceKeys.mine, { viewer_player_id: 'me', cooldown_until: null, alliance: null })
   const enemy: DestinationInfo = {
     kind: 'enemy_city',
-    settlement: { name: 'Brasier', alliance_tag: 'ABC', faction_code: FactionCode.THE_ASH_LITURGY },
+    settlement: { name: 'Brasier', alliance_tag: 'ABC', faction_code: FactionCode.THE_ASH_LITURGY, seen_at: null },
   }
   queryClient.setQueryData([ ...destinationKeys.info(ENEMY), null ], enemy)
 }

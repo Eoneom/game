@@ -1,6 +1,12 @@
+import {
+  isInViewOf,
+  isKnownTo,
+  type ViewerKnowledge,
+} from '#app/port/fog'
 import { CityInBounds } from '#app/port/repository/city'
 import { Repository } from '#app/port/repository/generic'
 import { OutpostInBounds } from '#app/port/repository/outpost'
+import type { MapSighting } from '#app/port/repository/map-knowledge'
 import { FactionCode } from '#core/faction/constant/code'
 import { OutpostType } from '#core/outpost/constant/type'
 import {
@@ -23,6 +29,10 @@ interface SettlementOwner {
   alliance_tag: string | null
   relation: MarkerRelation
   coordinates: Coordinates
+  /** `null`: seen live (En vue, own or allied); otherwise when the viewer or an ally last saw it (slice 064). */
+  seen_at: number | null
+  /** A snapshot from the sightings: the situation may have changed. */
+  stale: boolean
 }
 
 export type CityMarker = SettlementOwner & {
@@ -51,17 +61,21 @@ export const describeSettlements = async ({
   viewer_id,
   cities,
   outposts,
+  sightings = [],
 }: {
   repository: Repository
   viewer_id: string
   cities: CityInBounds[]
   outposts: OutpostInBounds[]
+  /** Settlements known from the sightings only (slice 064): shown as they were seen. */
+  sightings?: MapSighting[]
 }): Promise<DescribedSettlements> => {
   const player_ids = [
     ...new Set([
       viewer_id,
       ...cities.map(({ city }) => city.player_id),
-      ...outposts.map(({ outpost }) => outpost.player_id)
+      ...outposts.map(({ outpost }) => outpost.player_id),
+      ...sightings.map(sighting => sighting.owner_player_id),
     ])
   ]
 
@@ -95,7 +109,7 @@ export const describeSettlements = async ({
     alliance_id: tag_by_player_id.get(viewer_id)?.alliance_id ?? null
   }
 
-  const describeOwner = (player_id: string, coordinates: Coordinates): SettlementOwner | null => {
+  const describeOwner = (player_id: string, coordinates: Coordinates, seen_at: number | null = null): SettlementOwner | null => {
     const owner = player_by_id.get(player_id)
     if (!owner) {
       return null
@@ -115,7 +129,9 @@ export const describeSettlements = async ({
           system_controlled: owner.system_controlled
         }
       }),
-      coordinates
+      coordinates,
+      seen_at,
+      stale: seen_at !== null,
     }
   }
 
@@ -148,9 +164,76 @@ export const describeSettlements = async ({
     }
   }
 
+  for (const sighting of sightings) {
+    const owner = describeOwner(sighting.owner_player_id, sighting.coordinates, sighting.seen_at)
+    if (!owner) {
+      continue
+    }
+    if (sighting.kind === 'city') {
+      city_markers.push({
+        ...owner,
+        id: sighting.settlement_id,
+        name: sighting.city_name ?? '',
+        size: sighting.city_size ?? 1,
+      })
+    } else if (sighting.outpost_type) {
+      outpost_markers.push({
+        ...owner,
+        id: sighting.settlement_id,
+        type: sighting.outpost_type,
+      })
+    }
+  }
+
   return {
     viewer,
     cities: city_markers,
     outposts: outpost_markers
+  }
+}
+
+const cellKey = ({
+  x, y
+}: Coordinates): string => `${x}:${y}`
+
+/**
+ * What the viewer may see of the settlements in bounds (slice 064 §6): live on En vue cells and their own (and
+ * allies') wherever they stand; on other Cartographié cells the latest sighting of the viewer and their allies;
+ * nothing on Inconnu cells. Everything live when the viewer ignores the fog.
+ */
+export const filterSettlementsForViewer = async ({
+  viewer,
+  cities,
+  outposts,
+  bounds,
+}: {
+  viewer: ViewerKnowledge
+  cities: CityInBounds[]
+  outposts: OutpostInBounds[]
+  bounds: { min_x: number, max_x: number, min_y: number, max_y: number }
+}): Promise<{ cities: CityInBounds[], outposts: OutpostInBounds[], sightings: MapSighting[] }> => {
+  if (viewer.knowledge === null) {
+    return {
+      cities,
+      outposts,
+      sightings: [],
+    }
+  }
+  const members = new Set(viewer.member_ids)
+  const live = (player_id: string, coordinates: Coordinates) => members.has(player_id) || isInViewOf(viewer, coordinates)
+  const sightings = (await viewer.sightings(bounds)).filter(sighting => isKnownTo(viewer, sighting.coordinates)
+    && !isInViewOf(viewer, sighting.coordinates)
+    && !members.has(sighting.owner_player_id))
+  const live_cities = cities.filter(entry => live(entry.city.player_id, entry.coordinates))
+  const live_outposts = outposts.filter(entry => live(entry.outpost.player_id, entry.coordinates))
+  // A member's settlement standing where a sighting remembers another one: the live one wins.
+  const live_cells = new Set([
+    ...live_cities.map(entry => cellKey(entry.coordinates)),
+    ...live_outposts.map(entry => cellKey(entry.coordinates)),
+  ])
+  return {
+    cities: live_cities,
+    outposts: live_outposts,
+    sightings: sightings.filter(sighting => !live_cells.has(cellKey(sighting.coordinates))),
   }
 }

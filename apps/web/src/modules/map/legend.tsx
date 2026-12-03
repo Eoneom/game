@@ -1,7 +1,8 @@
 import React, { useState } from 'react'
 
 import { PRIVATE_SITE_OUTLINE, RELATION_ORDER, RELATION_STYLES, SITE_COLOR, WRECKAGE_COLOR, movementLegend, relationGlyph } from '#map/helper'
-import { FEATURE_LABELS, TERRAIN_LABELS, TERRAIN_LEGEND, terrainColor } from '#map/relief'
+import { FEATURE_LABELS, TERRAIN_LABELS, TERRAIN_LEGEND, UNKNOWN_COLOR, terrainColor } from '#map/relief'
+import { FOG_COPY } from '#map/fog'
 import { Feature, type WorldMarkerRelation } from '@eoneom/api-client'
 import { TERRAIN_BIN_BOUNDS, TERRAIN_METRIC_LABELS, TERRAIN_RAMPS, terrainBinLabel } from '#map/overlays'
 import { MapLayers } from '#map/search'
@@ -89,7 +90,14 @@ export const MapLegend: React.FC<Props> = ({ layers }) => {
           </li>
         ))}
       </ul>
-      <p className="m-0 mt-1 text-caption text-label">Taille : niveau total des bâtiments. ◆ avant-poste, ◇ camp temporaire.</p>
+      <p className="m-0 mt-1 text-caption text-label">Taille : niveau total des bâtiments. ◆ avant-poste, ◇ camp temporaire. Estompé, contour pointillé : vu autrefois.</p>
+      <h3 className="m-0 mt-3 text-meta font-semibold text-label">Brouillard</h3>
+      <ul className="m-0 list-none space-y-1 p-0">
+        <li className="flex items-center gap-2"><Swatch color={UNKNOWN_COLOR} />{FOG_COPY.state.unknown} : jamais vu</li>
+        <li className="flex items-center gap-2"><Swatch color="rgb(73, 70, 48)" />{FOG_COPY.state.mapped} : connu, hors de vue</li>
+        <li className="flex items-center gap-2"><Swatch color={terrainColor(TERRAIN_LEGEND[4])} />{FOG_COPY.state.in_view} : autour de vos villes, avant-postes et éclaireurs</li>
+        <li className="flex items-center gap-2"><span aria-hidden className="inline-block h-3.5 w-3.5 shrink-0 text-center leading-none">⚑</span>Troupes repérées ; œil : vos éclaireurs en reconnaissance</li>
+      </ul>
       <h3 className="m-0 mt-3 text-meta font-semibold text-label">Terrain</h3>
       <ul className="m-0 grid list-none grid-cols-2 gap-x-2 gap-y-1 p-0">
         {TERRAIN_LEGEND.map(terrain => (
@@ -135,7 +143,7 @@ export const MapLegend: React.FC<Props> = ({ layers }) => {
             ))}
           </ul>
           <p className="m-0 mt-1 text-caption text-label">
-            Cases explorées seulement (×{String(TERRAIN_BIN_BOUNDS[0]).replace('.', ',')} … ×{String(TERRAIN_BIN_BOUNDS[TERRAIN_BIN_BOUNDS.length - 1]).replace('.', ',')}); hachures : inexplorée.
+            Cases cartographiées seulement (×{String(TERRAIN_BIN_BOUNDS[0]).replace('.', ',')} … ×{String(TERRAIN_BIN_BOUNDS[TERRAIN_BIN_BOUNDS.length - 1]).replace('.', ',')}); hachures : inconnue.
           </p>
         </>
       )}

@@ -33,6 +33,10 @@ export const STORED_COUNTER_CODES = [
   // Slice 056: guild board jobs delivered as a member and posted as a requester.
   'guild_jobs_delivered',
   'guild_jobs_posted',
+  // Slice 064: cells newly Cartographié (never from an alliance copy), hops from a reconnaissance, first contacts.
+  'cells_mapped',
+  'reconnaissance_hops',
+  'first_contacts',
 ] as const
 
 export type StoredCounterCode = typeof STORED_COUNTER_CODES[number]

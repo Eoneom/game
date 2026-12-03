@@ -8,6 +8,8 @@ import { useListCities } from '#city/hooks'
 import { useListOutposts } from '#outpost/hooks'
 import { useListIncomingMovements } from '#troop/hooks'
 import { compareCoordinates, formatCoordinates } from '#helpers/coordinates'
+import { useReconnaissances } from '#movement/reconnaissance/hooks'
+import { useStartAdvance } from '#movement/reconnaissance/navigation'
 
 interface SwitchTarget {
   kind: 'city' | 'outpost'
@@ -54,6 +56,9 @@ export const LocationSwitcher: React.FC = () => {
   const { data: citiesData } = useListCities()
   const { data: outpostsData } = useListOutposts()
   const { data: incoming = [] } = useListIncomingMovements()
+  // Slice 064: reconnaissances are listed too; choosing one puts the world in « Avancer vers… » mode around it.
+  const { data: reconnaissances = [] } = useReconnaissances()
+  const startAdvance = useStartAdvance()
   const navigate = useNavigate() as unknown as ShellNavigate
   const pathname = useRouterState({ select: state => state.location.pathname })
   const [ open, setOpen ] = useState(false)
@@ -164,6 +169,28 @@ export const LocationSwitcher: React.FC = () => {
               )
             })}
           </ul>
+          {reconnaissances.length > 0 ? (
+            <>
+              <p className="m-0 mt-1 px-2 py-1 text-caption uppercase tracking-wider text-label">Reconnaissances {reconnaissances.length}</p>
+              <ul className="m-0 list-none p-0">
+                {reconnaissances.map(post => (
+                  <li key={post.id}>
+                    <button
+                      type="button"
+                      className="flex w-full cursor-pointer items-center gap-2 rounded-sm border-l-2 border-transparent px-2 py-1.5 text-left text-body text-amber-dim hover:bg-chrome-3/60 hover:text-amber"
+                      onClick={() => {
+                        setOpen(false)
+                        startAdvance(post)
+                      }}
+                    >
+                      <span className="min-w-0 flex-1 truncate">Éclaireurs {formatCoordinates(post.coordinates)}</span>
+                      <span className="shrink-0 text-caption text-label">Avancer vers…</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
         </div>
       ) : null}
     </div>

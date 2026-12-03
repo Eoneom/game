@@ -4,7 +4,6 @@ import { runCommand } from '#command/run'
 import { AppService } from '#app/service'
 import { ReportFactory } from '#core/communication/report/factory'
 import { ReportType } from '#core/communication/value/report-type'
-import { revealWreckage } from '#app/command/wreckage/reveal'
 import {
   arriveAtSite,
   findTrouvaille,
@@ -16,6 +15,15 @@ import { TroopError } from '#core/troop/error'
 import { MovementEntity } from '#core/troop/movement/entity'
 import { SiteService } from '#core/site/service'
 import { TROUVAILLE_CHANCE } from '#core/expedition/constant/rules'
+import { TechnologyCode } from '#core/technology/constant/code'
+import { FieldPostService } from '#core/troop/post/service'
+import {
+  scoutRevealRadius,
+  TROUVAILLE_MIN_NEW_CELLS,
+} from '#core/world/fog/constant'
+import type { ArrivalMap } from '#core/world/fog/report'
+import { discCells } from '#core/world/fog/vision'
+import { decodePath } from '#core/world/path/encoding'
 
 export interface FinishTroopExploreMovementParams {
   player_id: string
@@ -34,9 +42,10 @@ export const SITE_GONE_NOTE = 'Le site a été vidé avant votre arrivée.'
 export const SITE_ALREADY_VISITED_NOTE = 'Vous avez déjà fouillé ce site.'
 
 /**
- * Arrival of an `explore` movement (slices 010, 048, 049): the cell is explored and its wreckage seen; then, for a
- * human player, an expedition draws its site event and waits at the site, or a plain explore may find a trouvaille.
- * Otherwise the `exploration` report and the return trip as before. System players never trigger site events.
+ * Arrival of an `explore` movement (slices 010, 048, 049, 064): every cell of the path and the scout disc around the
+ * destination become Cartographié, with their wreckage. Then, for a human player, an expedition draws its site event
+ * and waits at the site, or a plain explore that mapped new ground may find a trouvaille. Otherwise a scout-only party
+ * stays in reconnaissance on the cell, and anything else goes home (a hop's return goes to the nearest own city).
  */
 export async function finishTroopExploreMovement({
   player_id,
@@ -45,6 +54,7 @@ export async function finishTroopExploreMovement({
 }: FinishTroopExploreMovementParams): Promise<FinishTroopExploreMovementResult> {
   return runCommand('troop:finish:explore', async () => {
     const repository = Factory.getRepository()
+    const fog = Factory.getFogPort()
 
     const movement = await repository.movement.getById(movement_id)
 
@@ -52,25 +62,39 @@ export async function finishTroopExploreMovement({
       throw new Error(TroopError.MOVEMENT_NOT_OWNER)
     }
 
-    const [
-      troops,
-      exploration,
-      explored_cell_ids
-    ] = await Promise.all([
-      repository.troop.listByMovement({ movement_id }),
-      repository.exploration.get({ player_id }),
-      AppService.getExploredCellIds({ coordinates: movement.destination }),
-    ])
+    const troops = await repository.troop.listByMovement({ movement_id })
+    const has_scout = FieldPostService.hasScout(troops)
+    const espionage_level = has_scout
+      ? (await AppService.getTechnologyLevels({
+        player_id,
+        codes: [ TechnologyCode.ESPIONAGE ],
+      }))[TechnologyCode.ESPIONAGE]
+      : 0
 
-    const updated_exploration = exploration.exploreCells(explored_cell_ids)
-
-    // The explorer sees the wreckage of the explored cells (slice 048); the report holds the destination's.
-    await revealWreckage({
-      player_ids: [ player_id ],
-      cell_ids: explored_cell_ids,
-      seen_at: arrived_at,
-      source: WreckageSource.EXPLORATION,
+    // Slice 064 §4: the path crossed and the scout disc around the destination (radius 0 without a scout).
+    const radius = scoutRevealRadius({
+      has_scout,
+      espionage_level,
     })
+    const path_cells = movement.path ? decodePath(movement.path) : [ movement.destination ]
+    const revealed = await fog.reveal({
+      player_id,
+      cells: [
+        ...path_cells,
+        ...discCells(movement.destination, radius),
+      ],
+      at: arrived_at,
+      source: 'explore',
+      // The explorer sees the wreckage of the mapped cells (slice 048); the report holds the destination's.
+      wreckage: WreckageSource.EXPLORATION,
+    })
+    const map: ArrivalMap = {
+      cells_revealed: revealed.newly,
+      path_cells: path_cells.length,
+      radius,
+      sites_found: revealed.sites_found,
+      contacts: revealed.contacts,
+    }
     const destination_cell = await repository.cell.getCell({ coordinates: movement.destination })
     const [ seen ] = await repository.cell_wreckage.listByCellIds({ cell_ids: [ destination_cell.id ] })
     const wreckage_seen = {
@@ -79,17 +103,22 @@ export async function finishTroopExploreMovement({
       plasma: seen?.plasma ?? 0,
     }
 
-    await repository.exploration.updateOne(updated_exploration)
     // « Repérage » (slice 056): the requester learns the cells around the explored one.
     await Factory.getGuildPort().onExploreArrived({
       player_id,
       destination: movement.destination,
       at: arrived_at,
     })
-    await Factory.getObjectiveRecorder().count({
-      player_id,
-      counter: 'explorations_finished',
-    })
+    // A hop starts on a field cell: its way home leads to the nearest own settlement (slice 064 §5).
+    const home = await fog.returnHome({ movement })
+    const is_hop = !home || home.x !== movement.origin.x || home.y !== movement.origin.y
+    // A hop that mapped nothing new does not count (no farming of « Éclaireur »).
+    if (!is_hop || revealed.newly > 0) {
+      await Factory.getObjectiveRecorder().count({
+        player_id,
+        counter: 'explorations_finished',
+      })
+    }
 
     // Slice 049: expeditions and trouvailles, for human players only.
     const owner = await repository.player.get(player_id)
@@ -109,6 +138,7 @@ export async function finishTroopExploreMovement({
             site,
             troops,
             arrived_at,
+            map,
           })
           if (waiting) {
             return {
@@ -124,10 +154,13 @@ export async function finishTroopExploreMovement({
           arrived_at,
           wreckage_seen,
           note: already_visited ? SITE_ALREADY_VISITED_NOTE : SITE_GONE_NOTE,
+          map,
         })
       }
 
-      const trouvaille = Factory.getRandomSource().next() < TROUVAILLE_CHANCE ? findTrouvaille() : null
+      // The trouvaille rewards new ground only (slice 064 §9).
+      const rolls = revealed.newly >= TROUVAILLE_MIN_NEW_CELLS
+      const trouvaille = rolls && Factory.getRandomSource().next() < TROUVAILLE_CHANCE ? findTrouvaille() : null
       if (trouvaille) {
         return resolveTrouvaille({
           owner,
@@ -136,6 +169,7 @@ export async function finishTroopExploreMovement({
           troops,
           arrived_at,
           wreckage_seen,
+          map,
         })
       }
     }
@@ -151,16 +185,39 @@ export async function finishTroopExploreMovement({
       },
     })
 
-    const {
-      base_movement, base_arrive_at
-    } = await createReturnBaseTrip({
-      inbound_movement: movement,
+    const post = await fog.stay({
+      movement,
       troops,
-      arrived_at,
-      schedule: 'if_future',
+      cargo: movement.resources,
+      at: arrived_at,
     })
 
+    let base_movement: MovementEntity | null = null
+    let base_arrive_at: number | null = null
+    if (!post && home) {
+      ({
+        base_movement, base_arrive_at
+      } = await createReturnBaseTrip({
+        inbound_movement: movement,
+        troops,
+        arrived_at,
+        schedule: 'if_future',
+        home,
+      }))
+    } else if (!post) {
+      // No settlement left to go home to: the troops are lost (slice 064 §5).
+      await Promise.all(troops.map(troop => repository.troop.delete(troop.id)))
+      await repository.movement.delete(movement.id)
+    }
+
     await repository.report.create(report)
+    await fog.saveReportMap({
+      report_id: report.id,
+      map: {
+        ...map,
+        outcome: post ? 'reconnaissance' : 'return',
+      },
+    })
 
     return {
       base_movement,

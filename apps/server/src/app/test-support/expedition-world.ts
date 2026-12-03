@@ -24,7 +24,6 @@ import { MovementEntity } from '#core/troop/movement/entity'
 import { CellEntity } from '#core/world/cell/entity'
 import { Terrain } from '#core/world/value/terrain'
 import type { Coordinates } from '#core/world/value/coordinates'
-import { ExplorationEntity } from '#core/world/exploration/entity'
 import { id } from '#shared/identification'
 
 const SIZE = 30
@@ -69,7 +68,6 @@ export class ExpeditionWorld {
   readonly troops = new Map<string, TroopEntity>()
   readonly reports: { report: ReportEntity, metadata: ReportExpeditionMetadata | null }[] = []
   readonly scheduled: { queue: string, args: unknown }[] = []
-  exploration: ExplorationEntity
   readonly repository: Repository
 
   constructor() {
@@ -92,11 +90,6 @@ export class ExpeditionWorld {
         }))
       }
     }
-    this.exploration = ExplorationEntity.create({
-      id: id(),
-      player_id: this.player_id,
-      cell_ids: [],
-    })
     this.repository = this.buildRepository()
   }
 
@@ -206,7 +199,6 @@ export class ExpeditionWorld {
       attack: 1,
       life: 1,
     } as never)
-    vi.spyOn(AppService, 'getExploredCellIds').mockImplementation(async ({ coordinates }) => [ this.cellAt(coordinates).id ])
   }
 
   private buildRepository(): Repository {
@@ -241,11 +233,9 @@ export class ExpeditionWorld {
         list: vi.fn(async () => []),
       },
       outpost: { listInBounds: vi.fn(async () => []) },
-      exploration: {
-        get: vi.fn(async () => this.exploration),
-        updateOne: vi.fn(async (entity: ExplorationEntity) => {
-          this.exploration = entity
-        }),
+      technology: {
+        list: vi.fn(async () => []),
+        getLevel: vi.fn(async () => 0),
       },
       movement: {
         getById: vi.fn(async (movement_id: string) => {

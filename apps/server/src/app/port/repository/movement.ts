@@ -6,6 +6,9 @@ export type MovementRepository = GenericRepository<MovementEntity> & {
 
   list(query: { player_id: string }): Promise<MovementEntity[]>
 
+  /** Every movement of the world still travelling at `at` (`arrive_at` after it, slice 064 sightings). */
+  listInFlight(query: { at: number }): Promise<MovementEntity[]>
+
   /** Movements counted toward the cap (slice 028): exchange convoys and their return trips excluded (slice 035). */
   countByPlayer(query: { player_id: string }): Promise<number>
 

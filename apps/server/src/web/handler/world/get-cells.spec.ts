@@ -47,7 +47,7 @@ const queryResult = {
       solar_coefficient: 1.1
     }
   ],
-  explored_cell_ids: [ 'cell1' ],
+  known_cell_ids: [ 'cell1' ],
   viewer_faction_code: FactionCode.THE_CONFEDERATION,
   settlements: {
     cities: [
@@ -126,7 +126,7 @@ describe('worldGetCellsHandler', () => {
     expect(next).toHaveBeenCalledWith(error)
   })
 
-  it('omits characteristic when detail=terrain even if explored', async () => {
+  it('omits characteristic when detail=terrain even if known, and strips unknown cells (slice 064)', async () => {
     req.query = {
       ...req.query,
       detail: 'terrain',
@@ -161,7 +161,7 @@ describe('worldGetCellsHandler', () => {
               y: 3,
             },
             terrain: Terrain.FOREST,
-            explored: true,
+            known: true,
             characteristic: undefined,
           },
           {
@@ -169,9 +169,7 @@ describe('worldGetCellsHandler', () => {
               x: 2,
               y: 4,
             },
-            terrain: Terrain.PLAIN,
-            explored: false,
-            characteristic: undefined,
+            known: false,
           },
         ],
         settlements: {
@@ -198,7 +196,7 @@ describe('worldGetCellsHandler', () => {
               y: 3
             },
             terrain: Terrain.FOREST,
-            explored: true,
+            known: true,
             characteristic: {
               resource_coefficient: {
                 plastic: 1.2,
@@ -212,9 +210,7 @@ describe('worldGetCellsHandler', () => {
               x: 2,
               y: 4
             },
-            terrain: Terrain.PLAIN,
-            explored: false,
-            characteristic: undefined
+            known: false,
           }
         ],
         settlements: queryResult.settlements

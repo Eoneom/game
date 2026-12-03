@@ -468,3 +468,7 @@ Inside the shell `PlayerLink` opens the profile in the detail panel (`detail=pla
 ## UI consistency (slice 067)
 
 `PlayerLink` is added to alliance applications, reinforcement owner and host, guild job requester and taker, the guild report other player and route endpoints of allies. Names without an id (incoming attacker, spy target owner) show in their faction colour, unlinked.
+
+## Fog and reconnaissance (slice 064)
+
+Profiles add `map_share` (per mille of the continent's land the player mapped): « Carte : 3,2 % du continent ». See [`064`](../064-fog-and-reconnaissance/spec.md).

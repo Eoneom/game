@@ -32,6 +32,7 @@ import { RelicReportDetails, battleRelicLines } from '#communication/report/reli
 import { CaravanReportDetails, WorldEventReportDetails } from '#communication/report/world-event-details'
 import { GuildReportDetails } from '#communication/report/guild-details'
 import { TerraformReportDetails } from '#terraform/report-details'
+import { ContactReportDetails, ReportMapSection } from '#communication/report/map-details'
 import { artImageProps } from '#ui/art-image'
 import { ExchangeResourceLabels, ExchangeSideLabels } from '#exchange/translations'
 import { ExchangeLots, ExchangePrice } from '#exchange/amounts'
@@ -97,6 +98,10 @@ export const ReportDetails: React.FC<Props> = ({ report }) => {
     return <CaravanReportDetails report={report} caravan={report.caravan} />
   }
 
+  if (report.type === ReportType.CONTACT && report.contact) {
+    return <ContactReportDetails report={report} contact={report.contact} />
+  }
+
   if (report.type === ReportType.COLLECT) {
     return <CollectReportDetails report={report} />
   }
@@ -110,6 +115,7 @@ export const ReportDetails: React.FC<Props> = ({ report }) => {
         <h2 className="details-section">Source : <CoordinatesLink coordinates={report.origin} /></h2>
         <h2 className="details-section">Destination : <CoordinatesLink coordinates={report.destination} /></h2>
         {wreckage_line && <p className="details-meta">{wreckage_line}</p>}
+        {report.map && <ReportMapSection map={report.map} />}
         <h2 className="details-section">Troupes</h2>
         <ul>
           {report.troops.map(troop => <li key={troop.code}>{TroopTranslations[troop.code].name} {troop.count}</li>)}

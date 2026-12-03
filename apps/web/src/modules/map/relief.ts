@@ -1,4 +1,4 @@
-import { FEATURE_BITS, Feature, Terrain, WorldTerrainDataResponse } from '@eoneom/api-client'
+import { FEATURE_BITS, Feature, Terrain, UNKNOWN_TERRAIN_INDEX, WorldTerrainDataResponse, WorldMapRevealedEventPayload } from '@eoneom/api-client'
 
 /**
  * Shaded relief of the world (slice 055 §8): the terrain arrays of `GET /world/terrain`, one muted colour per terrain
@@ -14,6 +14,8 @@ export interface WorldTerrainGrid {
   ids: Terrain[]
   altitude: Uint8Array
   features: Uint8Array
+  /** Terrain id of an Inconnu cell (slice 064): nobody of the viewer's side has seen it. */
+  unknown_index: number
 }
 
 const decodeBase64 = (value: string): Uint8Array => {
@@ -41,7 +43,39 @@ const decodeTerrainArrays = (data: WorldTerrainDataResponse): WorldTerrainGrid =
   ids: data.terrain_ids,
   altitude: decodeBase64(data.altitude),
   features: decodeBase64(data.features),
+  unknown_index: data.unknown_index ?? UNKNOWN_TERRAIN_INDEX,
 })
+
+/** Whether the viewer's side has mapped the cell (slice 064); `false` outside the world. */
+export const isCellKnown = (grid: WorldTerrainGrid, coordinates: { x: number; y: number }): boolean => {
+  const index = cellIndex(grid, coordinates.x, coordinates.y)
+  return index >= 0 && grid.terrain[index] !== grid.unknown_index
+}
+
+/**
+ * Cells just mapped (`world:map-revealed`, slice 064) written into a copy of the grid: the terrain layer redraws
+ * without downloading the world again. Returns the same grid when nothing changed.
+ */
+export const patchTerrain = (grid: WorldTerrainGrid, cells: WorldMapRevealedEventPayload['cells']): WorldTerrainGrid => {
+  const changed = cells.filter(([ x, y ]) => {
+    const index = cellIndex(grid, x, y)
+    return index >= 0 && grid.terrain[index] === grid.unknown_index
+  })
+  if (changed.length === 0) return grid
+  const next: WorldTerrainGrid = {
+    ...grid,
+    terrain: grid.terrain.slice(),
+    altitude: grid.altitude.slice(),
+    features: grid.features.slice(),
+  }
+  for (const [ x, y, terrain, altitude, features ] of changed) {
+    const index = cellIndex(grid, x, y)
+    next.terrain[index] = terrain
+    next.altitude[index] = altitude
+    next.features[index] = features
+  }
+  return next
+}
 
 const cellIndex = (grid: Pick<WorldTerrainGrid, 'size'>, x: number, y: number): number =>
   x < 1 || y < 1 || x > grid.size || y > grid.size ? -1 : (y - 1) * grid.size + (x - 1)
@@ -52,11 +86,11 @@ export interface CellTerrain {
   features: Feature[]
 }
 
-/** Terrain, altitude and features of one cell; `undefined` outside the world or before the download. */
+/** Terrain, altitude and features of one cell; `undefined` outside the world, before the download or on an Inconnu cell. */
 export const cellTerrain = (grid: WorldTerrainGrid | undefined, coordinates: { x: number; y: number }): CellTerrain | undefined => {
   if (!grid) return undefined
   const index = cellIndex(grid, coordinates.x, coordinates.y)
-  if (index < 0) return undefined
+  if (index < 0 || grid.terrain[index] === grid.unknown_index) return undefined
   const flags = grid.features[index]
   return {
     terrain: grid.ids[grid.terrain[index]] ?? Terrain.PLAIN,
@@ -121,6 +155,10 @@ const TERRAIN_RGB: Record<Terrain, [number, number, number]> = {
 
 export const terrainColor = (terrain: Terrain): string => `rgb(${TERRAIN_RGB[terrain].join(', ')})`
 
+/** Inconnu cells (slice 064): an old parchment, darker than any land and apart from the sea, with a faint grain. */
+const UNKNOWN_RGB: [number, number, number] = [ 38, 33, 27 ]
+export const UNKNOWN_COLOR = `rgb(${UNKNOWN_RGB.join(', ')})`
+
 /** Legend order: water, wet, open, heat, wood, relief, human. */
 export const TERRAIN_LEGEND: Terrain[] = [
   Terrain.SEA,
@@ -163,11 +201,15 @@ export const hillshade = (grid: WorldTerrainGrid): Float32Array => {
   for (let y = 1; y <= size; y++) {
     for (let x = 1; x <= size; x++) {
       const index = (y - 1) * size + (x - 1)
-      if (WATER.has(grid.ids[grid.terrain[index]])) {
+      if (grid.terrain[index] === grid.unknown_index || WATER.has(grid.ids[grid.terrain[index]])) {
         shade[index] = 1
         continue
       }
-      const at = (cx: number, cy: number) => altitude[(Math.min(size, Math.max(1, cy)) - 1) * size + (Math.min(size, Math.max(1, cx)) - 1)]
+      // An Inconnu neighbour (altitude 0) would carve a cliff along the edge of the map: it takes the cell's height.
+      const at = (cx: number, cy: number) => {
+        const neighbour = (Math.min(size, Math.max(1, cy)) - 1) * size + (Math.min(size, Math.max(1, cx)) - 1)
+        return grid.terrain[neighbour] === grid.unknown_index ? altitude[index] : altitude[neighbour]
+      }
       const dzdx = (at(x + 1, y) - at(x - 1, y)) / 2 * SHADE_Z
       const dzdy = (at(x, y + 1) - at(x, y - 1)) / 2 * SHADE_Z
       const length = Math.hypot(dzdx, dzdy, 1)
@@ -187,8 +229,10 @@ export const reliefPixels = (grid: WorldTerrainGrid): Uint8ClampedArray<ArrayBuf
   for (let y = 1; y <= size; y++) {
     for (let x = 1; x <= size; x++) {
       const index = (y - 1) * size + (x - 1)
-      const [ r, g, b ] = TERRAIN_RGB[grid.ids[grid.terrain[index]] ?? Terrain.PLAIN]
-      const factor = shade[index]
+      const unknown = grid.terrain[index] === grid.unknown_index
+      const [ r, g, b ] = unknown ? UNKNOWN_RGB : TERRAIN_RGB[grid.ids[grid.terrain[index]] ?? Terrain.PLAIN]
+      // The parchment grain: a fixed ±4 per cell, so the unknown reads as a surface rather than a hole.
+      const factor = unknown ? 1 + (((x * 7 + y * 13) % 9) - 4) / 100 : shade[index]
       const offset = ((size - y) * size + (x - 1)) * 4
       pixels[offset] = r * factor
       pixels[offset + 1] = g * factor

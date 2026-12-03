@@ -14,7 +14,7 @@ import {
 } from '#map/cell-menu'
 
 const context = (overrides: Partial<MapCellContext> = {}): MapCellContext => ({
-  explored: true,
+  state: 'in_view',
   city: null,
   outpost: null,
   isOrigin: false,
@@ -31,14 +31,31 @@ const summary = (ctx: MapCellContext) => mapCellActions(ctx).actions.map(action 
 ])
 
 describe('map cell menu gating (slice 044)', () => {
-  it('offers only exploration on an unexplored empty cell', () => {
-    expect(summary(context({ explored: false }))).toEqual([ [ 'Explorer', MovementAction.EXPLORE, null ] ])
+  it('offers only exploration on an Inconnu cell (slice 064)', () => {
+    expect(summary(context({ state: 'unknown' }))).toEqual([ [ 'Explorer', MovementAction.EXPLORE, null ] ])
   })
 
-  it('attacks and spies a settlement seen on an unexplored cell (the server needs no exploration for those)', () => {
+  it('keeps the actions of a settlement remembered on a Cartographié cell, with the stale hint (slice 064)', () => {
     const hostile = [ [ 'Attaquer', MovementAction.ATTACK, null ], [ 'Espionner', MovementAction.SPY, null ] ]
-    expect(summary(context({ explored: false, espionageLevel: 1, city: { id: 'c', relation: 'enemy' } }))).toEqual(hostile)
-    expect(summary(context({ explored: false, espionageLevel: 1, city: { id: 'c', relation: 'system' } }))).toEqual(hostile)
+    const seenAt = Date.now() - 3 * 24 * 3600_000
+    const result = mapCellActions(context({ state: 'mapped', espionageLevel: 1, city: { id: 'c', relation: 'enemy' }, seenAt }))
+    expect(summary(context({ state: 'mapped', espionageLevel: 1, city: { id: 'c', relation: 'system' }, seenAt }))).toEqual(hostile)
+    expect(result.stale).toBe('Vu il y a 3 j : la situation a pu changer')
+    // A live settlement has no hint.
+    expect(mapCellActions(context({ city: { id: 'c', relation: 'enemy' } })).stale).toBeUndefined()
+  })
+
+  it('offers « Avancer vers… » from a reconnaissance on any passable cell, « Explorer le site » on its own cell (slice 064)', () => {
+    const fromReconnaissance = { post_id: 'post-1', coordinates: { x: 5, y: 5 } }
+    const advance = mapCellActions(context({ state: 'unknown', coordinates: { x: 6, y: 5 }, fromReconnaissance })).actions[0]
+    expect(advance).toMatchObject({ key: 'advance', label: 'Avancer vers…', advance: { post_id: 'post-1' }, hint: 'Depuis la reconnaissance (5, 5)' })
+    // Neither on its own empty cell nor on an impassable one.
+    expect(mapCellActions(context({ coordinates: { x: 5, y: 5 }, fromReconnaissance })).actions.some(action => action.advance)).toBe(false)
+    expect(mapCellActions(context({ coordinates: { x: 6, y: 5 }, terrain: Terrain.SEA, fromReconnaissance })).actions.some(action => action.advance)).toBe(false)
+    const site = mapCellActions(context({ coordinates: { x: 5, y: 5 }, site: { kind: 'trace', visited_by_me: false }, fromReconnaissance })).actions[0]
+    expect(site).toMatchObject({ label: 'Explorer le site', advance: { post_id: 'post-1' } })
+    // The post already holds a movement slot: the cap does not disable it.
+    expect(mapCellActions(context({ coordinates: { x: 6, y: 5 }, movementCapacity: { used: 5, limit: 5 }, fromReconnaissance })).actions[0].disabledReason).toBeUndefined()
   })
 
   it('settles an empty explored cell, disabled at the outpost cap; never offers an attack there', () => {
@@ -109,8 +126,8 @@ describe('map cell menu gating (slice 044)', () => {
     expect(collect({ outpost: { id: 'o', relation: 'system' } })).toEqual(offered)
     // Without a record, nothing tells the player there is wreckage: no entry (never a leak).
     expect(summary(context({ city: { id: 'c', relation: 'enemy' } })).some(([ , action ]) => action === MovementAction.COLLECT)).toBe(false)
-    // Never on an unexplored cell.
-    expect(summary(context({ explored: false, knownWreckage: true }))).toEqual([ [ 'Explorer', MovementAction.EXPLORE, null ] ])
+    // Never on an Inconnu cell.
+    expect(summary(context({ state: 'unknown', knownWreckage: true }))).toEqual([ [ 'Explorer', MovementAction.EXPLORE, null ] ])
   })
 
   it('replaces the same-faction notice with « Récupérer », and is the only action on the own cell', () => {
@@ -141,13 +158,13 @@ describe('map cell menu: sites of interest (slice 049)', () => {
       [ 'Explorer le site', MovementAction.EXPLORE, null ],
       [ 'Établir un avant-poste', MovementAction.BASE, 'Impossible sur un site d\'intérêt' ],
     ])
-    expect(summary(context({ explored: false, site: { kind: 'public', visited_by_me: false } }))).toEqual([
+    expect(summary(context({ state: 'unknown', site: { kind: 'public', visited_by_me: false } }))).toEqual([
       [ 'Explorer le site', MovementAction.EXPLORE, null ],
     ])
   })
 
   it('disables the site after the player searched it, never a private site', () => {
-    expect(summary(context({ explored: false, site: { kind: 'public', visited_by_me: true } }))).toEqual([
+    expect(summary(context({ state: 'unknown', site: { kind: 'public', visited_by_me: true } }))).toEqual([
       [ 'Explorer le site', MovementAction.EXPLORE, 'Déjà fouillé' ],
     ])
     expect(summary(context({ site: { kind: 'trace', visited_by_me: false } }))[0]).toEqual([ 'Explorer le site', MovementAction.EXPLORE, null ])
@@ -159,7 +176,7 @@ describe('map cell menu: sites of interest (slice 049)', () => {
 
   it('offers « Utiliser une relique ici » for each ready cell-target power, even with the movement cap reached (slice 050)', () => {
     const power = { copy_id: 'copy-1', power_id: 'compass.survey', name: 'Relevé', relic_name: 'La Boussole-Mère', cost: '500 eau' }
-    const { actions } = mapCellActions(context({ explored: false, movementCapacity: { used: 5, limit: 5 }, relicPowers: [ power ] }))
+    const { actions } = mapCellActions(context({ state: 'unknown', movementCapacity: { used: 5, limit: 5 }, relicPowers: [ power ] }))
     const relic = actions.find(action => action.relic)
     expect(relic).toMatchObject({
       label: 'Utiliser une relique ici',
@@ -182,7 +199,7 @@ describe('caravan cell (slice 053)', () => {
 describe('map cell menu terrain rules (slice 055)', () => {
   it('disables every movement towards sea, lakes and peaks', () => {
     for (const terrain of [ Terrain.SEA, Terrain.LAKE, Terrain.PEAK ]) {
-      expect(summary(context({ explored: false, terrain }))).toEqual([ [ 'Explorer', MovementAction.EXPLORE, impassableReason(terrain) ] ])
+      expect(summary(context({ state: 'unknown', terrain }))).toEqual([ [ 'Explorer', MovementAction.EXPLORE, impassableReason(terrain) ] ])
       expect(summary(context({ terrain })).every(([ , , reason ]) => reason === impassableReason(terrain))).toBe(true)
     }
     expect(impassableReason(Terrain.LAKE)).toBe('Infranchissable (Lac)')

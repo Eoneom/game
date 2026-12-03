@@ -30,6 +30,8 @@ export interface MapSearch {
   zoom?: MapZoomLevel
   /** Comma list of `movements`, `terrain` (or `terrain:<metric>`), `targets`, `wreckage`, `sites`, `events`; absent = default, empty = none. */
   layers?: string
+  /** « Avancer vers… » mode (slice 064): the id of the reconnaissance the map acts from. */
+  from?: string
 }
 
 const toInteger = (value: unknown): number | undefined => {
@@ -107,5 +109,6 @@ export const validateMapSearch = (search: Record<string, unknown>): MapSearch =>
     y: both ? y : undefined,
     zoom: zoom !== undefined && zoom >= MIN_ZOOM_LEVEL && zoom <= MAX_ZOOM_LEVEL ? zoom as MapZoomLevel : undefined,
     layers: typeof search.layers === 'string' && search.layers.trim() === '' ? '' : layers,
+    from: typeof search.from === 'string' && /^[0-9a-zA-Z-]{1,64}$/.test(search.from) ? search.from : undefined,
   }
 }

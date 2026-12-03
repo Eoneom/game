@@ -26,7 +26,7 @@ import { TroopCount } from '#core/troop/type'
 
 /** Detection level from which each incoming-attack field is revealed. */
 export const DETECTION_LEVEL_ALERT = 1
-const DETECTION_LEVEL_ATTACKER = 2
+export const DETECTION_LEVEL_ATTACKER = 2
 const DETECTION_LEVEL_UNIT_COUNT = 3
 const DETECTION_LEVEL_COMPOSITION = 4
 

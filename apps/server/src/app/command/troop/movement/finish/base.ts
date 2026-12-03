@@ -363,6 +363,13 @@ export async function finishTroopBaseMovement({
         cell_id: finish_save.outpost.cell_id,
         at: arrived_at,
       })
+      // Posts on the cell end, its disc is mapped, watchers see it (slice 064).
+      await Factory.getFogPort().onOutpostCreated({
+        player_id,
+        cell_id: finish_save.outpost.cell_id,
+        coordinates: destination_cell.coordinates,
+        at: arrived_at,
+      })
       await Factory.getObjectiveRecorder().count({
         player_id,
         counter: 'outposts_founded',

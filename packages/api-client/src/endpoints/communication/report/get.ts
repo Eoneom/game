@@ -1,4 +1,6 @@
 import type { ReportTerraformMetadata } from '@server-core/terraform/type'
+import type { ReportMap } from '@server-core/world/fog/report'
+import type { FactionCode } from '@server-core/faction/constant/code'
 import { ReportBattleMetadata } from '../../../types/report-battle'
 import {
   ReportSpyDetectedMetadata,
@@ -70,6 +72,16 @@ export interface CommunicationGetReportDataResponse {
   caravan?: ReportCaravanMetadata
   /** `guild` reports (slice 056). */
   guild?: ReportGuildMetadata
+  /** `exploration` and `expedition` reports: cells mapped, sites found, first contacts, outcome (slice 064). */
+  map?: ReportMap
+  /** `contact` reports: « Premier contact » (slice 064); `other_name` is `[TAG] Name`. */
+  contact?: {
+    other_player_id: string | null
+    other_name: string
+    coordinates: Coordinates
+    kind: 'city' | 'outpost'
+    faction_code: FactionCode
+  }
 }
 
 export type CommunicationGetReportResponse = GenericResponse<CommunicationGetReportDataResponse>

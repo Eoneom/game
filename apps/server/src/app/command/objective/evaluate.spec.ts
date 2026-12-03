@@ -150,7 +150,7 @@ describe('evaluatePlayerObjectives (slice 052)', () => {
         at: AT,
       })
       expect(guideRows(world).slice(-2)).toEqual([
-        'guide_explore:claimed',
+        'guide_reconnaissance:claimed',
         'guide_site:active',
       ])
     })

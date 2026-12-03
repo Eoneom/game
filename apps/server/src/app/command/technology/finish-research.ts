@@ -2,6 +2,8 @@ import { Factory } from '#adapter/factory'
 import { runCommand } from '#command/run'
 import { processTechnologyResearchQueue } from '#app/command/technology/start-research'
 import { AppEvent } from '#core/events'
+import { TechnologyCode } from '#core/technology/constant/code'
+import { now } from '#shared/time'
 
 export interface FinishTechnologyResearchParams {
   player_id: string
@@ -46,6 +48,14 @@ export async function finishTechnologyResearch({
     }
 
     await repository.technology.updateOne(technology_to_finish.finishResearch())
+    if (technology_to_finish.code === TechnologyCode.DETECTION) {
+      // Détection 4 widens the settlements' vision and maps the outposts' new ring (slice 064).
+      await Factory.getFogPort().onDetectionResearched({
+        player_id,
+        level: level + 1,
+        at: researched_at ?? now(),
+      })
+    }
     await Factory.getObjectiveRecorder().count({
       player_id,
       counter: 'research_finished',

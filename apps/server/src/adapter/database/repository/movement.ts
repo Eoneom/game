@@ -7,7 +7,9 @@ import { MovementAction } from '#core/troop/constant/movement-action'
 import type { DB } from '#adapter/database/types'
 import type { Stance } from '#core/expedition/constant/stance'
 import {
+  fromTimestamp,
   fromTimestampRequired,
+  toTimestamp,
   toTimestampRequired
 } from '#adapter/database/repository/shared/time'
 import {
@@ -33,6 +35,17 @@ export class PostgresMovementRepository
       .selectFrom('movement')
       .selectAll()
       .where('player_id', '=', player_id)
+      .execute()
+
+    return rows.map(row => this.buildFromRow(row))
+  }
+
+  async listInFlight({ at }: { at: number }): Promise<MovementEntity[]> {
+    const rows = await this.db
+      .selectFrom('movement')
+      .selectAll()
+      .where('arrive_at', '>', toTimestampRequired(at))
+      .where('site_event_id', 'is', null)
       .execute()
 
     return rows.map(row => this.buildFromRow(row))
@@ -110,6 +123,7 @@ export class PostgresMovementRepository
       exchange_trade_id: row.exchange_trade_id,
       is_return: row.is_return,
       started_at: fromTimestampRequired(row.started_at),
+      arrive_at: fromTimestamp(row.arrive_at),
       site_id: row.site_id,
       site_stance: row.site_stance as Stance | null,
       site_event_id: row.site_event_id,
@@ -137,6 +151,7 @@ export class PostgresMovementRepository
       exchange_trade_id: entity.exchange_trade_id,
       is_return: entity.is_return,
       started_at: toTimestampRequired(entity.started_at),
+      arrive_at: toTimestamp(entity.arrive_at),
       site_id: entity.site_id,
       site_stance: entity.site_stance,
       site_event_id: entity.site_event_id,

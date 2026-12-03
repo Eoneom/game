@@ -26,7 +26,8 @@ describe('map hover card (slice 055)', () => {
     expect(card).toHaveTextContent('(120, 64)')
     expect(card).toHaveTextContent('Collines')
     expect(card).toHaveTextContent('Altitude : Moyenne · Rivière, Pont')
-    expect(card).toHaveTextContent('Inexplorée')
+    expect(card).toHaveTextContent('Coefficients inconnus')
+    expect(card).toHaveTextContent('En vue')
   })
 
   it('adds the four coefficients once the cell is explored', () => {
@@ -46,5 +47,26 @@ describe('map hover card (slice 055)', () => {
   it('shows no improvement line on a cell never terraformed', () => {
     renderCard({ plastic: 1, mushroom: 1, solar: 1, water: 1 })
     expect(screen.getByRole('tooltip')).not.toHaveTextContent('Aménagé')
+  })
+})
+
+describe('map hover card under the fog (slice 064)', () => {
+  const base = {
+    anchor: { x: 10, y: 10 },
+    stage: { width: 900, height: 600 },
+    intel: undefined,
+    now: Date.UTC(2026, 11, 3),
+  }
+
+  it('hides the terrain of an Inconnu cell', () => {
+    render(<MapHoverCard {...base} target={{ kind: 'cell', coordinates: { x: 3, y: 4 } }} terrain={undefined} explored={undefined} state="unknown" />)
+    const card = screen.getByRole('tooltip')
+    expect(card).toHaveTextContent('Case inconnue')
+    expect(card).not.toHaveTextContent('Coefficients')
+  })
+
+  it('says a known cell is out of sight', () => {
+    render(<MapHoverCard {...base} target={{ kind: 'cell', coordinates: { x: 3, y: 4 } }} terrain={{ terrain: Terrain.PLAIN, altitude: 90, features: [] }} explored={{ plastic: 1, mushroom: 1, solar: 1, water: 1 }} state="mapped" />)
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Cartographiée : hors de vue')
   })
 })

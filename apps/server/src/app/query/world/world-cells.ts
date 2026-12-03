@@ -12,12 +12,16 @@ interface WorldCells {
   /** Every cell, row-major from (1, 1): index = (y − 1) × size + (x − 1). */
   cells: CellEntity[]
   by_id: Map<string, CellEntity>
+  /** Cell of each index (`(y − 1) × size + (x − 1)`), `undefined` where the world has none (slice 064). */
+  by_index: (CellEntity | undefined)[]
   /** The `world` row (slice 055); `null` on a world generated before it (tests). */
   info: WorldInfo | null
   /** Per cell, same order: terrain index (`TERRAIN_IDS`), altitude, feature flags. Missing cells are sea. */
   terrain: Uint8Array
   altitude: Uint8Array
   features: Uint8Array
+  /** Non-sea cells: the continent's size for the map share (slice 064). */
+  land_count: number
   /** Fastest paths over this world (slice 055 §4). */
   path_finder: PathFinder
 }
@@ -28,7 +32,7 @@ const cellIndex = ({
 
 /**
  * The whole world grid, read once and kept in memory (slices 044 / 055): cells are generated once at the first boot
- * and never change. Serves the terrain arrays, the explored cells, the coordinates of the player's locations and the
+ * and never change. Serves the terrain arrays, the known cells, the coordinates of the player's locations and the
  * path finder, so a movement needs no database read for its route.
  */
 export class WorldCellCache {
@@ -85,10 +89,12 @@ export class WorldCellCache {
         cell.id,
         cell
       ])),
+      by_index: cells,
       info,
       terrain,
       altitude,
       features,
+      land_count: ordered.filter(cell => cell.terrain !== Terrain.SEA).length,
       path_finder: new PathFinder({
         size: WORLD_SIZE,
         terrain,

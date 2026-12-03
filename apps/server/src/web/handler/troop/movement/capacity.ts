@@ -13,14 +13,15 @@ export const troopMovementCapacityHandler = async (
   try {
     const player_id = getPlayerIdFromContext(res)
     const {
-      used, limit
+      used, limit, posts
     } = await new TroopMovementCapacityQuery().run({ player_id })
 
     return res.json({
       status: 'ok',
       data: {
         used,
-        limit
+        limit,
+        posts,
       }
     })
   } catch (err) {

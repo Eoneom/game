@@ -12,7 +12,6 @@ import { OutpostError } from '#core/outpost/error'
 import { TroopCode } from '#core/troop/constant/code'
 import { TroopEntity } from '#core/troop/entity'
 import { CellEntity } from '#core/world/cell/entity'
-import { ExplorationEntity } from '#core/world/exploration/entity'
 import { Terrain } from '#core/world/value/terrain'
 import { id } from '#shared/identification'
 import assert from 'assert'
@@ -26,10 +25,6 @@ describe('citySettle', () => {
   const city_name = 'city_name'
   const outpost_id = id()
   const troop_id = id()
-  const cell_id_1 = id()
-  const cell_id_2 = id()
-  const cell_id_3 = id()
-  const cell_id_4 = id()
 
   const default_cell_params = {
     terrain: Terrain.FOREST,
@@ -41,19 +36,16 @@ describe('citySettle', () => {
     solar_coefficient: 1
   }
 
-  let exploration: ExplorationEntity
   let settler_troop: TroopEntity
   let outpost: OutpostEntity
   let cell: CellEntity
-  let cells_around_city: CellEntity[]
 
   let outpostDelete: MockInstance
   let cityCreate: MockInstance
   let buildingCreate: MockInstance
   let defenseCreate: MockInstance
   let troopUpdateOne: MockInstance
-  let explorationUpdateOne: MockInstance
-  let repository: Pick<Repository, 'outpost' | 'city' | 'exploration' | 'cell' | 'troop' | 'building'>
+  let repository: Pick<Repository, 'outpost' | 'city' | 'cell' | 'troop' | 'building'>
 
   beforeEach(() => {
     outpost = OutpostEntity.create({
@@ -87,52 +79,11 @@ describe('citySettle', () => {
       solar_coefficient: 1
     })
 
-    exploration = ExplorationEntity.init({
-      player_id,
-      cell_ids: []
-    })
-
-    cells_around_city = [
-      CellEntity.create({
-        ...default_cell_params,
-        id: cell_id_1,
-        coordinates: {
-          x: 1,
-          y: 3
-        }
-      }),
-      CellEntity.create({
-        ...default_cell_params,
-        id: cell_id_2,
-        coordinates: {
-          x: 3,
-          y: 3
-        }
-      }),
-      CellEntity.create({
-        ...default_cell_params,
-        id: cell_id_3,
-        coordinates: {
-          x: 2,
-          y: 2
-        }
-      }),
-      CellEntity.create({
-        ...default_cell_params,
-        id: cell_id_4,
-        coordinates: {
-          x: 2,
-          y: 4
-        }
-      })
-    ]
-
     outpostDelete = vi.fn().mockResolvedValue(undefined)
     cityCreate = vi.fn().mockResolvedValue(undefined)
     buildingCreate = vi.fn().mockResolvedValue(undefined)
     defenseCreate = vi.fn().mockResolvedValue(undefined)
     troopUpdateOne = vi.fn().mockResolvedValue(undefined)
-    explorationUpdateOne = vi.fn().mockResolvedValue(undefined)
 
     repository = {
       ...emptyExplorationRepositories(),
@@ -145,10 +96,6 @@ describe('citySettle', () => {
         exist: vi.fn().mockResolvedValue(false),
         create: cityCreate
       } as unknown as Repository['city'],
-      exploration: {
-        get: vi.fn().mockResolvedValue(exploration),
-        updateOne: explorationUpdateOne
-      } as unknown as Repository['exploration'],
       cell: {
         getById: vi.fn().mockResolvedValue(cell)
       } as unknown as Repository['cell'],
@@ -161,7 +108,6 @@ describe('citySettle', () => {
     }
 
     vi.spyOn(Factory, 'getRepository').mockReturnValue(repository as unknown as Repository)
-    vi.spyOn(AppService, 'getCellsAround').mockResolvedValue(cells_around_city)
   })
 
   afterEach(() => {
@@ -342,16 +288,21 @@ describe('citySettle', () => {
     })
   })
 
-  it('should init the exploration cells in the world next to the initial city', async () => {
+  it('hands the new city to the fog: its disc is mapped (slice 064)', async () => {
+    const changed = vi.spyOn(Factory.getFogPort(), 'onSettlementChanged')
     await citySettle({
       outpost_id,
       player_id,
       city_name
     })
 
-    assert.strictEqual(explorationUpdateOne.mock.calls.length, 1)
-    const updated_exploration = explorationUpdateOne.mock.calls[0][0]
-    assert.strictEqual(updated_exploration.cell_ids.length, 5)
+    expect(changed).toHaveBeenCalledWith(expect.objectContaining({
+      coordinates: cell.coordinates,
+      gained: {
+        player_id,
+        kind: 'city',
+      },
+    }))
   })
 
   it('should provide the outpost to delete', async () => {

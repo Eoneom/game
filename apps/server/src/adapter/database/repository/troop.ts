@@ -138,6 +138,33 @@ export class PostgresTroopRepository
     return rows.map(row => this.buildFromRow(row))
   }
 
+  async listFieldStacks(): Promise<(TroopEntity & { coordinates: { x: number, y: number } })[]> {
+    const rows = await this.db
+      .selectFrom('troop')
+      .innerJoin('cell', 'cell.id', 'troop.cell_id')
+      .selectAll('troop')
+      .select([
+        'cell.x as cell_x',
+        'cell.y as cell_y',
+      ])
+      .where('troop.movement_id', 'is', null)
+      .where('troop.count', '>', 0)
+      .where(({
+        not, exists, selectFrom,
+      }) => not(exists(selectFrom('city').select('city.id').whereRef('city.cell_id', '=', 'troop.cell_id'))))
+      .where(({
+        not, exists, selectFrom,
+      }) => not(exists(selectFrom('outpost').select('outpost.id').whereRef('outpost.cell_id', '=', 'troop.cell_id'))))
+      .execute()
+
+    return rows.map(row => Object.assign(this.buildFromRow(row), {
+      coordinates: {
+        x: row.cell_x,
+        y: row.cell_y,
+      },
+    }))
+  }
+
   protected buildFromRow(row: Selectable<DB['troop']>): TroopEntity {
     return TroopEntity.create({
       id: row.id,

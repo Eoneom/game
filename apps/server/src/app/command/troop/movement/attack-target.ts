@@ -63,6 +63,13 @@ export async function resolveAttackTarget({
   if (enemy_stacks.length === 0) {
     throw new Error(CombatError.NO_VALID_TARGET)
   }
+  // An Ombre-only stack stays out of reach of a sender below Détection 5 (slices 056 / 064): an empty cell to them.
+  if (await Factory.getFogPort().hidesStack({
+    viewer_id: attacker_player_id,
+    troops: enemy_stacks,
+  })) {
+    throw new Error(CombatError.NO_VALID_TARGET)
+  }
 
   const defender_player_id = enemy_stacks[0].player_id
   const defender = await repository.player.get(defender_player_id)

@@ -70,6 +70,7 @@ const baseProfile = (overrides: Partial<PlayerProfileDataResponse> = {}): Player
   achievements: [],
   title_code: null,
   battle_record: ZERO_RECORD,
+  map_share: 42,
   viewer: { is_self: false, has_blocked: false },
   ...overrides,
 })
@@ -103,6 +104,7 @@ describe('PlayerProfilePage (slice 054)', () => {
     expect(screen.getByRole('link', { name: 'Les Rouilleurs [ABC]' })).toHaveAttribute('href', '/alliance/a1')
     expect(screen.getByText('Inscrit le 3 sept. 2026')).toBeInTheDocument()
     expect(screen.getByText('4 villes')).toBeInTheDocument()
+    expect(screen.getByText('Carte : 4,2 % du continent')).toBeInTheDocument()
   })
 
   it('links each ranked category to its rankings page and marks the others « Non classé »', () => {

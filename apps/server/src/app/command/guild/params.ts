@@ -339,8 +339,10 @@ export async function validateGuildParams({
     if (outpost?.isOwnedBy(requester_id)) {
       source_kind = 'outpost'
     } else {
-      const exploration = await repository.exploration.get({ player_id: requester_id })
-      if (!exploration.cell_ids.includes(source_cell_id)) {
+      if (!await Factory.getFogPort().knows({
+        player_id: requester_id,
+        coordinates: source,
+      })) {
         return invalid()
       }
       source_kind = 'wreckage'

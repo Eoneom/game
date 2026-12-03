@@ -19,6 +19,8 @@ type MovementEntityProps = BaseEntity & {
   is_return?: boolean
   /** Departure time (ms): the `start_at` given to `TroopService.createMovement` (slice 044). Defaults to now. */
   started_at?: number
+  /** Arrival time (ms), stored since slice 064 (sightings); `null` on older movements. */
+  arrive_at?: number | null
   /** Expedition (slice 049): the site visible to the owner on the destination cell at creation. */
   site_id?: string | null
   /** Expedition default when the site event times out (slice 049). */
@@ -45,6 +47,7 @@ export class MovementEntity extends BaseEntity {
   readonly exchange_trade_id: string | null
   readonly is_return: boolean
   readonly started_at: number
+  readonly arrive_at: number | null
   readonly site_id: string | null
   readonly site_stance: Stance | null
   readonly site_event_id: string | null
@@ -69,6 +72,7 @@ export class MovementEntity extends BaseEntity {
     exchange_trade_id = null,
     is_return = false,
     started_at = Date.now(),
+    arrive_at = null,
     site_id = null,
     site_stance = null,
     site_event_id = null,
@@ -88,6 +92,7 @@ export class MovementEntity extends BaseEntity {
     this.exchange_trade_id = exchange_trade_id
     this.is_return = is_return
     this.started_at = started_at
+    this.arrive_at = arrive_at
     this.site_id = site_id
     this.site_stance = site_stance
     this.site_event_id = site_event_id

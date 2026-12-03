@@ -1,4 +1,5 @@
 import assert from 'assert'
+import { isKnownTo } from '#app/port/fog'
 import { Factory } from '#adapter/factory'
 import { AppService } from '#app/service'
 import {
@@ -122,9 +123,12 @@ export async function finishTroopCollectMovement({
       seen_at: arrived_at,
       source: WreckageSource.COLLECT,
     })
-    // « Charognard » (slice 056): the wreckage of every cell crossed on the way is seen too.
+    // « Charognard » (slice 056): the wreckage of every crossed cell the owner knows is seen too (slice 064: it maps
+    // nothing itself).
     if (troops.some(troop => troop.code === TroopCode.SHADOWS_SCAVENGER && troop.count > 0) && movement.path) {
+      const viewer = await Factory.getFogPort().viewer(player_id)
       const crossed = await Promise.all(decodePath(movement.path)
+        .filter(coordinates => isKnownTo(viewer, coordinates))
         .map(coordinates => repository.cell.getCell({ coordinates }).catch(() => null)))
       const crossed_ids = crossed.flatMap(cell => cell && cell.id !== destination_cell.id ? [ cell.id ] : [])
       if (crossed_ids.length > 0) {

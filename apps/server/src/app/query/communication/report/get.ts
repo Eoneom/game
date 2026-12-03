@@ -21,6 +21,8 @@ import type {
   ReportWorldEventMetadata,
 } from '#core/world-event/type'
 import type { ReportTerraformMetadata } from '#core/terraform/type'
+import type { ReportMap } from '#core/world/fog/report'
+import type { ReportContact } from '#app/port/repository/map-knowledge'
 
 export interface CommunicationGetReportQueryRequest {
   player_id: string
@@ -52,6 +54,10 @@ export interface CommunicationGetReportQueryResponse {
   delivery?: { sender_player_id: string, sender_name: string, route_name: string }
   /** `terraform` report (slice 060). */
   terraform?: ReportTerraformMetadata
+  /** `exploration` and `expedition` reports: what the arrival mapped and whether the party stayed (slice 064). */
+  map?: ReportMap
+  /** `contact` report: whom the player saw for the first time (slice 064). */
+  contact?: ReportContact & { other_name: string }
 }
 
 export type ReportTradeView = ReportTradeMetadata & {
@@ -64,7 +70,34 @@ export class CommunicationGetReportQuery extends GenericQuery<CommunicationGetRe
     super({ name: 'communication:report:get' })
   }
 
-  protected async get({
+  protected async get(request: CommunicationGetReportQueryRequest): Promise<CommunicationGetReportQueryResponse> {
+    const result = await this.load(request)
+    const { report } = result
+    if (report.type === ReportType.EXPLORATION || report.type === ReportType.EXPEDITION) {
+      const map = await this.repository.map_knowledge?.getReportMap(report.id)
+      return map ? {
+        ...result,
+        map,
+      } : result
+    }
+    if (report.type === ReportType.CONTACT) {
+      const contact = await this.repository.map_knowledge.getContactReport(report.id)
+      if (!contact) {
+        return result
+      }
+      const names = contact.other_player_id ? await getPlayerDisplayNames([ contact.other_player_id ]) : new Map<string, string>()
+      return {
+        ...result,
+        contact: {
+          ...contact,
+          other_name: contact.other_player_id ? names.get(contact.other_player_id) ?? '' : '',
+        },
+      }
+    }
+    return result
+  }
+
+  private async load({
     player_id,
     report_id
   }: CommunicationGetReportQueryRequest): Promise<CommunicationGetReportQueryResponse> {

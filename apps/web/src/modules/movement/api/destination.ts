@@ -13,6 +13,7 @@ import { useAuth } from '#auth/context'
 import { useMyAlliance } from '#alliance/hooks'
 import { FactionTranslations } from '#faction/translations'
 import { DestinationKind } from '#movement/send/actions'
+import { FOG_COPY, seenLabel } from '#map/fog'
 
 /** What the send wizard knows about a destination cell (slice 045). */
 export interface DestinationInfo {
@@ -22,6 +23,8 @@ export interface DestinationInfo {
     name: string | null
     alliance_tag: string | null
     faction_code: FactionCode
+    /** When the viewer or an ally last saw it, `null` when it is in view (slice 064). */
+    seen_at: number | null
   }
   /** The site visible to the viewer on the cell (slice 049): an `explore` there is an expedition. */
   site?: WorldSite
@@ -46,14 +49,15 @@ export const resolveDestinationInfo = ({
   const city = cells.settlements.cities.find(at(coordinates))
   const outpost = cells.settlements.outposts.find(at(coordinates))
   const marker = city ?? outpost
-  // Settlements show on unexplored cells too, and the server accepts attacks and spies there.
-  if (!cell?.explored && !marker) return site ? { kind: 'unexplored', site } : { kind: 'unexplored' }
+  // An Inconnu cell carries nothing but its coordinates (slice 064): only « Explorer » reaches it.
+  if (!cell?.known) return { kind: 'unknown' }
   if (!marker) return site ? { kind: 'empty', site } : { kind: 'empty' }
 
   const settlement = {
     name: city?.name ?? null,
     alliance_tag: marker.alliance_tag,
     faction_code: marker.faction_code,
+    seen_at: marker.seen_at,
   }
   if (marker.player_id === cells.viewer.player_id) {
     return { kind: city ? 'own_city' : 'own_outpost', settlement }
@@ -71,13 +75,19 @@ const tagged = (settlement: DestinationInfo['settlement']): string => [
   settlement?.name,
 ].filter(Boolean).join(' ')
 
-/** Cell preview: « Ville ennemie [ABC] Brasier — Liturgie des cendres », « Case inexplorée »… */
+/** Cell preview: « Ville ennemie [ABC] Brasier — Liturgie des cendres », « Case inconnue »… */
 export const describeDestination = (info: DestinationInfo): string => {
+  const described = describeKind(info)
+  // A settlement out of view is a memory: its date says how old (slice 064).
+  return info.settlement?.seen_at ? `${described} (${seenLabel(info.settlement.seen_at)})` : described
+}
+
+const describeKind = (info: DestinationInfo): string => {
   const faction = info.settlement ? FactionTranslations[info.settlement.faction_code].name : ''
   const name = tagged(info.settlement)
   switch (info.kind) {
-    case 'unexplored':
-      return 'Case inexplorée'
+    case 'unknown':
+      return FOG_COPY.unknownCell
     case 'empty':
       return 'Case vide'
     case 'own_city':
@@ -113,8 +123,8 @@ export const useDestinationInfo = (coordinates: Coordinates | null) => {
         max_x: coordinates.x,
         min_y: coordinates.y,
         max_y: coordinates.y,
-        // 'full': only it carries the viewer's exploration (« terrain » marks every cell unexplored), which decides
-        // between « Explorer » and « Établir un avant-poste », « Fouiller la case », « Récupérer »…
+        // 'full': it carries the cell's coefficients with its state (slice 064 answers an Inconnu cell with its
+        // coordinates only), which decides between « Explorer » and « Établir un avant-poste », « Fouiller la case »…
         detail: 'full',
       })
       if (isError(res)) throw new Error(res.error_code)

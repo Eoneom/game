@@ -23,6 +23,10 @@ export interface WorldMarkerCity {
   faction_code: FactionCode
   alliance_tag: string | null
   relation: WorldMarkerRelation
+  /** `null` when seen live (En vue, own or allied); otherwise the date of the latest sighting (slice 064). */
+  seen_at: number | null
+  /** A snapshot: the situation may have changed since. */
+  stale: boolean
   /** Bucket of the city's total building levels: 1 (0–19), 2 (20–49), 3 (50–79), 4 (≥ 80). */
   size: 1 | 2 | 3 | 4
   coordinates: Coordinates
@@ -35,11 +39,18 @@ export interface WorldMarkerOutpost {
   faction_code: FactionCode
   alliance_tag: string | null
   relation: WorldMarkerRelation
+  /** `null` when seen live (En vue, own or allied); otherwise the date of the latest sighting (slice 064). */
+  seen_at: number | null
+  /** A snapshot: the situation may have changed since. */
+  stale: boolean
   type: OutpostType
   coordinates: Coordinates
 }
 
-/** `GET /world/markers` (slice 044): settlements in bounds (side ≤ 100) with relation and size. */
+/**
+ * `GET /world/markers` (slices 044 / 064): settlements in bounds (side ≤ 100) with relation and size, live on En vue
+ * cells, from the sightings on other known cells, none on Inconnu cells.
+ */
 export interface WorldMarkersDataResponse {
   viewer: { player_id: string, faction_code: FactionCode, alliance_id: string | null }
   cities: WorldMarkerCity[]

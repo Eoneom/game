@@ -502,3 +502,7 @@ The Ombres see every wreckage on the cells they explored; the « Charognard » h
 ## UI consistency (slice 067)
 
 Wreckage amounts are drawn with resource icons (`ResourceList`) instead of « ▣ ◍ ✦ »; « Restent sur la case (x, y) » and « Récupération en (x, y) » are coordinates links.
+
+## Fog and reconnaissance (slice 064)
+
+« Explored » now means Cartographié: `revealCells` reveals the wreckage of the cells it maps; the wreckage query keeps visible event wreckage on known cells only; the Shadows salvager reveals wreckage only on crossed cells its owner knows. See [`064`](../064-fog-and-reconnaissance/spec.md).

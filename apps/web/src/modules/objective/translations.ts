@@ -74,6 +74,11 @@ export const GUIDE_STEP_COPY: Record<GuideStepCode, GuideStepCopy> = {
     hint: 'Envoyez un éclaireur depuis la carte : Explorer.',
     link: 'map',
   },
+  guide_reconnaissance: {
+    title: 'Pousser plus loin',
+    hint: 'Depuis une reconnaissance, faites avancer vos éclaireurs vers une case voisine.',
+    link: 'map',
+  },
   guide_site: {
     title: 'Un site d\'intérêt',
     hint: 'Les sites d\'intérêt cachent des histoires.',
@@ -221,6 +226,7 @@ export const ACHIEVEMENT_COPY: Record<AchievementCode, AchievementCopy> = {
   fortifier: { name: 'Bâtisseur de remparts', measure: 'défenses construites' },
   pathfinder: { name: 'Éclaireur', measure: 'explorations terminées' },
   site_seeker: { name: 'Fouilleur', measure: 'sites d\'intérêt explorés' },
+  cartographer: { name: 'Cartographe', measure: 'cases cartographiées' },
   archivist: { name: 'Archiviste', measure: 'fragments du Journal trouvés' },
   storyteller: { name: 'Chroniqueur', measure: 'histoires achevées' },
   relic_bearer: { name: 'Porteur de vestiges', measure: 'vestiges obtenus' },

@@ -22,6 +22,7 @@ import { RankingService } from '#core/ranking/service'
 import { RankingCategory } from '#core/ranking/value/category'
 import { RankingKind } from '#core/ranking/value/kind'
 import { isId } from '#shared/identification'
+import { WorldCellCache } from '#app/query/world/world-cells'
 
 interface PlayerProfileQueryRequest {
   viewer_id: string
@@ -73,6 +74,8 @@ interface PlayerProfile {
   /** Slice 056: the guild (in the player's faction name) and the board jobs delivered; public. */
   guild: { guild_code: GuildCode, name: string, delivered: number } | null
   battle_record: PlayerProfileBattleRecord
+  /** Slice 064: share of the continent the player mapped, per mille (`cells_mapped` / land cells); public. */
+  map_share: number | null
   viewer: { is_self: boolean, has_blocked: boolean }
 }
 
@@ -106,6 +109,7 @@ export class PlayerProfileQuery extends GenericQuery<PlayerProfileQueryRequest, 
       achievements,
       has_blocked,
       guild,
+      map_share,
     ] = await Promise.all([
       this.loadAlliance(player.id),
       this.repository.city.count({ player_id: player.id }),
@@ -124,6 +128,7 @@ export class PlayerProfileQuery extends GenericQuery<PlayerProfileQueryRequest, 
           blocked_id: player.id
         }),
       system ? Promise.resolve(null) : Factory.getGuildPort().profile({ player_id: player.id }),
+      system ? Promise.resolve(null) : this.loadMapShare(player.id),
     ])
 
     return {
@@ -138,6 +143,7 @@ export class PlayerProfileQuery extends GenericQuery<PlayerProfileQueryRequest, 
       achievements: achievements.achievements,
       title_code: achievements.title_code,
       guild,
+      map_share,
       battle_record: {
         attacks_won: record.attacks_won,
         attacks_lost: record.attacks_lost,
@@ -156,6 +162,20 @@ export class PlayerProfileQuery extends GenericQuery<PlayerProfileQueryRequest, 
         has_blocked,
       },
     }
+  }
+
+  private async loadMapShare(player_id: string): Promise<number | null> {
+    if (!this.repository.map_knowledge) {
+      return null
+    }
+    const [
+      map,
+      world,
+    ] = await Promise.all([
+      this.repository.map_knowledge.get(player_id),
+      WorldCellCache.get(this.repository),
+    ])
+    return world.land_count > 0 ? Math.min(1000, Math.round(map.mapped_count * 1000 / world.land_count)) : 0
   }
 
   private async loadAlliance(player_id: string): Promise<PlayerProfile['alliance']> {

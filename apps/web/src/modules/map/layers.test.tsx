@@ -1,7 +1,7 @@
 import React from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
-import { FEATURE_BITS, FactionCode, Feature, OutpostType, TERRAIN_IDS, Terrain, WORLD_SIZE, WorldMarkerCity, WorldTarget } from '@eoneom/api-client'
+import { FEATURE_BITS, FactionCode, Feature, OutpostType, TERRAIN_IDS, UNKNOWN_TERRAIN_INDEX, Terrain, WORLD_SIZE, WorldMarkerCity, WorldTarget } from '@eoneom/api-client'
 
 import { MarkersLayer } from '#map/layers/markers'
 import { MovementsLayer } from '#map/layers/movements'
@@ -61,6 +61,7 @@ const GRID: WorldTerrainGrid = (() => {
     ids: [ ...TERRAIN_IDS ],
     altitude: new Uint8Array(total).fill(100),
     features,
+    unknown_index: UNKNOWN_TERRAIN_INDEX,
   }
 })()
 
@@ -74,6 +75,8 @@ const city = (index: number): WorldMarkerCity => ({
   relation: index % 2 ? 'enemy' : 'system',
   size: 1,
   coordinates: { x: 15 + (index % 70), y: 30 + Math.floor(index / 70) },
+  seen_at: null,
+  stale: false,
 })
 
 afterEach(() => {
@@ -154,6 +157,7 @@ describe('map layers (slice 044)', () => {
       coordinates: { x, y: 50 },
       nearest: { kind: 'city', id: 'home', coordinates: { x: 48, y: 50 }, distance: 2 },
       intel,
+      seen_at: null,
     })
     render(
       <OverlayLayer

@@ -682,6 +682,41 @@ export function setupWebSocketServer(
     type: AppEvent.TerraformFinished,
     ...payload,
   }))
+  // Slice 064: the fog. Map reveals to the revealer and their allies; knowledge and vision changes; first contacts and
+  // field posts to their owner.
+  eventBus.on(AppEvent.WorldMapRevealed, ({
+    player_ids, ...payload
+  }) => {
+    for (const player_id of player_ids) {
+      sendToPlayer(player_id, {
+        type: AppEvent.WorldMapRevealed,
+        ...payload,
+        sites_found: player_id === payload.revealer_id ? payload.sites_found : [],
+      })
+    }
+  })
+  eventBus.on(AppEvent.WorldKnowledgeChanged, ({ player_ids }) => {
+    for (const player_id of player_ids) {
+      sendToPlayer(player_id, { type: AppEvent.WorldKnowledgeChanged })
+    }
+  })
+  eventBus.on(AppEvent.WorldVisionChanged, ({ player_ids }) => {
+    for (const player_id of player_ids) {
+      sendToPlayer(player_id, { type: AppEvent.WorldVisionChanged })
+    }
+  })
+  eventBus.on(AppEvent.WorldFirstContact, ({
+    player_id, ...payload
+  }) => sendToPlayer(player_id, {
+    type: AppEvent.WorldFirstContact,
+    ...payload,
+  }))
+  eventBus.on(AppEvent.FieldPostUpdated, ({
+    player_id, ...payload
+  }) => sendToPlayer(player_id, {
+    type: AppEvent.FieldPostUpdated,
+    ...payload,
+  }))
   eventBus.on(AppEvent.WorldRoadsUpdated, ({ road_revision }) => sendToGamePlayers({
     type: AppEvent.WorldRoadsUpdated,
     road_revision,

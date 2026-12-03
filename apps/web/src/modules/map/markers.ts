@@ -23,6 +23,8 @@ export type ScreenMarker =
     center: Point
     radius: number
     current: boolean
+    /** Remembered from a sighting (slice 064): drawn faded with a dashed outline. */
+    stale: boolean
   }
   | {
     kind: 'outpost'
@@ -34,6 +36,7 @@ export type ScreenMarker =
     radius: number
     hollow: boolean
     current: boolean
+    stale: boolean
   }
 
 const sameCell = (a: Coordinates, b: Coordinates | null | undefined): boolean => Boolean(b && a.x === b.x && a.y === b.y)
@@ -73,6 +76,7 @@ export const screenMarkers = ({
       center: centerOf(city.coordinates, collocated ? -1 : 0),
       radius: dots ? DOT_RADIUS_PX + 0.5 : Math.max(MIN_CITY_RADIUS_PX, CITY_RADIUS_RATIO[city.size] * cell * (collocated ? 0.75 : 1)),
       current: current?.kind === 'city' && current.id === city.id,
+      stale: city.stale,
     })
   }
   for (const outpost of visibleOutposts) {
@@ -88,6 +92,7 @@ export const screenMarkers = ({
       radius: dots ? DOT_RADIUS_PX : Math.max(4, (temporary ? TEMPORARY_OUTPOST_RATIO : PERMANENT_OUTPOST_RATIO) * cell * (collocated ? 0.75 : 1)),
       hollow: temporary,
       current: current?.kind === 'outpost' && current.id === outpost.id,
+      stale: outpost.stale,
     })
   }
   return markers

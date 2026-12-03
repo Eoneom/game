@@ -17,12 +17,12 @@ const wrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 )
 
 describe('destination read of the send wizard', () => {
-  it('reads the cell in full detail, so an explored empty cell offers « Établir un avant-poste »', async () => {
+  it('reads the cell in full detail, so a known empty cell offers « Établir un avant-poste »', async () => {
     api.getCells.mockResolvedValue({
       status: 'ok',
       data: {
         viewer: { player_id: 'me', faction_code: FactionCode.THE_CONFEDERATION },
-        cells: [ { coordinates: { x: 4, y: 7 }, terrain: Terrain.PLAIN, altitude: 100, features: 0, explored: true } ],
+        cells: [ { coordinates: { x: 4, y: 7 }, terrain: Terrain.PLAIN, altitude: 100, features: 0, known: true } ],
         settlements: { cities: [], outposts: [] },
         sites: [],
       },
@@ -33,5 +33,23 @@ describe('destination read of the send wizard', () => {
     await waitFor(() => expect(result.current.data).toBeDefined())
     expect(api.getCells).toHaveBeenCalledWith('token', expect.objectContaining({ detail: 'full' }))
     expect(result.current.data?.kind).toBe('empty')
+  })
+
+  it('reads an Inconnu cell as unknown: « Explorer » only (slice 064)', async () => {
+    api.getCells.mockResolvedValue({
+      status: 'ok',
+      data: {
+        viewer: { player_id: 'me', faction_code: FactionCode.THE_CONFEDERATION },
+        cells: [ { coordinates: { x: 9, y: 9 }, known: false } ],
+        settlements: { cities: [], outposts: [] },
+        sites: [],
+      },
+    })
+
+    const { result } = renderHook(() => useDestinationInfo({ x: 9, y: 9 }), { wrapper })
+
+    await waitFor(() => expect(result.current.data).toBeDefined())
+    expect(api.getCells).toHaveBeenCalledWith('token', expect.objectContaining({ detail: 'full' }))
+    expect(result.current.data?.kind).toBe('unknown')
   })
 })

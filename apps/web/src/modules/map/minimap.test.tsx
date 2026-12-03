@@ -12,7 +12,7 @@ describe('MapMinimap (slice 044)', () => {
 
   const renderMinimap = (onRecenter = vi.fn()) => {
     render(
-      <MapMinimap view={view} grid={undefined} explored={undefined} own={[]} allied={[]} threatened={[]} onRecenter={onRecenter} />
+      <MapMinimap view={view} grid={undefined} vision={undefined} own={[]} allied={[]} threatened={[]} onRecenter={onRecenter} />
     )
     return onRecenter
   }

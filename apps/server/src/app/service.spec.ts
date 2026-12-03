@@ -800,33 +800,6 @@ describe('AppService', () => {
     })
   })
 
-  describe('getExploredCellIds', () => {
-    const coordinates: Coordinates = {
-      x: 4,
-      y: 5 }
-    const cell = CellEntity.create({
-      id: id(),
-      coordinates,
-      terrain: Terrain.FOREST,
-      resource_coefficient: {
-        plastic: 1,
-        mushroom: 1 ,
-        plasma: 0
-      },
-      solar_coefficient: 1
-    })
-  
-    beforeEach(() => {
-      const repository = { cell: { getCell: vi.fn().mockResolvedValue(cell) } } as unknown as Repository
-      setRepositoryMock(repository)
-    })
-  
-    it('returns the cell id for the given coordinates', async () => {
-      const ids = await AppService.getExploredCellIds({ coordinates })
-      expect(ids).toEqual([ cell.id ])
-    })
-  })
-  
   describe('getCityMaximumBuildingLevels', () => {
     const city_id = id()
     const city = CityEntity.create({
@@ -920,7 +893,22 @@ describe('AppService', () => {
 
       expect(await AppService.getMovementCapacity({ player_id })).toEqual({
         used: 2,
-        limit: 5
+        limit: 5,
+        posts: 0,
+      })
+    })
+
+    it('counts each reconnaissance as one movement (slice 064)', async () => {
+      setRepositoryMock({
+        movement: { countByPlayer: vi.fn().mockResolvedValue(2) },
+        building: { getTotalLevelForPlayer: vi.fn().mockResolvedValue(0) },
+      } as unknown as Repository)
+      vi.spyOn(Factory.getFogPort(), 'countPosts').mockResolvedValue(2)
+
+      expect(await AppService.getMovementCapacity({ player_id })).toEqual({
+        used: 4,
+        limit: 5,
+        posts: 2,
       })
     })
 
@@ -933,7 +921,8 @@ describe('AppService', () => {
 
       expect(await AppService.getMovementCapacity({ player_id })).toEqual({
         used: 0,
-        limit: 8
+        limit: 8,
+        posts: 0,
       })
       expect(get_total_level).toHaveBeenCalledWith({
         player_id,
@@ -1212,52 +1201,6 @@ describe('AppService', () => {
 
       expect(cell).toBe(free_cell)
       expect(searchByCell).toHaveBeenCalledTimes(1)
-    })
-  })
-  
-  describe('getCellsAround', () => {
-    const center: Coordinates = {
-      x: 5,
-      y: 7 }
-    const expected_neighbors: Coordinates[] = [
-      {
-        x: 4,
-        y: 7 },
-      {
-        x: 5,
-        y: 6 },
-      {
-        x: 6,
-        y: 7 },
-      {
-        x: 5,
-        y: 8 }
-    ]
-  
-    beforeEach(() => {
-      const getCell = vi.fn().mockImplementation(({ coordinates }: { coordinates: Coordinates }) => Promise.resolve(CellEntity.create({
-        id: id(),
-        coordinates,
-        terrain: Terrain.PLAIN,
-        resource_coefficient: {
-          plastic: 1,
-          mushroom: 1 ,
-          plasma: 0
-        },
-        solar_coefficient: 1
-      })))
-      const repository = { cell: { getCell } } as unknown as Repository
-      setRepositoryMock(repository)
-    })
-  
-    it('fetches the four orthogonal neighbors', async () => {
-      const repository = Factory.getRepository() as unknown as { cell: { getCell: MockInstance } }
-      await AppService.getCellsAround({ coordinates: center })
-  
-      const calls = repository.cell.getCell.mock.calls as Array<[ { coordinates: Coordinates } ]>
-      const requested = calls.map(([ call ]) => call.coordinates)
-      expect(requested).toEqual(expect.arrayContaining(expected_neighbors))
-      expect(requested).toHaveLength(4)
     })
   })
   

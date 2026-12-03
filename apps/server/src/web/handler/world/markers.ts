@@ -88,7 +88,9 @@ const response_mapper = ({
     alliance_tag: city.alliance_tag,
     relation: city.relation,
     size: city.size,
-    coordinates: city.coordinates
+    coordinates: city.coordinates,
+    seen_at: city.seen_at,
+    stale: city.stale,
   })),
   outposts: outposts.map(outpost => ({
     id: outpost.id,
@@ -98,6 +100,8 @@ const response_mapper = ({
     alliance_tag: outpost.alliance_tag,
     relation: outpost.relation,
     type: outpost.type,
-    coordinates: outpost.coordinates
+    coordinates: outpost.coordinates,
+    seen_at: outpost.seen_at,
+    stale: outpost.stale,
   }))
 })

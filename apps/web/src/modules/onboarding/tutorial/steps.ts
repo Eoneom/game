@@ -30,7 +30,7 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     anchor: '[data-tutorial="world"]',
     world: true,
     title: 'Le monde',
-    text: () => 'Autour de votre ville s\'étend la carte. Survolez une case pour un aperçu, cliquez dessus pour ses actions et ses détails : terrain, ressources, occupants. Glissez pour vous déplacer, la molette zoome.',
+    text: () => 'Autour de votre ville s\'étend la carte. Survolez une case pour un aperçu, cliquez dessus pour ses actions et ses détails : terrain, ressources, occupants. Glissez pour vous déplacer, la molette zoome. Au-delà de ce que vos éclaireurs ont vu, tout dort sous le brouillard : envoyez-les cartographier les environs.',
   },
   {
     anchor: '[data-tutorial="dock"]',

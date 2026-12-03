@@ -227,7 +227,7 @@ describe('ObjectivesPage (slice 052)', () => {
     }
     renderPage('achievements')
     const cards = screen.getAllByRole('listitem')
-    expect(cards).toHaveLength(25)
+    expect(cards).toHaveLength(26)
     const archivist = cards.find(card => card.textContent?.startsWith('Archiviste'))
     expect(archivist).toHaveTextContent('Visible par vous seul')
     expect(archivist).toHaveTextContent('Pas encore obtenu')

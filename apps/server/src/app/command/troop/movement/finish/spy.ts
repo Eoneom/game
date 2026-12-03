@@ -26,7 +26,6 @@ import { TroopEntity } from '#core/troop/entity'
 import { TroopError } from '#core/troop/error'
 import { MovementEntity } from '#core/troop/movement/entity'
 import { id } from '#shared/identification'
-import { revealWreckage } from '#app/command/wreckage/reveal'
 import { WreckageSource } from '#core/wreckage/type'
 import { BuildingCode } from '#core/building/constant/code'
 import {
@@ -253,16 +252,16 @@ export async function finishTroopSpyMovement({
       ? await Factory.getTerraformPort().cellImprovement({ cell_id: target.destination_cell_id })
       : null
 
-    const exploration = await repository.exploration.get({ player_id })
-    await repository.exploration.updateOne(exploration.exploreCells([ target.destination_cell_id ]))
-
-    // A successful mission reveals the cell's wreckage at any tier (slice 048).
+    // A successful mission maps the cell, refreshes its sighting (« vue maintenant », slice 064) and reveals its
+    // wreckage at any tier (slice 048).
     const [ seen ] = await repository.cell_wreckage.listByCellIds({ cell_ids: [ target.destination_cell_id ] })
-    await revealWreckage({
-      player_ids: [ player_id ],
+    await Factory.getFogPort().reveal({
+      player_id,
+      cells: [ movement.destination ],
       cell_ids: [ target.destination_cell_id ],
-      seen_at: arrived_at,
-      source: WreckageSource.SPY,
+      at: arrived_at,
+      source: 'spy',
+      wreckage: WreckageSource.SPY,
     })
 
     const owner_entry = spyOwnerReportEntry({

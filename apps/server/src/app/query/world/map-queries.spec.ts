@@ -2,6 +2,15 @@ import { Factory } from '#adapter/factory'
 import { Repository } from '#app/port/repository/generic'
 import { SpyIntelEntry } from '#app/port/repository/report'
 import { WorldCellCache } from '#app/query/world/world-cells'
+import {
+  fakeViewer,
+  stubViewer,
+} from '#app/test-support/fog'
+import {
+  cellIndexOf,
+  MapKnowledge,
+} from '#core/world/fog/knowledge'
+import { UNKNOWN_TERRAIN_INDEX } from '#core/world/fog/constant'
 import { WorldExplorationQuery } from '#app/query/world/exploration'
 import { WorldIntelQuery } from '#app/query/world/intel'
 import { WorldMarkersQuery } from '#app/query/world/markers'
@@ -84,7 +93,6 @@ describe('world map queries (slice 044)', () => {
   let settlements: Settlement[]
   let tags: { player_id: string, alliance_id: string, tag: string }[]
   let levels: { city_id: string, total: number }[]
-  let explored: string[]
   let intel: SpyIntelEntry[]
   let repository: Repository
 
@@ -126,12 +134,10 @@ describe('world map queries (slice 044)', () => {
       }
     ]
     levels = []
-    explored = []
     intel = []
 
     repository = {
       cell: { getByBounds: vi.fn(async () => world) },
-      exploration: { get: vi.fn(async () => ({ cell_ids: explored })) },
       player: {
         listByIds: vi.fn(async (ids: string[]) => players.filter(entry => ids.includes(entry.id))),
         get: vi.fn(async (id: string) => players.find(entry => entry.id === id))
@@ -258,7 +264,7 @@ describe('world map queries (slice 044)', () => {
 
   describe('WorldTerrainQuery', () => {
     it('returns base64 terrain, altitude and features arrays, row-major from (1, 1), and reads the grid once', async () => {
-      const response = await new WorldTerrainQuery().run()
+      const response = await (await new WorldTerrainQuery().run({ player_id: VIEWER })).load()
       const decode = (value: string) => Uint8Array.from(Buffer.from(value, 'base64'))
       const terrain = decode(response.terrain)
       const altitude = decode(response.altitude)
@@ -277,7 +283,7 @@ describe('world map queries (slice 044)', () => {
       expect(at(features, 9, 2)).toBe(4)
       expect(at(features, 9, 3)).toBe(0)
 
-      await new WorldTerrainQuery().run()
+      await new WorldTerrainQuery().run({ player_id: VIEWER })
       expect(repository.cell.getByBounds).toHaveBeenCalledTimes(1)
       expect(repository.cell.getByBounds).toHaveBeenCalledWith({
         min_x: 1,
@@ -286,27 +292,72 @@ describe('world map queries (slice 044)', () => {
         max_y: 400
       })
     })
+
+    it('masks the cells the viewer does not know and keys the document by their knowledge (slice 064)', async () => {
+      vi.spyOn(Factory.getFogPort(), 'knowledgeKey').mockResolvedValue('k1')
+      vi.spyOn(Factory.getFogPort(), 'knownCells').mockResolvedValue(MapKnowledge.fromIndices([
+        cellIndexOf({
+          x: 7,
+          y: 3,
+        }),
+      ]))
+      const {
+        key,
+        load,
+      } = await new WorldTerrainQuery().run({ player_id: VIEWER })
+      const response = await load()
+      const decode = (value: string) => Uint8Array.from(Buffer.from(value, 'base64'))
+      const at = (array: Uint8Array, x: number, y: number) => array[(y - 1) * response.size + (x - 1)]
+
+      expect(key).toMatch(/:k1$/)
+      expect(response.unknown_index).toBe(UNKNOWN_TERRAIN_INDEX)
+      expect(at(decode(response.altitude), 7, 3)).toBe(7)
+      expect(at(decode(response.terrain), 1, 1)).toBe(UNKNOWN_TERRAIN_INDEX)
+      expect(at(decode(response.features), 9, 2)).toBe(0)
+    })
   })
 
   describe('WorldExplorationQuery', () => {
-    it('is empty for a player who explored nothing', async () => {
-      expect(await new WorldExplorationQuery().run({ player_id: VIEWER })).toEqual({ cells: [] })
+    it('is empty for a player who knows nothing', async () => {
+      stubViewer(fakeViewer({
+        player_id: VIEWER,
+        known: [],
+      }))
+      expect((await new WorldExplorationQuery().run({ player_id: VIEWER })).cells).toEqual([])
     })
 
-    it('returns only explored cells with coefficients rounded to 2 decimals', async () => {
-      explored = [
-        cellId({
-          x: 5,
-          y: 2
-        }),
-        cellId({
-          x: 3,
-          y: 1
-        }),
-        'unknown-cell'
-      ]
+    it('returns only known cells with coefficients rounded to 2 decimals, and the vision sources', async () => {
+      const source = {
+        kind: 'city' as const,
+        x: 3,
+        y: 1,
+        radius: 3,
+        owner_player_id: VIEWER,
+      }
+      stubViewer(fakeViewer({
+        player_id: VIEWER,
+        known: [
+          {
+            x: 5,
+            y: 2
+          },
+          {
+            x: 3,
+            y: 1
+          },
+        ],
+        vision_sources: [ source ],
+      }))
 
-      const { cells } = await new WorldExplorationQuery().run({ player_id: VIEWER })
+      const {
+        cells,
+        vision_sources,
+        mapped_count,
+        land_count,
+      } = await new WorldExplorationQuery().run({ player_id: VIEWER })
+      expect(vision_sources).toEqual([ source ])
+      expect(mapped_count).toBe(2)
+      expect(land_count).toBeGreaterThan(0)
 
       expect(cells).toEqual([
         [
@@ -326,7 +377,6 @@ describe('world map queries (slice 044)', () => {
           1.46
         ]
       ])
-      expect(repository.exploration.get).toHaveBeenCalledWith({ player_id: VIEWER })
     })
   })
 
@@ -378,7 +428,9 @@ describe('world map queries (slice 044)', () => {
           coordinates: {
             x: 15,
             y: 10
-          }
+          },
+          seen_at: null,
+          stale: false,
         }
       ])
       expect(result.cities.find(city => city.id === 'ally-city')).toMatchObject({
@@ -386,6 +438,95 @@ describe('world map queries (slice 044)', () => {
         owner_name: 'name-ally',
         alliance_tag: 'ABC'
       })
+    })
+
+    it('under the fog, shows foreign settlements live on En vue cells and as dated sightings elsewhere (slice 064)', async () => {
+      addCity('mine', VIEWER, 10, 10)
+      addCity('ally-city', 'ally', 60, 60)
+      addCity('seen-city', 'enemy', 12, 10)
+      addCity('remembered-city', 'enemy', 30, 30)
+      addCity('unknown-city', 'enemy', 80, 80)
+      stubViewer(fakeViewer({
+        player_id: VIEWER,
+        member_ids: [
+          VIEWER,
+          'ally'
+        ],
+        known: [
+          {
+            x: 10,
+            y: 10
+          },
+          {
+            x: 12,
+            y: 10
+          },
+          {
+            x: 30,
+            y: 30
+          }
+        ],
+        in_view: [
+          {
+            x: 10,
+            y: 10
+          },
+          {
+            x: 12,
+            y: 10
+          }
+        ],
+        sightings: [ {
+          player_id: VIEWER,
+          coordinates: {
+            x: 30,
+            y: 30
+          },
+          kind: 'outpost',
+          settlement_id: 'old-outpost',
+          owner_player_id: 'enemy',
+          city_name: null,
+          city_size: null,
+          outpost_type: OutpostType.PERMANENT,
+          seen_at: 5_000,
+        } ],
+      }))
+
+      const result = await new WorldMarkersQuery().run({
+        player_id: VIEWER,
+        ...bounds
+      })
+
+      // The ally's city is a member's: always live. The remembered city is hidden, its cell out of view.
+      expect(result.cities.map(city => [
+        city.id,
+        city.stale
+      ])).toEqual([
+        [
+          'mine',
+          false
+        ],
+        [
+          'ally-city',
+          false
+        ],
+        [
+          'seen-city',
+          false
+        ]
+      ])
+      expect(result.outposts).toEqual([
+        expect.objectContaining({
+          id: 'old-outpost',
+          player_id: 'enemy',
+          seen_at: 5_000,
+          stale: true,
+          coordinates: {
+            x: 30,
+            y: 30
+          },
+        })
+      ])
     })
 
     it('buckets the size from the summed building levels in one grouped query', async () => {
@@ -538,6 +679,45 @@ describe('world map queries (slice 044)', () => {
         outpost_type: OutpostType.PERMANENT,
         size: null
       })
+    })
+
+    it('under the fog, lists only what the viewer knows (slice 064)', async () => {
+      addCity('home', VIEWER, 10, 10)
+      addCity('system-city', 'system', 12, 10)
+      addOutpost('system-outpost', 'system', 10, 13)
+      stubViewer(fakeViewer({
+        player_id: VIEWER,
+        known: [
+          {
+            x: 10,
+            y: 10
+          },
+          {
+            x: 12,
+            y: 10
+          }
+        ],
+        in_view: [
+          {
+            x: 10,
+            y: 10
+          },
+          {
+            x: 12,
+            y: 10
+          }
+        ],
+      }))
+
+      const { targets } = await new WorldTargetsQuery().run({ player_id: VIEWER })
+
+      expect(targets.map(target => [
+        target.id,
+        target.seen_at
+      ])).toEqual([ [
+        'system-city',
+        null
+      ] ])
     })
 
     it('attaches the latest successful spy report with its strength estimate', async () => {

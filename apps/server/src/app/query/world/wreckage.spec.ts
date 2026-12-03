@@ -2,11 +2,15 @@ import { Factory } from '#adapter/factory'
 import { Repository } from '#app/port/repository/generic'
 import { WreckageSource } from '#core/wreckage/type'
 import { WorldWreckageQuery } from '#query/world/wreckage'
+import {
+  fakeViewer,
+  stubViewer,
+} from '#app/test-support/fog'
 
 /** `GET /world/wreckage` (slice 048). */
 describe('WorldWreckageQuery', () => {
   let listByPlayer: ReturnType<typeof vi.fn>
-  let listVisibleOnExplored: ReturnType<typeof vi.fn>
+  let listVisible: ReturnType<typeof vi.fn>
 
   beforeEach(() => {
     listByPlayer = vi.fn().mockResolvedValue([
@@ -37,7 +41,7 @@ describe('WorldWreckageQuery', () => {
         },
       },
     ])
-    listVisibleOnExplored = vi.fn().mockResolvedValue([
+    listVisible = vi.fn().mockResolvedValue([
       {
         cell_id: 'c2',
         plastic: 5_000,
@@ -53,7 +57,7 @@ describe('WorldWreckageQuery', () => {
     ])
     vi.spyOn(Factory, 'getRepository').mockReturnValue({
       wreckage_knowledge: { listByPlayer },
-      cell_wreckage: { listVisibleOnExplored },
+      cell_wreckage: { listVisible },
     } as unknown as Repository)
     vi.spyOn(Factory, 'getLogger').mockReturnValue({ info: vi.fn() } as never)
   })
@@ -66,7 +70,7 @@ describe('WorldWreckageQuery', () => {
     const { cells } = await new WorldWreckageQuery().run({ player_id: 'viewer' })
 
     expect(listByPlayer).toHaveBeenCalledWith({ player_id: 'viewer' })
-    expect(listVisibleOnExplored).toHaveBeenCalledWith({ player_id: 'viewer' })
+    expect(listVisible).toHaveBeenCalledWith({})
     expect(cells).toEqual([
       {
         x: 7,
@@ -94,6 +98,29 @@ describe('WorldWreckageQuery', () => {
         visible: false,
         world_event_id: null,
       },
+    ])
+  })
+
+  it('keeps event wreckage on known cells only (slice 064)', async () => {
+    stubViewer(fakeViewer({
+      player_id: 'viewer',
+      known: [],
+    }))
+    const { cells } = await new WorldWreckageQuery().run({ player_id: 'viewer' })
+
+    expect(cells.filter(cell => cell.visible)).toEqual([])
+    expect(cells.map(cell => [
+      cell.x,
+      cell.y,
+    ])).toEqual([
+      [
+        3,
+        4,
+      ],
+      [
+        7,
+        7,
+      ],
     ])
   })
 })

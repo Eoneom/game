@@ -554,6 +554,7 @@ export class RouteWorld {
     vi.spyOn(AppService, 'getMovementCapacity').mockImplementation(async ({ player_id }) => ({
       used: [ ...this.movements.values() ].filter(movement => movement.player_id === player_id && movement.exchange_trade_id === null).length,
       limit: this.movement_limit,
+      posts: 0,
     }))
     vi.spyOn(AppService, 'getCityWarehousesCapacity').mockResolvedValue({
       plastic: ROUTE_WORLD_CITY_CAPACITY,

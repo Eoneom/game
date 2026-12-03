@@ -155,7 +155,7 @@ export const LocationMovementsCard: React.FC<Props> = ({ origin, coordinates, ro
               <span aria-hidden>⟳ </span>Créer une route
             </DashboardLink>
           ) : null}
-          {capacity ? <MovementCapacityReadout used={capacity.used} limit={capacity.limit} /> : null}
+          {capacity ? <MovementCapacityReadout used={capacity.used} limit={capacity.limit} posts={capacity.posts} /> : null}
         </div>
       </div>
 

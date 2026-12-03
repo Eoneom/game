@@ -514,3 +514,7 @@ The movements panel gets a fifth tab « Routes » (`tab=routes`): one row per ro
 ## UI consistency (slice 067)
 
 Movement list and details use `LocationLabel` (« Alpha (3, 4) » with a link); incoming attacks use `IncomingTargetLabel`, the attacker in its faction colour, and the details show « Origine : » when Détection gives it; « Voir sur la carte » centres the world without closing the movement; wizard coordinates only centre; cargo uses the shared `ResourceList`.
+
+## Fog and reconnaissance (slice 064)
+
+New « Reconnaissance (N) » tab (« Avancer vers… », « Rentrer », « Prolonger »); the destination preview reads `unknown` (« Case inconnue ») and `seen_at` (« vu il y a 3 j »); a scout-only explore's summary says the scouts will stay 24 h. See [`064`](../064-fog-and-reconnaissance/spec.md).

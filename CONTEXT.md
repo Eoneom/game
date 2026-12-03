@@ -327,3 +327,43 @@ _Avoid_: ticket, issue (the Outcome is the « Issue » in French), feedback
 **Outcome** (bug report; FR « Issue »):
 How the operator closed a Bug report: `fixed` (« Corrigé »), `not_a_bug` (« Pas un bug »), `duplicate` (« Déjà signalé »), `cannot_reproduce` (« Impossible à reproduire »), `wont_fix` (« Ne sera pas corrigé »). The Player learns it by a Letter from the game.
 _Avoid_: resolution, verdict, status (the status is open or closed)
+
+**Fog** (FR « brouillard »):
+What a Player does not know of the map. A viewer's knowledge is their own map joined with their current Alliance members' maps; System-controlled Players ignore the Fog. See [`specs/064`](specs/064-fog-and-reconnaissance/spec.md).
+_Avoid_: fog of war (« brouillard de guerre »), darkness, unexplored
+
+**Inconnu**:
+A cell neither the Player nor their Alliance has ever seen: only its place shows, under parchment.
+_Avoid_: unexplored, hidden, black
+
+**Cartographié**:
+A cell seen at least once: Terrain, coefficients and public Sites are known; settlements show as last seen (« vue il y a 3 j »).
+_Avoid_: « exploré » in UI copy, discovered, explored
+
+**En vue**:
+A Cartographié cell inside the current Vision of the Player or an ally: everything on it is live, foreign field stacks and movements included.
+_Avoid_: visible (alone), lit, revealed
+
+**Vision** (FR « champ de vision »):
+The Manhattan disc around a vision source whose cells are En vue: radius 3 around a city, 2 around an outpost, 1 around a Reconnaissance.
+_Avoid_: sight range, line of sight, radar
+
+**Reveal** (FR « révéler »):
+Making cells Cartographié and refreshing their Sightings. Every source of knowledge (signup, settling, outposts, explore, spying, battles, expeditions, Relics, Guild jobs) goes through the one reveal command.
+_Avoid_: discover, uncover, explore (an explore is a movement)
+
+**Reconnaissance** (FR « reconnaissance »):
+A party of scouts staying on a cell after an explore, for 24 h that « Prolonger » renews: a field stack with a Vision of its own, counted in the movement cap. Stored as a field post of kind `reconnaissance`.
+_Avoid_: sentinel (« sentinelle » is a unit name), camp, watch post
+
+**Hop** (FR « avancée »):
+An explore sent from a Reconnaissance (« Avancer vers… »); its return trip goes to the nearest own settlement.
+_Avoid_: jump, chain explore
+
+**Sighting** (FR « relevé »):
+A per-Player snapshot of a cell's settlements when it was last seen; what a Cartographié cell shows until it comes back En vue.
+_Avoid_: scan, intel (« renseignement » is the spy report), memory
+
+**Premier contact**:
+The first time a Player sees any settlement of another Player; it sends a « Premier contact » report.
+_Avoid_: encounter, discovery, meeting

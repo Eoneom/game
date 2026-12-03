@@ -20,6 +20,7 @@ export const ReportTypeLabels: Record<ReportType, string> = {
   [ReportType.GUILD]: 'Guilde',
   [ReportType.DELIVERY]: 'Livraison alliée',
   [ReportType.TERRAFORM]: 'Terraformation',
+  [ReportType.CONTACT]: 'Premier contact',
 }
 
 export type BattleResultKind = 'victory' | 'defeat' | 'draw'

@@ -145,6 +145,15 @@ export async function abandonOutpost({
       at,
     })
     await repository.outpost.delete(outpost.id)
+    // What the outpost showed stays as sightings; watchers see the cell empty (slice 064).
+    await Factory.getFogPort().onSettlementChanged({
+      coordinates: cell.coordinates,
+      at,
+      lost: {
+        player_id,
+        kind: 'outpost',
+      },
+    })
 
     if (movement_id) {
       await job_queue.scheduleTroopMovementFinish({

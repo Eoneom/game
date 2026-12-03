@@ -227,3 +227,7 @@ Migration (next free number):
 ## UI consistency (slice 067)
 
 Tier costs are `ResourceList`s against the stock (« manque N » when short); effects and coefficients use `ResourceLabel` (water reads « Eau pure », solar keeps its word); cancelling a city project or an outpost work asks for confirmation with its consequence.
+
+## Fog and reconnaissance (slice 064)
+
+Improvements are shown on known cells only (same rule, new word). See [`064`](../064-fog-and-reconnaissance/spec.md).

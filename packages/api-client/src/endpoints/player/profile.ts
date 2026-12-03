@@ -73,6 +73,8 @@ export interface PlayerProfileDataResponse {
   guild?: { guild_code: GuildCode, name: string, delivered: number } | null
   /** All zeros and `biggest_battle` null when nothing is recorded. */
   battle_record: PlayerProfileBattleRecord
+  /** Share of the continent the player mapped, per mille (slice 064); `null` for system players. */
+  map_share: number | null
   /** Viewer-relative flags for the action buttons. */
   viewer: { is_self: boolean, has_blocked: boolean }
 }

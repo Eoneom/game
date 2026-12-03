@@ -29,7 +29,6 @@ import { TroopEntity } from '#core/troop/entity'
 import { CellEntity } from '#core/world/cell/entity'
 import { Terrain } from '#core/world/value/terrain'
 import type { Coordinates } from '#core/world/value/coordinates'
-import { ExplorationEntity } from '#core/world/exploration/entity'
 import { id } from '#shared/identification'
 
 const SIZE = 30
@@ -64,7 +63,6 @@ export class RelicWorld {
   readonly scheduled: { args: Record<string, unknown> }[] = []
   readonly world_events: { code: string, power_id: string }[] = []
   readonly events: { event: string, payload: unknown }[] = []
-  exploration = new Map<string, ExplorationEntity>()
   readonly repository: Repository
 
   constructor() {
@@ -325,16 +323,6 @@ export class RelicWorld {
         }: { cell_id: string, player_id: string }) => [ ...this.troops.values() ].filter(troop => troop.cell_id === cell_id && troop.player_id === player_id)),
         updateOne: vi.fn(async (troop: TroopEntity) => {
           this.troops.set(troop.id, troop)
-        }),
-      },
-      exploration: {
-        get: vi.fn(async ({ player_id }: { player_id: string }) => this.exploration.get(player_id) ?? ExplorationEntity.create({
-          id: id(),
-          player_id,
-          cell_ids: [],
-        })),
-        updateOne: vi.fn(async (entity: ExplorationEntity) => {
-          this.exploration.set(entity.player_id, entity)
         }),
       },
       journal: { listChainProgress: vi.fn(async ({ player_id }: { player_id: string }) => this.chains.filter(row => row.player_id === player_id)) },

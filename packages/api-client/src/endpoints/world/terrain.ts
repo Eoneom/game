@@ -3,8 +3,9 @@ import { GenericResponse } from '../../response'
 import type { Terrain } from '@server-core/world/value/terrain'
 
 /**
- * `GET /world/terrain` (slices 044 / 055): static terrain of the whole world, downloaded once (gzip, ETag on
- * `seed:generator_version`; immutable under `?key=seed:generator_version`).
+ * `GET /world/terrain` (slices 044 / 055 / 064): the terrain of the world as the viewer knows it, gzip, revalidated
+ * by an ETag on the world key and the viewer's knowledge key. Inconnu cells carry `unknown_index`, altitude 0, no
+ * feature.
  */
 export interface WorldTerrainDataResponse {
   /** `WORLD_SIZE`, 400. */
@@ -21,6 +22,8 @@ export interface WorldTerrainDataResponse {
   features: string
   /** Index → terrain id. */
   terrain_ids: Terrain[]
+  /** Terrain index of an Inconnu cell (`UNKNOWN_TERRAIN_INDEX`, 255), outside `terrain_ids`. */
+  unknown_index: number
 }
 
 export type WorldTerrainResponse = GenericResponse<WorldTerrainDataResponse>

@@ -1,6 +1,6 @@
 # Slice 064 — Fog and reconnaissance: a map to discover
 
-**Status**: Planned.
+**Status**: Implemented on `main` (slice 064): migration `00039_fog_and_reconnaissance` (per-player bitmap `player_map`, sightings, contacts, `field_post` in its 068 shape, report map blocks, `movement.arrive_at`; the alpha's knowledge converted, `exploration` / `exploration_cell` dropped), the `FogPort` with `revealCells` behind every source of knowledge, server-side filtering of terrain, markers, cells, sites, targets and wreckage, `GET /world/sightings`, reconnaissances (`/troop/post/*`), the `world:cell-unknown` gate, alliance sharing on read, and the web map in three states. See [Implementation notes](#implementation-notes).
 
 ## Summary
 
@@ -358,7 +358,7 @@ API client: `client.reconnaissance`, `ReconnaissanceError`, fog constants (§2),
 
 ## 13. Migration of the alpha
 
-Migration `000NN_fog_and_reconnaissance`, **next free number at implementation time** (`00038` was taken by [`066`](../066-first-steps/spec.md)'s `00038_first_steps`, so `00039` is expected), in one transaction, TypeScript loops over the world in memory:
+Migration **`00039_fog_and_reconnaissance`** (`00038` was taken by [`066`](../066-first-steps/spec.md)'s `00038_first_steps`), in one transaction, TypeScript loops over the world in memory:
 
 1. Create `player_map`, `map_sighting`, `player_contact`, `reconnaissance`, `report_exploration`, `report_contact`; add `movement.arrive_at`.
 2. For every player: bits of their `exploration_cell` rows; plus the Manhattan disc of radius 4 around each of their cities and radius 2 around each of their outposts (3 when the player has Détection 4); plus the destination cells of their `battle` and `spy` reports as attacker and the origin cells of `battle` reports as defender (relationships already formed stay on the map).
@@ -454,3 +454,55 @@ On implementation, add a « Fog and reconnaissance (slice 064) » section or lin
 ## UI consistency (slice 067)
 
 Interaction with 067: coordinates links centre the world on any cell and open its cell detail; the map shows what the viewer knows of it.
+
+## Implementation notes
+
+### What was built
+
+- **Domain** (`core/world/fog/`): `MapKnowledge` (20 000-byte bitmap, index `(y − 1) × 400 + (x − 1)`, LSB first, the `WorldCellCache` order), Manhattan discs and vision (`vision.ts`), radii and `cellState` in `constant.ts` (city vision 3, outpost 2, reconnaissance 1, +1 settlement vision at Détection 4, signup disc 4, new outpost disc 2 or 3 with Détection 4, Espionnage 3 / 6 widen the scout reveal), `visibleStretches` (`sighting.ts`), report map types (`report.ts`). Field posts in `core/troop/post/` (`FieldPost`, `FieldPostService`, `FieldPostError`), named for 068 from the start.
+- **Port and adapters**: `app/port/fog.ts` (`FogPort`: `viewer`, `knowledgeKey`, `knownCells`, `reveal`, the settlement, Détection, battle and alliance hooks, `stay`, `returnHome`, `hidesStack`…), `adapter/fog/engine.ts` (the game) and `adapter/fog/neutral.ts` (specs that do not test the fog: everything known and in view). `revealCells` lives in `app/command/map/reveal.ts` with sightings (`sightings.ts`) and the alliance copy (`alliance.ts`).
+- **Every source of knowledge** reveals through the port: signup (disc 4 and the nearest tier-1 site within 15 cells, silent), settling and captures, new outposts, Détection 4, explore (path + disc, radius 0 without a scout), spy, incoming attacks from effective Détection 2, battles, expeditions, relic powers, guilds (Fouilleurs' weekly reveal, accepted jobs including « Expédition commandée »). The salvager reveals wreckage on known cells only; roads are refused over unknown cells (`world:cell-unknown`).
+- **Queries filtered per viewer** (`app/query/world/knowledge.ts` builds the viewer: union of the members' bitmaps, En vue computed on read from the members' vision sources, sightings union): terrain, exploration, markers, cells, sites, targets, wreckage. System players get `knowledge: null` (everything).
+- **Sightings** (`app/query/world/sightings.ts`): one snapshot of in-flight movements and field stacks per process every 5 s, intersected per request with the viewer's vision; concealed and misted movements, members' troops and Ombre-only stacks or missions below Détection 5 are left out.
+- **Reconnaissances**: `app/command/troop/post/{stay,actions,shared}.ts`, job `field-post.expire` (`adapter/job-queue/troop/field-post-expire.ts`), `GET /troop/post`, `POST /troop/post/:post_id/{advance,return,extend}`; they hold a movement slot (`getMovementCapacity` returns `posts`).
+- **Objectives**: `guide_reconnaissance` « Pousser plus loin » after `guide_explore` (`passed_with: 'guide_site'`), achievement `cartographer` (1 000 / 5 000 / 20 000 cells).
+- **Web**: relief with a parchment colour for Inconnu cells and `patchTerrain` on `world:map-revealed`; a 35 % wash on Cartographié cells outside vision (main map and minimap, one cached 400 × 400 canvas); remembered settlements faded with a dashed outline; foreign stacks as pennants and own reconnaissances as an eye in the scene layer; sighted movements along their stretches in the movements layer; hover card, cell drawer and cell menu per state; « Avancer vers… » mode (`from=<post id>` in the URL) from the movements tab or the location switcher; « Reconnaissance (N) » tab with « Avancer vers… », « Rentrer » (`ConfirmButton`) and « Prolonger »; « dont N en reconnaissance » on the cap meter; report map block and « Premier contact » details; profile « Carte : x,x % du continent »; WS listener `modules/map/ws-listener.ts` for the five events; the tutorial world step mentions the fog; the « Le brouillard est tombé » radio line.
+
+### Migration `00039_fog_and_reconnaissance`
+
+Self-contained (no app import), in the migrator's transaction. Up creates the tables, fills `movement.arrive_at` from the pending `troop.movement.finish` pg-boss jobs, builds every player's bitmap in memory (explored cells, discs of 4 around cities and 2 around outposts, 3 with Détection 4, battle and spy report cells), writes sightings of foreign settlements on mapped cells, silent contacts for human players, `cells_mapped` counters and `fog_notice = true` for human players, then drops `exploration_cell` and `exploration`. Down rebuilds both tables from the bitmaps, then drops what up created (sightings, contacts, posts and report map blocks are lost).
+
+Tested on a copy of the local database (`createdb -T eoneom`): up, down, up again, the explored pairs found again after the round trip. On a synthetic alpha-sized set (200 players, 79 500 explored cells, 403 cities, 600 outposts, 6 000 reports): up about 0.3 s of SQL (0.85 s with the process start), down 1.75 s, up again 0.86 s; 112 927 bits mapped; `player_map` 376 kB.
+
+### Performance (local, medians)
+
+| Endpoint | Time |
+| --- | --- |
+| `GET /world/terrain`, ETag match (304) | 1.6 ms |
+| `GET /world/terrain`, miss (mask + JSON + gzip, 640 kB → 5 kB) | 6.0 ms |
+| `GET /world/markers` 100 × 100 / whole world | 5.2 ms / 4.8 ms |
+| `GET /world/exploration` | 4.0 ms |
+| `GET /world/sightings` with 1 000 movements in flight, cold / warm snapshot | 11 ms / 3.4 ms |
+
+Terrain documents are kept in an LRU of 256 keyed by `seed:generator:roads:knowledge key`; the knowledge key changes with any member's `player_map.revision` and with the membership.
+
+### Deviations
+
+- **068 naming from the start**: `field_post` (`kind = 'reconnaissance'`, `stance = 'hold'` only), `FieldPostService` in `core/troop/post/`, routes `/troop/post/*` and `client.troop.{listPosts,advancePost,returnPost,extendPost}` instead of `client.reconnaissance`, errors `post:not-found`, `post:same-cell`, `post:use-actions`, `post:invalid-home` (`FieldPostError`) instead of `ReconnaissanceError`, event `field-post:updated`, job `field-post.expire`, constants `FIELD_POST_*`. Cargo columns are `double precision`.
+- `cellState` lives in `core/world/fog/constant.ts` (no `cell-state.ts`).
+- The alpha notice is a `player_map.fog_notice` flag set by the migration; the client shows the radio line once per browser (local storage), the flag is never cleared server-side.
+- `world:map-revealed` carries base coefficients; terraformed bonuses arrive with the next `GET /world/exploration`.
+- The wreckage repository lists every visible wreck; the query filters it by knowledge.
+- A `collect` to an unknown cell is refused by the general gate with `world:cell-unknown`.
+- `GET /world/terrain` no longer accepts the `?key` immutable cache: `private, no-cache` with an ETag.
+- `GET /world/cells` renames the cell flag `explored` to `known`; an Inconnu cell answers its coordinates only.
+- No signup radio for the starting site (the reveal is silent).
+- Web: no client-side `Terrain.UNKNOWN`: `unknown_index` (255) is kept on the grid and `cellTerrain` returns `undefined` for those cells; `patchTerrain` returns a new grid, so the relief canvas is rebuilt whole (a few ms) rather than patched pixel by pixel; grid lines are still drawn over parchment at close zoom; sighted tokens are neutral grey with a ring in the relation colour.
+- Web: « Avancer vers… » goes through the map mode and sends the whole stack; the send wizard does not take a reconnaissance as its origin, and there is no reconnaissance details panel (vision radius, last report). The contact details sit in `report/map-details.tsx`. The targets overlay layer has no stale badge; the targets list shows « vu il y a … ».
+
+### Risks for the live deploy
+
+- The migration runs inside the deploy's migrator transaction and reads every player, city, outpost and report in memory: well under a second of SQL at the alpha's size, but `ALTER TABLE movement` holds an exclusive lock on `movement` until it commits.
+- Movements in flight without a pending finish job keep `arrive_at` null and are never sighted until they land.
+- Existing players' maps shrink to their explored cells, the discs around their places and their report cells: the radio line tells them why.
+

@@ -1,5 +1,5 @@
 import React from 'react'
-import { Coordinates, WorldEventView, WorldSite, WorldTargetIntel, WorldWreckageKnowledge } from '@eoneom/api-client'
+import { CellState, Coordinates, WorldEventView, WorldSite, WorldTargetIntel, WorldWreckageKnowledge } from '@eoneom/api-client'
 
 import { formatCoordinates } from '#helpers/coordinates'
 import { allianceDisplayName } from '#alliance/translations'
@@ -15,6 +15,7 @@ import { siteLines } from '#expedition/translations'
 import { worldEventHoverLine } from '#world-event/map'
 import { improvementLine } from '#terraform/format'
 import { ResourceIcon, type ResourceKey } from '#ui/resource/resources'
+import { FOG_COPY, seenLabel } from '#map/fog'
 
 /** The resource icon in front of a coefficient (the group carries the names). */
 const CoefficientIcon: React.FC<{ resource: ResourceKey }> = ({ resource }) => (
@@ -42,13 +43,21 @@ interface Props {
   site?: WorldSite
   /** World events over the hovered cell (slice 053). */
   events?: WorldEventView[]
+  /** Inconnu, Cartographié or En vue (slice 064); absent = known and in view. */
+  state?: CellState
   now: number
 }
 
 const CARD_WIDTH = 256
 
 /** HTML tooltip of the map (slice 044): settlement, movement or empty cell. */
-export const MapHoverCard: React.FC<Props> = ({ target, anchor, stage, terrain, explored, intel, wreckage, site, events = [], now }) => {
+/** « Cartographiée » / « En vue » under the terrain of a known cell (slice 064). */
+const STATE_LINE: Record<Exclude<CellState, 'unknown'>, string> = {
+  mapped: 'Cartographiée : hors de vue',
+  in_view: FOG_COPY.state.in_view,
+}
+
+export const MapHoverCard: React.FC<Props> = ({ target, anchor, stage, terrain, explored, intel, wreckage, site, events = [], state = 'in_view', now }) => {
   const left = anchor.x + 8 + CARD_WIDTH > stage.width ? Math.max(0, anchor.x - CARD_WIDTH - 8) : anchor.x + 8
   const top = Math.max(0, Math.min(anchor.y, stage.height - 140))
   const coordinates = formatCoordinates(target.coordinates)
@@ -63,6 +72,9 @@ export const MapHoverCard: React.FC<Props> = ({ target, anchor, stage, terrain, 
         <p className="m-0">{allianceDisplayName(marker.marker.owner_name, marker.marker.alliance_tag)}</p>
         <p className="m-0">{FactionTranslations[marker.marker.faction_code].name} · {RELATION_NAMES[marker.relation]}</p>
         <p className="m-0 font-mono tabular-nums">{coordinates}</p>
+        {marker.marker.seen_at !== null && (
+          <p className="m-0 text-amber-dim">{marker.kind === 'city' ? 'Ville' : 'Avant-poste'} {seenLabel(marker.marker.seen_at, now)}</p>
+        )}
         {intel !== undefined && (
           <p className="m-0">{intel ? `Rapport d'espionnage : il y a ${formatReportAge(intel.recorded_at, now)}` : 'Aucun rapport d\'espionnage'}</p>
         )}
@@ -84,11 +96,28 @@ export const MapHoverCard: React.FC<Props> = ({ target, anchor, stage, terrain, 
         </p>
       </>
     )
+  } else if (state === 'unknown') {
+    // Inconnu (slice 064): no terrain, no coefficient; public announcements and visible sites only.
+    content = (
+      <>
+        <p className="m-0 font-mono text-body tabular-nums text-ink">{coordinates}</p>
+        <p className="m-0 text-ink">{FOG_COPY.unknownCell}</p>
+        <p className="m-0">{FOG_COPY.unknownHint}</p>
+        {events.map(event => <p key={event.id} className="m-0 text-amber">{worldEventHoverLine(event, now)}</p>)}
+        {site && (
+          <>
+            <p className="m-0 text-body font-semibold text-ink">{site.name}</p>
+            {siteLines(site, now).map(line => <p key={line} className="m-0">{line}</p>)}
+          </>
+        )}
+      </>
+    )
   } else {
     content = (
       <>
         <p className="m-0 font-mono text-body tabular-nums text-ink">{coordinates}</p>
         <p className="m-0 text-ink">{terrainLabel(terrain?.terrain)}</p>
+        <p className="m-0 text-amber-dim">{STATE_LINE[state]}</p>
         {terrain && terrainDescription(terrain) && <p className="m-0">{terrainDescription(terrain)}</p>}
         {explored
           ? (
@@ -96,7 +125,7 @@ export const MapHoverCard: React.FC<Props> = ({ target, anchor, stage, terrain, 
               <CoefficientIcon resource="plastic" /> {formatCoefficient(explored.plastic)} · <CoefficientIcon resource="mushroom" /> {formatCoefficient(explored.mushroom)} · <CoefficientIcon resource="water" /> {formatCoefficient(explored.water)} · ☼ {formatCoefficient(explored.solar)}
             </p>
           )
-          : <p className="m-0">Inexplorée</p>}
+          : <p className="m-0">Coefficients inconnus</p>}
         {improvementLine(explored?.improvement) && <p className="m-0 text-terminal">{improvementLine(explored?.improvement)}</p>}
         {wreckage && <p className="m-0 text-amber-dim">{wreckageHoverLine(wreckage, now)}</p>}
         {events.map(event => <p key={event.id} className="m-0 text-amber">{worldEventHoverLine(event, now)}</p>)}

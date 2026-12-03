@@ -87,6 +87,11 @@ export {
   type SiteEventExpireJobData,
 } from '#adapter/job-queue/exploration/event-expire'
 
+export {
+  FIELD_POST_EXPIRE_QUEUE,
+  type FieldPostExpireJobData,
+} from '#adapter/job-queue/troop/field-post-expire'
+
 export { RELIC_JOB_QUEUES } from '#adapter/job-queue/relic/jobs'
 export { TERRAFORM_JOB_QUEUES } from '#adapter/job-queue/terraform/jobs'
 

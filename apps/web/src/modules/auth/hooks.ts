@@ -21,6 +21,7 @@ import { registerObjectiveWsListeners } from '#objective/ws-listener'
 import { registerExpeditionWsListeners } from '#expedition/ws-listener'
 import { registerRelicWsListeners } from '#relic/ws-listener'
 import { registerWorldEventWsListeners } from '#world-event/ws-listener'
+import { registerMapWsListeners } from '#map/ws-listener'
 import { registerGuildWsListeners } from '#guild/ws-listener'
 import { registerRouteWsListeners } from '#route/ws-listener'
 import { registerTerraformWsListeners } from '#terraform/ws-listener'
@@ -48,6 +49,7 @@ const connectRealtime = (token: string): void => {
     registerExpeditionWsListeners()
     registerRelicWsListeners()
     registerWorldEventWsListeners()
+    registerMapWsListeners()
     registerGuildWsListeners()
     registerRouteWsListeners()
     registerTerraformWsListeners()

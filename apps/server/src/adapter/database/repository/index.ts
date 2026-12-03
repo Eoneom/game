@@ -13,7 +13,8 @@ import { PlayerRepository } from '#app/port/repository/player'
 import { TechnologyRepository } from '#app/port/repository/technology'
 import { CellRepository } from '#app/port/repository/cell'
 import { TroopRepository } from '#app/port/repository/troop'
-import { ExplorationRepository } from '#app/port/repository/exploration'
+import { MapKnowledgeRepository } from '#app/port/repository/map-knowledge'
+import { FieldPostRepository } from '#app/port/repository/field-post'
 import { MovementRepository } from '#app/port/repository/movement'
 import { ReportRepository } from '#app/port/repository/report'
 import { OutpostRepository } from '#app/port/repository/outpost'
@@ -24,7 +25,8 @@ import { PostgresBuildingUpgradeQueueRepository } from '#adapter/database/reposi
 import { PostgresTechnologyResearchQueueRepository } from '#adapter/database/repository/technology-research-queue'
 import { PostgresCellRepository } from '#adapter/database/repository/cell'
 import { PostgresCityRepository } from '#adapter/database/repository/city'
-import { PostgresExplorationRepository } from '#adapter/database/repository/exploration'
+import { PostgresMapKnowledgeRepository } from '#adapter/database/repository/map-knowledge'
+import { PostgresFieldPostRepository } from '#adapter/database/repository/field-post'
 import { PostgresMovementRepository } from '#adapter/database/repository/movement'
 import { PostgresOutpostRepository } from '#adapter/database/repository/outpost'
 import { PostgresPlayerRepository } from '#adapter/database/repository/player'
@@ -104,7 +106,8 @@ export class PostgresRepository implements Repository {
   cell: CellRepository
   resource_stock: ResourceStockRepository
   city: CityRepository
-  exploration: ExplorationRepository
+  map_knowledge: MapKnowledgeRepository
+  field_post: FieldPostRepository
   movement: MovementRepository
   outpost: OutpostRepository
   player: PlayerRepository
@@ -156,7 +159,8 @@ export class PostgresRepository implements Repository {
     this.cell = new PostgresCellRepository(this.db)
     this.resource_stock = new PostgresResourceStockRepository(this.db)
     this.city = new PostgresCityRepository(this.db)
-    this.exploration = new PostgresExplorationRepository(this.db)
+    this.map_knowledge = new PostgresMapKnowledgeRepository()
+    this.field_post = new PostgresFieldPostRepository()
     this.movement = new PostgresMovementRepository(this.db)
     this.outpost = new PostgresOutpostRepository(this.db)
     this.report = new PostgresReportRepository(this.db)

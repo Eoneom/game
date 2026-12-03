@@ -37,6 +37,7 @@ import { PricingService } from '#core/pricing/service'
 import { scaleGameDurationMs } from '#shared/game-time-scale'
 import { id } from '#shared/identification'
 import { now } from '#shared/time'
+import type { Coordinates } from '#core/world/value/coordinates'
 
 /** `POST /guild/board/:guild_code/job` (§5): validates the service parameters and escrows the reward and goods. */
 export async function postGuildJob({
@@ -249,6 +250,7 @@ export async function takeGuildJob({
       },
     }
     await repository.guild.saveJob(taken)
+    await revealJobTarget(taken, player_id, at)
     await writeGuildReport({
       player_id: job.requester_id,
       job: taken,
@@ -259,6 +261,40 @@ export async function takeGuildJob({
     notifyJob(taken)
     return taken
   })
+}
+
+/** Services whose target cell the taker must reach: taking the job maps it for them (slice 064). */
+const TARGET_CELL_SERVICES: GuildServiceCode[] = [
+  GuildServiceCode.COMMISSIONED_RAID,
+  GuildServiceCode.COMMISSIONED_SPY,
+  GuildServiceCode.SALVAGE,
+  GuildServiceCode.SCOUTING,
+  GuildServiceCode.COMMISSIONED_EXPEDITION,
+]
+
+async function revealJobTarget(job: GuildJob, taker_id: string, at: number): Promise<void> {
+  if (!TARGET_CELL_SERVICES.includes(job.service_code)) {
+    return
+  }
+  const params = job.params
+  let target: Coordinates | null = null
+  if (params.service === GuildServiceCode.COMMISSIONED_EXPEDITION || params.service === GuildServiceCode.SCOUTING) {
+    target = params.coordinates
+  } else if (params.service === GuildServiceCode.COMMISSIONED_SPY) {
+    target = params.target
+  } else if (params.service === GuildServiceCode.SALVAGE) {
+    target = params.cell
+  } else if (job.waiting_for.cell_id) {
+    target = (await Factory.getRepository().cell.getById(job.waiting_for.cell_id)).coordinates
+  }
+  if (target) {
+    await Factory.getFogPort().reveal({
+      player_id: taker_id,
+      cells: [ target ],
+      at,
+      source: 'guild',
+    })
+  }
 }
 
 /** `POST /guild/job/:id/abandon`: the taker gives the job back before the deadline, with a strike. */

@@ -102,14 +102,6 @@ export async function citySettle({
       throw new Error(CityError.NO_SETTLER_AVAILABLE)
     }
 
-    const [
-      exploration,
-      cells_around_city
-    ] = await Promise.all([
-      repository.exploration.get({ player_id }),
-      AppService.getCellsAround({ coordinates: cell.coordinates }),
-    ])
-
     const city = CityEntity.initCity({
       player_id,
       name: city_name,
@@ -123,10 +115,6 @@ export async function citySettle({
     })
 
     const settler_troop_to_update = founder_troop.removeCount(1)
-    const exploration_to_update = exploration.exploreCells([
-      ...cells_around_city.map(c => c.id),
-      cell.id
-    ])
 
     await repository.city.create(city)
     await Promise.all([
@@ -134,7 +122,6 @@ export async function citySettle({
       ...buildings.map(building => repository.building.create(building)),
       ...defenses.map(defense => repository.defense.create(defense)),
       repository.troop.updateOne(settler_troop_to_update),
-      repository.exploration.updateOne(exploration_to_update)
     ])
 
     await relocateSitesOnCell({
@@ -145,6 +132,16 @@ export async function citySettle({
     await Factory.getResourceRoutePort().onOutpostSettled({
       outpost_id: outpost.id,
       city_id: city.id,
+    })
+
+    // The new city maps its disc and watches its surroundings (slice 064 §4).
+    await Factory.getFogPort().onSettlementChanged({
+      coordinates: cell.coordinates,
+      at: now(),
+      gained: {
+        player_id,
+        kind: 'city',
+      },
     })
 
     await Factory.getObjectiveRecorder().count({

@@ -385,6 +385,41 @@ type TerraformPayload = {
   report_id: string | null
 }
 
+/** Slice 064: `[x, y, terrain index, altitude, features, plastic, mushroom, solar, water]` per newly mapped cell. */
+export type RevealedCell = [number, number, number, number, number, number, number, number, number]
+
+type WorldMapRevealedPayload = {
+  player_ids: string[]
+  revealer_id: string
+  revision: number
+  cells: RevealedCell[]
+  /** Public sites on the new cells, for the revealer's radio. */
+  sites_found: { name: string, x: number, y: number }[]
+}
+
+type PlayerIdsPayload = {
+  player_ids: string[]
+}
+
+type WorldFirstContactPayload = {
+  player_id: string
+  report_id: string
+  other: { player_id: string, name: string, faction_code: FactionCode }
+  coordinates: { x: number, y: number }
+}
+
+export type FieldPostEvent = 'arrived' | 'advanced' | 'returned' | 'extended' | 'expired' | 'lost'
+
+type FieldPostUpdatedPayload = {
+  player_id: string
+  post_id: string
+  kind: string
+  stance: string
+  event: FieldPostEvent
+  coordinates: { x: number, y: number }
+  report_id: string | null
+}
+
 type WorldRoadsUpdatedPayload = {
   road_revision: number
 }
@@ -394,6 +429,11 @@ export type AppEventMap = {
   [AppEvent.GuildJobUpdated]: GuildJobUpdatedPayload
   [AppEvent.GuildBoardUpdated]: GuildBoardUpdatedPayload
   [AppEvent.WorldRoadsUpdated]: WorldRoadsUpdatedPayload
+  [AppEvent.WorldMapRevealed]: WorldMapRevealedPayload
+  [AppEvent.WorldKnowledgeChanged]: PlayerIdsPayload
+  [AppEvent.WorldVisionChanged]: PlayerIdsPayload
+  [AppEvent.WorldFirstContact]: WorldFirstContactPayload
+  [AppEvent.FieldPostUpdated]: FieldPostUpdatedPayload
   [AppEvent.RouteUpdated]: RouteUpdatedPayload
   [AppEvent.RouteDelivered]: RouteDeliveredPayload
   [AppEvent.TerraformStarted]: TerraformPayload

@@ -569,3 +569,7 @@ The battle cell's terrain multiplies the defender's troop life (`CombatModifiers
 | Reports | `core/communication/value/report-type.ts`, `report_battle` metadata, web `communication/{ws-listener.ts,report/battle-toast.tsx,report/details.tsx}` |
 
 Post-implementation follow-ups (tasks O001–O005) are recorded in [`tasks.md`](./tasks.md#optional--nice-to-have-not-required-for-slice-closure); slice specs [`009`](../009-troops-stationary/spec.md), [`010`](../010-troop-movement-combat/spec.md), [`012`](../012-communication-reports/spec.md), [`016`](../016-system-controlled-players/spec.md) and [`017`](../017-realtime-websocket/spec.md) describe the shipped behavior.
+
+## Fog and reconnaissance (slice 064)
+
+A reconnaissance is a field stack: it can be attacked or spied; a wiped stack ends the post with a vision snapshot, a draw keeps it. After a battle the defender maps the attacker's origin cell. See [`064`](../064-fog-and-reconnaissance/spec.md).

@@ -243,3 +243,32 @@ export type TerraformEventPayload = {
   coefficient: number
   report_id: string | null
 }
+
+/**
+ * `world:map-revealed` (slice 064): cells newly Cartographié by the player or an ally, with their terrain and base
+ * coefficients `[x, y, terrain index, altitude, features, plastic, mushroom, solar, water]`; `sites_found` only for the
+ * revealer.
+ */
+export type WorldMapRevealedEventPayload = {
+  revealer_id: string
+  revision: number
+  cells: [number, number, number, number, number, number, number, number, number][]
+  sites_found: { name: string, x: number, y: number }[]
+}
+
+/** `world:first-contact` (slice 064): the player saw a settlement of someone they had never seen. */
+export type WorldFirstContactEventPayload = {
+  report_id: string
+  other: { player_id: string, name: string, faction_code: string }
+  coordinates: { x: number, y: number }
+}
+
+/** `field-post:updated` (slices 064 / 068): a reconnaissance of the player arrived, moved on, came back or ended. */
+export type FieldPostUpdatedEventPayload = {
+  post_id: string
+  kind: string
+  stance: string
+  event: 'arrived' | 'advanced' | 'returned' | 'extended' | 'expired' | 'lost'
+  coordinates: { x: number, y: number }
+  report_id: string | null
+}

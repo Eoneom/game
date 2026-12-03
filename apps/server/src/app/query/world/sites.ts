@@ -1,5 +1,9 @@
 import { Factory } from '#adapter/factory'
 import { GenericQuery } from '#query/generic'
+import {
+  isKnownTo,
+  type ViewerKnowledge,
+} from '#app/port/fog'
 import type { WorldSite } from '@eoneom/api-client/src/endpoints/world/sites'
 import { SiteService } from '#core/site/service'
 import type { Site } from '#core/site/type'
@@ -14,23 +18,29 @@ interface SiteBounds {
 
 /**
  * Sites visible to the viewer (slice 049): every active public and surfacing site, plus the viewer's private ones,
- * with the viewer's visits and own expeditions. `bounds` limits them to a rectangle (`GET /world/cells`).
+ * with the viewer's visits and own expeditions. `bounds` limits them to a rectangle (`GET /world/cells`). Public sites
+ * show on known cells only (slice 064); surfacing and own private sites everywhere.
  */
 export async function listVisibleWorldSites({
   player_id,
   bounds,
   at = now(),
+  viewer,
 }: {
   player_id: string
   bounds?: SiteBounds
   at?: number
+  /** Already loaded by the caller. */
+  viewer?: ViewerKnowledge
 }): Promise<WorldSite[]> {
   const repository = Factory.getRepository()
+  const knowledge = viewer ?? await Factory.getFogPort().viewer(player_id)
   const content = Factory.getExplorationContent()
   const visible = (await repository.site.listVisible({
     player_id,
     at,
   })).filter(site => SiteService.isVisibleTo(site, player_id, at)
+    && (site.kind !== 'public' || isKnownTo(knowledge, site.coordinates))
     && (!bounds || (site.coordinates.x >= bounds.min_x && site.coordinates.x <= bounds.max_x
       && site.coordinates.y >= bounds.min_y && site.coordinates.y <= bounds.max_y)))
   if (visible.length === 0) {

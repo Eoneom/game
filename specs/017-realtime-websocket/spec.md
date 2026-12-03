@@ -118,3 +118,7 @@ World events go to every connected player: `world-event:updated` `{ world_event_
 | Server WS | `apps/server/src/web/ws.ts`, `apps/server/src/web/http.ts` |
 | Events | `apps/server/src/core/events.ts`, `apps/server/src/app/event-bus.ts` |
 | Web | `apps/web/src/helpers/websocket.ts`, `apps/web/src/modules/*/ws-listener.ts` |
+
+## Fog and reconnaissance (slice 064)
+
+Five new events: `world:map-revealed` (cells with terrain and base coefficients, to the revealer and their allies; `sites_found` only to the revealer), `world:knowledge-changed`, `world:vision-changed`, `world:first-contact`, `field-post:updated`. See [`064`](../064-fog-and-reconnaissance/spec.md).

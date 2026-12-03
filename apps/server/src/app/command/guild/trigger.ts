@@ -3,7 +3,6 @@ import { AppService } from '#app/service'
 import type { GuildTransportOutcome } from '#app/port/guild'
 import type { SpyReportEntry } from '#app/port/repository/report'
 import { planMovementRoute } from '#app/command/troop/movement/route'
-import { revealWreckage } from '#app/command/wreckage/reveal'
 import { evaluateGuildJobProgress } from '#app/command/guild/tick'
 import {
   deliverJob,
@@ -563,19 +562,19 @@ export async function guildExploreArrived({
     min_y: destination.y - radius,
     max_y: destination.y + radius,
   })
-  const cell_ids = cells.map(entry => entry.id)
-  const exploration = await repository.exploration.get({ player_id: job.requester_id })
-  await repository.exploration.updateOne(exploration.exploreCells(cell_ids))
-  await revealWreckage({
-    player_ids: [ job.requester_id ],
-    cell_ids,
-    seen_at: at,
-    source: WreckageSource.EXPLORATION,
+  // Through the fog's reveal (slice 064): sightings, contacts and counters like any other reveal.
+  await Factory.getFogPort().reveal({
+    player_id: job.requester_id,
+    cells: cells.map(entry => entry.coordinates),
+    cell_ids: cells.map(entry => entry.id),
+    at,
+    source: 'guild',
+    wreckage: WreckageSource.EXPLORATION,
   })
   await deliverJob({
     job,
     at,
-    detail: `${cell_ids.length} cases repérées.`,
+    detail: `${cells.length} cases repérées.`,
   })
 }
 

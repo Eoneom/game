@@ -44,6 +44,8 @@ import { Resource } from '#shared/resource'
 import { exchange_lot_size } from '#core/exchange/constant/lot'
 import { WorldEventError } from '#core/world-event/error'
 import { now } from '#shared/time'
+import { WorldError } from '#core/world/error'
+import { FieldPostError } from '#core/troop/post/error'
 
 export interface CreateTroopMovementParams {
   player_id: string
@@ -59,6 +61,10 @@ export interface CreateTroopMovementParams {
   route_id?: string
   /** The outpost improvement order sending this `terraform` convoy (slice 060); the only way to create one. */
   terraform_work_id?: string
+  /** « Avancer vers… » from a field post (slice 064): the only way to leave a reconnaissance's cell. */
+  from_post?: boolean
+  /** Fixed duration of a movement onto its own cell (an expedition on a post's site, slice 064). */
+  local_duration_ms?: number
 }
 
 export interface CreateTroopMovementResult {
@@ -84,10 +90,13 @@ export async function createTroopMovement({
   site_stance,
   route_id,
   terraform_work_id,
+  from_post = false,
+  local_duration_ms,
 }: CreateTroopMovementParams): Promise<CreateTroopMovementResult> {
   return runCommand('troop:move', async () => {
     const repository = Factory.getRepository()
     const job_queue = Factory.getJobQueue()
+    const fog = Factory.getFogPort()
 
     // Exchange convoys are created by the system on each fill only (slice 035).
     if (action === MovementAction.EXCHANGE) {
@@ -96,6 +105,22 @@ export async function createTroopMovement({
     // Terraform convoys come from an outpost improvement order only (slice 060).
     if (action === MovementAction.TERRAFORM && !terraform_work_id) {
       throw new Error(TroopError.MOVEMENT_ACTION_NOT_IMPLEMENTED)
+    }
+
+    // Slice 064: only an explore or a caravan sale reaches an Inconnu cell (system players know every cell).
+    const destination_known = await fog.knows({
+      player_id,
+      coordinates: destination,
+    })
+    if (!destination_known && action !== MovementAction.EXPLORE && action !== MovementAction.CARAVAN) {
+      throw new Error(WorldError.CELL_UNKNOWN)
+    }
+    // Troops in reconnaissance only advance or return (slice 064 §5).
+    if (!from_post && await fog.postAt({
+      player_id,
+      coordinates: origin,
+    })) {
+      throw new Error(FieldPostError.USE_ACTIONS)
     }
 
     let attack_target: ResolvedAttackTarget | null = null
@@ -152,7 +177,7 @@ export async function createTroopMovement({
     }
 
     if (action === MovementAction.COLLECT) {
-      // « Récupérer » (slice 048): any explored cell, carriers and salvagers only; no knowledge needed.
+      // « Récupérer » (slice 048): a Cartographié cell (slice 064), carriers and salvagers only.
       await assertCollectDestination({
         player_id,
         destination,
@@ -175,6 +200,7 @@ export async function createTroopMovement({
       ? await resolveExpeditionSite({
         player_id,
         destination,
+        destination_known,
         with_diggers: move_troops.some(troop => troop.count > 0 && troop.code === TroopCode.DIGGERS_DIGGER),
       })
       : null
@@ -326,7 +352,7 @@ export async function createTroopMovement({
       // A pickup on the origin's own cell takes a fixed time (slice 048).
       duration_ms: action === MovementAction.COLLECT && distance === 0
         ? TroopService.getLocalCollectDuration()
-        : undefined,
+        : distance === 0 ? local_duration_ms : undefined,
       path: route.path,
       route_id: route_id ?? null,
     })
@@ -412,6 +438,15 @@ export async function createTroopMovement({
     })
 
     if (deleted_outpost_id) {
+      // The camp left empty disappears: its vision ends (slice 064).
+      await fog.onSettlementChanged({
+        coordinates: origin,
+        at: now(),
+        lost: {
+          player_id,
+          kind: 'outpost',
+        },
+      })
       Factory.getEventBus().emit(AppEvent.OutpostDeleted, {
         player_id,
         outpost_id: deleted_outpost_id
@@ -435,6 +470,14 @@ export async function createTroopMovement({
         arrive_at,
         coordinates: destination,
       })
+      // From Détection 2 the defender maps the attacker's origin cell at once (slice 064 §4).
+      await fog.onIncomingAttack({
+        defender_player_id: attack_target.defender_player_id,
+        origin,
+        concealed: movement.concealed,
+        target_city_id: attack_target.target_kind === BattleTargetKind.CITY ? attack_target.target_id : null,
+        at: now(),
+      })
     }
 
     return {
@@ -452,10 +495,13 @@ export async function createTroopMovement({
 async function resolveExpeditionSite({
   player_id,
   destination,
+  destination_known,
   with_diggers,
 }: {
   player_id: string
   destination: Coordinates
+  /** A public site counts as visible only on a Cartographié cell (slice 064): otherwise it is found on arrival. */
+  destination_known: boolean
   /** « Fouilleur » units (slice 056): one more visit of a public site before it is spent for the sender. */
   with_diggers: boolean
 }): Promise<Site | null> {
@@ -466,7 +512,7 @@ async function resolveExpeditionSite({
   }
   const destination_cell = await repository.cell.getCell({ coordinates: destination })
   const sites = await repository.site.listOnCell({ cell_id: destination_cell.id })
-  const site = SiteService.pickVisibleOnCell(sites, player_id, now())
+  const site = SiteService.pickVisibleOnCell(sites.filter(candidate => destination_known || candidate.kind !== 'public'), player_id, now())
   if (site?.kind === 'public' && await repository.site.hasVisited({
     site_id: site.id,
     player_id,
@@ -537,7 +583,7 @@ async function assertCaravanDestination({
   }
 }
 
-/** `collect` needs the destination cell explored by the player (slice 048). */
+/** `collect` needs the destination cell Cartographié for the player or an ally (slices 048 / 064). */
 async function assertCollectDestination({
   player_id,
   destination,
@@ -545,15 +591,10 @@ async function assertCollectDestination({
   player_id: string
   destination: Coordinates
 }): Promise<void> {
-  const repository = Factory.getRepository()
-  const [
-    destination_cell,
-    exploration
-  ] = await Promise.all([
-    repository.cell.getCell({ coordinates: destination }),
-    repository.exploration.get({ player_id }),
-  ])
-  if (!exploration.cell_ids.includes(destination_cell.id)) {
+  if (!await Factory.getFogPort().knows({
+    player_id,
+    coordinates: destination,
+  })) {
     throw new Error(WreckageError.CELL_NOT_EXPLORED)
   }
 }

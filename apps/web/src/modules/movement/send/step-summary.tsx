@@ -16,6 +16,12 @@ import { MovementSendCargo, SendableAction } from '#movement/send/search'
 import { MovementSendSpyPreview } from '#movement/send/spy'
 import { MovementCreateWarning } from '#movement/send/warning'
 import { MovementCapacityReadout } from '#movement/capacity'
+import { isScoutOnlySelection } from '#movement/spy'
+
+/** What happens after an explore (slice 064 §5): scouts alone stay on the cell, a mixed party comes back. */
+export const exploreOutcomeLine = (troops: Troops): string => isScoutOnlySelection(troops)
+  ? 'Vos éclaireurs resteront en reconnaissance sur place (24 h).'
+  : 'Vos troupes rentreront après l\'exploration.'
 
 type Troops = { code: TroopCode; count: number }[]
 type Estimate = TroopMovementEstimateDataResponse
@@ -59,7 +65,7 @@ interface Props {
   caravanRevenue?: number | null
   warnings: React.ComponentProps<typeof MovementCreateWarning>
   /** Simultaneous movements `used / limit` (slice 045), shown here since the side recap is hidden on this step. */
-  capacity?: { used: number; limit: number }
+  capacity?: { used: number; limit: number; posts?: number }
   limitReached: boolean
   sending: boolean
   onSend: () => void
@@ -147,12 +153,13 @@ export const MovementSendStepSummary: React.FC<Props> = ({
       </section>
 
       {wreckageNote && <p className="m-0 text-body text-amber-dim">{wreckageNote}</p>}
+      {action === MovementAction.EXPLORE && <p className="m-0 text-body text-amber-dim">{exploreOutcomeLine(troops)}</p>}
 
       {action === MovementAction.SPY && (
         <MovementSendSpyPreview espionageLevel={espionageLevel} scoutCount={totalUnits(troops)} />
       )}
 
-      {capacity && <MovementCapacityReadout used={capacity.used} limit={capacity.limit} />}
+      {capacity && <MovementCapacityReadout used={capacity.used} limit={capacity.limit} posts={capacity.posts} />}
 
       <MovementCreateWarning {...warnings} />
 

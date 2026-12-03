@@ -10,7 +10,7 @@ import { SendableAction, TroopSelection, selectedTroopList } from '#movement/sen
  * `createTroopMovement` so the wizard hides or disables what the server would refuse; the server stays the authority.
  */
 export type DestinationKind =
-  | 'unexplored'
+  | 'unknown'
   | 'own_city'
   | 'own_outpost'
   | 'allied_city'
@@ -20,7 +20,7 @@ export type DestinationKind =
   | 'empty'
 
 const DESTINATION_ACTIONS: Record<DestinationKind, readonly SendableAction[]> = {
-  unexplored: [ MovementAction.EXPLORE ],
+  unknown: [ MovementAction.EXPLORE ],
   // Temporary outpost; « Fouiller la case » re-explores to reveal wreckage (slice 048); attack and spy reach a field
   // stack (stacks are not on the map).
   empty: [ MovementAction.BASE, MovementAction.EXPLORE, MovementAction.ATTACK, MovementAction.SPY ],
@@ -92,13 +92,13 @@ export interface ActionChoice {
   hint?: string
 }
 
-/** « Récupérer » is offered on every explored destination with known wreckage, or when a deep link asks for it. */
+/** « Récupérer » is offered on every known destination with known wreckage, or when a deep link asks for it. */
 const offersCollect = ({
   kind,
   wreckage_known = false,
   requested,
 }: { kind: DestinationKind } & WreckageOptions): boolean =>
-  kind !== 'unexplored' && (wreckage_known || requested === MovementAction.COLLECT)
+  kind !== 'unknown' && (wreckage_known || requested === MovementAction.COLLECT)
 
 const choiceHint = (action: SendableAction, kind: DestinationKind, wreckage_known: boolean): string | undefined => {
   if (kind === 'empty' && (action === MovementAction.ATTACK || action === MovementAction.SPY)) return FIELD_STACK_ONLY

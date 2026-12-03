@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react'
 import type Konva from 'konva'
 import { Layer, Shape } from 'react-konva'
-import { MovementAction } from '@eoneom/api-client'
+import { MovementAction, WorldSightingMovement } from '@eoneom/api-client'
 
-import { DANGER_COLOR, INCOMING_STYLE, LABEL_FONT, MOVEMENT_STYLES } from '#map/helper'
+import { DANGER_COLOR, INCOMING_STYLE, LABEL_FONT, MOVEMENT_STYLES, RELATION_STYLES } from '#map/helper'
+import { liveStretches, stretchPosition } from '#map/sightings'
 import { MapArrow, MapIncomingRing, formatCountdown } from '#map/movements'
 import { movementTokens } from '#map/token'
 import { MapWindow, isInBounds, worldToStage } from '#map/viewport'
@@ -22,7 +23,13 @@ interface Props {
   selectedId: string | null
   /** Disc colour of the viewer's own tokens: their faction colour. */
   ownColor: string
+  /** Foreign movements in the viewer's vision (slice 064), drawn along their visible stretches only. */
+  sightings?: WorldSightingMovement[]
 }
+
+const NO_SIGHTINGS: WorldSightingMovement[] = []
+/** Sighted tokens are neutral grey with a ring in the owner's relation colour: they carry no action. */
+const SIGHTED_FILL = '#8f8778'
 
 const prefersReducedMotion = (): boolean =>
   typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -102,10 +109,10 @@ const drawLabel = (ctx: CanvasRenderingContext2D, label: string, x: number, y: n
  * a thin dashed line, the ETA next to the token; incoming attacks at Détection 1 as a pulsing ring on the target.
  * The layer redraws every animation frame (once per second under reduced motion); nothing else redraws on it.
  */
-export const MovementsLayer: React.FC<Props> = ({ view, stage, arrows, rings, showAllEta, hoveredId, selectedId, ownColor }) => {
+export const MovementsLayer: React.FC<Props> = ({ view, stage, arrows, rings, showAllEta, hoveredId, selectedId, ownColor, sightings = NO_SIGHTINGS }) => {
   const layerRef = useRef<Konva.Layer>(null)
   const [ reduced ] = useState(prefersReducedMotion)
-  const animated = arrows.length > 0 || rings.length > 0
+  const animated = arrows.length > 0 || rings.length > 0 || sightings.length > 0
 
   useEffect(() => {
     if (!animated) return
@@ -133,6 +140,36 @@ export const MovementsLayer: React.FC<Props> = ({ view, stage, arrows, rings, sh
           const tokens = movementTokens({ arrows, view, stage, now })
           ctx.lineCap = 'round'
           ctx.lineJoin = 'round'
+
+          // Sighted foreign movements (slice 064 §7): the stretch as a faint dotted line, a token while it is on it.
+          for (const sighting of sightings) {
+            const style = RELATION_STYLES[sighting.relation]
+            for (const stretch of liveStretches(sighting.stretches, now)) {
+              ctx.setLineDash([ 2, 6 ])
+              ctx.strokeStyle = style.fill
+              ctx.globalAlpha = 0.7
+              ctx.lineWidth = 1.5
+              ctx.beginPath()
+              stretch.points.forEach(([ x, y ], index) => {
+                const { px, py } = worldToStage({ x, y }, view)
+                if (index === 0) ctx.moveTo(px, py)
+                else ctx.lineTo(px, py)
+              })
+              ctx.stroke()
+              ctx.setLineDash([])
+              ctx.globalAlpha = 1
+              const position = stretchPosition(stretch, now)
+              if (!position) continue
+              const { px, py } = worldToStage(position, view)
+              ctx.beginPath()
+              ctx.arc(px, py, radius * 0.8, 0, Math.PI * 2)
+              ctx.fillStyle = SIGHTED_FILL
+              ctx.fill()
+              ctx.lineWidth = 2.5
+              ctx.strokeStyle = style.fill
+              ctx.stroke()
+            }
+          }
 
           // Paths ahead first, so every token sits on top of every line.
           for (const { arrow, ahead } of tokens) {

@@ -349,3 +349,7 @@ Not done: the manual browser pass at 1280 × 720 and 1920 × 1080.
 ## Assumptions (confirm on review)
 
 1. Tutorial copy of §5.2.
+
+## Fog and reconnaissance (slice 064)
+
+Tutorial step « Le monde » adds one sentence on the fog (`apps/web/src/modules/onboarding/tutorial/steps.ts`); the new Guide step `guide_reconnaissance` links to the map and shifts no dock reveal. See [`064`](../064-fog-and-reconnaissance/spec.md).

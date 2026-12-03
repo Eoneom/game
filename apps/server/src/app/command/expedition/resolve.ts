@@ -93,6 +93,7 @@ export async function resolveSiteEvent({
         wreckage_seen: null,
         note: TERRAIN_CHANGED_TEXT,
         outcome_text: TERRAIN_CHANGED_TEXT,
+        map: record.profile.arrival_map ?? null,
       })
     } else {
       const story = await loadStoryContext({
@@ -159,6 +160,7 @@ export async function resolveSiteEvent({
         wreckage_seen: null,
         note: null,
         outcome_text: outcome.text,
+        map: record.profile.arrival_map ?? null,
       })
       await Factory.getObjectiveRecorder().count({
         player_id: record.player_id,

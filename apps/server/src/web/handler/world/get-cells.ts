@@ -4,6 +4,7 @@ import {
 } from 'express'
 import {
   WorldGetCellsDataResponse,
+  WorldKnownCell,
   WorldGetCellsResponse
 } from '@eoneom/api-client/src/endpoints/world/get-cells'
 import {
@@ -69,7 +70,7 @@ const response_mapper = ({
   player_id,
   detail,
   cells,
-  explored_cell_ids,
+  known_cell_ids,
   viewer_faction_code,
   settlements,
   sites,
@@ -77,8 +78,8 @@ const response_mapper = ({
   player_id: string
   detail: CellsDetail
 } & WorldGetCellsQueryResponse): WorldGetCellsDataResponse => {
-  // One Set lookup per cell instead of scanning every explored id (slice 044).
-  const explored = new Set(explored_cell_ids)
+  // One Set lookup per cell instead of scanning every known id (slice 044).
+  const known = new Set(known_cell_ids)
   return {
     viewer: {
       player_id,
@@ -86,7 +87,7 @@ const response_mapper = ({
     },
     cells: cells.map(cell => cell_mapper({
       cell,
-      explored,
+      known,
       detail
     })),
     settlements,
@@ -94,18 +95,27 @@ const response_mapper = ({
   }
 }
 
+/** An Inconnu cell gives its coordinates only (slice 064 §6). */
 const cell_mapper = ({
   cell,
-  explored,
+  known,
   detail
 }: {
   cell: WorldGetCellsQueryResponse['cells'][number],
-  explored: Set<string>,
+  known: Set<string>,
   detail: CellsDetail
 }): WorldGetCellsDataResponse['cells'][number] => {
-  const is_explored = explored.has(cell.id)
-  const include_coefficients = detail === 'full' && is_explored
-  const characteristic: WorldGetCellsDataResponse['cells'][number]['characteristic'] = include_coefficients ? {
+  if (!known.has(cell.id)) {
+    return {
+      coordinates: {
+        x: cell.coordinates.x,
+        y: cell.coordinates.y
+      },
+      known: false,
+    }
+  }
+  const include_coefficients = detail === 'full'
+  const characteristic: WorldKnownCell['characteristic'] = include_coefficients ? {
     resource_coefficient: {
       plastic: cell.resource_coefficient.plastic,
       mushroom: cell.resource_coefficient.mushroom,
@@ -122,7 +132,7 @@ const cell_mapper = ({
     terrain: cell.terrain,
     altitude: cell.altitude,
     features: cell.features,
-    explored: is_explored,
+    known: true,
     characteristic
   }
 }

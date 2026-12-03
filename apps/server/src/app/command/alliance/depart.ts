@@ -61,6 +61,12 @@ async function removeMember({
   alliance_id: string
   at: number
 }): Promise<{ remaining_ids: string[], returned: ReturnedReinforcement[] }> {
+  // Slice 064: the departing member keeps the alliance's map as it is now.
+  await Factory.getFogPort().onAllianceDeparture({
+    departed_ids: [ player_id ],
+    member_ids: await listMemberIds(alliance_id),
+    at,
+  })
   await Factory.getRepository().alliance.removeMember(player_id)
   const remaining_ids = await listMemberIds(alliance_id)
   // Slice 061: resource routes between them pause (« Plus allié »).
@@ -164,6 +170,12 @@ export async function dissolveAlliance({ player_id }: { player_id: string }): Pr
     })
 
     const member_ids = await listMemberIds(membership.alliance_id)
+    // Slice 064: every member keeps the alliance's map as it is now.
+    await Factory.getFogPort().onAllianceDeparture({
+      departed_ids: member_ids,
+      member_ids,
+      at: now(),
+    })
     // Slice 061: every resource route between members pauses (« Plus allié »).
     await Factory.getResourceRoutePort().onAllianceSplit({
       departed_ids: member_ids,

@@ -24,7 +24,7 @@ interface Props {
   strategy: CombatStrategy
   /** Estimate duration in seconds, once troops are chosen. */
   durationSeconds: number | null
-  capacity: { used: number; limit: number } | undefined
+  capacity: { used: number; limit: number; posts?: number } | undefined
 }
 
 const Row: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
@@ -85,7 +85,7 @@ export const MovementSendRecapPanel: React.FC<Props> = ({
           </Row>
         )}
       </dl>
-      {capacity && <MovementCapacityReadout used={capacity.used} limit={capacity.limit} />}
+      {capacity && <MovementCapacityReadout used={capacity.used} limit={capacity.limit} posts={capacity.posts} />}
     </section>
   )
 }

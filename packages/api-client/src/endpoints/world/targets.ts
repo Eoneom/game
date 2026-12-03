@@ -34,6 +34,8 @@ export interface WorldTarget {
   /** Cities only. */
   size: 1 | 2 | 3 | 4 | null
   coordinates: Coordinates
+  /** `null` when seen live; otherwise when the viewer or an ally last saw it (slice 064). */
+  seen_at: number | null
   /** Nearest own city or outpost and its Manhattan distance in cells. */
   nearest: { kind: 'city' | 'outpost', id: string, coordinates: Coordinates, distance: number }
   intel: WorldTargetIntel | null

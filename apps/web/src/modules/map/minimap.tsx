@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Coordinates, WORLD_SIZE } from '@eoneom/api-client'
+import { Coordinates, VisionSource, WORLD_SIZE } from '@eoneom/api-client'
 
 import { DANGER_COLOR, PRIVATE_SITE_OUTLINE, RELATION_STYLES } from '#map/helper'
-import { reliefImage } from '#map/layers/terrain'
+import { reliefImage, visionWash } from '#map/layers/terrain'
 import { WorldTerrainGrid } from '#map/relief'
 import { MapPoint, MapWindow } from '#map/viewport'
 
@@ -14,8 +14,8 @@ interface Props {
   view: MapWindow
   /** The shaded relief of the main map, reused (slice 055). */
   grid: WorldTerrainGrid | undefined
-  /** Explored cells keyed `x:y`. */
-  explored: { has: (key: string) => boolean } | undefined
+  /** Own and allies' vision sources (slice 064): Cartographié cells outside them are dimmed. */
+  vision: readonly VisionSource[] | undefined
   own: Coordinates[]
   allied: Coordinates[]
   /** Targets of incoming attacks (red ring). */
@@ -29,14 +29,15 @@ interface Props {
 }
 
 /**
- * Minimap of the whole world (slices 044 / 055): plain 2D canvas with the main map's relief, dimmed, fog on unexplored cells, own (amber) and
+ * Minimap of the whole world (slices 044 / 055 / 064): plain 2D canvas with the main map's relief, parchment on Inconnu
+ * cells, dimmed on Cartographié ones, full on En vue ones, own (amber) and
  * allied (green) locations, incoming attack targets (red ring). The visible window is an HTML rectangle on top;
  * clicking or dragging recentres the main map.
  */
 const NO_REGIONS: NonNullable<Props['eventRegions']> = []
 const NO_POINTS: Coordinates[] = []
 
-export const MapMinimap: React.FC<Props> = ({ view, grid, explored, own, allied, threatened, privateSites = [], eventRegions = NO_REGIONS, eventPoints = NO_POINTS, onRecenter }) => {
+export const MapMinimap: React.FC<Props> = ({ view, grid, vision, own, allied, threatened, privateSites = [], eventRegions = NO_REGIONS, eventPoints = NO_POINTS, onRecenter }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [ hidden, setHidden ] = useState(false)
   const dragging = useRef(false)
@@ -47,29 +48,9 @@ export const MapMinimap: React.FC<Props> = ({ view, grid, explored, own, allied,
     ctx.fillStyle = '#16110d'
     ctx.fillRect(0, 0, WORLD_SIZE, WORLD_SIZE)
     const relief = grid ? reliefImage(grid).canvas : null
-    if (relief) {
-      ctx.drawImage(relief, 0, 0)
-      ctx.fillStyle = 'rgba(10, 8, 6, 0.25)'
-      ctx.fillRect(0, 0, WORLD_SIZE, WORLD_SIZE)
-    }
-    if (explored && typeof ImageData !== 'undefined') {
-      const fog = new ImageData(WORLD_SIZE, WORLD_SIZE)
-      for (let y = 1; y <= WORLD_SIZE; y++) {
-        for (let x = 1; x <= WORLD_SIZE; x++) {
-          if (explored.has(`${x}:${y}`)) continue
-          const offset = ((WORLD_SIZE - y) * WORLD_SIZE + (x - 1)) * 4
-          fog.data[offset] = 10
-          fog.data[offset + 1] = 8
-          fog.data[offset + 2] = 6
-          fog.data[offset + 3] = 150
-        }
-      }
-      const layer = document.createElement('canvas')
-      layer.width = WORLD_SIZE
-      layer.height = WORLD_SIZE
-      layer.getContext('2d')?.putImageData(fog, 0, 0)
-      ctx.drawImage(layer, 0, 0)
-    }
+    if (relief) ctx.drawImage(relief, 0, 0)
+    const wash = grid && vision ? visionWash(grid, vision) : null
+    if (wash) ctx.drawImage(wash, 0, 0)
     const dot = (coordinates: Coordinates, color: string) => {
       ctx.fillStyle = color
       ctx.fillRect(coordinates.x - 3, WORLD_SIZE - coordinates.y - 2, 5, 5)
@@ -90,7 +71,7 @@ export const MapMinimap: React.FC<Props> = ({ view, grid, explored, own, allied,
       ctx.arc(coordinates.x - 0.5, WORLD_SIZE - coordinates.y + 0.5, 9, 0, Math.PI * 2)
       ctx.stroke()
     }
-  }, [ grid, explored, own, allied, threatened, privateSites, eventRegions, eventPoints, hidden ])
+  }, [ grid, vision, own, allied, threatened, privateSites, eventRegions, eventPoints, hidden ])
 
   const recenterAt = (event: React.PointerEvent<HTMLDivElement>) => {
     const rect = event.currentTarget.getBoundingClientRect()

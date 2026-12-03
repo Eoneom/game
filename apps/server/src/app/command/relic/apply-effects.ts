@@ -6,7 +6,6 @@ import {
   writeRelicReport,
 } from '#app/command/relic/shared'
 import { spawnSite } from '#app/command/site/spawn'
-import { revealWreckage } from '#app/command/wreckage/reveal'
 import { WorldCellCache } from '#app/query/world/world-cells'
 import { AppService } from '#app/service'
 import type {
@@ -46,11 +45,10 @@ const emptySummary = (): InstantEffectSummary => ({
   world_event_triggered: false,
 })
 
-const discCellIds = async (center: Coordinates, radius: number): Promise<string[]> => {
+const discCellsOf = async (center: Coordinates, radius: number): Promise<{ id: string, coordinates: Coordinates }[]> => {
   const { cells } = await WorldCellCache.get(Factory.getRepository())
   return cells
     .filter(cell => Math.abs(cell.coordinates.x - center.x) + Math.abs(cell.coordinates.y - center.y) <= radius)
-    .map(cell => cell.id)
 }
 
 /** Wakes every dormant held copy of a relic (`awaken_relic`, the 48 h study or the admin). */
@@ -178,16 +176,17 @@ export async function applyInstantEffects({
     }
     case 'reveal_area': {
       const center = target ?? city_cell.coordinates
-      const cell_ids = await discCellIds(center, effect.radius)
-      const exploration = await repository.exploration.get({ player_id })
-      await repository.exploration.updateOne(exploration.exploreCells(cell_ids))
-      await revealWreckage({
-        player_ids: [ player_id ],
-        cell_ids,
-        seen_at: at,
-        source: WreckageSource.EXPLORATION,
+      const cells = await discCellsOf(center, effect.radius)
+      // « Relevé », « Regard » (slice 050) go through the fog's reveal (slice 064).
+      await Factory.getFogPort().reveal({
+        player_id,
+        cells: cells.map(cell => cell.coordinates),
+        cell_ids: cells.map(cell => cell.id),
+        at,
+        source: 'relic',
+        wreckage: WreckageSource.EXPLORATION,
       })
-      summary.revealed_cells += cell_ids.length
+      summary.revealed_cells += cells.length
       summary.revealed_center = center
       summary.revealed_radius = Math.max(summary.revealed_radius, effect.radius)
       break

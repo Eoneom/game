@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FEATURE_BITS, Feature, TERRAIN_IDS, Terrain } from '@eoneom/api-client'
+import { FEATURE_BITS, Feature, TERRAIN_IDS, Terrain, UNKNOWN_TERRAIN_INDEX } from '@eoneom/api-client'
 
 import {
   WorldTerrainGrid,
@@ -10,6 +10,8 @@ import {
   featureCells,
   featureSegments,
   hillshade,
+  isCellKnown,
+  patchTerrain,
   reliefPixels,
   terrainDescription,
   terrainLabel,
@@ -43,6 +45,7 @@ const grid = (): WorldTerrainGrid => decodeTerrain({
     0, 0, FEATURE_BITS[Feature.ROAD], FEATURE_BITS[Feature.UNDERGROUND],
   ]),
   terrain_ids: [ ...TERRAIN_IDS ],
+  unknown_index: UNKNOWN_TERRAIN_INDEX,
 })
 
 describe('terrain decoding (slice 055 §8)', () => {
@@ -96,5 +99,45 @@ describe('shaded relief (slice 055 §8)', () => {
     expect(Array.from(featureSegments(world, Feature.RIVER))).toEqual([ 1, 2, 2, 2, 2, 2, 3, 2 ])
     expect(Array.from(featureSegments(world, Feature.ROAD))).toEqual([ 3, 2, 3, 3, 3, 3, 3, 4 ])
     expect(Array.from(featureCells(world, Feature.BRIDGE))).toEqual([ 3, 2 ])
+  })
+})
+
+describe('fog of war on the relief (slice 064)', () => {
+  const fogged = (): WorldTerrainGrid => {
+    const world = grid()
+    // (4, 3) and (4, 4) are Inconnu: terrain 255, altitude 0, no feature.
+    for (const index of [ (3 - 1) * SIZE + 3, (4 - 1) * SIZE + 3 ]) {
+      world.terrain[index] = UNKNOWN_TERRAIN_INDEX
+      world.altitude[index] = 0
+      world.features[index] = 0
+    }
+    return world
+  }
+
+  it('hides an Inconnu cell: no terrain, no altitude, a flat parchment pixel', () => {
+    const world = fogged()
+    expect(isCellKnown(world, { x: 4, y: 4 })).toBe(false)
+    expect(isCellKnown(world, { x: 3, y: 4 })).toBe(true)
+    expect(isCellKnown(world, { x: 9, y: 9 })).toBe(false)
+    expect(cellTerrain(world, { x: 4, y: 4 })).toBeUndefined()
+    const shade = hillshade(world)
+    expect(shade[(4 - 1) * SIZE + 3]).toBe(1)
+    // The known neighbour (3, 3) sees no cliff where the map ends.
+    expect(shade[(3 - 1) * SIZE + 2]).toBeLessThan(1.35)
+    const pixels = reliefPixels(world)
+    // (4, 4) is the last pixel of the north row.
+    const offset = (SIZE - 1) * 4
+    expect(Math.abs(pixels[offset] - 38)).toBeLessThanOrEqual(2)
+  })
+
+  it('patches the cells a reveal mapped into a new grid, the old one untouched', () => {
+    const world = fogged()
+    const mountain = TERRAIN_IDS.indexOf(Terrain.MOUNTAIN)
+    const next = patchTerrain(world, [ [ 4, 4, mountain, 210, 0, 1, 1, 1, 1 ], [ 1, 1, 0, 40, 0, 1, 1, 1, 1 ] ])
+    expect(next).not.toBe(world)
+    expect(cellTerrain(next, { x: 4, y: 4 })).toEqual({ terrain: Terrain.MOUNTAIN, altitude: 210, features: [] })
+    expect(cellTerrain(world, { x: 4, y: 4 })).toBeUndefined()
+    // Already known cells only: nothing to redraw.
+    expect(patchTerrain(next, [ [ 1, 1, 0, 40, 0, 1, 1, 1, 1 ] ])).toBe(next)
   })
 })

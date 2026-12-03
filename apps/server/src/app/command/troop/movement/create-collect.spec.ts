@@ -2,6 +2,7 @@ import type { MockInstance } from 'vitest'
 import assert from 'assert'
 import { createTroopMovement } from '#app/command/troop/movement/create'
 import { Factory } from '#adapter/factory'
+import { WorldError } from '#core/world/error'
 import { AppService } from '#app/service'
 import { JobQueue } from '#app/port/job-queue'
 import { Repository } from '#app/port/repository/generic'
@@ -15,7 +16,6 @@ import { MovementEntity } from '#core/troop/movement/entity'
 import { WreckageError } from '#core/wreckage/error'
 import { CellEntity } from '#core/world/cell/entity'
 import { Terrain } from '#core/world/value/terrain'
-import { ExplorationEntity } from '#core/world/exploration/entity'
 import { scaleGameDurationMs } from '#shared/game-time-scale'
 
 /** « Récupérer » creation rules (slice 048). */
@@ -74,17 +74,12 @@ describe('createTroopMovement collect', () => {
       limit: 5
     })
 
+    // Slice 064: the collect check reads the player's map.
+    vi.spyOn(Factory.getFogPort(), 'knows').mockImplementation(async ({ coordinates }) => explored.includes(cellAt(coordinates).id))
     vi.spyOn(Factory, 'getRepository').mockReturnValue({
       cell: { getCell: vi.fn(async ({ coordinates }: { coordinates: { x: number, y: number } }) => cellAt(coordinates)) },
       city: { searchByCell: vi.fn(async ({ cell_id }: { cell_id: string }) => cell_id === cellAt(destination).id ? destination_city : null) },
       outpost: { searchByCell: vi.fn().mockResolvedValue(null) },
-      exploration: {
-        get: vi.fn(async () => ExplorationEntity.create({
-          id: 'exploration-id',
-          player_id,
-          cell_ids: explored
-        })),
-      },
       troop: {
         listInCell: vi.fn().mockResolvedValue([
           stack(TroopCode.LIGHT_TRANSPORTER, 3),
@@ -124,9 +119,9 @@ describe('createTroopMovement collect', () => {
     ...params,
   })
 
-  it('refuses an unexplored destination', async () => {
+  it('refuses an unknown destination (slice 064 gate)', async () => {
     explored = []
-    await assert.rejects(() => collect(), { message: WreckageError.CELL_NOT_EXPLORED })
+    await assert.rejects(() => collect(), { message: WorldError.CELL_UNKNOWN })
   })
 
   it('refuses combat and scout units', async () => {

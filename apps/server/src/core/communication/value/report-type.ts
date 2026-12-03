@@ -26,4 +26,6 @@ export enum ReportType {
   DELIVERY = 'delivery',
   /** A terraforming run finished, an outpost convoy intercepted, or a work cancelled (slice 060). */
   TERRAFORM = 'terraform',
+  /** « Premier contact »: the first settlement of another player seen (slice 064). */
+  CONTACT = 'contact',
 }

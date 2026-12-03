@@ -273,6 +273,12 @@ export interface JobQueue {
     execute_at: number
   }): Promise<string | null>
 
+  /** End of a field post's stay (slices 064 / 068, queue `field-post.expire`). */
+  scheduleFieldPostExpire(args: {
+    post_id: string
+    execute_at: number
+  }): Promise<string | null>
+
   /** `relic.rebuild-finish`, `relic.study-finish`, `relic.effect-end`, `relic.world-trigger`, `relic.transfer-arrive`. */
   scheduleRelicJob(args: RelicJobData & { execute_at: number }): Promise<string | null>
 

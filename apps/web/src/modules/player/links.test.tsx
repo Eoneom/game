@@ -248,6 +248,7 @@ describe('links to profiles (slice 054)', () => {
       coordinates: { x: 3, y: 3 },
       nearest: { kind: 'city', id: 'c1', coordinates: { x: 1, y: 1 }, distance: 4 },
       intel: null,
+      seen_at: null,
     }
     const { unmount } = render(
       <MapDrawerTargets
@@ -281,6 +282,8 @@ describe('links to profiles (slice 054)', () => {
           relation: 'enemy',
           size: 1,
           coordinates: { x: 2, y: 2 },
+          seen_at: null,
+          stale: false,
         }}
         outpost={null}
         intel={null}

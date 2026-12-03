@@ -1,5 +1,13 @@
 import { Fetcher } from '../../fetcher'
 import {
+  TroopPostAdvanceRequest,
+  TroopPostExtendRequest,
+  TroopPostExtendResponse,
+  TroopPostListResponse,
+  TroopPostMovementResponse,
+  TroopPostReturnRequest,
+} from './post'
+import {
   TroopCancelRequest,
   TroopCancelResponse
 } from './cancel'
@@ -130,6 +138,32 @@ export class TroopEndpoint {
   }
 
   /** The caller's troops stationed in allied cities (slice 033). */
+  /** The player's field posts (slice 064: reconnaissances). */
+  public async listPosts(token: string): Promise<TroopPostListResponse> {
+    return this.fetcher.get('/troop/post', { token })
+  }
+
+  public async advancePost(token: string, { post_id, ...body }: TroopPostAdvanceRequest): Promise<TroopPostMovementResponse> {
+    return this.fetcher.post(`/troop/post/${post_id}/advance`, {
+      body,
+      token
+    })
+  }
+
+  public async returnPost(token: string, { post_id, ...body }: TroopPostReturnRequest): Promise<TroopPostMovementResponse> {
+    return this.fetcher.post(`/troop/post/${post_id}/return`, {
+      body,
+      token
+    })
+  }
+
+  public async extendPost(token: string, { post_id }: TroopPostExtendRequest): Promise<TroopPostExtendResponse> {
+    return this.fetcher.post(`/troop/post/${post_id}/extend`, {
+      body: {},
+      token
+    })
+  }
+
   public async listReinforcementAbroad(token: string): Promise<TroopReinforcementAbroadResponse> {
     return this.fetcher.get('/troop/reinforcement/abroad', { token })
   }

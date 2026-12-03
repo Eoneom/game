@@ -659,3 +659,7 @@ The shell banner (`ui/world-event-banner`) is replaced by HUD badges of the acti
 ## UI consistency (slice 067)
 
 World event page and report coordinates are links (horde cities, region or place; « Voir sur la carte » opens the cell detail); stories and chat announcements are linkified; caravan prices and convoys use resource icons.
+
+## Fog and reconnaissance (slice 064)
+
+Regions and points stay public over the fog; a caravan can be reached on an Inconnu cell; movements from or to a misted region are absent from sightings. See [`064`](../064-fog-and-reconnaissance/spec.md).
