@@ -379,7 +379,7 @@ Steps 1–4 are **part 1**, shipped first; steps 5–6 are **part 2** (owner dec
 
 ## 5. Server and API
 
-None. Every coordinate and amount listed above is already a structured field of an existing endpoint; the only server prose with coordinates (world event announcements) already uses « (x, y) ». Two optional additions are listed under [Assumptions](#assumptions-confirm-on-review) and are **not** part of this slice unless the owner asks.
+None. Every coordinate and amount listed above is already a structured field of an existing endpoint; the only server prose with coordinates (world event announcements) already uses « (x, y) ». Two optional additions are listed under [Owner decisions](#owner-decisions-review-of-2026-12-03) and are **not** part of this slice unless the owner asks.
 
 ## 6. Testing
 
@@ -452,14 +452,14 @@ On implementation, add a « UI consistency (slice 067) » line or section to:
 
 ## Out of scope
 
-- Server changes (attacker id on incoming attacks, player ids in world event lists): see Assumptions.
+- Server changes (attacker id on incoming attacks, player ids in world event lists): see Owner decisions.
 - The operator console (links, icons, number and date formats).
 - Linking « x:y », « x.y » or bare « x, y » typed in free text.
 - Coordinates inside the map canvas (labels, tooltips drawn by Konva).
 - Sharing a cell in the chat with one click (copy and paste only).
 - A design pass on the empty states beyond one shared component.
 
-## Assumptions (confirm on review)
+## Owner decisions (review of 2026-12-03)
 
 Confirmed by the owner (2026-12-03), now decisions:
 
@@ -468,14 +468,13 @@ Confirmed by the owner (2026-12-03), now decisions:
 - **Compact numbers become French** (« 12,4 k » instead of « 12.48k »), the HUD and every card included.
 - **Two deliveries**: **part 1** = steps 1–4 (coordinates, resource icons, confirmations, player names, tooltips, copy); **part 2** = steps 5–6 (numbers, durations with days, dates, entity and alliance links, empty and loading states). Part 2 is planned in this spec and ships after part 1; it needs no new spec.
 - **Durations show days from 24 h, never months** ([§3.4](#34-durations-and-dates)).
+- **« Voir sur la carte » in movement details centres only** (the movement stays open), while the alliance and journal ones open the cell detail.
+- **« (x, y) » is the only linked pattern** in free text, comma only, bounds 1 to `WORLD_SIZE`.
+- **No server change**: the incoming attacker, the spy target owner and world event participants stay unlinked (adding `attacker.id` to `GET /troop/movement/incoming` and `player_id` to world event lists is left for later).
+- **Dates in browser local time** (as `formatDate` today); only the daily reset stays in Paris time (057 clock).
+- **Confirmation is an in-place two-step button**, not a modal; removing a queued item that has not started keeps one click.
 
-Still to confirm:
-
-1. **« Voir sur la carte » in movement details centres only** (the movement stays open), while the alliance and journal ones open the cell detail.
-2. **« (x, y) » is the only linked pattern** in free text, comma only, bounds 1 to `WORLD_SIZE`.
-3. **No server change**: the incoming attacker, the spy target owner and world event participants stay unlinked. Adding `attacker.id` to `GET /troop/movement/incoming` (Détection 2) and `player_id` to world event lists would be a few lines each if wanted.
-4. **Dates in browser local time** (as `formatDate` today); only the daily reset stays in Paris time (057 clock).
-5. **Confirmation is an in-place two-step button**, not a modal; removing a queued item that has not started keeps one click.
+No open question remains.
 
 ## Coordination
 
