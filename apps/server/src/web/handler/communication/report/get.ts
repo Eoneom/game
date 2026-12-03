@@ -61,6 +61,8 @@ const response_mapper = ({
   terraform,
   map,
   contact,
+  territory_passage,
+  rebase,
 }: CommunicationGetReportQueryResponse): CommunicationGetReportDataResponse => {
   const report_response: CommunicationGetReportDataResponse = {
     id: report.id,
@@ -100,6 +102,8 @@ const response_mapper = ({
     ...(terraform ? { terraform } : {}),
     ...(map ? { map } : {}),
     ...(contact ? { contact } : {}),
+    ...(territory_passage ? { territory_passage } : {}),
+    ...(rebase ? { rebase } : {}),
   }
 
   return report_response

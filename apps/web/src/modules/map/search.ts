@@ -18,17 +18,19 @@ export interface MapLayers {
   sites: boolean
   /** « Événements »: world event regions and points (slice 053). */
   events: boolean
+  /** « Territoires »: claimed cells and their borders (slice 065). */
+  territory: boolean
 }
 
-/** Movements, wreckage and sites on, overlays off. */
-export const DEFAULT_MAP_LAYERS: MapLayers = { movements: true, terrain: null, targets: false, wreckage: true, sites: true, events: true }
+/** Movements, wreckage, sites, events and territories on, overlays off. */
+export const DEFAULT_MAP_LAYERS: MapLayers = { movements: true, terrain: null, targets: false, wreckage: true, sites: true, events: true, territory: true }
 
 /** `?x=&y=&zoom=&layers=` of `…/world/map` (city and outpost routes). */
 export interface MapSearch {
   x?: number
   y?: number
   zoom?: MapZoomLevel
-  /** Comma list of `movements`, `terrain` (or `terrain:<metric>`), `targets`, `wreckage`, `sites`, `events`; absent = default, empty = none. */
+  /** Comma list of `movements`, `terrain` (or `terrain:<metric>`), `targets`, `wreckage`, `sites`, `events`, `territory`; absent = default, empty = none. */
   layers?: string
   /** « Avancer vers… » mode (slice 064): the id of the reconnaissance the map acts from. */
   from?: string
@@ -50,7 +52,7 @@ const toCoordinate = (value: unknown): number | undefined => {
 export const parseLayers = (value: string | undefined): MapLayers => {
   if (value === undefined) return DEFAULT_MAP_LAYERS
   const tokens = value.split(',').map(token => token.trim()).filter(Boolean)
-  const layers: MapLayers = { movements: false, terrain: null, targets: false, wreckage: false, sites: false, events: false }
+  const layers: MapLayers = { movements: false, terrain: null, targets: false, wreckage: false, sites: false, events: false, territory: false }
   let known = 0
   for (const token of tokens) {
     const [ name, metric ] = token.split(':')
@@ -69,6 +71,9 @@ export const parseLayers = (value: string | undefined): MapLayers => {
     } else if (name === 'events') {
       layers.events = true
       known++
+    } else if (name === 'territory') {
+      layers.territory = true
+      known++
     } else if (name === 'terrain') {
       layers.terrain = pickSearchValue(TERRAIN_METRICS, metric) ?? 'plastic'
       known++
@@ -86,6 +91,7 @@ export const serializeLayers = (layers: MapLayers): string | undefined => {
     && layers.wreckage === DEFAULT_MAP_LAYERS.wreckage
     && layers.sites === DEFAULT_MAP_LAYERS.sites
     && layers.events === DEFAULT_MAP_LAYERS.events
+    && layers.territory === DEFAULT_MAP_LAYERS.territory
   ) return undefined
   return [
     layers.movements ? 'movements' : null,
@@ -94,6 +100,7 @@ export const serializeLayers = (layers: MapLayers): string | undefined => {
     layers.wreckage ? 'wreckage' : null,
     layers.sites ? 'sites' : null,
     layers.events ? 'events' : null,
+    layers.territory ? 'territory' : null,
   ].filter(Boolean).join(',')
 }
 

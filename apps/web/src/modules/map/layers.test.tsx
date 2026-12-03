@@ -7,6 +7,7 @@ import { MarkersLayer } from '#map/layers/markers'
 import { MovementsLayer } from '#map/layers/movements'
 import { OverlayLayer } from '#map/layers/overlay'
 import { SelectionLayer } from '#map/layers/selection'
+import { TERRITORY_BORDERS_ONLY_ZOOM, TerritoryLayer } from '#map/layers/territory'
 import { TerrainLayer } from '#map/layers/terrain'
 import { screenMarkers } from '#map/markers'
 import { LABEL_MIN_CELL_PX, mapWindow } from '#map/viewport'
@@ -214,5 +215,44 @@ describe('map layers (slice 044)', () => {
     const overlay = recordingContext()
     konva.shapes[0].sceneFunc(overlay.context)
     expect(overlay.draws(DRAW_CALLS)).toBe(0)
+  })
+})
+
+describe('territory layer (slice 065)', () => {
+  const territory = {
+    owners: [
+      { player_id: 'me', name: 'Moi', alliance_tag: null, faction_code: FactionCode.THE_CONFEDERATION, relation: 'mine' as const },
+      { player_id: 'p2', name: 'Bob', alliance_tag: 'TAG', faction_code: FactionCode.THE_ASH_LITURGY, relation: 'enemy' as const },
+    ],
+    // A 3 × 3 block of mine at (49…51, 49…51) and a lone enemy cell east of it.
+    rows: [ [ 49, 49, 51, 0 ], [ 50, 49, 51, 0 ], [ 50, 52, 52, 1 ], [ 51, 49, 51, 0 ] ] as [number, number, number, number][],
+  }
+
+  it('fills the claimed runs at 10 % and strokes each owner\'s border once, in one shape', () => {
+    const view = mapWindow({ center: { x: 50, y: 50 }, zoom: 3, stage: { width: 700, height: 700 } })
+    const { getAllByTestId } = render(<TerritoryLayer view={view} territory={territory} zoom={3} />)
+    expect(getAllByTestId('shape')).toHaveLength(1)
+    const recorded = recordingContext()
+    konva.shapes[0].sceneFunc(recorded.context)
+    expect(recorded.calls.fillRect).toBe(4)
+    // One path per owner: 12 outer edges of the block, the 4 sides of the lone cell.
+    expect(recorded.calls.stroke).toBe(2)
+    expect(recorded.calls.lineTo).toBe(16)
+  })
+
+  it('draws borders only from zoom level 5', () => {
+    expect(TERRITORY_BORDERS_ONLY_ZOOM).toBe(5)
+    const view = mapWindow({ center: { x: 50, y: 50 }, zoom: 5, stage: { width: 700, height: 700 } })
+    render(<TerritoryLayer view={view} territory={territory} zoom={5} />)
+    const recorded = recordingContext()
+    konva.shapes[0].sceneFunc(recorded.context)
+    expect(recorded.calls.fillRect).toBeUndefined()
+    expect(recorded.calls.stroke).toBe(2)
+  })
+
+  it('draws nothing without claimed cells', () => {
+    const view = mapWindow({ center: { x: 50, y: 50 }, zoom: 3, stage: { width: 700, height: 700 } })
+    const { queryAllByTestId } = render(<TerritoryLayer view={view} territory={{ owners: [], rows: [] }} zoom={3} />)
+    expect(queryAllByTestId('shape')).toHaveLength(0)
   })
 })

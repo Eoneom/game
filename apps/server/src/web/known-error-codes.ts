@@ -25,6 +25,7 @@ import { RouteError } from '#core/route/error'
 import { SiteError } from '#core/site/error'
 import { TechnologyError } from '#core/technology/error'
 import { TerraformError } from '#core/terraform/error'
+import { TerritoryError } from '#core/territory/error'
 import { TroopError } from '#core/troop/error'
 import { FieldPostError } from '#core/troop/post/error'
 import { WorldError } from '#core/world/error'
@@ -63,6 +64,7 @@ const KNOWN_ERROR_ENUMS: Record<string, string>[] = [
   SiteError,
   TechnologyError,
   TerraformError,
+  TerritoryError,
   TroopError,
   FieldPostError,
   WorldError,

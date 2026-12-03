@@ -16,4 +16,9 @@ export interface RoutePort {
   plan(args: { origin: Coordinates, destination: Coordinates }): Promise<PlannedRoute | null>
   /** Whether troops may stand on the cell (passable terrain). */
   isPassable(coordinates: Coordinates): Promise<boolean>
+  /**
+   * Summed step costs along a stored path (slice 065 §4): `0` at the origin, the movement distance at the last cell.
+   * Spreads a movement's duration along its path for passage times.
+   */
+  cumulativeCosts(cells: Coordinates[]): Promise<number[]>
 }

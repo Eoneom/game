@@ -60,6 +60,7 @@ const baseProfile = (overrides: Partial<PlayerProfileDataResponse> = {}): Player
   alliance: { id: 'a1', name: 'Les Rouilleurs', tag: 'ABC' },
   joined_at: NOON(2026, 8, 3),
   city_count: 4,
+  territory_cells: 37,
   ranks: {
     computed_at: 1,
     positions: [
@@ -104,6 +105,7 @@ describe('PlayerProfilePage (slice 054)', () => {
     expect(screen.getByRole('link', { name: 'Les Rouilleurs [ABC]' })).toHaveAttribute('href', '/alliance/a1')
     expect(screen.getByText('Inscrit le 3 sept. 2026')).toBeInTheDocument()
     expect(screen.getByText('4 villes')).toBeInTheDocument()
+    expect(screen.getByText('Territoire : 37 cases')).toBeInTheDocument()
     expect(screen.getByText('Carte : 4,2 % du continent')).toBeInTheDocument()
   })
 

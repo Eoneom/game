@@ -227,13 +227,17 @@ describe('ObjectivesPage (slice 052)', () => {
     }
     renderPage('achievements')
     const cards = screen.getAllByRole('listitem')
-    expect(cards).toHaveLength(26)
+    expect(cards).toHaveLength(27)
     const archivist = cards.find(card => card.textContent?.startsWith('Archiviste'))
     expect(archivist).toHaveTextContent('Visible par vous seul')
     expect(archivist).toHaveTextContent('Pas encore obtenu')
     const builder = cards.find(card => card.textContent?.startsWith('Bâtisseur'))
     expect(builder).toHaveTextContent('Or')
     expect(builder).toHaveTextContent('Palier maximal atteint')
+    // Slice 065: public, on the territory peak.
+    const landholder = cards.find(card => card.textContent?.startsWith('Seigneur des terres'))
+    expect(landholder).toBeDefined()
+    expect(landholder).not.toHaveTextContent('Visible par vous seul')
 
     const select = screen.getByLabelText(/Titre affiché/)
     expect(within(select).getAllByRole('option').map(option => option.textContent)).toEqual([ 'aucun', 'Bâtisseur' ])

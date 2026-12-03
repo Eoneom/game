@@ -52,6 +52,7 @@ const baseEstimate: TroopMovementEstimateDataResponse = {
   speed: 1.2,
   transport_capacity: 0,
   destination_capacity_exceeded: false,
+  crosses_foreign_territory: false,
   modifiers: { propulsion_level: 2, non_combat_speed_multiplier: 1, carrier_capacity_multiplier: 1 },
   site: null,
 }
@@ -147,6 +148,23 @@ describe('MovementSendWizard (slice 045)', () => {
       vi.advanceTimersByTime(5_000)
     })
     expect(screen.getByTestId('estimated-arrival')).toHaveTextContent('10:01:35')
+  })
+
+  it('notes a crossing of foreign land on an attack, naming no owner (slice 065)', () => {
+    seed()
+    estimate = { ...baseEstimate, crosses_foreign_territory: true }
+    const { unmount } = render(wrap(
+      <MovementSendWizard origin={{ kind: 'city', id: 'c1' }} state={recapState()} onStateChange={vi.fn()} onSent={vi.fn()} onCancel={vi.fn()} />
+    ))
+    const note = screen.getByText('Ce trajet traverse un territoire étranger')
+    expect(note.textContent).toBe('Ce trajet traverse un territoire étranger')
+    unmount()
+
+    estimate = baseEstimate
+    render(wrap(
+      <MovementSendWizard origin={{ kind: 'city', id: 'c1' }} state={recapState()} onStateChange={vi.fn()} onSent={vi.fn()} onCancel={vi.fn()} />
+    ))
+    expect(screen.queryByText('Ce trajet traverse un territoire étranger')).not.toBeInTheDocument()
   })
 
   it('disables « Envoyer » with the blocking warning when the movement cap is reached', () => {

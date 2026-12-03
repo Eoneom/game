@@ -7,6 +7,7 @@ import { SendableAction } from '#movement/send/search'
 import { TERRAIN_LABELS } from '#map/relief'
 import { useDialogFocus } from '#ui/dialog-focus'
 import { staleHint } from '#map/fog'
+import { type TerritoryOwnerLike, territoryBanReason } from '#territory/format'
 
 /** What the client knows about a cell when the player clicks it (slices 044 / 064). */
 export interface MapCellContext {
@@ -35,6 +36,8 @@ export interface MapCellContext {
   seenAt?: number | null
   /** « Avancer vers… » mode (slice 064): the reconnaissance the map acts from. */
   fromReconnaissance?: { post_id: string; coordinates: Coordinates } | null
+  /** Who claims the cell, as the viewer may see it (slice 065): no camp on another player's land. */
+  territory?: TerritoryOwnerLike | null
 }
 
 /** A relic power the viewer may use on a cell (« Relevé », « Regard »). */
@@ -119,7 +122,8 @@ export const mapCellActions = (context: MapCellContext): { actions: MapCellActio
       send(
         MovementAction.BASE,
         'Établir un avant-poste',
-        outposts && outposts.count >= outposts.limit ? OUTPOST_LIMIT_REACHED : undefined
+        // Slice 065: another player's land comes before the cap and terrain reasons.
+        territoryBanReason(context.territory) ?? (outposts && outposts.count >= outposts.limit ? OUTPOST_LIMIT_REACHED : undefined)
       ),
       // Re-exploring a field cell searches it for wreckage (slice 048).
       send(MovementAction.EXPLORE, 'Fouiller la case', undefined, SEARCH_CELL_HINT),
@@ -130,7 +134,8 @@ export const mapCellActions = (context: MapCellContext): { actions: MapCellActio
       send(MovementAction.BASE, 'Stationner'),
     ]
     if (settlement.kind === 'outpost') {
-      actions.push({ key: 'settle', label: 'Fonder une ville', settleOutpostId: settlement.id })
+      // A camp claims nothing: its cell may lie in another player's territory since (slice 065).
+      actions.push({ key: 'settle', label: 'Fonder une ville', settleOutpostId: settlement.id, disabledReason: territoryBanReason(context.territory) })
     }
   } else if (settlement.relation === 'ally') {
     if (settlement.kind === 'city') {
@@ -176,7 +181,7 @@ export const mapCellActions = (context: MapCellContext): { actions: MapCellActio
       if (action.action === MovementAction.BASE && !settlement && !action.disabledReason && !isOutpostAllowedTerrain(terrain)) {
         return { ...action, disabledReason: outpostTerrainReason(terrain) }
       }
-      if (action.settleOutpostId && !isLivableTerrain(terrain)) {
+      if (action.settleOutpostId && !action.disabledReason && !isLivableTerrain(terrain)) {
         return { ...action, disabledReason: cityTerrainReason(terrain) }
       }
       return action

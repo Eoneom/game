@@ -15,6 +15,7 @@ const data = vi.hoisted(() => ({
   posts: [] as unknown[],
   advance: vi.fn(),
   unknownCells: [] as [number, number][],
+  territory: undefined as unknown,
 }))
 
 vi.mock('react-konva', () => ({
@@ -127,6 +128,11 @@ vi.mock('#relic/hooks', () => ({
   useRelics: () => ({ data: undefined }),
   useActivateRelic: () => ({ mutate: vi.fn(), isPending: false }),
 }))
+vi.mock('#territory/hooks', async importOriginal => ({
+  ...(await importOriginal<typeof import('#territory/hooks')>()),
+  useWorldTerritory: () => ({ data: data.territory }),
+}))
+
 vi.mock('#movement/send', () => ({
   MovementSendWizard: ({ state, origin }: { state: unknown; origin: unknown }) => (
     <div data-testid="wizard">{JSON.stringify({ origin, state })}</div>
@@ -171,6 +177,7 @@ beforeEach(() => {
   data.posts = []
   data.advance = vi.fn()
   data.unknownCells = []
+  data.territory = undefined
 })
 
 afterEach(cleanup)
@@ -313,7 +320,21 @@ describe('MapPage (slices 044, 057)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Calques/ }))
     fireEvent.click(screen.getByRole('checkbox', { name: 'Cibles et menaces' }))
-    expect(onSearchChange).toHaveBeenCalledWith({ layers: 'movements,targets,wreckage,sites,events' })
+    expect(onSearchChange).toHaveBeenCalledWith({ layers: 'movements,targets,wreckage,sites,events,territory' })
+  })
+
+  it('turns the « Territoires » layer off from the toolbar, and lists it in the legend (slice 065)', () => {
+    const onSearchChange = renderMap()
+    const legendButton = screen.queryByRole('button', { name: 'Légende' })
+    if (legendButton) fireEvent.click(legendButton)
+    const legend = screen.getByRole('region', { name: 'Légende' })
+    expect(within(legend).getByText('Territoire ennemi')).toBeInTheDocument()
+    expect(within(legend).getByText('Votre territoire')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Calques/ }))
+    const toggle = screen.getByRole('checkbox', { name: 'Territoires' })
+    expect(toggle).toBeChecked()
+    fireEvent.click(toggle)
+    expect(onSearchChange).toHaveBeenCalledWith({ layers: 'movements,wreckage,sites,events' })
   })
 
   it('writes the centre and zoom to the URL once the view settles', async () => {
@@ -329,6 +350,35 @@ describe('MapPage (slices 044, 057)', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('refuses a camp and a city on foreign land and names the owner in the drawer (slice 065)', () => {
+    data.territory = {
+      owners: [ { player_id: 'p2', name: 'Bob', alliance_tag: 'TAG', relation: 'enemy' } ],
+      rows: [ [ 52, 50, 52, 0 ] ],
+    }
+    renderMap()
+    click(pointOf(51, 52))
+    const camp = screen.getByRole('menuitem', { name: /Établir un avant-poste/ })
+    expect(camp).toBeDisabled()
+    expect(camp).toHaveTextContent('Territoire de [TAG] Bob')
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Détails' }))
+    const drawer = screen.getByRole('complementary', { name: 'Case (51, 52)' })
+    // The state line and the reason under the disabled camp button.
+    expect(within(drawer).getAllByText('Territoire de [TAG] Bob')).toHaveLength(2)
+    expect(within(drawer).getByRole('button', { name: 'Établir un avant-poste' })).toBeDisabled()
+  })
+
+  it('offers the camp on own land, with « Votre territoire » in the drawer (slice 065)', () => {
+    data.territory = {
+      owners: [ { player_id: 'me', name: 'Moi', alliance_tag: null, relation: 'mine' } ],
+      rows: [ [ 52, 49, 53, 0 ] ],
+    }
+    renderMap()
+    click(pointOf(51, 52))
+    expect(screen.getByRole('menuitem', { name: /Établir un avant-poste/ })).toBeEnabled()
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Détails' }))
+    expect(within(screen.getByRole('complementary', { name: 'Case (51, 52)' })).getByText('Votre territoire')).toBeInTheDocument()
   })
 
   it('offers only « Explorer » on an Inconnu cell (slice 064)', () => {

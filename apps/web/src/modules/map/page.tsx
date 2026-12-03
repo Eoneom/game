@@ -44,6 +44,9 @@ import { screenMarkers, settlementsAt } from '#map/markers'
 import { isWreckageFresh, useWorldWreckage, wreckageAt } from '#map/wreckage'
 import { SitesLayer } from '#map/layers/sites'
 import { TerraformLayer } from '#map/layers/terraform'
+import { TerritoryLayer } from '#map/layers/territory'
+import { useWorldTerritory } from '#territory/hooks'
+import { territoryOwnersByCell } from '#territory/borders'
 import { siteAt, useWorldSites } from '#expedition/hooks'
 import { MapMinimap } from '#map/minimap'
 import { EventsLayer, MIST_COLOR, STORM_COLOR } from '#map/layers/events'
@@ -193,6 +196,10 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
     count: post.troops.reduce((sum, troop) => sum + troop.count, 0),
   })), [ reconnaissances ])
   const { data: markers } = useWorldMarkers(stage.height > 0 ? view.range : null)
+  // Slice 065: the claimed cells around the view, for the layer, the hover card, the drawer and the cell menu.
+  const { data: territory } = useWorldTerritory(stage.height > 0 ? view.range : null)
+  const territoryOwners = useMemo(() => territoryOwnersByCell(territory), [ territory ])
+  const territoryAt = (coordinates: Coordinates) => territoryOwners.get(cellKey(coordinates)) ?? null
   const { data: worldMarkers } = useMinimapMarkers()
   const { data: ownMovements } = useListMovements()
   const { data: incoming } = useListIncomingMovements()
@@ -423,6 +430,7 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
       relicPowers,
       caravan: Boolean(caravanAt(currentEvents, coordinates)),
       terrain: terrainAt(coordinates)?.terrain,
+      territory: territoryAt(coordinates),
       movementCapacity: capacity,
       outpostCapacity: outposts ? { count: outposts.outposts.length, limit: outposts.count_limit } : undefined,
     })
@@ -505,6 +513,7 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
         attack={attack}
         wreckage={wreckageAt(knownWreckage, drawer.coordinates)}
         site={siteAt(sites, drawer.coordinates)}
+        territory={territoryAt(drawer.coordinates)}
         now={now}
         actions={drawerContext.actions}
         notice={drawerContext.notice}
@@ -601,6 +610,7 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
                 wreckage={wreckageMarkers}
                 now={now}
               />
+              {layers.territory && <TerritoryLayer view={view} territory={territory} zoom={zoom} />}
               <EventsLayer view={view} events={shownEvents} />
               <SitesLayer view={view} sites={shownSites} showPips={zoom <= 4} />
               <TerraformLayer view={view} cells={terraformed} />
@@ -638,6 +648,7 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
               stage={stage}
               terrain={terrainAt(hover.coordinates)}
               explored={exploration?.get(cellKey(hover.coordinates))}
+              territory={hover.kind === 'movement' ? null : territoryAt(hover.coordinates)}
               state={stateAt(hover.coordinates)}
               intel={hoverIntel}
               wreckage={hover.kind === 'movement' ? undefined : wreckageAt(knownWreckage, hover.coordinates)}

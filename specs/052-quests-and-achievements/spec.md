@@ -746,3 +746,7 @@ Objective rewards are drawn by the shared `ResourceList`; story step texts are l
 ## Fog and reconnaissance (slice 064)
 
 Counters `cells_mapped`, `reconnaissance_hops`, `first_contacts`; achievement `cartographer` « Cartographe » (1 000 / 5 000 / 20 000 cells, 26 achievements); Guide step `guide_reconnaissance` « Pousser plus loin » after `guide_explore`, passed with `guide_site`. See [`064`](../064-fog-and-reconnaissance/spec.md).
+
+## Territory (slice 065)
+
+Counter `territory_peak` (the player's territory size, only ever raised, camps add nothing); public achievement `landholder` « Seigneur des terres » (50 / 150 / 300 cells, 27 achievements). No Guide step. See [`065`](../065-territory/spec.md).

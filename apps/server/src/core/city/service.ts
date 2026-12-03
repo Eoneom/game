@@ -22,12 +22,15 @@ export class CityService {
     name,
     player_id,
     cell_id,
-    does_city_exist
+    does_city_exist,
+    claimed_since,
   }: {
     name: string,
     player_id: string,
     cell_id: string,
     does_city_exist: boolean
+    /** Founding time: the claim starts then (slice 065). */
+    claimed_since?: number
   }): CityEntity {
     if (does_city_exist) {
       throw new Error(CityError.ALREADY_EXISTS)
@@ -36,7 +39,8 @@ export class CityService {
     return CityEntity.initCity({
       name,
       player_id,
-      cell_id
+      cell_id,
+      claimed_since,
     })
   }
 }

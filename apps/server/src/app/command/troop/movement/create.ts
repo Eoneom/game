@@ -214,6 +214,12 @@ export async function createTroopMovement({
       if (!destination_cell.allowsOutpost()) {
         throw new Error(OutpostError.TERRAIN_NOT_ALLOWED)
       }
+      // No camp on another player's territory (slice 065); stationing in an own city or outpost is always allowed.
+      await Factory.getTerritoryPort().assertMaySettle({
+        player_id,
+        cell: { coordinates: destination },
+        allow_own_settlement: true,
+      })
     }
 
     // Faction logistics bonus (slice 039): carrier capacity now, non-combat speed at creation below.
@@ -436,6 +442,14 @@ export async function createTroopMovement({
       movement_id: movement.id,
       execute_at: arrive_at,
     })
+
+    // Slice 065: an attack or a spy crossing someone's territory is announced when it enters it.
+    if (action === MovementAction.ATTACK || action === MovementAction.SPY) {
+      await Factory.getTerritoryPort().onHostileMovementCreated({
+        movement,
+        at: now(),
+      })
+    }
 
     if (deleted_outpost_id) {
       // The camp left empty disappears: its vision ends (slice 064).

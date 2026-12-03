@@ -76,6 +76,8 @@ interface PlayerProfile {
   battle_record: PlayerProfileBattleRecord
   /** Slice 064: share of the continent the player mapped, per mille (`cells_mapped` / land cells); public. */
   map_share: number | null
+  /** Slice 065: cells claimed by the player's cities and permanent outposts; a total, no settlement listed. */
+  territory_cells: number
   viewer: { is_self: boolean, has_blocked: boolean }
 }
 
@@ -110,6 +112,7 @@ export class PlayerProfileQuery extends GenericQuery<PlayerProfileQueryRequest, 
       has_blocked,
       guild,
       map_share,
+      territory_cells,
     ] = await Promise.all([
       this.loadAlliance(player.id),
       this.repository.city.count({ player_id: player.id }),
@@ -129,6 +132,7 @@ export class PlayerProfileQuery extends GenericQuery<PlayerProfileQueryRequest, 
         }),
       system ? Promise.resolve(null) : Factory.getGuildPort().profile({ player_id: player.id }),
       system ? Promise.resolve(null) : this.loadMapShare(player.id),
+      this.repository.territory.countByPlayer(player.id),
     ])
 
     return {
@@ -144,6 +148,7 @@ export class PlayerProfileQuery extends GenericQuery<PlayerProfileQueryRequest, 
       title_code: achievements.title_code,
       guild,
       map_share,
+      territory_cells,
       battle_record: {
         attacks_won: record.attacks_won,
         attacks_lost: record.attacks_lost,

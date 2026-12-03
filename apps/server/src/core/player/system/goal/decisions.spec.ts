@@ -82,6 +82,41 @@ describe('city sites, escort and build order (slice 058 §3)', () => {
     assert.strictEqual(site?.cell.x, 5)
   })
 
+  it('never picks a site on another player territory and scores a partly claimed diamond lower (slice 065)', () => {
+    assert.strictEqual(pickCitySite([
+      testKnownCell({
+        x: 1,
+        steps: 12,
+        plastic: 3,
+        claimed_by_other: true,
+      }),
+    ], NEUTRAL_DEFICITS), null)
+
+    const full = testKnownCell({
+      x: 2,
+      steps: 12,
+    })
+    const half = testKnownCell({
+      x: 3,
+      steps: 12,
+      plastic: 1.5,
+      territory_share: 0.5,
+    })
+    const scored = pickCitySite([ half ], NEUTRAL_DEFICITS)
+    const unscaled = pickCitySite([
+      {
+        ...half,
+        territory_share: 1,
+      },
+    ], NEUTRAL_DEFICITS)
+    assert.ok(scored && unscaled)
+    assert.strictEqual(scored.score, unscaled.score * 0.5)
+    assert.strictEqual(pickCitySite([
+      half,
+      full,
+    ], NEUTRAL_DEFICITS)?.cell.x, 2)
+  })
+
   it('escorts with 30 % of the idle combat units, at least 5', () => {
     assert.strictEqual(escortSize(4), 5)
     assert.strictEqual(escortSize(40), 12)

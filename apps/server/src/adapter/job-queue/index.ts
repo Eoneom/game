@@ -92,6 +92,11 @@ export {
   type FieldPostExpireJobData,
 } from '#adapter/job-queue/troop/field-post-expire'
 
+export {
+  TERRITORY_PASSAGE_QUEUE,
+  type TerritoryPassageJobData,
+} from '#adapter/job-queue/territory/passage'
+
 export { RELIC_JOB_QUEUES } from '#adapter/job-queue/relic/jobs'
 export { TERRAFORM_JOB_QUEUES } from '#adapter/job-queue/terraform/jobs'
 

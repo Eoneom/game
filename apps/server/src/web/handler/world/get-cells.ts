@@ -74,6 +74,7 @@ const response_mapper = ({
   viewer_faction_code,
   settlements,
   sites,
+  territory,
 }: {
   player_id: string
   detail: CellsDetail
@@ -85,11 +86,25 @@ const response_mapper = ({
       player_id,
       faction_code: viewer_faction_code
     },
-    cells: cells.map(cell => cell_mapper({
-      cell,
-      known,
-      detail
-    })),
+    cells: cells.map(cell => {
+      const owner = territory.get(`${cell.coordinates.x}:${cell.coordinates.y}`)
+      return {
+        ...cell_mapper({
+          cell,
+          known,
+          detail
+        }),
+        // Slice 065: who claims the cell, as the viewer may see it.
+        territory: owner
+          ? {
+            player_id: owner.player_id,
+            name: owner.name,
+            alliance_tag: owner.alliance_tag,
+            relation: owner.relation,
+          }
+          : null,
+      }
+    }),
     settlements,
     sites,
   }

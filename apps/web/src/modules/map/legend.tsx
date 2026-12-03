@@ -44,6 +44,20 @@ const RelationSwatch: React.FC<{ relation: WorldMarkerRelation }> = ({ relation 
   )
 }
 
+/** A claimed cell (slice 065): the relation colour as a border over a light tint. */
+const TerritorySwatch: React.FC<{ color: string }> = ({ color }) => (
+  <span aria-hidden className="inline-block h-3.5 w-3.5 shrink-0 border-2" style={{ borderColor: color, background: `color-mix(in srgb, ${color} 20%, transparent)` }} />
+)
+
+/** « Territoire » per relation, legend order. */
+const TERRITORY_LEGEND_LABELS: Record<WorldMarkerRelation, string> = {
+  mine: 'Votre territoire',
+  ally: 'Territoire allié',
+  faction: 'Territoire de votre faction',
+  enemy: 'Territoire ennemi',
+  system: 'Territoire du système',
+}
+
 /** Lines and marks of the terrain layer (slice 055). */
 const FEATURE_LEGEND: { feature: Feature; color: string; dash?: string; mark?: boolean }[] = [
   { feature: Feature.RIVER, color: '#4f8fc0' },
@@ -174,6 +188,20 @@ export const MapLegend: React.FC<Props> = ({ layers }) => {
             <li className="flex items-center gap-2"><Swatch color={MIST_COLOR} />Brume</li>
             <li className="flex items-center gap-2"><Swatch color={EVENT_POINT_COLOR} />◆ Caravane, convoi écrasé, Résurgence</li>
           </ul>
+        </>
+      )}
+      {layers.territory && (
+        <>
+          <h3 className="m-0 mt-3 text-meta font-semibold text-label">Territoire</h3>
+          <ul className="m-0 list-none space-y-1 p-0">
+            {RELATION_ORDER.map(relation => (
+              <li key={relation} className="flex items-center gap-2">
+                <TerritorySwatch color={RELATION_STYLES[relation].fill} />
+                {TERRITORY_LEGEND_LABELS[relation]}
+              </li>
+            ))}
+          </ul>
+          <p className="m-0 mt-1 text-caption text-label">Villes : 3 cases autour ; avant-postes permanents : 1 case. Les camps ne revendiquent rien.</p>
         </>
       )}
       {layers.targets && (

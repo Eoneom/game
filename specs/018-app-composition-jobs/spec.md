@@ -78,3 +78,7 @@ Three queues: `world-event.tick` (stately, singleton `global`, self-rescheduling
 | Jobs | `apps/server/src/adapter/job-queue/`, `apps/server/src/app/port/job-queue.ts` |
 | Migrations | `apps/server/src/adapter/database/migrate.ts` |
 | Web boot | `apps/server/src/web/http.ts` |
+
+## Territory (slice 065)
+
+New queue `territory.passage` (one job per hostile movement and territory owner, at the entry time). Boot step `ensureTerritoryBuilt` after the migrations: rebuilds `territory_cell` once (`data_backfill` key `territory`) and raises `territory_peak`. See [`065`](../065-territory/spec.md).

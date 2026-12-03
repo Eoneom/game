@@ -227,6 +227,7 @@ export const ACHIEVEMENT_COPY: Record<AchievementCode, AchievementCopy> = {
   pathfinder: { name: 'Éclaireur', measure: 'explorations terminées' },
   site_seeker: { name: 'Fouilleur', measure: 'sites d\'intérêt explorés' },
   cartographer: { name: 'Cartographe', measure: 'cases cartographiées' },
+  landholder: { name: 'Seigneur des terres', measure: 'cases de territoire tenues' },
   archivist: { name: 'Archiviste', measure: 'fragments du Journal trouvés' },
   storyteller: { name: 'Chroniqueur', measure: 'histoires achevées' },
   relic_bearer: { name: 'Porteur de vestiges', measure: 'vestiges obtenus' },

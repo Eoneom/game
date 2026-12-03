@@ -12,6 +12,8 @@ import { id } from '#shared/identification'
 import { MovementAction } from '#core/troop/constant/movement-action'
 import { scaleGameDurationMs } from '#shared/game-time-scale'
 import { emptyExplorationRepositories } from '#app/test-support/exploration'
+import type { TerritoryPort } from '#app/port/territory'
+import { FactionCode } from '#core/faction/constant/code'
 
 describe('TroopMovementEstimateQuery', () => {
   const origin = {
@@ -111,6 +113,7 @@ describe('TroopMovementEstimateQuery', () => {
         road_steps: 1,
       }),
       isPassable: vi.fn().mockResolvedValue(true),
+      cumulativeCosts: vi.fn().mockResolvedValue([]),
     })
     const troop_codes = [ TroopCode.EXPLORER ]
 
@@ -150,6 +153,7 @@ describe('TroopMovementEstimateQuery', () => {
     Factory.setRoutePort({
       plan: vi.fn().mockResolvedValue(null),
       isPassable: vi.fn().mockResolvedValue(false),
+      cumulativeCosts: vi.fn().mockResolvedValue([]),
     })
 
     await expect(new TroopMovementEstimateQuery().run({
@@ -461,5 +465,77 @@ describe('TroopMovementEstimateQuery', () => {
     })
 
     expect(result.destination_capacity_exceeded).toBe(false)
+  })
+
+  describe('crosses_foreign_territory (slice 065)', () => {
+    const claimedBy = (owner: string) => {
+      vi.spyOn(Factory, 'getTerritoryPort').mockReturnValue({
+        claimsAt: vi.fn().mockResolvedValue(new Map([
+          [
+            `${destination.x}:${destination.y}`,
+            {
+              ...destination,
+              player_id: owner,
+              location_kind: 'city',
+              location_id: 'city',
+              claimed_at: 1,
+              seat: destination,
+            },
+          ],
+        ])),
+      } as unknown as TerritoryPort)
+      Object.assign(repository, {
+        player: {
+          get: vi.fn().mockResolvedValue({
+            id: player_id,
+            faction_code: FactionCode.THE_CONFEDERATION,
+          }),
+          listByIds: vi.fn().mockResolvedValue([
+            {
+              id: player_id,
+              name: 'Me',
+              faction_code: FactionCode.THE_CONFEDERATION,
+              system_controlled: false,
+            },
+            {
+              id: 'other',
+              name: 'Voisin secret',
+              faction_code: FactionCode.THE_ASH_LITURGY,
+              system_controlled: false,
+            },
+          ]),
+        },
+        alliance: {
+          listTagsByPlayerIds: vi.fn().mockResolvedValue([]),
+        },
+      })
+    }
+
+    const estimate = () => new TroopMovementEstimateQuery().run({
+      origin,
+      destination,
+      troop_codes: [ TroopCode.EXPLORER ],
+      player_id,
+    })
+
+    it('flags a path through the visible land of another player, without naming them', async () => {
+      claimedBy('other')
+      const result = await estimate()
+      expect(result.crosses_foreign_territory).toBe(true)
+      expect(JSON.stringify(result)).not.toContain('Voisin secret')
+    })
+
+    it('ignores the sender own land and a path without territory', async () => {
+      claimedBy(player_id)
+      expect((await estimate()).crosses_foreign_territory).toBe(false)
+      vi.restoreAllMocks()
+      vi.spyOn(Factory, 'getRepository').mockReturnValue(repository as unknown as Repository)
+      vi.spyOn(AppService, 'getTacticalPropulsionLevel').mockResolvedValue(0)
+      vi.spyOn(AppService, 'getLogisticsModifier').mockResolvedValue({
+        transport_capacity: 1,
+        non_combat_speed: 1
+      })
+      expect((await estimate()).crosses_foreign_territory).toBe(false)
+    })
   })
 })

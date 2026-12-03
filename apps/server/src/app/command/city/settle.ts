@@ -75,6 +75,13 @@ export async function citySettle({
       throw new Error(CityError.TERRAIN_NOT_LIVABLE)
     }
 
+    // A camp claims nothing: its cell may have been claimed by someone else since it was set up (slice 065).
+    await Factory.getTerritoryPort().assertMaySettle({
+      player_id,
+      cell: { cell_id: cell.id },
+      lock: true,
+    })
+
     // A city is never founded on a public site (slice 049).
     const cell_sites = await repository.site.listOnCell({ cell_id: cell.id })
     if (cell_sites.some(site => site.kind === 'public' && SiteService.isActive(site, now()))) {
@@ -102,10 +109,12 @@ export async function citySettle({
       throw new Error(CityError.NO_SETTLER_AVAILABLE)
     }
 
+    const founded_at = now()
     const city = CityEntity.initCity({
       player_id,
       name: city_name,
-      cell_id: cell.id
+      cell_id: cell.id,
+      claimed_since: founded_at,
     })
 
     const buildings = BuildingService.init({ city_id: city.id })
@@ -123,6 +132,13 @@ export async function citySettle({
       ...defenses.map(defense => repository.defense.create(defense)),
       repository.troop.updateOne(settler_troop_to_update),
     ])
+
+    // The new city claims the free cells of its diamond from its founding (the camp claimed nothing).
+    await Factory.getTerritoryPort().onSettlementChanged({
+      cell: { coordinates: cell.coordinates },
+      kind: 'city',
+      at: founded_at,
+    })
 
     await relocateSitesOnCell({
       cell_id: cell.id,

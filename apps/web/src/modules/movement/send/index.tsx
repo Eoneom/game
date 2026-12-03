@@ -118,7 +118,9 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
   const { data: worldEvents } = useWorldEvents()
   const caravanEvent = caravanAt(worldEvents?.current, destination)
   const caravan = caravanEvent?.caravan ?? null
-  const wreckageOptions = { wreckage_known: Boolean(wreckageEntry), local, site, caravan }
+  // Slice 065: a camp is refused on another player's land.
+  const territory = destinationInfo?.territory ?? null
+  const wreckageOptions = { wreckage_known: Boolean(wreckageEntry), local, site, caravan, territory }
   const stance = state.stance ?? 'careful'
 
   // Carriers reserved for the faction exchange (slice 035) or assigned to routes (slice 061) stay but cannot move.

@@ -389,6 +389,56 @@ describe('setupWebSocketServer', () => {
     }))
   })
 
+  it('forwards a passage alert to the territory owner only, and territory changes to every player (slice 065)', async () => {
+    const player_id = 'player-owner'
+    ;(authorizeAuth as MockInstance).mockResolvedValue({ player_id })
+    const mockWs = makeMockWs(WebSocket.OPEN)
+
+    await gameConnectionHandler(mockWs, authRequest('valid-token'))
+
+    const passage = {
+      report_id: 'report-1',
+      movement_id: 'movement-1',
+      mover: {
+        id: 'mover',
+        name: 'Mover',
+        alliance_tag: null,
+      },
+      action: 'attack',
+      entry_at: 1000,
+      passage_count: 1,
+      grouped: false,
+    }
+    capturedEventListeners.get(AppEvent.TerritoryPassage)?.({
+      player_id: 'someone-else',
+      ...passage,
+    })
+    expect(mockWs.send).not.toHaveBeenCalled()
+    capturedEventListeners.get(AppEvent.TerritoryPassage)?.({
+      player_id,
+      ...passage,
+    })
+    expect(mockWs.send).toHaveBeenCalledWith(JSON.stringify({
+      type: AppEvent.TerritoryPassage,
+      player_id,
+      ...passage,
+    }))
+
+    capturedEventListeners.get(AppEvent.WorldTerritoryUpdated)?.({
+      min_x: 1,
+      max_x: 7,
+      min_y: 2,
+      max_y: 8,
+    })
+    expect(mockWs.send).toHaveBeenLastCalledWith(JSON.stringify({
+      type: AppEvent.WorldTerritoryUpdated,
+      min_x: 1,
+      max_x: 7,
+      min_y: 2,
+      max_y: 8,
+    }))
+  })
+
   it('forwards TroopRecruitmentUpdated event with city_id to the connected player WebSocket', async () => {
     const player_id = 'player-6b'
     const city_id = 'city-recruit'

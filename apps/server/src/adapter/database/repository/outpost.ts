@@ -114,6 +114,7 @@ export class PostgresOutpostRepository
       cell_id: row.cell_id,
       type: row.type as OutpostType,
       default_combat_strategy: row.default_combat_strategy as CombatStrategy | null,
+      claimed_since: row.claimed_since === null ? null : new Date(row.claimed_since).getTime(),
     })
   }
 
@@ -124,6 +125,7 @@ export class PostgresOutpostRepository
       cell_id: entity.cell_id,
       type: entity.type,
       default_combat_strategy: entity.default_combat_strategy,
+      claimed_since: entity.claimed_since === null ? null : new Date(entity.claimed_since),
     }
   }
 }

@@ -420,6 +420,24 @@ type FieldPostUpdatedPayload = {
   report_id: string | null
 }
 
+type TerritoryPassagePayload = {
+  player_id: string
+  report_id: string
+  movement_id: string
+  mover: { id: string, name: string, alliance_tag: string | null }
+  action: 'attack' | 'spy'
+  entry_at: number
+  passage_count: number
+  grouped: boolean
+}
+
+type WorldTerritoryUpdatedPayload = {
+  min_x: number
+  max_x: number
+  min_y: number
+  max_y: number
+}
+
 type WorldRoadsUpdatedPayload = {
   road_revision: number
 }
@@ -434,6 +452,8 @@ export type AppEventMap = {
   [AppEvent.WorldVisionChanged]: PlayerIdsPayload
   [AppEvent.WorldFirstContact]: WorldFirstContactPayload
   [AppEvent.FieldPostUpdated]: FieldPostUpdatedPayload
+  [AppEvent.TerritoryPassage]: TerritoryPassagePayload
+  [AppEvent.WorldTerritoryUpdated]: WorldTerritoryUpdatedPayload
   [AppEvent.RouteUpdated]: RouteUpdatedPayload
   [AppEvent.RouteDelivered]: RouteDeliveredPayload
   [AppEvent.TerraformStarted]: TerraformPayload

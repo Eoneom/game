@@ -3,6 +3,7 @@ import {
   AllianceMineDataResponse,
   Coordinates,
   FactionCode,
+  WorldCellTerritory,
   WorldGetCellsDataResponse,
   WorldSite,
 } from '@eoneom/api-client'
@@ -28,6 +29,8 @@ export interface DestinationInfo {
   }
   /** The site visible to the viewer on the cell (slice 049): an `explore` there is an expedition. */
   site?: WorldSite
+  /** Who claims the cell, as the viewer may see it (slice 065): no camp on another player's land. */
+  territory?: WorldCellTerritory | null
 }
 
 const at = (coordinates: Coordinates) => (entry: { coordinates: Coordinates }) =>
@@ -51,7 +54,11 @@ export const resolveDestinationInfo = ({
   const marker = city ?? outpost
   // An Inconnu cell carries nothing but its coordinates (slice 064): only « Explorer » reaches it.
   if (!cell?.known) return { kind: 'unknown' }
-  if (!marker) return site ? { kind: 'empty', site } : { kind: 'empty' }
+  const territory = cell.territory ?? null
+  if (!marker) {
+    const empty: DestinationInfo = site ? { kind: 'empty', site } : { kind: 'empty' }
+    return territory ? { ...empty, territory } : empty
+  }
 
   const settlement = {
     name: city?.name ?? null,

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import type { Coordinates } from '@eoneom/api-client'
 
 /**
  * Radio messages (slice 057): every alert and confirmation of the client, shown as an intercepted transmission at the
@@ -21,6 +22,16 @@ export interface RadioLink {
   search?: Record<string, string | undefined>
 }
 
+/**
+ * A second button on the message (slice 065 « Voir sur la carte »): it runs without dismissing the message. Once it no
+ * longer applies, `disabled_reason` disables it and is shown in its place.
+ */
+export interface RadioExtraAction {
+  label: string
+  disabled_reason?: string
+  run: (tools: { showOnMap: (coordinates: Coordinates) => void }) => void | Promise<void>
+}
+
 export interface RadioMessage {
   id: string
   channel: RadioChannel
@@ -30,6 +41,7 @@ export interface RadioMessage {
   link?: RadioLink
   /** Short call to action next to the text (« Décider », « Lire »). */
   action?: string
+  extra?: RadioExtraAction
   created_at: number
 }
 
@@ -42,6 +54,7 @@ export interface RadioInput {
   id?: string
   /** An error on a non-alert channel (failed action): kept until dismissed. */
   error?: boolean
+  extra?: RadioExtraAction
 }
 
 /** At most this many messages on screen; older ones slide out. */
@@ -83,6 +96,7 @@ export const pushRadio = (input: RadioInput): string => {
     persistent,
     link: input.link,
     action: input.action,
+    extra: input.extra,
     created_at: Date.now(),
   }
   clearTimer(id)
@@ -106,6 +120,15 @@ export const pushRadio = (input: RadioInput): string => {
 export const updateRadio = (id: string, text: string): void => {
   if (!messages.some(message => message.id === id)) return
   messages = messages.map(message => message.id === id ? { ...message, text } : message)
+  emit()
+}
+
+/** Disables the extra button of a shown message with its reason; no-op once it left. */
+export const disableRadioExtra = (id: string, reason: string): void => {
+  if (!messages.some(message => message.id === id && message.extra)) return
+  messages = messages.map(message => message.id === id && message.extra
+    ? { ...message, extra: { ...message.extra, disabled_reason: reason } }
+    : message)
   emit()
 }
 

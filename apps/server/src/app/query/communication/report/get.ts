@@ -23,6 +23,10 @@ import type {
 import type { ReportTerraformMetadata } from '#core/terraform/type'
 import type { ReportMap } from '#core/world/fog/report'
 import type { ReportContact } from '#app/port/repository/map-knowledge'
+import type {
+  RebaseReason,
+  ReportTerritoryPassageMetadata,
+} from '#core/territory/type'
 
 export interface CommunicationGetReportQueryRequest {
   player_id: string
@@ -58,6 +62,10 @@ export interface CommunicationGetReportQueryResponse {
   map?: ReportMap
   /** `contact` report: whom the player saw for the first time (slice 064). */
   contact?: ReportContact & { other_name: string }
+  /** `territory_passage` report: the mover and the passages, nothing else (slice 065). */
+  territory_passage?: ReportTerritoryPassageMetadata
+  /** `rebase` report: why the troops came back (slice 065); old reports read as `outpost_limit`. */
+  rebase?: { reason: RebaseReason, claimant: { id: string, name: string, alliance_tag: string | null } | null }
 }
 
 export type ReportTradeView = ReportTradeMetadata & {
@@ -80,6 +88,21 @@ export class CommunicationGetReportQuery extends GenericQuery<CommunicationGetRe
         map,
       } : result
     }
+    if (report.type === ReportType.TERRITORY_PASSAGE) {
+      const passage = await this.repository.territory.getPassageReport(report.id)
+      return passage
+        ? {
+          ...result,
+          territory_passage: passage.metadata,
+        }
+        : result
+    }
+    if (report.type === ReportType.REBASE) {
+      return {
+        ...result,
+        rebase: await this.rebaseReason(report.id),
+      }
+    }
     if (report.type === ReportType.CONTACT) {
       const contact = await this.repository.map_knowledge.getContactReport(report.id)
       if (!contact) {
@@ -95,6 +118,35 @@ export class CommunicationGetReportQuery extends GenericQuery<CommunicationGetRe
       }
     }
     return result
+  }
+
+  /** The reason row of a `rebase` report with the claimant as `[TAG] Name` parts (slice 065). */
+  private async rebaseReason(report_id: string): Promise<NonNullable<CommunicationGetReportQueryResponse['rebase']>> {
+    const row = this.repository.territory ? await this.repository.territory.getRebaseReason(report_id) : null
+    if (!row || row.reason !== 'territory_claimed' || !row.claimant_player_id) {
+      return {
+        reason: row?.reason ?? 'outpost_limit',
+        claimant: null,
+      }
+    }
+    const [
+      players,
+      tags,
+    ] = await Promise.all([
+      this.repository.player.listByIds([ row.claimant_player_id ]),
+      this.repository.alliance.listTagsByPlayerIds([ row.claimant_player_id ]),
+    ])
+    const player = players[0]
+    return {
+      reason: row.reason,
+      claimant: player
+        ? {
+          id: player.id,
+          name: player.name,
+          alliance_tag: tags[0]?.tag ?? null,
+        }
+        : null,
+    }
   }
 
   private async load({

@@ -97,7 +97,7 @@ describe('outpost placement (slice 058 §2)', () => {
     assert.ok((scores.get(40) ?? 0) < base * 0.6)
   })
 
-  it('leaves out unexplored, occupied, adjacent, public site, lake and reserved site cells', () => {
+  it('leaves out unexplored, occupied, adjacent, public site, lake, reserved site and claimed cells', () => {
     const candidates = rankOutpostCandidates({
       cells: [
         testKnownCell({
@@ -123,6 +123,11 @@ describe('outpost placement (slice 058 §2)', () => {
         testKnownCell({
           x: 30,
           y: 30,
+        }),
+        // Slice 065: another player's territory.
+        testKnownCell({
+          x: 13,
+          claimed_by_other: true,
         }),
         testKnownCell({ x: 11 }),
       ],

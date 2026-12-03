@@ -1,4 +1,5 @@
 import React from 'react'
+import { type TerritoryOwnerLike, territoryLine } from '#territory/format'
 import { Link } from '@tanstack/react-router'
 import { CellState, Coordinates, MovementAction, WorldMarkerCity, WorldMarkerOutpost, WorldSite, WorldTargetIntel, WorldWreckageKnowledge } from '@eoneom/api-client'
 
@@ -57,6 +58,8 @@ interface Props {
   wreckage?: WorldWreckageKnowledge
   /** The site visible to the viewer here (slice 049). */
   site?: WorldSite
+  /** Who claims the cell, as the viewer may see it (slice 065); `null` when free. */
+  territory?: TerritoryOwnerLike | null
   now: number
   actions: MapCellAction[]
   notice?: string
@@ -93,6 +96,7 @@ export const MapDrawerCell: React.FC<Props> = ({
   attack,
   wreckage,
   site,
+  territory = null,
   now,
   actions,
   notice,
@@ -114,6 +118,7 @@ export const MapDrawerCell: React.FC<Props> = ({
       </p>
       {terrain && <p className="m-0 text-meta text-label">{terrainDescription(terrain)}</p>}
       <p className="m-0 text-meta text-amber-dim">{CELL_STATE_LINE[state]}</p>
+      {territoryLine(territory) && <p className="m-0 text-meta text-label">{territoryLine(territory)}</p>}
 
       <SettlementBlock city={city} outpost={outpost} />
       {stale && <p className="m-0 text-meta text-amber-dim">{stale}</p>}

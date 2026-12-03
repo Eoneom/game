@@ -214,3 +214,37 @@ describe('map cell menu terrain rules (slice 055)', () => {
     expect(settle(Terrain.MARSH)).toEqual([ 'Fonder une ville', 'o1', null ])
   })
 })
+
+describe('map cell menu: territory (slice 065)', () => {
+  const bob = { name: 'Bob', alliance_tag: 'TAG', relation: 'enemy' as const }
+  const ally = { name: 'Alice', alliance_tag: 'AMI', relation: 'ally' as const }
+  const harrow = { name: 'Harrow', alliance_tag: 'SYS', relation: 'system' as const }
+  const mine = { name: 'Moi', alliance_tag: null, relation: 'mine' as const }
+
+  it('refuses a camp on another player\'s land, allies and system players included; never on free or own land', () => {
+    expect(summary(context({ territory: bob }))[0]).toEqual([ 'Établir un avant-poste', MovementAction.BASE, 'Territoire de [TAG] Bob' ])
+    expect(summary(context({ territory: ally }))[0][2]).toBe('Territoire de [AMI] Alice')
+    expect(summary(context({ territory: harrow }))[0][2]).toBe('Territoire de Harrow')
+    expect(summary(context({ territory: mine }))[0][2]).toBeNull()
+    expect(summary(context({ territory: null }))[0][2]).toBeNull()
+    // « Fouiller la case » still goes there.
+    expect(summary(context({ territory: bob }))[1]).toEqual([ 'Fouiller la case', MovementAction.EXPLORE, null ])
+  })
+
+  it('gives the territory reason before the outpost cap, the movement cap, a public site and the terrain', () => {
+    const reason = 'Territoire de [TAG] Bob'
+    expect(summary(context({ territory: bob, outpostCapacity: { count: 2, limit: 2 } }))[0][2]).toBe(reason)
+    expect(summary(context({ territory: bob, movementCapacity: { used: 5, limit: 5 } }))[0][2]).toBe(reason)
+    const onSite = summary(context({ territory: bob, site: { kind: 'public', visited_by_me: false } }))
+    expect(onSite.find(([ label ]) => label === 'Établir un avant-poste')?.[2]).toBe(reason)
+    expect(summary(context({ territory: bob, terrain: Terrain.SEA }))[0][2]).toBe(reason)
+  })
+
+  it('refuses « Fonder une ville » from an own camp lying on foreign land', () => {
+    const settle = (territory: typeof bob | typeof mine | null) => summary(context({ territory, outpost: { id: 'o1', relation: 'mine' } }))
+      .find(([ label ]) => label === 'Fonder une ville')
+    expect(settle(bob)).toEqual([ 'Fonder une ville', 'o1', 'Territoire de [TAG] Bob' ])
+    expect(settle(mine)).toEqual([ 'Fonder une ville', 'o1', null ])
+    expect(settle(null)).toEqual([ 'Fonder une ville', 'o1', null ])
+  })
+})

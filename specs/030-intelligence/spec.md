@@ -231,3 +231,7 @@ The Ombres spy with one more espionage level and their boost on the scout count;
 ## Fog and reconnaissance (slice 064)
 
 Détection 4 adds 1 to city and outpost vision (and widens new outposts' mapped disc to 3); Espionnage 3 and 6 each add 1 to the scout reveal radius; an incoming attack maps its origin cell from effective Détection 2 (not when concealed or misted). See [`064`](../064-fog-and-reconnaissance/spec.md).
+
+## Territory (slice 065)
+
+Passage alerts need Détection ≥ 1 (nothing at 0, as incoming attacks, read when the movement enters the land) and carry only the mover, the action and the time at every level. A movement aimed at the owner's city, outpost or troops never raises one: attacks are already incoming attacks and spies stay unannounced. See [`065`](../065-territory/spec.md).

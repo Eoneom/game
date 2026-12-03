@@ -213,6 +213,24 @@ export class PathFinder {
     return reached
   }
 
+  /**
+   * Summed step costs along `cells` (slice 065 §4), the same costs as `find`: `0` at the first cell, then each step
+   * adds the destination cell's cost (× 1.414 on a diagonal). Cells off the grid or impassable add nothing.
+   */
+  cumulativeCosts(cells: readonly Coordinates[]): number[] {
+    const costs: number[] = []
+    let total = 0
+    for (let step = 0; step < cells.length; step += 1) {
+      if (step > 0) {
+        const index = this.indexOf(cells[step])
+        const diagonal = cells[step].x !== cells[step - 1].x && cells[step].y !== cells[step - 1].y
+        total += index < 0 ? 0 : this.cost[index] * (diagonal ? DIAGONAL_FACTOR : 1)
+      }
+      costs.push(total)
+    }
+    return costs
+  }
+
   /** The fastest path, or `null` when the destination is impassable or cut off from the origin. */
   find({
     origin,

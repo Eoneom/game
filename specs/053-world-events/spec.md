@@ -663,3 +663,7 @@ World event page and report coordinates are links (horde cities, region or place
 ## Fog and reconnaissance (slice 064)
 
 Regions and points stay public over the fog; a caravan can be reached on an Inconnu cell; movements from or to a misted region are absent from sightings. See [`064`](../064-fog-and-reconnaissance/spec.md).
+
+## Territory (slice 065)
+
+Hordes never raise passage alerts; mist drops the cells of a path from passage detection, hides the « Voir sur la carte » position and hides other players' territory on misted cells. See [`065`](../065-territory/spec.md).

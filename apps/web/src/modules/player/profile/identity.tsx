@@ -9,7 +9,7 @@ import { allianceDisplayName } from '#alliance/translations'
 import { factionColor } from '#faction/color'
 import { FactionTranslations } from '#faction/translations'
 import { useBlockPlayer, useUnblockPlayer } from '#communication/block/hooks'
-import { PROFILE_COPY, achievementName, cityCountLabel, mapShareLabel } from '#player/translations'
+import { PROFILE_COPY, achievementName, cityCountLabel, mapShareLabel, territoryCellsLabel } from '#player/translations'
 
 const RouterLink = Link as unknown as React.ComponentType<{
   to: string
@@ -85,6 +85,7 @@ export const ProfileIdentity: React.FC<{ profile: PlayerProfileDataResponse }> =
     profile.guild ? <span key="guild">{profile.guild.name} · {profile.guild.delivered} commande{profile.guild.delivered > 1 ? 's' : ''} livrée{profile.guild.delivered > 1 ? 's' : ''}</span> : null,
     profile.joined_at !== null ? <span key="joined">Inscrit le {formatDay(profile.joined_at)}</span> : null,
     <span key="cities">{cityCountLabel(profile.city_count)}</span>,
+    <span key="territory">{territoryCellsLabel(profile.territory_cells)}</span>,
     profile.map_share !== null ? <span key="map">{mapShareLabel(profile.map_share)}</span> : null,
   ].filter(Boolean)
 

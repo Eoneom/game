@@ -198,6 +198,7 @@ export interface ChatMessage {
 
 export interface City {
   cell_id: string;
+  claimed_since: Generated<Timestamp>;
   default_combat_strategy: string | null;
   id: Generated<string>;
   name: string;
@@ -347,6 +348,7 @@ export interface Movement {
 
 export interface Outpost {
   cell_id: string;
+  claimed_since: Timestamp | null;
   default_combat_strategy: string | null;
   id: Generated<string>;
   player_id: string;
@@ -749,6 +751,28 @@ export interface ReportRelic {
   report_id: string;
 }
 
+export interface ReportRebase {
+  claimant_player_id: string | null;
+  reason: string;
+  report_id: string;
+}
+
+export interface ReportTerritoryPassage {
+  metadata_json: Json;
+  mover_player_id: string | null;
+  report_id: string;
+}
+
+export interface TerritoryCell {
+  cell_id: string;
+  claimed_at: Timestamp;
+  location_id: string;
+  location_kind: string;
+  player_id: string;
+  x: number;
+  y: number;
+}
+
 export interface ReportContact {
   faction_code: string;
   kind: string;
@@ -1106,6 +1130,8 @@ export interface DB {
   report_caravan: ReportCaravan;
   report_contact: ReportContact;
   report_delivery: ReportDelivery;
+  report_rebase: ReportRebase;
+  report_territory_passage: ReportTerritoryPassage;
   report_exploration: ReportExploration;
   report_guild: ReportGuild;
   report_relic: ReportRelic;
@@ -1124,6 +1150,7 @@ export interface DB {
   site_visit: SiteVisit;
   technology: Technology;
   technology_research_queue: TechnologyResearchQueue;
+  territory_cell: TerritoryCell;
   terraform_project: TerraformProject;
   terraform_work: TerraformWork;
   troop: Troop;

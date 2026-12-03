@@ -272,3 +272,27 @@ export type FieldPostUpdatedEventPayload = {
   coordinates: { x: number, y: number }
   report_id: string | null
 }
+
+/**
+ * `territory:passage` (slice 065): a hostile movement of another player entered the player's territory (Détection ≥ 1).
+ * Only the mover, the action and the entry time: no origin, destination or troops. `grouped`: appended to an unread
+ * report about the same mover, the radio message is replaced in place with `passage_count`.
+ */
+export type TerritoryPassageEventPayload = {
+  player_id: string
+  report_id: string
+  movement_id: string
+  mover: { id: string, name: string, alliance_tag: string | null }
+  action: 'attack' | 'spy'
+  entry_at: number
+  passage_count: number
+  grouped: boolean
+}
+
+/** `world:territory-updated` (slice 065, broadcast): claimed cells changed in these bounds. */
+export type WorldTerritoryUpdatedEventPayload = {
+  min_x: number
+  max_x: number
+  min_y: number
+  max_y: number
+}

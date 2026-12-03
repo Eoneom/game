@@ -91,3 +91,7 @@ Tests: `apps/server/src/app/command/player/ensure-system.spec.ts`, `app/command/
 ## Fog and reconnaissance (slice 064)
 
 System players ignore the fog: their AI reads the repositories, their reveals only write their bitmap, the `world:cell-unknown` gate skips them, and their explores never stay in reconnaissance. See [`064`](../064-fog-and-reconnaissance/spec.md).
+
+## Territory (slice 065)
+
+System players' cities and permanent outposts claim territory like anyone's and they respect the building ban (same commands). They get no passage alerts; their attacks and spies alert human owners. The AI snapshot marks cells `claimed_by_other` and the planner avoids them. See [`065`](../065-territory/spec.md).

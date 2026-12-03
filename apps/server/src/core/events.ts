@@ -82,4 +82,8 @@ export enum AppEvent {
   WorldFirstContact = 'world:first-contact',
   /** Slices 064 / 068: a field post of the player arrived, advanced, returned, was extended, expired or was lost. */
   FieldPostUpdated = 'field-post:updated',
+  /** Slice 065: a hostile movement entered the player's territory (Détection ≥ 1). */
+  TerritoryPassage = 'territory:passage',
+  /** Slice 065: claimed cells changed in these bounds; broadcast, clients refetch the territory they show. */
+  WorldTerritoryUpdated = 'world:territory-updated',
 }

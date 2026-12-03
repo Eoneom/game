@@ -161,6 +161,8 @@ function setup({
       ]),
     },
     city: { count: vi.fn(async () => 4) },
+    // Slice 065: cells of territory held.
+    territory: { countByPlayer: vi.fn(async () => 37) },
     ranking: {
       findLatestSnapshot: vi.fn(async () => snapshot ? {
         id: 'snap-latest',
@@ -226,6 +228,7 @@ describe('PlayerProfileQuery (slice 054)', () => {
       },
       joined_at: JOINED_AT,
       city_count: 4,
+      territory_cells: 37,
     })
     // Sorted by category; economy is absent (unranked there).
     expect(profile.ranks).toEqual({
@@ -481,7 +484,7 @@ describe('PlayerProfileQuery (slice 054)', () => {
     })
     // player, membership, alliance, city count, snapshot, entries, reference snapshot, reference entries,
     // 2 ranked-player counts, record, block, battle, opponent, opponent tag, and the achievements port (slice 052):
-    // player, achievements, title.
-    expect(totalCalls(repository)).toBe(18)
+    // player, achievements, title, and the territory size (slice 065).
+    expect(totalCalls(repository)).toBe(19)
   })
 })

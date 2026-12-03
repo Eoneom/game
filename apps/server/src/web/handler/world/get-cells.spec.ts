@@ -48,6 +48,18 @@ const queryResult = {
     }
   ],
   known_cell_ids: [ 'cell1' ],
+  territory: new Map([
+    [
+      '2:3',
+      {
+        player_id: 'p2',
+        name: 'Bob',
+        alliance_tag: 'TAG',
+        faction_code: FactionCode.THE_TECHNOLOGICAL_SINGULARITY,
+        relation: 'enemy',
+      },
+    ],
+  ]),
   viewer_faction_code: FactionCode.THE_CONFEDERATION,
   settlements: {
     cities: [
@@ -163,6 +175,12 @@ describe('worldGetCellsHandler', () => {
             terrain: Terrain.FOREST,
             known: true,
             characteristic: undefined,
+            territory: {
+              player_id: 'p2',
+              name: 'Bob',
+              alliance_tag: 'TAG',
+              relation: 'enemy',
+            },
           },
           {
             coordinates: {
@@ -170,6 +188,7 @@ describe('worldGetCellsHandler', () => {
               y: 4,
             },
             known: false,
+            territory: null,
           },
         ],
         settlements: {
@@ -203,7 +222,13 @@ describe('worldGetCellsHandler', () => {
                 mushroom: 0.8
               },
               solar_coefficient: 1.4
-            }
+            },
+            territory: {
+              player_id: 'p2',
+              name: 'Bob',
+              alliance_tag: 'TAG',
+              relation: 'enemy',
+            },
           },
           {
             coordinates: {
@@ -211,6 +236,7 @@ describe('worldGetCellsHandler', () => {
               y: 4
             },
             known: false,
+            territory: null,
           }
         ],
         settlements: queryResult.settlements

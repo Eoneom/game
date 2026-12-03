@@ -37,6 +37,10 @@ import {
 import type { ActiveRelicEffect } from '#core/relic/type'
 import type { GuildBonuses } from '#core/guild/type'
 import { RELAY_SPEED_PER_LEVEL } from '#core/guild/constant/rules'
+import { TerritoryService } from '#core/territory/service'
+
+/** Spawn draws that look for a whole free diamond before any free cell does (slice 065 §2). */
+const SPAWN_FREE_DIAMOND_DRAWS = 200
 
 const multiply = (left: Resource, right: Resource): Resource => ({
   plastic: left.plastic * right.plastic,
@@ -944,6 +948,9 @@ export class AppService {
     }[]
   } = {}): Promise<CellEntity> {
     const repository = Factory.getRepository()
+    const territory = Factory.getTerritoryPort()
+    // Slice 065: a cell whose whole diamond is free first (up to 200 draws), then any free cell.
+    let draws = 0
     for (;;) {
       const random_coordinates = WorldService.getRandomCoordinates()
       const satisfies_distance = min_manhattan_distance_from.every(({ coordinates, distance }) =>
@@ -958,7 +965,15 @@ export class AppService {
         continue
       }
       const city_on_cell = await repository.city.searchByCell({ cell_id: cell.id })
-      if (!city_on_cell) {
+      if (city_on_cell) {
+        continue
+      }
+      draws += 1
+      const wanted = draws <= SPAWN_FREE_DIAMOND_DRAWS
+        ? TerritoryService.claimCells(cell.coordinates, 'city')
+        : [ cell.coordinates ]
+      const claims = await territory.claimsAt(wanted)
+      if (claims.size === 0) {
         return cell
       }
     }

@@ -1,6 +1,6 @@
 # Slice 065 — Territory: land claimed around cities and outposts
 
-**Status**: Planned.
+**Status**: Implemented on `main` (slice 065): migration `00041_territory` (`claimed_since` on cities and outposts, `territory_cell`, `report_territory_passage`, `report_rebase`; the alpha's cities and permanent outposts claim their land in the migration itself), the `TerritoryPort` behind every settlement change, the building ban at creation, arrival, « Rendre permanent » and settle, passage alerts (`territory.passage` jobs, report, radio), `GET /world/territory`, `territory` on `/world/cells`, `crosses_foreign_territory` on the estimate, `POST /admin/territory/rebuild`, the AI's `claimed_by_other`, `territory_peak` / `landholder`, and the web « Territoires » layer. See [Implementation notes](#implementation-notes).
 
 ## Summary
 
@@ -394,3 +394,38 @@ Slice 064, specified at the same time, hides settlements on cells the viewer has
 8. Grouping per mover within **15 game minutes**, up to 20 passages per report; no other rate limit.
 9. Hordes and concealed attacks never alert; Ombre-only spies only from Détection 5; mist hides passages.
 10. « Territoires » layer **on by default**; territory shown on the profile; achievement `landholder` 50 / 150 / 300.
+
+## Implementation notes
+
+### What was built
+
+- **Domain** (`core/territory/`): radii, grouping window (15 game minutes, 20 passages) and Détection threshold in `constant.ts`; `TerritoryError` (`territory:cell-claimed`, `territory:passage-not-visible`); `TerritoryService` (Manhattan shapes clipped at the world edges, `claimantOf` with the seat → oldest claim → distance → city before outpost → smallest id rule, `claimsOf` for one settlement, `rebuild` for the whole world, `firstCrossings` of a path with corner grazes ignored, `timeAt` / `indexAt` from the summed step costs of `core/world/path/finder.ts`). New report type `territory_passage`, events `territory:passage` and `world:territory-updated`, counter `territory_peak`, public achievement `landholder` (50 / 150 / 300).
+- **Port and adapters**: `app/port/territory.ts` (`TerritoryPort`: `claimsAt`, `claimsInBounds`, `assertMaySettle`, `onSettlementChanged`, `onCaptured`, `onHostileMovementCreated`), `adapter/territory/engine.ts` (the game) and `adapter/territory/neutral.ts` (specs that do not test territory: nothing claimed, nothing banned). Repository `adapter/database/repository/territory.ts` (advisory lock, claimants with their seat, RLE reads, `replaceCells`, `replaceAll`, `reassignLocation`, counts, passage and rebase report rows).
+- **Commands**: `app/command/territory/recompute.ts` (recompute the cells of a changed disc under the lock, raise `territory_peak`, reschedule passages over the changed cells, emit `world:territory-updated` after commit), `rebuild.ts`, `ensure-built.ts` (boot, `data_backfill` key `territory`), `passage.ts` (schedule at the entry time, reschedule, send the alert, group). Hooks in `troop/movement/create.ts` (ban for `base` to an empty cell, passage scheduling for `attack` / `spy`), `saga/finish/base.ts` + `troop/movement/rebase.ts` (arrival on claimed land turns back with `territory_claimed`), `outpost/set-permanent.ts`, `outpost/abandon.ts`, `city/settle.ts`, `player/bootstrap.ts` + `app/service.ts` (spawn prefers a free diamond), `combat/apply-battle-outcomes.ts` (capture keeps the claim time).
+- **Jobs**: queue `territory.passage` (`adapter/job-queue/territory/passage.ts`), one job per movement and owner at the entry time.
+- **Queries and HTTP**: `GET /world/territory` (RLE rows plus owners with their relation, filtered by 064's settlement visibility), `GET /world/territory/passage/:movement_id`, `territory` on `/world/cells`, `crosses_foreign_territory` on the estimate, `territory_cells` on the profile, `territory_passage` and the rebase reason on report get, `POST /admin/territory/rebuild` behind the admin gate. `territory:passage` goes only to the owner, `world:territory-updated` to everyone.
+- **AI**: `claimed_by_other` in the snapshot, outpost and city-site candidates rejected, `make_permanent` skipped, city-site score × free-or-own share of the diamond, reserved site dropped once claimed, failed base remembered.
+- **Web**: `modules/territory/` (`format`, `borders`, `hooks`, `ws-listener`, `report-details`, `show-on-map`), the « Territoires » layer (`map/layers/territory.tsx`: one shape in the scene layer, 10 % fill below zoom 5, 2 px borders inside each owner's cells), toolbar toggle and URL token `territory`, legend section, hover card and drawer line, cell menu and send wizard reasons, the wizard note, the ALERTE radio message with « Lire » and « Voir sur la carte », the report details, the rebase reason line, the profile line, the achievement copy and the error translations.
+
+### Migration `00041_territory`
+
+Numbered `00041`, not `00040`: the captured-city roster fix took `00040_captured_city_rosters` before this slice landed (the spec asked for the next free number). Self-contained (no app import), in the migrator's transaction. Up adds `city.claimed_since` (`not null default now()`), `outpost.claimed_since` (set to the migration time for permanent outposts, null for camps), creates `territory_cell`, `report_territory_passage` and `report_rebase` with their indexes, then **fills `territory_cell`** from every city and permanent outpost with a frozen copy of the §1 rule, in batches of 1 000. Nothing is deleted. Down deletes the `territory_passage` reports, the `territory_peak` counters, the `landholder` achievements and the `data_backfill` row `territory`, then drops the three tables and the two columns.
+
+Tested on a copy of the local database (`createdb -T eoneom`), first migrated to `00040_captured_city_rosters`, with 4 002 synthetic outposts added to the copy (3 219 permanent, 783 camps, one permanent outpost two cells from a city, one camp next to it): up 0.52 s (15 519 cells for 3 cities and 3 219 permanent outposts, camps without cells, the outpost keeping the cells nearer to it), down 0.08 s (every other table's row count and the city and outpost rows identical), up again 0.51 s with the same rows. On that copy the boot `ensureTerritoryBuilt` then rebuilt the same 15 519 rows with the app's rule (0.46 s), raised `territory_peak` for the human player only, and was a no-op on a second boot.
+
+### Deviations
+
+- **The migration fills the table itself** (the owner's implementation request), instead of leaving it to the boot step (§7.2). `ensureTerritoryBuilt` is kept: it rebuilds the same rows once at boot (`data_backfill` key `territory`) and raises the players' `territory_peak`, which the migration does not touch.
+- **Down removes more than the schema**: passage reports, `territory_peak` counters, `landholder` achievements and the `data_backfill` row go too, so code before 065 never meets them and a later up rebuilds cleanly.
+- Every existing claim gets the same migration time, so overlaps in the alpha are settled by distance, then kind, then id (as §7 says).
+- A `base` turned back with `territory_claimed` goes to the nearest own city with its cargo, like the outpost cap; only `territory_claimed` writes a `report_rebase` row, an `outpost_limit` rebase reads as before (old reports without a row read as the outpost limit).
+- `territory:cell-claimed` answers HTTP 400 and `territory:passage-not-visible` HTTP 404 (error middleware), instead of the usual 200 + `nok`.
+- Mist (053) hides other players' territory on misted cells, as it hides their settlements; own territory always shows.
+- A cell claimed by a settlement the viewer knows only from a 064 sighting shows the owner of that sighting.
+- `territory` is also returned on Inconnu cells of `/world/cells` when the claiming settlement is visible.
+- The AI city-site score divides by 25 even for diamonds clipped by the world edge, so edge sites score a little lower.
+- **Web reads**: the map's hover card, drawer and cell menu read the owner from the `/world/territory` query that draws the layer (the same 50 %-padded bounds as the markers); the send wizard reads `territory` from `/world/cells`. The territory query is fetched even while the layer is off, since the cell menu needs it.
+- An explicit `layers=` URL without the `territory` token turns the layer off, like every other token; the default (no `layers=`) has it on.
+- Grouped passages read « Passage hostile sur votre territoire : [TAG] Joueur — N passages » on the radio (one message per report, replaced in place).
+- The radio gained a generic second action (`extra` on a message, disabled with a reason through `disableRadioExtra`) for « Voir sur la carte ».
+- No dedicated snapshot spec for `ai-state.ts`: `claimed_by_other` is covered through the goal specs (`outpost`, `decisions`, `generator`).

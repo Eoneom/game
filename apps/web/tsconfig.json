@@ -82,6 +82,9 @@
       "#terraform/*": [
         "./src/modules/terraform/*"
       ],
+      "#territory/*": [
+        "./src/modules/territory/*"
+      ],
       "#outpost/*": [
         "./src/modules/outpost/*"
       ],

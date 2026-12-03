@@ -518,3 +518,7 @@ Movement list and details use `LocationLabel` (« Alpha (3, 4) » with a link); 
 ## Fog and reconnaissance (slice 064)
 
 New « Reconnaissance (N) » tab (« Avancer vers… », « Rentrer », « Prolonger »); the destination preview reads `unknown` (« Case inconnue ») and `seen_at` (« vu il y a 3 j »); a scout-only explore's summary says the scouts will stay 24 h. See [`064`](../064-fog-and-reconnaissance/spec.md).
+
+## Territory (slice 065)
+
+The wizard disables `base` on an empty cell of another player's territory with « Territoire de [TAG] Joueur »; the summary of an `attack` or `spy` whose path crosses visible foreign land says only « Ce trajet traverse un territoire étranger ». See [`065`](../065-territory/spec.md).

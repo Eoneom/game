@@ -68,6 +68,10 @@ export type AiKnownCell = AiCell & {
   /** Path steps to the nearest known enemy settlement or army, `null` when none is known. */
   enemy_steps: number | null
   public_site: boolean
+  /** Slice 065: claimed by another player's city or permanent outpost (no camp, outpost or city there). */
+  claimed_by_other?: boolean
+  /** Slice 065: share (0–1) of the 25-cell diamond around the cell that is free or the AI's own; 1 when absent. */
+  territory_share?: number
 }
 
 export type AiDefenseState = {
@@ -128,6 +132,8 @@ export type AiOutpost = {
   steps: number
   road_near: boolean
   enemy_steps: number | null
+  /** Slice 065: the camp's cell lies in another player's territory: it cannot be made permanent there. */
+  claimed_by_other?: boolean
 }
 
 export type AiMovement = {

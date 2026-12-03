@@ -12,7 +12,12 @@ import {
   getSystemAiProfile,
   SystemAiProfileId,
 } from '#core/player/system/ai-profile'
-import { generateGoalPlans } from '#core/player/system/goal/generator'
+import {
+  chooseCitySite,
+  generateGoalPlans,
+} from '#core/player/system/goal/generator'
+import { NEUTRAL_DEFICITS } from '#core/player/system/goal/deficit'
+import { EMPTY_SYSTEM_PLAYER_MEMORY } from '#core/player/system/memory'
 import {
   AiGoalCode,
   type AiGoalPlan,
@@ -166,6 +171,47 @@ describe('goal generator (slice 058)', () => {
       kind: 'settle',
       outpost_id: site.id,
     })
+  })
+
+  it('keeps a camp on land claimed by another player a camp (slice 065)', () => {
+    const claimed = testAiOutpost({
+      type: OutpostType.TEMPORARY,
+      troops: { [TroopCode.HARVESTER]: 1 },
+      claimed_by_other: true,
+    })
+    const expand = goal(testAiState({ outposts: [ claimed ] }), AiGoalCode.EXPAND_OUTPOSTS)
+    assert.ok(!expand.steps.some(step => step.step.kind === 'make_permanent'))
+  })
+
+  it('drops the reserved city site once another player claims it (slice 065)', () => {
+    const reserved = testKnownCell({
+      x: 60,
+      y: 60,
+      steps: 12,
+      plastic: 3,
+      claimed_by_other: true,
+    })
+    const other = testKnownCell({
+      x: 70,
+      y: 60,
+      steps: 12,
+    })
+    const state = testAiState({
+      known_cells: [
+        reserved,
+        other,
+      ],
+      memory: {
+        ...EMPTY_SYSTEM_PLAYER_MEMORY,
+        reserved_city_site: {
+          x: 60,
+          y: 60,
+          score: 4,
+          reserved_at: 0,
+        },
+      },
+    })
+    assert.strictEqual(chooseCitySite(state, NEUTRAL_DEFICITS)?.x, 70)
   })
 
   it('staffs a permanent outpost with its gatherer and a hauler from the nearest city', () => {

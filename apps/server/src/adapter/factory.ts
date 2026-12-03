@@ -47,6 +47,8 @@ import { EngineResourceRoutePort } from '#adapter/resource-route/engine'
 import type { TerraformPort } from '#app/port/terraform'
 import type { FogPort } from '#app/port/fog'
 import { EngineFogPort } from '#adapter/fog/engine'
+import type { TerritoryPort } from '#app/port/territory'
+import { EngineTerritoryPort } from '#adapter/territory/engine'
 import { EngineTerraformPort } from '#adapter/terraform/engine'
 import {
   RELIC_CONTENT,
@@ -80,6 +82,7 @@ export class Factory {
   private static resourceRoute: ResourceRoutePort
   private static terraform: TerraformPort
   private static fog: FogPort
+  private static territory: TerritoryPort
 
   static getRepository(): Repository {
     if (!this.repository) {
@@ -291,6 +294,19 @@ export class Factory {
 
   static setFogPort(port: FogPort): void {
     this.fog = port
+  }
+
+  /** Claims, building ban, settlement hooks and passages of the territory (slice 065); tests bind a neutral one. */
+  static getTerritoryPort(): TerritoryPort {
+    if (!this.territory) {
+      this.territory = new EngineTerritoryPort()
+    }
+
+    return this.territory
+  }
+
+  static setTerritoryPort(port: TerritoryPort): void {
+    this.territory = port
   }
 
   /** « Résurgence » surfacing sites for world events (slice 050 → 053). */

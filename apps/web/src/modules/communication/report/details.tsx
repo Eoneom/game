@@ -33,6 +33,8 @@ import { CaravanReportDetails, WorldEventReportDetails } from '#communication/re
 import { GuildReportDetails } from '#communication/report/guild-details'
 import { TerraformReportDetails } from '#terraform/report-details'
 import { ContactReportDetails, ReportMapSection } from '#communication/report/map-details'
+import { TerritoryPassageReportDetails } from '#territory/report-details'
+import { rebaseReasonLine } from '#territory/format'
 import { artImageProps } from '#ui/art-image'
 import { ExchangeResourceLabels, ExchangeSideLabels } from '#exchange/translations'
 import { ExchangeLots, ExchangePrice } from '#exchange/amounts'
@@ -96,6 +98,10 @@ export const ReportDetails: React.FC<Props> = ({ report }) => {
 
   if (report.type === ReportType.CARAVAN && report.caravan) {
     return <CaravanReportDetails report={report} caravan={report.caravan} />
+  }
+
+  if (report.type === ReportType.TERRITORY_PASSAGE && report.territory_passage) {
+    return <TerritoryPassageReportDetails passage={report.territory_passage} />
   }
 
   if (report.type === ReportType.CONTACT && report.contact) {
@@ -338,6 +344,8 @@ export const ReportDetails: React.FC<Props> = ({ report }) => {
 
   return <LayoutDetailsContent>
     <h1>{ReportTypeLabels[report.type]}</h1>
+    {/* Slice 065: why a `base` came back. */}
+    {report.type === ReportType.REBASE && <p className="details-meta">{rebaseReasonLine(report.rebase)}</p>}
     <h2 className="details-section">Source : <CoordinatesLink coordinates={report.origin} /></h2>
     <h2 className="details-section">Destination : <CoordinatesLink coordinates={report.destination} /></h2>
     {hasResources(report.resources) && (

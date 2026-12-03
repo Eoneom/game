@@ -1,6 +1,10 @@
 import type { ReportTerraformMetadata } from '@server-core/terraform/type'
 import type { ReportMap } from '@server-core/world/fog/report'
 import type { FactionCode } from '@server-core/faction/constant/code'
+import type {
+  RebaseReason,
+  ReportTerritoryPassageMetadata,
+} from '@server-core/territory/type'
 import { ReportBattleMetadata } from '../../../types/report-battle'
 import {
   ReportSpyDetectedMetadata,
@@ -82,6 +86,10 @@ export interface CommunicationGetReportDataResponse {
     kind: 'city' | 'outpost'
     faction_code: FactionCode
   }
+  /** `territory_passage` reports: the mover and one entry per passage (action, entry time), nothing else (slice 065). */
+  territory_passage?: ReportTerritoryPassageMetadata
+  /** `rebase` reports: why the troops came back (slice 065); `claimant` for `territory_claimed`. */
+  rebase?: { reason: RebaseReason, claimant: { id: string, name: string, alliance_tag: string | null } | null }
 }
 
 export type CommunicationGetReportResponse = GenericResponse<CommunicationGetReportDataResponse>

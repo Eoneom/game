@@ -84,7 +84,7 @@ function isOutpostCandidate({
   reserved_site: SystemPlayerMemoryCoordinates | null
   targeted: ReadonlySet<string>
 }): boolean {
-  if (!cell.explored || cell.occupied || cell.adjacent_to_settlement || cell.public_site) {
+  if (!cell.explored || cell.occupied || cell.adjacent_to_settlement || cell.public_site || cell.claimed_by_other) {
     return false
   }
   if (!isOutpostAllowedTerrain(cell.terrain) || cell.steps > SYSTEM_REACH_STEPS) {

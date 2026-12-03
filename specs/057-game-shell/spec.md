@@ -289,3 +289,7 @@ The Station de terraformation's detail panel lists the four tracks with their th
 ## Fog and reconnaissance (slice 064)
 
 The HUD location switcher lists the player's reconnaissances (« Éclaireurs (12, 40) »), each opening the « Avancer vers… » mode of the world; new radio lines (first contact, sites found, end of a reconnaissance, the one-time « Le brouillard est tombé »). See [`064`](../064-fog-and-reconnaissance/spec.md).
+
+## Territory (slice 065)
+
+New ALERTE radio line « Passage hostile sur votre territoire : [TAG] Joueur — Attaque, 14:02 » (grouped passages replace it in place with « — N passages »), with « Lire » to the report and a second action « Voir sur la carte » that turns disabled once the movement has left the land. Radio messages can carry such a second action (`extra`). See [`065`](../065-territory/spec.md).

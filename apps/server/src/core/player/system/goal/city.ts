@@ -31,6 +31,8 @@ export function isCitySiteCandidate(cell: AiKnownCell): boolean {
     && !cell.occupied
     && !cell.adjacent_to_settlement
     && !cell.public_site
+    // Slice 065: nobody but the owner settles on claimed land.
+    && !cell.claimed_by_other
     && isLivableTerrain(cell.terrain)
     && cell.steps >= SYSTEM_CITY_SITE_MIN_STEPS
     && cell.steps <= SYSTEM_CITY_SITE_MAX_STEPS
@@ -46,6 +48,8 @@ function citySiteScore(cell: AiKnownCell, deficits: AiDeficits): number {
   return richness
     * (cell.water_near ? WATER_SOURCE_FACTOR : 1)
     * (cell.road_near ? ROAD_ACCESS_FACTOR : 1)
+    // Slice 065: the city would claim only the free part of its diamond.
+    * (cell.territory_share ?? 1)
 }
 
 export function pickCitySite(cells: readonly AiKnownCell[], deficits: AiDeficits): { cell: AiKnownCell, score: number } | null {

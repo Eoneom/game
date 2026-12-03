@@ -12,6 +12,7 @@ const router = vi.hoisted(() => ({
 }))
 
 vi.mock('@tanstack/react-router', () => ({
+  Link: () => null,
   Outlet: () => <>{router.outlet ? router.outlet() : <p>page</p>}</>,
   useNavigate: () => router.navigate,
   useRouterState: ({ select }: { select: (state: { location: { pathname: string, search: Record<string, unknown> }, resolvedLocation?: { pathname: string } }) => unknown }) =>

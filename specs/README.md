@@ -65,7 +65,7 @@ Feature specs live under `specs/<slice>-<name>/spec.md`. Status reflects **imple
 | 062 | Alpha hardening: passwords, sessions, one origin | Implemented | [spec](./062-alpha-hardening/spec.md) |
 | 063 | Bug reports from players | Implemented | [spec](./063-bug-reports/spec.md) |
 | 064 | Fog and reconnaissance: a map to discover | Implemented | [spec](./064-fog-and-reconnaissance/spec.md) |
-| 065 | Territory: land claimed around cities and outposts | Planned | [spec](./065-territory/spec.md) |
+| 065 | Territory: land claimed around cities and outposts | Implemented | [spec](./065-territory/spec.md) |
 | 066 | First steps: a short tutorial and a dock that grows with the colony | Implemented | [spec](./066-first-steps/spec.md) |
 | 067 | UI consistency: coordinates, resources and shared formats | Part 1 implemented (coordinates, resource icons, confirmations, player links, tooltips, copy); part 2 planned | [spec](./067-ui-consistency/spec.md) |
 | 068 | Halte, redirection et interception: stopping, redirecting and meeting movements in the field | Planned | [spec](./068-halt-and-interception/spec.md) |

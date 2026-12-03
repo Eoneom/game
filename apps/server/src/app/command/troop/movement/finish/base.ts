@@ -187,6 +187,16 @@ async function buildSettlePlan({
     throw new Error(OutpostError.TERRAIN_NOT_ALLOWED)
   }
 
+  // The land may have been claimed since the movement left (slice 065): the troops turn back (`sagaFinishBase`).
+  if (!city?.isOwnedBy(player_id)) {
+    await Factory.getTerritoryPort().assertMaySettle({
+      player_id,
+      cell: { cell_id: destination_cell.id },
+      lock: true,
+      allow_own_settlement: true,
+    })
+  }
+
   if (!should_build_temporary_outpost) {
     const [
       movement_troops,

@@ -6,6 +6,10 @@ import { sagaFinishBase } from './base'
 import { finishTroopBaseMovement } from '#app/command/troop/movement/finish/base'
 import { rebaseTroopMovement } from '#app/command/troop/movement/rebase'
 import { OutpostError } from '#core/outpost/error'
+import { Factory } from '#adapter/factory'
+import type { Repository } from '#app/port/repository/generic'
+import type { TerritoryPort } from '#app/port/territory'
+import { TerritoryError } from '#core/territory/error'
 
 vi.mock('#app/command/troop/movement/finish/base')
 vi.mock('#app/command/troop/movement/rebase')
@@ -92,5 +96,41 @@ describe('sagaFinishBase', () => {
       arrived_at,
     }), /unexpected error/)
     assert.strictEqual((rebaseTroopMovement as MockInstance).mock.calls.length, 0)
+  })
+
+  it('turns the troops back with the claimant when the land was claimed meanwhile (slice 065)', async () => {
+    (finishTroopBaseMovement as MockInstance).mockRejectedValue(new Error(TerritoryError.CELL_CLAIMED))
+    vi.spyOn(Factory, 'getRepository').mockReturnValue({
+      movement: {
+        getById: vi.fn().mockResolvedValue({
+          destination: {
+            x: 4,
+            y: 5,
+          },
+        }),
+      },
+    } as unknown as Repository)
+    const claimsAt = vi.fn().mockResolvedValue(new Map([
+      [
+        '4:5',
+        { player_id: 'claimant' },
+      ],
+    ]))
+    vi.spyOn(Factory, 'getTerritoryPort').mockReturnValue({ claimsAt } as unknown as TerritoryPort)
+
+    const result = await sagaFinishBase({
+      player_id,
+      movement_id,
+      arrived_at,
+    })
+
+    assert.deepStrictEqual(result, { is_outpost_created: false })
+    assert.deepStrictEqual((rebaseTroopMovement as MockInstance).mock.calls[0][0], {
+      player_id,
+      movement_id,
+      arrived_at,
+      reason: 'territory_claimed',
+      claimant_player_id: 'claimant',
+    })
   })
 })

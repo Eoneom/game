@@ -5,6 +5,7 @@ import { RequestError } from '@eoneom/api-client'
 import { createErrorMiddleware } from './error'
 import { CommunicationError } from '#core/communication/error'
 import { AuthError } from '#core/auth/error'
+import { TerritoryError } from '#core/territory/error'
 
 describe('createErrorMiddleware', () => {
   const run = (error: Error) => {
@@ -75,5 +76,15 @@ describe('createErrorMiddleware', () => {
       error_code: RequestError.TOO_LARGE
     })
     expect(run(invalid).res.status).toHaveBeenCalledWith(400)
+  })
+
+  it('answers territory errors with 400 and 404 (slice 065)', () => {
+    expect(run(new Error(TerritoryError.CELL_CLAIMED)).res.status).toHaveBeenCalledWith(400)
+    const { res } = run(new Error(TerritoryError.PASSAGE_NOT_VISIBLE))
+    expect(res.status).toHaveBeenCalledWith(404)
+    expect(res.json).toHaveBeenCalledWith({
+      status: 'nok',
+      error_code: TerritoryError.PASSAGE_NOT_VISIBLE,
+    })
   })
 })

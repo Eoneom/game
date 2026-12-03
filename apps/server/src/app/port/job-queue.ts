@@ -279,6 +279,13 @@ export interface JobQueue {
     execute_at: number
   }): Promise<string | null>
 
+  /** A passage alert at its entry time (slice 065, stately queue `territory.passage`, one per movement and owner). */
+  scheduleTerritoryPassage(args: {
+    movement_id: string
+    owner_player_id: string
+    execute_at: number
+  }): Promise<string | null>
+
   /** `relic.rebuild-finish`, `relic.study-finish`, `relic.effect-end`, `relic.world-trigger`, `relic.transfer-arrive`. */
   scheduleRelicJob(args: RelicJobData & { execute_at: number }): Promise<string | null>
 

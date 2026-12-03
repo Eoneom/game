@@ -30,6 +30,9 @@ import { worldIntelHandler } from '#web/handler/world/intel'
 import { worldWreckageHandler } from '#web/handler/world/wreckage'
 import { worldSitesHandler } from '#web/handler/world/sites'
 import { worldSightingsHandler } from '#web/handler/world/sightings'
+import { worldTerritoryHandler } from '#web/handler/world/territory'
+import { worldTerritoryPassageHandler } from '#web/handler/world/territory-passage'
+import { adminTerritoryRebuildHandler } from '#web/handler/admin/territory'
 import {
   troopPostAdvanceHandler,
   troopPostExtendHandler,
@@ -343,6 +346,8 @@ export const router = (): Router => {
   r.get('/world/wreckage', authMiddleware, worldWreckageHandler)
   r.get('/world/sites', authMiddleware, worldSitesHandler)
   r.get('/world/sightings', authMiddleware, worldSightingsHandler)
+  r.get('/world/territory', authMiddleware, worldTerritoryHandler)
+  r.get('/world/territory/passage/:movement_id', authMiddleware, worldTerritoryPassageHandler)
 
   // Expeditions and the Journal (slice 049).
   r.get('/expedition/event', authMiddleware, expeditionEventListHandler)
@@ -466,6 +471,7 @@ export const router = (): Router => {
   r.post('/admin/objective/reset-tasks', authMiddleware, adminMiddleware, adminObjectiveResetTasksHandler)
   r.get('/admin/sites', authMiddleware, adminMiddleware, adminSitesListHandler)
   r.get('/admin/world', authMiddleware, adminMiddleware, adminWorldHandler)
+  r.post('/admin/territory/rebuild', authMiddleware, adminMiddleware, adminTerritoryRebuildHandler)
   r.post('/admin/sites/spawn', authMiddleware, adminMiddleware, adminSiteSpawnHandler)
   r.delete('/admin/sites/:site_id', authMiddleware, adminMiddleware, adminSiteDeleteHandler)
   r.post('/admin/expedition/event/:site_event_id/resolve', authMiddleware, adminMiddleware, adminExpeditionResolveHandler)

@@ -61,13 +61,21 @@ export interface WorldKnownCell {
   }
 }
 
+/** Who claims a cell (slice 065), `null` when free or not visible to the viewer. */
+export interface WorldCellTerritory {
+  player_id: string
+  name: string
+  alliance_tag: string | null
+  relation: 'mine' | 'ally' | 'system' | 'faction' | 'enemy'
+}
+
 export interface WorldGetCellsDataResponse {
   viewer: {
     player_id: string
     faction_code: FactionCode
   }
   /** An Inconnu cell (slice 064) carries its coordinates only. */
-  cells: (WorldKnownCell | { coordinates: Coordinates, known: false })[]
+  cells: ((WorldKnownCell | { coordinates: Coordinates, known: false }) & { territory?: WorldCellTerritory | null })[]
   settlements: {
     cities: WorldMapCityMarker[]
     outposts: WorldMapOutpostMarker[]

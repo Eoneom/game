@@ -609,3 +609,7 @@ External focus is the entry point of every coordinates link (`x`, `y`, `detail=c
 ## Fog and reconnaissance (slice 064)
 
 The « Fog » row is replaced by three states: parchment on Inconnu cells, a 35 % wash on Cartographié cells outside vision, full relief En vue (map and minimap). Markers carry `seen_at` / `stale` (remembered settlements faded with a dashed outline); targets only list known settlements; the cell menu follows the cell state and offers « Avancer vers… » from a reconnaissance; foreign stacks and movements in view come from `GET /world/sightings`. See [`064`](../064-fog-and-reconnaissance/spec.md).
+
+## Territory (slice 065)
+
+« Territoires » layer, on by default (URL token `territory`): a 10 % fill below zoom 5 and 2 px borders in the relation colour, one shape in the scene layer, with a legend section. The hover card and cell drawer add « Votre territoire » / « Territoire de [TAG] Joueur »; the cell menu greys out camps and « Fonder une ville » on another player's land. New `GET /world/territory` (RLE rows and owners) and `territory` on `/world/cells`. See [`065`](../065-territory/spec.md).

@@ -177,3 +177,7 @@ Each system player card of `/admin` starts with its planner state (`AdminSystemP
 | Server | `core/admin/`, `app/query/admin/`, `web/handler/admin/`, `web/ws.ts`, `system/tick.ts`, `system/policy.ts` |
 | Web | `apps/web/src/modules/admin/`, `routes/admin/`, `helpers/admin-observability-websocket.ts`, `modules/admin/system-player-observability/stats-panel.tsx`, `ui/energy-readout.tsx`, `index.css` (`admin-surface-*`) |
 | Client | `packages/api-client/src/endpoints/admin/` |
+
+## Territory (slice 065)
+
+`POST /admin/territory/rebuild` rebuilds the whole `territory_cell` table from the cities and permanent outposts (`{ cells, players }`). See [`065`](../065-territory/spec.md).

@@ -22,6 +22,11 @@ export class TerrainRoutePort implements RoutePort {
     })
   }
 
+  async cumulativeCosts(cells: Coordinates[]): Promise<number[]> {
+    const { path_finder } = await WorldCellCache.get(Factory.getRepository())
+    return path_finder.cumulativeCosts(cells)
+  }
+
   async isPassable(coordinates: Coordinates): Promise<boolean> {
     const { path_finder } = await WorldCellCache.get(Factory.getRepository())
     return path_finder.isPassable(coordinates)

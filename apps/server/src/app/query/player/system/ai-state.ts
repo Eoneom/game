@@ -58,6 +58,8 @@ import {
 import { isWaterTerrain } from '#core/world/value/terrain'
 import type { Coordinates } from '#core/world/value/coordinates'
 import type { Resource } from '#shared/resource'
+import { TERRITORY_RADIUS } from '#core/territory/constant'
+import { TerritoryService } from '#core/territory/service'
 
 /** Upgrades / research / recruitment batches the AI queues behind the running one. */
 const SYSTEM_QUEUED_AHEAD = 2
@@ -441,13 +443,36 @@ export async function collectAiState({
     public_sites,
     world_events,
     wreckage_known,
+    claims,
   ] = await Promise.all([
     repository.city.listInBounds(clamped),
     repository.outpost.listInBounds(clamped),
     repository.site.listActivePublic({ at: now }),
     repository.world_event.listByStatuses([ 'active' ]),
     repository.wreckage_knowledge.listByPlayer({ player_id }),
+    // Slice 065: the territory around, wide enough for the diamonds of the cells at the edge.
+    Factory.getTerritoryPort().claimsInBounds({
+      min_x: Math.max(1, clamped.min_x - TERRITORY_RADIUS.city),
+      max_x: Math.min(WORLD_SIZE, clamped.max_x + TERRITORY_RADIUS.city),
+      min_y: Math.max(1, clamped.min_y - TERRITORY_RADIUS.city),
+      max_y: Math.min(WORLD_SIZE, clamped.max_y + TERRITORY_RADIUS.city),
+    }),
   ])
+  const claimant_of = new Map(claims.map(claim => [
+    key({
+      x: claim.x,
+      y: claim.y,
+    }),
+    claim.player_id,
+  ]))
+  const claimedByOther = (coordinates: Coordinates): boolean => {
+    const owner = claimant_of.get(key(coordinates))
+    return owner !== undefined && owner !== player_id
+  }
+  const DIAMOND_CELLS = 2 * TERRITORY_RADIUS.city * TERRITORY_RADIUS.city + 2 * TERRITORY_RADIUS.city + 1
+  const territoryShare = (coordinates: Coordinates): number => claims.length === 0
+    ? 1
+    : TerritoryService.claimCells(coordinates, 'city').filter(cell => !claimedByOther(cell)).length / DIAMOND_CELLS
   const settled = new Set<string>([
     ...cities_around.map(entry => key(entry.coordinates)),
     ...outposts_around.map(entry => key(entry.coordinates)),
@@ -512,6 +537,14 @@ export async function collectAiState({
         y,
       }),
       public_site: site_cells.has(cell_key),
+      claimed_by_other: claimedByOther({
+        x,
+        y,
+      }),
+      territory_share: territoryShare({
+        x,
+        y,
+      }),
     })
   }
 
@@ -563,6 +596,7 @@ export async function collectAiState({
       steps: reached?.steps ?? nearest_city * 1.25,
       road_near: isNear(cell.coordinates.x, cell.coordinates.y, 1, candidate => candidate.hasFeature(Feature.ROAD)),
       enemy_steps: nearestEnemy(cell.coordinates),
+      claimed_by_other: claimedByOther(cell.coordinates),
     })
   }
 

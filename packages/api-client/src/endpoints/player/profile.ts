@@ -75,6 +75,8 @@ export interface PlayerProfileDataResponse {
   battle_record: PlayerProfileBattleRecord
   /** Share of the continent the player mapped, per mille (slice 064); `null` for system players. */
   map_share: number | null
+  /** Slice 065: « Territoire : N cases », the cells claimed by the player's cities and permanent outposts. */
+  territory_cells: number
   /** Viewer-relative flags for the action buttons. */
   viewer: { is_self: boolean, has_blocked: boolean }
 }

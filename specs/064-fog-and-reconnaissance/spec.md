@@ -506,3 +506,6 @@ Terrain documents are kept in an LRU of 256 keyed by `seed:generator:roads:knowl
 - Movements in flight without a pending finish job keep `arrive_at` null and are never sighted until they land.
 - Existing players' maps shrink to their explored cells, the discs around their places and their report cells: the radio line tells them why.
 
+## Territory (slice 065)
+
+Territory follows settlement visibility: a claimed cell shows on the map, in `/world/cells` and in `crosses_foreign_territory` only when the viewer may see the settlement claiming it; the building ban is enforced server-side regardless. Exploration, expeditions and reconnaissances go to, cross and stay on foreign land. Territory gives no vision. See [`065`](../065-territory/spec.md).

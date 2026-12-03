@@ -472,3 +472,7 @@ Inside the shell `PlayerLink` opens the profile in the detail panel (`detail=pla
 ## Fog and reconnaissance (slice 064)
 
 Profiles add `map_share` (per mille of the continent's land the player mapped): « Carte : 3,2 % du continent ». See [`064`](../064-fog-and-reconnaissance/spec.md).
+
+## Territory (slice 065)
+
+Profiles add `territory_cells`: « Territoire : N cases » in the identity block. See [`065`](../065-territory/spec.md).

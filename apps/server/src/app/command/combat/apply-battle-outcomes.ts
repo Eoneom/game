@@ -515,6 +515,14 @@ export async function applyBattleOutcomes({
           ...city,
           player_id: battle.attacker_player_id,
         }))
+        // The city's territory goes with it, claim time unchanged (slice 065).
+        await Factory.getTerritoryPort().onCaptured({
+          kind: 'city',
+          location_id: city.id,
+          player_id: battle.attacker_player_id,
+          cell: { coordinates: destination_cell.coordinates },
+          at: finished_at,
+        })
         // The waiting recruitment batches and the running one belonged to the previous owner.
         await Promise.all([
           repository.troop_recruit_queue.deleteByCity({ city_id: city.id }),
@@ -550,6 +558,13 @@ export async function applyBattleOutcomes({
             ...outpost,
             player_id: battle.attacker_player_id,
           }))
+          await Factory.getTerritoryPort().onCaptured({
+            kind: 'outpost',
+            location_id: outpost.id,
+            player_id: battle.attacker_player_id,
+            cell: { coordinates: destination_cell.coordinates },
+            at: finished_at,
+          })
         }
       }
     } else if (retreat_attackers) {

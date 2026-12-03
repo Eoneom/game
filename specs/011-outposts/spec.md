@@ -74,3 +74,7 @@ Any unit can establish an outpost (a scout at cloning factory 1 will do). Made p
 | Queries | `apps/server/src/app/query/outpost/` |
 | Jobs | `apps/server/src/adapter/job-queue/outpost/gather.ts` |
 | HTTP | `apps/server/src/web/handler/outpost/` |
+
+## Territory (slice 065)
+
+Temporary camps claim no territory, not even their own cell. « Rendre permanent » starts the claim (radius 1, `outpost.claimed_since` set then, free cells only) and is refused with `territory:cell-claimed` when the camp's cell belongs to another player; abandoning a permanent outpost hands its cells to the next settlement covering them or frees them. The cell menu greys out « Établir un avant-poste » with « Territoire de [TAG] Joueur ». See [`065`](../065-territory/spec.md).

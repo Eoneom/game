@@ -573,3 +573,7 @@ Post-implementation follow-ups (tasks O001–O005) are recorded in [`tasks.md`](
 ## Fog and reconnaissance (slice 064)
 
 A reconnaissance is a field stack: it can be attacked or spied; a wiped stack ends the post with a vision snapshot, a draw keeps it. After a battle the defender maps the attacker's origin cell. See [`064`](../064-fog-and-reconnaissance/spec.md).
+
+## Territory (slice 065)
+
+A captured city or outpost hands its territory to the new owner, claim time unchanged. A destroyed camp changes nothing: camps claim nothing. See [`065`](../065-territory/spec.md).

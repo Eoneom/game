@@ -3,6 +3,7 @@ import classNames from 'classnames'
 import { useNavigate } from '@tanstack/react-router'
 
 import { RADIO_CHANNEL_LABELS, RadioMessage, dismissRadio, useRadioMessages } from '#ui/radio/store'
+import { useShowOnMap } from '#ui/coordinates-link'
 
 type LinkNavigate = (options: { to: string, search?: Record<string, string | undefined> }) => void
 
@@ -23,6 +24,29 @@ const CHANNEL_CLASSES: Record<RadioMessage['channel'], string> = {
   monde: 'border-copper/80 text-amber-dim',
   guilde: 'border-amber/60 text-amber',
   info: 'border-edge text-label',
+}
+
+/** The second button of a message (« Voir sur la carte »), disabled with its reason once it no longer applies. */
+const RadioExtraButton: React.FC<{ extra: NonNullable<RadioMessage['extra']> }> = ({ extra }) => {
+  const showOnMap = useShowOnMap()
+  if (extra.disabled_reason) {
+    return (
+      <button type="button" disabled className="shrink-0 cursor-not-allowed self-center px-1 text-caption text-label" title={extra.disabled_reason}>
+        {extra.disabled_reason}
+      </button>
+    )
+  }
+  return (
+    <button
+      type="button"
+      className="shrink-0 cursor-pointer self-center px-1 text-meta font-semibold text-amber underline hover:text-ink"
+      onClick={() => {
+        void extra.run({ showOnMap: coordinates => showOnMap(coordinates, { centreOnly: true }) })
+      }}
+    >
+      {extra.label}
+    </button>
+  )
 }
 
 const RadioRow: React.FC<{ message: RadioMessage, onOpen: (message: RadioMessage) => void }> = ({ message, onOpen }) => {
@@ -58,6 +82,7 @@ const RadioRow: React.FC<{ message: RadioMessage, onOpen: (message: RadioMessage
       ) : (
         <span className="flex min-w-0 flex-1 items-start gap-3">{body}</span>
       )}
+      {message.extra ? <RadioExtraButton extra={message.extra} /> : null}
       <button
         type="button"
         className="shrink-0 cursor-pointer rounded-sm px-2 text-heading leading-none text-label hover:text-amber"

@@ -15,6 +15,8 @@ import { CellEntity } from '#core/world/cell/entity'
 import { Terrain } from '#core/world/value/terrain'
 import { id } from '#shared/identification'
 import assert from 'assert'
+import type { TerritoryPort } from '#app/port/territory'
+import { TerritoryError } from '#core/territory/error'
 import { spyObjectiveRecorder } from '#app/test-support/objective-recorder'
 import { emptyExplorationRepositories } from '#app/test-support/exploration'
 
@@ -375,5 +377,49 @@ describe('citySettle', () => {
         }
       ]
     ])
+  })
+
+  describe('territory (slice 065)', () => {
+    it('refuses a city when the camp cell lies in another player territory', async () => {
+      const assertMaySettle = vi.fn().mockRejectedValue(new Error(TerritoryError.CELL_CLAIMED))
+      vi.spyOn(Factory, 'getTerritoryPort').mockReturnValue({
+        assertMaySettle,
+        onSettlementChanged: vi.fn(),
+      } as unknown as TerritoryPort)
+
+      await assert.rejects(() => citySettle({
+        outpost_id,
+        player_id,
+        city_name,
+      }), new RegExp(TerritoryError.CELL_CLAIMED))
+      expect(assertMaySettle).toHaveBeenCalledWith({
+        player_id,
+        cell: { cell_id: cell.id },
+        lock: true,
+      })
+      expect(cityCreate).not.toHaveBeenCalled()
+    })
+
+    it('claims the diamond of the new city from its founding', async () => {
+      const onSettlementChanged = vi.fn().mockResolvedValue(undefined)
+      vi.spyOn(Factory, 'getTerritoryPort').mockReturnValue({
+        assertMaySettle: vi.fn().mockResolvedValue(undefined),
+        onSettlementChanged,
+      } as unknown as TerritoryPort)
+
+      await citySettle({
+        outpost_id,
+        player_id,
+        city_name,
+      })
+
+      const created_city = cityCreate.mock.calls[0][0]
+      expect(onSettlementChanged).toHaveBeenCalledWith({
+        cell: { coordinates: cell.coordinates },
+        kind: 'city',
+        at: created_city.claimed_since,
+      })
+      expect(created_city.claimed_since).toBeGreaterThan(0)
+    })
   })
 })

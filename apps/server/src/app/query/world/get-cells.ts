@@ -13,6 +13,10 @@ import { assertWorldBounds } from '#app/query/world/bounds'
 import { FactionCode } from '#core/faction/constant/code'
 import { OutpostType } from '#core/outpost/constant/type'
 import { Coordinates } from '#core/world/value/coordinates'
+import {
+  type TerritoryOwnerView,
+  visibleTerritoryAt,
+} from '#app/query/world/territory'
 
 type WorldGetCellsDetail = 'terrain' | 'full'
 
@@ -58,6 +62,8 @@ export interface WorldGetCellsQueryResponse {
   }
   /** Sites visible to the viewer in the bounds (slice 049). */
   sites: WorldSite[]
+  /** The visible territory per cell, keyed `x:y` (slice 065); free or hidden cells are absent. */
+  territory: Map<string, TerritoryOwnerView>
 }
 
 /**
@@ -130,6 +136,11 @@ export class WorldGetCellsQuery extends GenericQuery<WorldGetCellsQueryRequest, 
         player_id,
         bounds,
         viewer: knowledge,
+      }),
+      // The send wizard and the cell drawer read the claimant (slice 065).
+      territory: await visibleTerritoryAt({
+        viewer_id: player_id,
+        cells: cells.map(cell => cell.coordinates),
       }),
     }
   }

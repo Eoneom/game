@@ -36,6 +36,8 @@ import {
   type SiteEventExpireJobData,
   FIELD_POST_EXPIRE_QUEUE,
   type FieldPostExpireJobData,
+  TERRITORY_PASSAGE_QUEUE,
+  type TerritoryPassageJobData,
   RELIC_JOB_QUEUES,
   TERRAFORM_JOB_QUEUES,
   WORLD_EVENT_HORDE_WAVE_QUEUE,
@@ -75,6 +77,7 @@ import { recomputeAllObjectives } from '#app/command/objective/admin'
 import { maintainSites } from '#app/command/site/maintain'
 import { expireSiteEvent } from '#app/command/expedition/resolve'
 import { expireFieldPost } from '#app/command/troop/post/actions'
+import { sendTerritoryPassageAlert } from '#app/command/territory/passage'
 import { tickWorldEvents } from '#app/command/world-event/tick'
 import {
   GUILD_BOOST_FADE_QUEUE,
@@ -430,6 +433,25 @@ export const registerJobWorkers = async (jobQueue: JobQueue = Factory.getJobQueu
         await expireFieldPost({
           post_id: job.data.post_id,
           at: job.startAfter.getTime(),
+        })
+      }
+    }
+  )
+
+  // Slice 065: a hostile movement entered a territory.
+  await queue.work<TerritoryPassageJobData, void, { includeMetadata: true }>(
+    TERRITORY_PASSAGE_QUEUE,
+    { includeMetadata: true },
+    async (jobs) => {
+      for (const job of jobs) {
+        if (!job.data) {
+          logger.warn('territory passage job missing data', { job_id: job.id })
+          continue
+        }
+        await sendTerritoryPassageAlert({
+          movement_id: job.data.movement_id,
+          owner_player_id: job.data.owner_player_id,
+          at: Math.max(job.startAfter.getTime(), Date.now()),
         })
       }
     }

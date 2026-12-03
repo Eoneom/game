@@ -21,6 +21,7 @@ export const ReportTypeLabels: Record<ReportType, string> = {
   [ReportType.DELIVERY]: 'Livraison alliée',
   [ReportType.TERRAFORM]: 'Terraformation',
   [ReportType.CONTACT]: 'Premier contact',
+  [ReportType.TERRITORY_PASSAGE]: 'Passage sur votre territoire',
 }
 
 export type BattleResultKind = 'victory' | 'defeat' | 'draw'

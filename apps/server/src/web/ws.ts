@@ -717,6 +717,18 @@ export function setupWebSocketServer(
     type: AppEvent.FieldPostUpdated,
     ...payload,
   }))
+  // Slice 065: passage alerts to the territory owner; territory changes broadcast with their bounds.
+  eventBus.on(AppEvent.TerritoryPassage, ({
+    player_id, ...payload
+  }) => sendToPlayer(player_id, {
+    type: AppEvent.TerritoryPassage,
+    player_id,
+    ...payload,
+  }))
+  eventBus.on(AppEvent.WorldTerritoryUpdated, (bounds) => sendToGamePlayers({
+    type: AppEvent.WorldTerritoryUpdated,
+    ...bounds,
+  }, () => true))
   eventBus.on(AppEvent.WorldRoadsUpdated, ({ road_revision }) => sendToGamePlayers({
     type: AppEvent.WorldRoadsUpdated,
     road_revision,

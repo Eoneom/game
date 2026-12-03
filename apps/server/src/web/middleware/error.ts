@@ -5,6 +5,7 @@ import {
 } from 'express'
 import { AppLogger } from '#app/port/logger'
 import { CommunicationError } from '#core/communication/error'
+import { TerritoryError } from '#core/territory/error'
 import { isKnownErrorCode } from '#web/known-error-codes'
 
 /** Domain errors answered with a specific HTTP status; every other known error keeps 200 + `nok`. */
@@ -14,6 +15,9 @@ const ERROR_HTTP_STATUS: Record<string, number> = {
   [RequestError.TOO_LARGE]: 413,
   [RequestError.INVALID_JSON]: 400,
   [RequestError.INTERNAL]: 500,
+  // Slice 065.
+  [TerritoryError.CELL_CLAIMED]: 400,
+  [TerritoryError.PASSAGE_NOT_VISIBLE]: 404,
 }
 
 const errorHttpStatus = (error_code: string): number => ERROR_HTTP_STATUS[error_code] ?? 200

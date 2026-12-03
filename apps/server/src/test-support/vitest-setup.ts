@@ -9,6 +9,7 @@ import { NeutralGuildPort } from '#adapter/guild/neutral'
 import { NeutralResourceRoutePort } from '#adapter/resource-route/neutral'
 import { NeutralTerraformPort } from '#adapter/terraform/neutral'
 import { NeutralFogPort } from '#adapter/fog/neutral'
+import { NeutralTerritoryPort } from '#adapter/territory/neutral'
 import type { Kysely } from 'kysely'
 
 function createFakeDatabase(): Kysely<DB> {
@@ -46,4 +47,6 @@ beforeEach(() => {
   Factory.setTerraformPort(new NeutralTerraformPort())
   // Slice 064: no fog anywhere unless a spec binds the engine.
   Factory.setFogPort(new NeutralFogPort())
+  // Slice 065: no territory anywhere unless a spec binds the engine.
+  Factory.setTerritoryPort(new NeutralTerritoryPort())
 })

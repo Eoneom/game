@@ -17,6 +17,7 @@ import { TroopEntity } from '#core/troop/entity'
 import { TroopError } from '#core/troop/error'
 import { CellEntity } from '#core/world/cell/entity'
 import { Terrain } from '#core/world/value/terrain'
+import type { TerritoryPort } from '#app/port/territory'
 
 describe('createTroopMovement spy and incoming attacks (slice 030)', () => {
   const player_id = 'spy-id'
@@ -230,6 +231,20 @@ describe('createTroopMovement spy and incoming attacks (slice 030)', () => {
       await spy()
 
       expect(emit).not.toHaveBeenCalledWith(AppEvent.MovementIncoming, expect.anything())
+    })
+  })
+
+  describe('passage scheduling (slice 065)', () => {
+    it('hands every attack and spy to the territory once created', async () => {
+      const onHostileMovementCreated = vi.fn().mockResolvedValue(undefined)
+      vi.spyOn(Factory, 'getTerritoryPort').mockReturnValue({ onHostileMovementCreated } as unknown as TerritoryPort)
+
+      await spy()
+      await attack()
+
+      expect(onHostileMovementCreated).toHaveBeenCalledTimes(2)
+      expect(onHostileMovementCreated.mock.calls[0][0].movement.action).toBe(MovementAction.SPY)
+      expect(onHostileMovementCreated.mock.calls[1][0].movement.action).toBe(MovementAction.ATTACK)
     })
   })
 })

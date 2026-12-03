@@ -70,3 +70,29 @@ describe('map hover card under the fog (slice 064)', () => {
     expect(screen.getByRole('tooltip')).toHaveTextContent('Cartographiée : hors de vue')
   })
 })
+
+describe('map hover card territory line (slice 065)', () => {
+  const base = {
+    anchor: { x: 10, y: 10 },
+    stage: { width: 900, height: 600 },
+    intel: undefined,
+    now: Date.UTC(2026, 11, 3),
+    target: { kind: 'cell' as const, coordinates: { x: 3, y: 4 } },
+    terrain: { terrain: Terrain.PLAIN, altitude: 90, features: [] },
+    explored: undefined,
+  }
+
+  it('names the owner of a claimed cell, says « Votre territoire » on own land, nothing on free land', () => {
+    const { rerender } = render(<MapHoverCard {...base} territory={{ name: 'Bob', alliance_tag: 'TAG', relation: 'enemy' }} />)
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Territoire de [TAG] Bob')
+    rerender(<MapHoverCard {...base} territory={{ name: 'Moi', alliance_tag: null, relation: 'mine' }} />)
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Votre territoire')
+    rerender(<MapHoverCard {...base} territory={null} />)
+    expect(screen.getByRole('tooltip')).not.toHaveTextContent('erritoire')
+  })
+
+  it('keeps the line on an Inconnu cell the server shows as claimed', () => {
+    render(<MapHoverCard {...base} terrain={undefined} state="unknown" territory={{ name: 'Harrow', alliance_tag: 'SYS', relation: 'system' }} />)
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Territoire de Harrow')
+  })
+})

@@ -128,6 +128,17 @@ export {
 } from '@server-core/world/fog/constant'
 export type { CellState, VisionSource, VisionSourceKind } from '@server-core/world/fog/constant'
 export { FieldPostError } from '@server-core/troop/post/error'
+export { TerritoryError } from '@server-core/territory/error'
+export {
+  PASSAGE_GROUP_MAX,
+  TERRITORY_RADIUS,
+} from '@server-core/territory/constant'
+export type {
+  PassageAction,
+  RebaseReason,
+  ReportTerritoryPassageMetadata,
+  TerritoryPassage,
+} from '@server-core/territory/type'
 export type { ReportMap, ReportMapContact, ReportMapSite } from '@server-core/world/fog/report'
 export { FIELD_POST_MAX_STAY_MS } from '@server-core/troop/post/constant'
 export type { FieldPostKind, FieldPostStance } from '@server-core/troop/post/constant'

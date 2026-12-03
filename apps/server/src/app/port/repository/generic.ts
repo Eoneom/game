@@ -44,6 +44,7 @@ import { ResourceRouteRepository } from '#app/port/repository/resource-route'
 import { TerraformRepository } from '#app/port/repository/terraform'
 import { BugReportRepository } from '#app/port/repository/bug-report'
 import { OnboardingRepository } from '#app/port/repository/onboarding'
+import { TerritoryRepository } from '#app/port/repository/territory'
 
 export interface GenericRepository<Entity extends BaseEntity> {
   create(entity: Entity | Omit<Entity, 'id'>): Promise<string>
@@ -107,4 +108,6 @@ export interface Repository {
   bug_report: BugReportRepository
   /** Revealed dock entries and the tutorial state (slice 066). */
   onboarding: OnboardingRepository
+  /** Claimed cells, passage reports and rebase reasons (slice 065). */
+  territory: TerritoryRepository
 }

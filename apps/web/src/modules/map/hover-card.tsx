@@ -16,6 +16,7 @@ import { worldEventHoverLine } from '#world-event/map'
 import { improvementLine } from '#terraform/format'
 import { ResourceIcon, type ResourceKey } from '#ui/resource/resources'
 import { FOG_COPY, seenLabel } from '#map/fog'
+import { type TerritoryOwnerLike, territoryLine } from '#territory/format'
 
 /** The resource icon in front of a coefficient (the group carries the names). */
 const CoefficientIcon: React.FC<{ resource: ResourceKey }> = ({ resource }) => (
@@ -45,6 +46,8 @@ interface Props {
   events?: WorldEventView[]
   /** Inconnu, Cartographié or En vue (slice 064); absent = known and in view. */
   state?: CellState
+  /** Who claims the hovered cell, as the viewer may see it (slice 065); `null` when free. */
+  territory?: TerritoryOwnerLike | null
   now: number
 }
 
@@ -57,7 +60,7 @@ const STATE_LINE: Record<Exclude<CellState, 'unknown'>, string> = {
   in_view: FOG_COPY.state.in_view,
 }
 
-export const MapHoverCard: React.FC<Props> = ({ target, anchor, stage, terrain, explored, intel, wreckage, site, events = [], state = 'in_view', now }) => {
+export const MapHoverCard: React.FC<Props> = ({ target, anchor, stage, terrain, explored, intel, wreckage, site, events = [], state = 'in_view', territory = null, now }) => {
   const left = anchor.x + 8 + CARD_WIDTH > stage.width ? Math.max(0, anchor.x - CARD_WIDTH - 8) : anchor.x + 8
   const top = Math.max(0, Math.min(anchor.y, stage.height - 140))
   const coordinates = formatCoordinates(target.coordinates)
@@ -75,6 +78,7 @@ export const MapHoverCard: React.FC<Props> = ({ target, anchor, stage, terrain, 
         {marker.marker.seen_at !== null && (
           <p className="m-0 text-amber-dim">{marker.kind === 'city' ? 'Ville' : 'Avant-poste'} {seenLabel(marker.marker.seen_at, now)}</p>
         )}
+        {territoryLine(territory) && <p className="m-0 text-amber-dim">{territoryLine(territory)}</p>}
         {intel !== undefined && (
           <p className="m-0">{intel ? `Rapport d'espionnage : il y a ${formatReportAge(intel.recorded_at, now)}` : 'Aucun rapport d\'espionnage'}</p>
         )}
@@ -103,6 +107,7 @@ export const MapHoverCard: React.FC<Props> = ({ target, anchor, stage, terrain, 
         <p className="m-0 font-mono text-body tabular-nums text-ink">{coordinates}</p>
         <p className="m-0 text-ink">{FOG_COPY.unknownCell}</p>
         <p className="m-0">{FOG_COPY.unknownHint}</p>
+        {territoryLine(territory) && <p className="m-0 text-amber-dim">{territoryLine(territory)}</p>}
         {events.map(event => <p key={event.id} className="m-0 text-amber">{worldEventHoverLine(event, now)}</p>)}
         {site && (
           <>
@@ -118,6 +123,7 @@ export const MapHoverCard: React.FC<Props> = ({ target, anchor, stage, terrain, 
         <p className="m-0 font-mono text-body tabular-nums text-ink">{coordinates}</p>
         <p className="m-0 text-ink">{terrainLabel(terrain?.terrain)}</p>
         <p className="m-0 text-amber-dim">{STATE_LINE[state]}</p>
+        {territoryLine(territory) && <p className="m-0 text-amber-dim">{territoryLine(territory)}</p>}
         {terrain && terrainDescription(terrain) && <p className="m-0">{terrainDescription(terrain)}</p>}
         {explored
           ? (

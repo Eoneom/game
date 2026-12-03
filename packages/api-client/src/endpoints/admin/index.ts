@@ -41,6 +41,7 @@ import {
   AdminWorldEventsResponse,
 } from './world-events'
 import { AdminWorldResponse } from './world'
+import { AdminTerritoryRebuildResponse } from './territory'
 import {
   AdminBugReportCloseRequest,
   AdminBugReportResponse,
@@ -180,6 +181,11 @@ export class AdminEndpoint {
   /** Seed, generator version and proportions of the world (slice 055). */
   getWorld(token: string): Promise<AdminWorldResponse> {
     return this.fetcher.get('/admin/world', { token })
+  }
+
+  /** Rebuilds the whole territory table from the settlements (slice 065). Idempotent. */
+  rebuildTerritory(token: string): Promise<AdminTerritoryRebuildResponse> {
+    return this.fetcher.post('/admin/territory/rebuild', { token })
   }
 
   /** Bug reports from players (slice 063). */

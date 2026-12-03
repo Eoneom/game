@@ -55,6 +55,7 @@ export const troopEstimateMovementHandler = async (
       site,
       path,
       route,
+      crosses_foreign_territory,
     } = await new TroopMovementEstimateQuery().run({
       origin,
       destination,
@@ -85,6 +86,7 @@ export const troopEstimateMovementHandler = async (
             : {}),
         },
         site,
+        crosses_foreign_territory,
       }
     }
 

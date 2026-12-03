@@ -2,6 +2,7 @@ import { Factory } from '#adapter/factory'
 import { runCommand } from '#command/run'
 import { OutpostType } from '#core/outpost/constant/type'
 import { OutpostError } from '#core/outpost/error'
+import { now } from '#shared/time'
 
 export interface OutpostSetPermanentParams {
   outpost_id: string
@@ -24,7 +25,22 @@ export async function outpostSetPermanent({
       return
     }
 
-    await repository.outpost.updateOne(outpost.setPermanent())
+    // A camp claims nothing: its cell may have been claimed by someone else since it was set up (slice 065).
+    const territory = Factory.getTerritoryPort()
+    await territory.assertMaySettle({
+      player_id,
+      cell: { cell_id: outpost.cell_id },
+      lock: true,
+    })
+
+    const at = now()
+    await repository.outpost.updateOne(outpost.setPermanent(at))
+    // The claim starts now: only the free cells of its cross are added.
+    await territory.onSettlementChanged({
+      cell: { cell_id: outpost.cell_id },
+      kind: 'outpost',
+      at,
+    })
     // No counter moves: a permanent outpost with gatherers may complete a Guide step (slice 052).
     await Factory.getObjectiveRecorder().notify({
       player_id,

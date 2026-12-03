@@ -116,6 +116,7 @@ export class PostgresCityRepository
       name: row.name,
       cell_id: row.cell_id,
       default_combat_strategy: row.default_combat_strategy as CombatStrategy | null,
+      claimed_since: new Date(row.claimed_since).getTime(),
     })
   }
 
@@ -126,6 +127,7 @@ export class PostgresCityRepository
       name: entity.name,
       cell_id: entity.cell_id,
       default_combat_strategy: entity.default_combat_strategy,
+      claimed_since: new Date(entity.claimed_since),
     }
   }
 }

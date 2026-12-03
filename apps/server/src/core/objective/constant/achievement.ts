@@ -39,6 +39,8 @@ export const ACHIEVEMENT_CODES = [
   'craftsman',
   // Slice 064: « Cartographe », cells mapped.
   'cartographer',
+  // Slice 065: « Seigneur des terres », the largest territory held.
+  'landholder',
 ] as const
 
 export type AchievementCode = typeof ACHIEVEMENT_CODES[number]
@@ -196,6 +198,11 @@ export const ACHIEVEMENTS: Record<AchievementCode, AchievementDefinition> = {
   craftsman: {
     measure: counter('guild_jobs_delivered'),
     thresholds: tiers(1, 10, 50),
+    visibility: 'public',
+  },
+  landholder: {
+    measure: counter('territory_peak'),
+    thresholds: tiers(50, 150, 300),
     visibility: 'public',
   },
 }

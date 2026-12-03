@@ -4,6 +4,7 @@ import { runCommand } from '#command/run'
 import { planMovementRoute } from '#app/command/troop/movement/route'
 import { AppEvent } from '#core/events'
 import { OutpostError } from '#core/outpost/error'
+import { OutpostType } from '#core/outpost/constant/type'
 import { ResourceStockEntity } from '#core/resources/resource-stock/entity'
 import { MovementAction } from '#core/troop/constant/movement-action'
 import { TroopService } from '#core/troop/service'
@@ -145,6 +146,14 @@ export async function abandonOutpost({
       at,
     })
     await repository.outpost.delete(outpost.id)
+    // A permanent outpost's cells go to the next settlement covering them, or become free (slice 065).
+    if (outpost.type === OutpostType.PERMANENT) {
+      await Factory.getTerritoryPort().onSettlementChanged({
+        cell: { coordinates: cell.coordinates },
+        kind: 'outpost',
+        at,
+      })
+    }
     // What the outpost showed stays as sightings; watchers see the cell empty (slice 064).
     await Factory.getFogPort().onSettlementChanged({
       coordinates: cell.coordinates,

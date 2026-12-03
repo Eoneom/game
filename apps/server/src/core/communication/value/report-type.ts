@@ -28,4 +28,6 @@ export enum ReportType {
   TERRAFORM = 'terraform',
   /** « Premier contact »: the first settlement of another player seen (slice 064). */
   CONTACT = 'contact',
+  /** A hostile movement of another player entered the player's territory (slice 065). */
+  TERRITORY_PASSAGE = 'territory_passage',
 }

@@ -122,3 +122,7 @@ World events go to every connected player: `world-event:updated` `{ world_event_
 ## Fog and reconnaissance (slice 064)
 
 Five new events: `world:map-revealed` (cells with terrain and base coefficients, to the revealer and their allies; `sites_found` only to the revealer), `world:knowledge-changed`, `world:vision-changed`, `world:first-contact`, `field-post:updated`. See [`064`](../064-fog-and-reconnaissance/spec.md).
+
+## Territory (slice 065)
+
+Two new events: `territory:passage` (to the territory owner: report id, movement id, mover, action, entry time, passage count, `grouped`) and `world:territory-updated` (broadcast: the bounds whose claimed cells changed). See [`065`](../065-territory/spec.md).

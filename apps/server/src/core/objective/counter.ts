@@ -37,6 +37,8 @@ export const STORED_COUNTER_CODES = [
   'cells_mapped',
   'reconnaissance_hops',
   'first_contacts',
+  // Slice 065: the largest territory the player held (claimed cells), raised to the current size, never lowered.
+  'territory_peak',
 ] as const
 
 export type StoredCounterCode = typeof STORED_COUNTER_CODES[number]

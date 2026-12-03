@@ -110,3 +110,7 @@ Report coordinates are coordinates links (« (x, y) », centre the world and ope
 ## Fog and reconnaissance (slice 064)
 
 `exploration` and `expedition` reports carry a `map` block (`report_exploration`: cells mapped, path cells, radius, sites found, first contacts, stay or return); new report type `contact` « Premier contact » (`report_contact`). See [`064`](../064-fog-and-reconnaissance/spec.md).
+
+## Territory (slice 065)
+
+New report type `territory_passage` « Passage sur votre territoire » (`report_territory_passage`: the mover and one entry per passage with its action and entry time, grouped per mover within 15 game minutes while unread, up to 20). A `rebase` report carries its reason (`report_rebase`: `territory_claimed` with the claimant; reports without a row read as the outpost cap). See [`065`](../065-territory/spec.md).

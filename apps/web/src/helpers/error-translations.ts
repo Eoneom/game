@@ -29,6 +29,7 @@ import {
   GuildError,
   RouteError,
   TerraformError,
+  TerritoryError,
   BugReportError,
   OnboardingError,
 } from '@eoneom/api-client'
@@ -194,6 +195,9 @@ const ErrorTranslations: Record<string, string> = {
   [RouteError.INVALID_RULE]: 'Règle de départ invalide',
   [RouteError.REFUSED]: 'Le destinataire refuse vos routes',
   [RouteError.INVALID_REFUSALS]: 'Liste de joueurs invalide',
+  [TerritoryError.CELL_CLAIMED]: 'Cette case appartient au territoire d\'un autre joueur : impossible de s\'y établir.',
+  [TerritoryError.PASSAGE_NOT_VISIBLE]: 'Ce mouvement a quitté votre territoire',
+
   [TerraformError.INVALID_TRACK]: 'Chantier inconnu',
   [TerraformError.INVALID_TIER]: 'Taille de chantier inconnue',
   [TerraformError.INVALID_TYPE]: 'Un avant-poste n’aménage que le plastique et le champignon',

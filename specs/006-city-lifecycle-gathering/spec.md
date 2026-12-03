@@ -78,3 +78,7 @@ The cell repository returns **effective** coefficients (`min(3.5, base + bonus)`
 | Queries | `apps/server/src/app/query/city/` |
 | Jobs | `apps/server/src/adapter/job-queue/city/gather.ts` |
 | HTTP | `apps/server/src/web/handler/city/` |
+
+## Territory (slice 065)
+
+Cities claim the cells within 3 (Manhattan) of their seat from their founding (`city.claimed_since`); a cell already claimed stays with its owner. The first-city spawn skips claimed cells and prefers a site whose whole diamond is free. Settling a camp into a city is refused with `territory:cell-claimed` when the camp's cell now belongs to another player's territory. See [`065`](../065-territory/spec.md).

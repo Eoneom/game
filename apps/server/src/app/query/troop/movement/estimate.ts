@@ -19,6 +19,7 @@ import { SiteService } from '#core/site/service'
 import { now } from '#shared/time'
 import { scaleGameDurationMs } from '#shared/game-time-scale'
 import { FIELD_POST_LOCAL_EXPLORE_MS } from '#core/troop/post/constant'
+import { visibleTerritoryAt } from '#app/query/world/territory'
 
 export interface TroopMovementEstimateQueryRequest {
   origin: Coordinates
@@ -54,6 +55,11 @@ export interface TroopMovementEstimateQueryResponse {
   modifiers: TroopMovementEstimateModifiers
   /** The site an `explore` would target (slice 049). */
   site: { id: string, name: string, kind: SiteKind, tier: 1 | 2 | 3 | null, visited_by_me: boolean } | null
+  /**
+   * The path (origin excluded) crosses a visible territory of a player who is neither the sender nor a current ally
+   * (slice 065). No owner is named.
+   */
+  crosses_foreign_territory: boolean
 }
 
 export class TroopMovementEstimateQuery extends GenericQuery<TroopMovementEstimateQueryRequest, TroopMovementEstimateQueryResponse> {
@@ -145,8 +151,15 @@ export class TroopMovementEstimateQuery extends GenericQuery<TroopMovementEstima
       player_id,
     })
 
+    const territory = await visibleTerritoryAt({
+      viewer_id: player_id,
+      cells: decodePath(route.path).slice(1),
+    })
+    const crosses_foreign_territory = [ ...territory.values() ].some(owner => owner.relation !== 'mine' && owner.relation !== 'ally')
+
     return {
       site,
+      crosses_foreign_territory,
       distance,
       path: pathWaypoints(decodePath(route.path)).map(cell => [
         cell.x,

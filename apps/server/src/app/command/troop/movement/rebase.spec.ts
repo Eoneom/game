@@ -5,6 +5,7 @@ import { AppService } from '#app/service'
 import { JobQueue } from '#app/port/job-queue'
 import { Repository } from '#app/port/repository/generic'
 import { ReportType } from '#core/communication/value/report-type'
+import { EMPTY_SYSTEM_PLAYER_MEMORY } from '#core/player/system/memory'
 import { TroopCode } from '#core/troop/constant/code'
 import { MovementAction } from '#core/troop/constant/movement-action'
 import { MovementKind } from '#core/troop/constant/movement-kind'
@@ -275,6 +276,104 @@ describe('rebaseTroopMovement', () => {
       assert.ok(report_troop)
       assert.strictEqual(report_troop.code, movement_troop.code)
       assert.strictEqual(report_troop.count, movement_troop.count)
+    })
+  })
+
+  describe('turned back from claimed land (slice 065)', () => {
+    const city_cell_far = {
+      id: 'cell-far',
+      coordinates: {
+        x: 30,
+        y: 30,
+      },
+    }
+    const city_cell_near = {
+      id: 'cell-near',
+      coordinates: {
+        x: 6,
+        y: 6,
+      },
+    }
+    let saveRebaseReason: MockInstance
+    let memoryUpsert: MockInstance
+    let system_controlled: boolean
+
+    beforeEach(() => {
+      system_controlled = false
+      saveRebaseReason = vi.fn().mockResolvedValue(undefined)
+      memoryUpsert = vi.fn().mockResolvedValue(undefined)
+      initial_base_movement = MovementEntity.create({
+        ...initial_base_movement,
+        resources: {
+          plastic: 40,
+          mushroom: 0,
+          plasma: 0,
+          water: 0,
+        },
+      })
+      repository.movement.getById = vi.fn().mockResolvedValue(initial_base_movement)
+      Object.assign(repository, {
+        city: {
+          list: vi.fn().mockResolvedValue([
+            { cell_id: city_cell_far.id },
+            { cell_id: city_cell_near.id },
+          ]),
+        },
+        cell: {
+          getById: vi.fn(async (cell_id: string) => cell_id === city_cell_far.id ? city_cell_far : city_cell_near),
+        },
+        territory: { saveRebaseReason },
+        player: { get: vi.fn(async () => ({ system_controlled })) },
+        system_player_memory: {
+          get: vi.fn().mockResolvedValue(EMPTY_SYSTEM_PLAYER_MEMORY),
+          upsert: memoryUpsert,
+        },
+      })
+    })
+
+    it('sends the troops to the nearest own city with their cargo and records the reason and the claimant', async () => {
+      await rebaseTroopMovement({
+        player_id,
+        movement_id: initial_base_movement.id,
+        arrived_at,
+        reason: 'territory_claimed',
+        claimant_player_id: other_player_id,
+      })
+
+      const created = movementCreate.mock.calls[0][0] as MovementEntity
+      assert.deepStrictEqual(created.destination, city_cell_near.coordinates)
+      assert.strictEqual(created.resources.plastic, 40)
+      const report = reportCreate.mock.calls[0][0]
+      assert.strictEqual(report.type, ReportType.REBASE)
+      expect(saveRebaseReason).toHaveBeenCalledWith({
+        report_id: report.id,
+        reason: 'territory_claimed',
+        claimant_player_id: other_player_id,
+      })
+      expect(memoryUpsert).not.toHaveBeenCalled()
+    })
+
+    it('makes a system player remember the refused cell', async () => {
+      system_controlled = true
+      await rebaseTroopMovement({
+        player_id,
+        movement_id: initial_base_movement.id,
+        arrived_at,
+        reason: 'territory_claimed',
+        claimant_player_id: other_player_id,
+      })
+
+      expect(memoryUpsert).toHaveBeenCalledTimes(1)
+      expect(memoryUpsert.mock.calls[0][1].failed_base_cells).toEqual([ initial_base_movement.destination ])
+    })
+
+    it('writes no reason row for the outpost limit', async () => {
+      await rebaseTroopMovement({
+        player_id,
+        movement_id: initial_base_movement.id,
+        arrived_at,
+      })
+      expect(saveRebaseReason).not.toHaveBeenCalled()
     })
   })
 })

@@ -17,6 +17,7 @@ import { MovementSendSpyPreview } from '#movement/send/spy'
 import { MovementCreateWarning } from '#movement/send/warning'
 import { MovementCapacityReadout } from '#movement/capacity'
 import { isScoutOnlySelection } from '#movement/spy'
+import { territoryCrossingNote } from '#territory/format'
 
 /** What happens after an explore (slice 064 §5): scouts alone stay on the cell, a mixed party comes back. */
 export const exploreOutcomeLine = (troops: Troops): string => isScoutOnlySelection(troops)
@@ -99,6 +100,8 @@ export const MovementSendStepSummary: React.FC<Props> = ({
   const now = useNow()
   const bonuses = estimate ? appliedBonuses(estimate.modifiers, troops) : []
   const arrival = estimate ? estimatedArrival(now, estimate.duration) : null
+  // Slice 065: neutral, no owner named and no alert promised.
+  const crossingNote = territoryCrossingNote(action, estimate?.crosses_foreign_territory)
 
   return (
     <div className="space-y-4">
@@ -161,6 +164,7 @@ export const MovementSendStepSummary: React.FC<Props> = ({
 
       {capacity && <MovementCapacityReadout used={capacity.used} limit={capacity.limit} posts={capacity.posts} />}
 
+      {crossingNote && <p className="m-0 text-body text-amber-dim">{crossingNote}</p>}
       <MovementCreateWarning {...warnings} />
 
       <Button onClick={onSend} disabled={limitReached || sending} className="w-full">

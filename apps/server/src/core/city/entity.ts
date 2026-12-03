@@ -10,6 +10,8 @@ type CityEntityProps = BaseEntityProps & {
   name: string
   cell_id: string
   default_combat_strategy?: CombatStrategy | null
+  /** When the city started claiming its territory (slice 065): its founding; unchanged by a capture. */
+  claimed_since?: number
 }
 
 export class CityEntity extends BaseEntity {
@@ -17,6 +19,7 @@ export class CityEntity extends BaseEntity {
   readonly name: string
   readonly cell_id: string
   readonly default_combat_strategy: CombatStrategy | null
+  readonly claimed_since: number
 
   private constructor({
     id,
@@ -24,6 +27,7 @@ export class CityEntity extends BaseEntity {
     name,
     cell_id,
     default_combat_strategy = null,
+    claimed_since = 0,
   }: CityEntityProps) {
     super({ id })
 
@@ -31,6 +35,7 @@ export class CityEntity extends BaseEntity {
     this.name = name
     this.cell_id = cell_id
     this.default_combat_strategy = default_combat_strategy
+    this.claimed_since = claimed_since
   }
 
   static create(props: CityEntityProps): CityEntity {
@@ -40,17 +45,21 @@ export class CityEntity extends BaseEntity {
   static initCity({
     name,
     player_id,
-    cell_id
+    cell_id,
+    claimed_since = Date.now(),
   }: {
     name: string
     player_id: string
     cell_id: string
+    /** The founding time (slice 065). */
+    claimed_since?: number
   }): CityEntity {
     return new CityEntity({
       id: id(),
       player_id,
       name,
-      cell_id
+      cell_id,
+      claimed_since,
     })
   }
 

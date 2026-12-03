@@ -4,6 +4,7 @@ import { MovementActionLabels } from '#movement/translations'
 import { isScoutOnlySelection } from '#movement/spy'
 import { isCombatOnlySelection } from '#movement/reinforce'
 import { SendableAction, TroopSelection, selectedTroopList } from '#movement/send/search'
+import { type TerritoryOwnerLike, territoryBanReason } from '#territory/format'
 
 /**
  * Destination × action matrix and troop rules of the send wizard (slice 045). They mirror the server checks of
@@ -65,6 +66,11 @@ const SITE_ALREADY_VISITED = 'Vous avez déjà fouillé ce site.'
 const SITE_BASE_REFUSED = 'Impossible sur un site d\'intérêt'
 const SITE_EXPLORE_HINT = 'Vos troupes attendront vos ordres sur place.'
 
+/** Who claims the destination, as the viewer may see it (slice 065): no camp on another player's land. */
+interface TerritoryOptions {
+  territory?: TerritoryOwnerLike | null
+}
+
 /** An active merchant caravan on the destination (slice 053). */
 interface CaravanOptions {
   caravan?: { remaining_lots: number, player_remaining_lots: number } | null
@@ -118,10 +124,11 @@ export const actionChoices = ({
   local = false,
   site = null,
   caravan = null,
+  territory = null,
 }: {
   kind: DestinationKind
   espionage_level: number
-} & WreckageOptions & SiteOptions & CaravanOptions): ActionChoice[] => {
+} & WreckageOptions & SiteOptions & CaravanOptions & TerritoryOptions): ActionChoice[] => {
   const actions: SendableAction[] = local ? [] : [ ...actionsForDestination(kind) ]
   // « Vendre à la caravane » (slice 053): first, on the active caravan's cell.
   if (caravan && !local) actions.unshift(MovementAction.CARAVAN)
@@ -156,7 +163,9 @@ export const actionChoices = ({
       label: actionLabel(action, kind),
       disabled_reason: action === MovementAction.SPY && espionage_level < 1
         ? ESPIONAGE_REQUIRED
-        : action === MovementAction.BASE && site?.kind === 'public' ? SITE_BASE_REFUSED : undefined,
+        : action === MovementAction.BASE && kind === 'empty' && territoryBanReason(territory)
+          ? territoryBanReason(territory)
+          : action === MovementAction.BASE && site?.kind === 'public' ? SITE_BASE_REFUSED : undefined,
       hint: choiceHint(action, kind, wreckage_known),
     }
   })
@@ -171,13 +180,14 @@ export const resolveAction = ({
   local,
   site,
   caravan,
+  territory,
 }: {
   requested: SendableAction | undefined
   kind: DestinationKind | undefined
   espionage_level: number
-} & Omit<WreckageOptions, 'requested'> & SiteOptions & CaravanOptions): SendableAction | undefined => {
+} & Omit<WreckageOptions, 'requested'> & SiteOptions & CaravanOptions & TerritoryOptions): SendableAction | undefined => {
   if (!kind) return undefined
-  const enabled = actionChoices({ kind, espionage_level, wreckage_known, requested, local, site, caravan }).filter(choice => !choice.disabled_reason)
+  const enabled = actionChoices({ kind, espionage_level, wreckage_known, requested, local, site, caravan, territory }).filter(choice => !choice.disabled_reason)
   if (requested && enabled.some(choice => choice.action === requested)) return requested
   return enabled.length === 1 ? enabled[0].action : undefined
 }

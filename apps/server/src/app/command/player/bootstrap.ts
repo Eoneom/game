@@ -57,11 +57,13 @@ export async function bootstrapPlayer({
     does_player_exist,
     system_controlled
   })
+  const gather_at = now()
   const city = CityService.settle({
     name: city_name,
     player_id: player.id,
     cell_id: city_first_cell.id,
-    does_city_exist
+    does_city_exist,
+    claimed_since: gather_at,
   })
   const buildings = BuildingService.init({ city_id: city.id })
   const technologies = TechnologyService.init({ player_id: player.id })
@@ -69,7 +71,6 @@ export async function bootstrapPlayer({
     player_id: player.id,
     city_id: city.id
   })
-  const gather_at = now()
   const initial_stock = await repository.resource_stock.getByCellId({ cell_id: city_first_cell.id })
   const stock_for_first_city = initial_stock.withState(ResourcesService.firstCityCanonicalResourceStockState({ gather_at }))
   const troops = TroopService.init({
@@ -87,6 +88,12 @@ export async function bootstrapPlayer({
     repository.resource_stock.updateOne(stock_for_first_city),
     ...troops.map(troop => repository.troop.create(troop)),
   ])
+  // The first city claims its diamond (slice 065), human and system players alike.
+  await Factory.getTerritoryPort().onSettlementChanged({
+    cell: { coordinates: city_first_cell.coordinates },
+    kind: 'city',
+    at: gather_at,
+  })
   // A site on the first city's cell moves away (slice 049).
   await relocateSitesOnCell({
     cell_id: city_first_cell.id,

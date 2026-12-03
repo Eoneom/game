@@ -23,6 +23,8 @@ import { CellEntity } from '#core/world/cell/entity'
 import { Terrain } from '#core/world/value/terrain'
 import { id } from '#shared/identification'
 import assert from 'assert'
+import type { TerritoryPort } from '#app/port/territory'
+import { TerritoryError } from '#core/territory/error'
 import { emptyExplorationRepositories } from '#app/test-support/exploration'
 
 describe('createTroopMovement', () => {
@@ -146,6 +148,7 @@ describe('createTroopMovement', () => {
           road_steps: 1,
         }),
         isPassable: vi.fn().mockResolvedValue(true),
+        cumulativeCosts: vi.fn().mockResolvedValue([]),
       })
       const created = vi.spyOn(TroopService, 'createMovement')
 
@@ -167,6 +170,7 @@ describe('createTroopMovement', () => {
       Factory.setRoutePort({
         plan: vi.fn().mockResolvedValue(null),
         isPassable: vi.fn().mockResolvedValue(false),
+        cumulativeCosts: vi.fn().mockResolvedValue([]),
       })
 
       await assert.rejects(() => callCreate([
@@ -1038,6 +1042,66 @@ describe('createTroopMovement', () => {
         }),
         new RegExp(CombatError.SCOUT_NOT_ALLOWED_ON_ATTACK),
       )
+    })
+  })
+
+  describe('territory (slice 065)', () => {
+    const base = () => createTroopMovement({
+      player_id,
+      origin,
+      destination,
+      action: MovementAction.BASE,
+      move_troops: [
+        {
+          code: TroopCode.EXPLORER,
+          count: 1,
+        },
+      ],
+    })
+
+    it('refuses a base on another player territory at creation', async () => {
+      const assertMaySettle = vi.fn().mockRejectedValue(new Error(TerritoryError.CELL_CLAIMED))
+      vi.spyOn(Factory, 'getTerritoryPort').mockReturnValue({
+        assertMaySettle,
+        onHostileMovementCreated: vi.fn(),
+      } as unknown as TerritoryPort)
+
+      await assert.rejects(base, new RegExp(TerritoryError.CELL_CLAIMED))
+      expect(assertMaySettle).toHaveBeenCalledWith({
+        player_id,
+        cell: { coordinates: destination },
+        allow_own_settlement: true,
+      })
+      expect(movementCreate).not.toHaveBeenCalled()
+    })
+
+    it('lets a base onto free or own land through', async () => {
+      vi.spyOn(Factory, 'getTerritoryPort').mockReturnValue({
+        assertMaySettle: vi.fn().mockResolvedValue(undefined),
+        onHostileMovementCreated: vi.fn(),
+      } as unknown as TerritoryPort)
+
+      await base()
+      expect(movementCreate).toHaveBeenCalledTimes(1)
+    })
+
+    it('never blocks an exploration on foreign land', async () => {
+      const assertMaySettle = vi.fn().mockRejectedValue(new Error(TerritoryError.CELL_CLAIMED))
+      const onHostileMovementCreated = vi.fn()
+      vi.spyOn(Factory, 'getTerritoryPort').mockReturnValue({
+        assertMaySettle,
+        onHostileMovementCreated,
+      } as unknown as TerritoryPort)
+
+      await callCreate([
+        {
+          code: TroopCode.EXPLORER,
+          count: 1,
+        },
+      ])
+      expect(assertMaySettle).not.toHaveBeenCalled()
+      expect(onHostileMovementCreated).not.toHaveBeenCalled()
+      expect(movementCreate).toHaveBeenCalledTimes(1)
     })
   })
 })

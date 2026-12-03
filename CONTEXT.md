@@ -367,3 +367,31 @@ _Avoid_: scan, intel (« renseignement » is the spy report), memory
 **Premier contact**:
 The first time a Player sees any settlement of another Player; it sends a « Premier contact » report.
 _Avoid_: encounter, discovery, meeting
+
+**Territory** (FR « territoire »):
+The cells a Player claims through their cities and permanent outposts. Nobody but the owner may set up a camp, an outpost or a city on it (allies and System-controlled Players included); every other movement goes anywhere. See [`specs/065`](specs/065-territory/spec.md).
+_Avoid_: zone, border (a border is only the drawn edge), influence, domain
+
+**Claim radius** (FR « rayon de territoire »):
+The Manhattan distance a settlement claims around its cell: 3 for a city (25 cells), 1 for a permanent outpost (5 cells). A temporary camp has none: it claims nothing, not even its own cell.
+_Avoid_: range, reach, influence radius
+
+**Claimed cell** (FR « case revendiquée »):
+A cell of someone's Territory: one row of `territory_cell`. A cell already claimed stays with its owner; a new settlement claims only free cells.
+_Avoid_: owned cell, controlled cell
+
+**Seat** (FR « siège »):
+The cell a city or permanent outpost stands on. It always belongs to that settlement's Territory.
+_Avoid_: centre, capital, home cell
+
+**Claim time** (`claimed_since`):
+When a city or permanent outpost started claiming: its founding, or the moment a camp was made permanent; a capture keeps it. The oldest claim keeps a cell covered by several settlements. Null for a temporary camp.
+_Avoid_: founding date (a camp made permanent claims later than it was set up)
+
+**Passage** (FR « passage »):
+An attack or spy movement of another Player whose path crosses a Territory.
+_Avoid_: incursion, intrusion, trespass
+
+**Passage alert** (FR « alerte de passage »):
+The report and ALERTE radio message the Territory owner (Détection ≥ 1) gets when a Passage enters their land: the mover, the action, the time and « Voir sur la carte ». Never for allies, hordes, concealed attacks or movements aimed at the owner.
+_Avoid_: incoming attack (that is slice 030's warning for movements aimed at the owner), intrusion warning

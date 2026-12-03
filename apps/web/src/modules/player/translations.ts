@@ -58,6 +58,9 @@ export const formatCount = (value: number): string => value.toLocaleString('fr-F
 
 export const cityCountLabel = (count: number): string => plural(count, 'ville')
 
+/** « Territoire : 37 cases » (slice 065). */
+export const territoryCellsLabel = (count: number): string => `Territoire : ${plural(count, 'case')}`
+
 /** « Carte : 4,2 % du continent » from a share per mille (slice 064). */
 export const mapShareLabel = (per_mille: number): string =>
   `Carte : ${(per_mille / 10).toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} % du continent`

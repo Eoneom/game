@@ -204,3 +204,28 @@ describe('« Vendre à la caravane » (slice 053)', () => {
     expect(orderBlockers({ action: MovementAction.CARAVAN, selection: carriers, cargo_load: 100, transport_capacity: 100 })).toEqual([])
   })
 })
+
+describe('send wizard: territory (slice 065)', () => {
+  const bob = { name: 'Bob', alliance_tag: 'TAG', relation: 'enemy' as const }
+  const reasonOf = (args: Parameters<typeof actionChoices>[0], action: MovementAction) =>
+    actionChoices(args).find(choice => choice.action === action)?.disabled_reason
+
+  it('disables « Baser » on an empty cell of another player, allies and system players included', () => {
+    expect(reasonOf({ kind: 'empty', espionage_level: 1, territory: bob }, BASE)).toBe('Territoire de [TAG] Bob')
+    expect(reasonOf({ kind: 'empty', espionage_level: 1, territory: { name: 'Alice', alliance_tag: null, relation: 'ally' } }, BASE)).toBe('Territoire de Alice')
+    expect(reasonOf({ kind: 'empty', espionage_level: 1, territory: { name: 'Harrow', alliance_tag: 'SYS', relation: 'system' } }, BASE)).toBe('Territoire de Harrow')
+    expect(reasonOf({ kind: 'empty', espionage_level: 1, territory: { name: 'Moi', alliance_tag: null, relation: 'mine' } }, BASE)).toBeUndefined()
+    expect(reasonOf({ kind: 'empty', espionage_level: 1 }, BASE)).toBeUndefined()
+    // « Fouiller la case » still goes there.
+    expect(reasonOf({ kind: 'empty', espionage_level: 1, territory: bob }, EXPLORE)).toBeUndefined()
+  })
+
+  it('gives the territory reason before the public site refusal', () => {
+    expect(reasonOf({ kind: 'empty', espionage_level: 1, territory: bob, site: { kind: 'public', visited_by_me: false } }, BASE)).toBe('Territoire de [TAG] Bob')
+  })
+
+  it('never preselects a refused « Baser »', () => {
+    expect(resolveAction({ requested: BASE, kind: 'empty', espionage_level: 1, territory: bob })).toBeUndefined()
+    expect(resolveAction({ requested: BASE, kind: 'empty', espionage_level: 1, territory: null })).toBe(BASE)
+  })
+})

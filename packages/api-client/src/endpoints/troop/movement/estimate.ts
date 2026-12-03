@@ -49,6 +49,11 @@ export interface TroopMovementEstimateDataResponse {
   }
   /** The site visible to the viewer on the destination (slice 049). */
   site: { id: string, name: string, kind: SiteKind, tier: 1 | 2 | 3 | null, visited_by_me: boolean } | null
+  /**
+   * The path crosses a visible territory of a player who is neither the sender nor a current ally (slice 065): the
+   * wizard says « Ce trajet traverse un territoire étranger » for an attack or a spy. No owner is named.
+   */
+  crosses_foreign_territory: boolean
 }
 
 export type TroopMovementEstimateResponse = GenericResponse<TroopMovementEstimateDataResponse>

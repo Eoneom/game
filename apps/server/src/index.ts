@@ -30,6 +30,7 @@ import { STORY_EVENT_TEXTS } from '#content/world-events/story-texts'
 import { storyEventProblems } from '#core/world-event/story'
 import { WorldEventError } from '#core/world-event/error'
 import { nextGuildFadeAt } from '#app/command/guild/schedule'
+import { ensureTerritoryBuilt } from '#app/command/territory/ensure-built'
 
 (async () => {
   const repository = Factory.getRepository()
@@ -67,6 +68,8 @@ import { nextGuildFadeAt } from '#app/command/guild/schedule'
   }
   await repository.connect()
   await migrateToLatest()
+  // Slice 065: the territory table from the cities and permanent outposts, once, before anything reads it.
+  await ensureTerritoryBuilt({ at: now() })
   // Slice 052: once slice 054's battle record backfill is done, before the jobs start.
   await ensureObjectiveBackfill({ at: now() })
   // Slice 066: revealed dock entries of existing players, as seen; reads the Guide position backfilled just above.

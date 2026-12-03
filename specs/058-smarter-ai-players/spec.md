@@ -349,3 +349,7 @@ Gatherers now unlock at cloning factory 2 and carriers at 3 for every faction, A
 ## Fog and reconnaissance (slice 064)
 
 System players ignore the fog (`ai-state.ts` reads `map_knowledge` for its own exploration targets); their explores never stay in reconnaissance. See [`064`](../064-fog-and-reconnaissance/spec.md).
+
+## Territory (slice 065)
+
+`ai-state.ts` gives each known cell `claimed_by_other`; outpost and city-site candidates reject such cells, `make_permanent` skips a camp on another player's land, a city site scores × (free or own cells of its diamond ÷ 25), a reserved site claimed meanwhile is dropped, and a `base` turned back with `territory_claimed` joins `failed_base_cells`. See [`065`](../065-territory/spec.md).

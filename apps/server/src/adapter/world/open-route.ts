@@ -2,6 +2,10 @@ import type {
   PlannedRoute,
   RoutePort,
 } from '#app/port/route'
+import {
+  BASE_STEP,
+  DIAGONAL_FACTOR,
+} from '#core/world/constant/terrain'
 import { WorldService } from '#core/world/service'
 import type { Coordinates } from '#core/world/value/coordinates'
 
@@ -38,6 +42,18 @@ export class OpenGroundRoutePort implements RoutePort {
       cells,
       road_steps: 0,
     }
+  }
+
+  /** Plain everywhere: a straight step costs `BASE_STEP`, a diagonal one × 1.414. */
+  async cumulativeCosts(cells: Coordinates[]): Promise<number[]> {
+    let total = 0
+    return cells.map((cell, index) => {
+      if (index > 0) {
+        const previous = cells[index - 1]
+        total += BASE_STEP * (cell.x !== previous.x && cell.y !== previous.y ? DIAGONAL_FACTOR : 1)
+      }
+      return total
+    })
   }
 
   async isPassable(): Promise<boolean> {

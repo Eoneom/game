@@ -863,6 +863,10 @@ function expandOutpostsGoal(ctx: Ctx): AiGoalPlan {
     if (reserved && reserved.x === outpost.cell.x && reserved.y === outpost.cell.y) {
       continue
     }
+    // Slice 065: a camp on land claimed by someone else stays a camp.
+    if (outpost.claimed_by_other) {
+      continue
+    }
     if (gatherersAt(ctx, outpost) === 0) {
       continue
     }
