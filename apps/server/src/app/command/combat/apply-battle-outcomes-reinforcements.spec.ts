@@ -126,6 +126,7 @@ describe('battle outcomes with reinforcements (slice 033)', () => {
 
     vi.spyOn(Factory, 'getJobQueue').mockReturnValue({
       cancelDefenseBuildProgress: vi.fn().mockResolvedValue(undefined),
+      cancelTroopRecruitProgress: vi.fn().mockResolvedValue(undefined),
       scheduleCombatRoundAdvance: vi.fn().mockResolvedValue('job'),
     } as unknown as JobQueue)
     vi.spyOn(Factory, 'getRepository').mockReturnValue({

@@ -13,6 +13,8 @@ import { BattleTargetKind } from '#core/combat/value/battle-target-kind'
 import { BattleWinner } from '#core/combat/value/battle-winner'
 import { CombatStrategy } from '#core/combat/value/combat-strategy'
 import { TroopCode } from '#core/troop/constant/code'
+import { TroopEntity } from '#core/troop/entity'
+import { TroopService } from '#core/troop/service'
 import { FactionCode } from '#core/faction/constant/code'
 import { PlayerEntity } from '#core/player/entity'
 import { ResourceStockEntity } from '#core/resources/resource-stock/entity'
@@ -47,6 +49,7 @@ describe('applyBattleOutcomes loot', () => {
   let defenseRemoveCount: MockInstance
   let defenseQueueDeleteByCity: MockInstance
   let cancelDefenseBuildProgress: MockInstance
+  let cancelTroopRecruitProgress: MockInstance
   let cityUpdateOne: MockInstance
   let troopUpdateOne: MockInstance
   let troopCreate: MockInstance
@@ -126,6 +129,7 @@ describe('applyBattleOutcomes loot', () => {
     defenseRemoveCount = vi.fn().mockResolvedValue(undefined)
     defenseQueueDeleteByCity = vi.fn().mockResolvedValue(undefined)
     cancelDefenseBuildProgress = vi.fn().mockResolvedValue(undefined)
+    cancelTroopRecruitProgress = vi.fn().mockResolvedValue(undefined)
     cityUpdateOne = vi.fn().mockResolvedValue(undefined)
     troopUpdateOne = vi.fn().mockResolvedValue(undefined)
     troopCreate = vi.fn().mockResolvedValue(undefined)
@@ -134,6 +138,7 @@ describe('applyBattleOutcomes loot', () => {
 
     vi.spyOn(Factory, 'getJobQueue').mockReturnValue({
       cancelDefenseBuildProgress,
+      cancelTroopRecruitProgress,
       scheduleTroopMovementFinish,
     } as unknown as JobQueue)
     vi.spyOn(AppService, 'getTacticalPropulsionLevel').mockResolvedValue(0)
@@ -559,7 +564,7 @@ describe('applyBattleOutcomes loot', () => {
     })
   })
 
-  it('clears the waiting recruitment queue of a captured city', async () => {
+  it('clears the waiting recruitment queue and cancels the running batch of a captured city', async () => {
     setup({
       stock: testResourceStock({
         cell_id: destination_cell.id,
@@ -578,6 +583,60 @@ describe('applyBattleOutcomes loot', () => {
     })
 
     expect(queueDeleteByCity).toHaveBeenCalledWith({ city_id })
+    expect(cancelTroopRecruitProgress).toHaveBeenCalledWith({ city_id })
+  })
+
+  it('gives the new owner a row for every code of its roster in a captured city, survivors keep their count', async () => {
+    setup({
+      stock: testResourceStock({
+        cell_id: destination_cell.id,
+        plastic: 0,
+        mushroom: 0,
+        plasma: 0,
+      }),
+      transporters: 2,
+      target_kind: BattleTargetKind.CITY,
+      attacker_faction_code: FactionCode.THE_CONFEDERATION,
+    })
+
+    await applyBattleOutcomes({
+      battle_id: 'battle-id',
+      winner: BattleWinner.ATTACKER,
+      finished_at: 5_000,
+    })
+
+    const written: TroopEntity[] = troopUpdateOne.mock.calls.map(call => call[0])
+    const in_city = written.filter(troop => troop.player_id === attacker_player_id && troop.cell_id === destination_cell.id)
+    const roster = TroopService.rosterFor(FactionCode.THE_CONFEDERATION)
+    assert.deepStrictEqual(in_city.map(troop => troop.code).sort(), [ ...roster ].sort())
+    for (const troop of in_city) {
+      const survived = troop.code === TroopCode.LEGIONNAIRE ? 10 : troop.code === TroopCode.LIGHT_TRANSPORTER ? 2 : 0
+      assert.strictEqual(troop.count, survived, troop.code)
+      assert.strictEqual(troop.movement_id, null)
+    }
+  })
+
+  it('adds no roster rows when the attacker does not capture', async () => {
+    setup({
+      stock: testResourceStock({
+        cell_id: destination_cell.id,
+        plastic: 0,
+        mushroom: 0,
+        plasma: 0,
+      }),
+      transporters: 0,
+      target_kind: BattleTargetKind.FIELD,
+    })
+
+    await applyBattleOutcomes({
+      battle_id: 'battle-id',
+      winner: BattleWinner.ATTACKER,
+      finished_at: 5_000,
+    })
+
+    const written: TroopEntity[] = troopUpdateOne.mock.calls.map(call => call[0])
+    assert.deepStrictEqual(written.map(troop => troop.code), [ TroopCode.LEGIONNAIRE ])
+    expect(cancelTroopRecruitProgress).not.toHaveBeenCalled()
   })
 
   it('cancels the open exchange orders of a captured city only (slice 035)', async () => {

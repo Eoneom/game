@@ -29,6 +29,7 @@ import { BattleWinner } from '#core/combat/value/battle-winner'
 import { CityEntity } from '#core/city/entity'
 import { DefenseCode } from '#core/defense/constant/code'
 import { DefenseService } from '#core/defense/service'
+import { FactionCode } from '#core/faction/constant/code'
 import { militaryCredits } from '#core/ranking/military'
 import { battleObjectiveDeltas } from '#core/objective/counter'
 import {
@@ -85,6 +86,31 @@ function toEntities({
       count: s.count,
       movement_id: null,
     }))
+}
+
+/**
+ * Zero-count rows (`TroopService.init`) for every roster code `player_id` has no stack of among `troops` in the cell.
+ * A captured city then holds the new owner's whole roster next to the surviving stacks, as a founded city does.
+ */
+function missingRosterRows({
+  troops,
+  player_id,
+  cell_id,
+  faction_code,
+}: {
+  troops: TroopEntity[]
+  player_id: string
+  cell_id: string
+  faction_code: FactionCode
+}): TroopEntity[] {
+  const held = new Set(troops
+    .filter(troop => troop.player_id === player_id && troop.cell_id === cell_id)
+    .map(troop => troop.code))
+  return TroopService.init({
+    player_id,
+    cell_id,
+    faction_code,
+  }).filter(troop => !held.has(troop.code))
 }
 
 const NO_SHELTER: Resource = {
@@ -489,8 +515,20 @@ export async function applyBattleOutcomes({
           ...city,
           player_id: battle.attacker_player_id,
         }))
-        // Waiting recruitment batches belonged to the previous owner.
-        await repository.troop_recruit_queue.deleteByCity({ city_id: city.id })
+        // The waiting recruitment batches and the running one belonged to the previous owner.
+        await Promise.all([
+          repository.troop_recruit_queue.deleteByCity({ city_id: city.id }),
+          Factory.getJobQueue().cancelTroopRecruitProgress({ city_id: city.id }),
+        ])
+        // The new owner holds the whole roster of its faction in the city, as at founding: recruitment reads the city's
+        // own stack of the recruited code.
+        const new_owner = await repository.player.get(battle.attacker_player_id)
+        troop_updates.push(...missingRosterRows({
+          troops: troop_updates,
+          player_id: new_owner.id,
+          cell_id: destination_cell.id,
+          faction_code: new_owner.faction_code,
+        }))
         // Relic theft roll (slice 050), after the transfer, independent of loot and haul (a capture takes no loot).
         relic_capture = await Factory.getRelicPort().captureCity({
           city_id: city.id,

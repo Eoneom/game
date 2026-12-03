@@ -92,7 +92,10 @@ describe('battle outcomes credit military value (slice 034)', () => {
     addMilitaryValue = vi.fn().mockResolvedValue(undefined)
     battleRecord = testBattleRecordRepository()
 
-    vi.spyOn(Factory, 'getJobQueue').mockReturnValue({ cancelDefenseBuildProgress: vi.fn().mockResolvedValue(undefined) } as unknown as JobQueue)
+    vi.spyOn(Factory, 'getJobQueue').mockReturnValue({
+      cancelDefenseBuildProgress: vi.fn().mockResolvedValue(undefined),
+      cancelTroopRecruitProgress: vi.fn().mockResolvedValue(undefined),
+    } as unknown as JobQueue)
     vi.spyOn(Factory, 'getRepository').mockReturnValue({
       battle: {
         getById: vi.fn().mockResolvedValue(battle),

@@ -136,6 +136,7 @@ describe('applyBattleOutcomes wreckage (slice 048)', () => {
 
     vi.spyOn(Factory, 'getJobQueue').mockReturnValue({
       cancelDefenseBuildProgress: vi.fn().mockResolvedValue(undefined),
+      cancelTroopRecruitProgress: vi.fn().mockResolvedValue(undefined),
       scheduleTroopMovementFinish: vi.fn().mockResolvedValue('job-id'),
     } as unknown as JobQueue)
     vi.spyOn(Factory, 'getWorldEventPort').mockReturnValue({ onWreckageEmptied } as unknown as WorldEventPort)
