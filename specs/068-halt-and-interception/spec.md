@@ -1,0 +1,648 @@
+# Slice 068 — Halte, redirection et interception
+
+**Status**: Planned.
+
+## Summary
+
+Today a movement cannot be touched once it has left: no rule stops it, turns it or meets it on the way. Battles only happen at a destination ([`024`](../024-player-combat-pvp/spec.md): « auto-defend only… no manual intercept from other cells »), and the movements page says « No cancel (not a game rule) » ([`045`](../045-movements-revamp/spec.md)). A convoy is safe until it arrives, an army can only be met at its target, and 061's « Convoi perdu » has no battle that could cause it.
+
+This slice gives players control of their troops in the field, and a way to fight them there:
+
+1. **« Halte »**: the player stops one of their own movements. The troops stop on the cell where they are and become a **field post** (« poste ») there, keeping their cargo. From it they can **« Reprendre »** (resume the original order), **« Rentrer »**, or take any new order from that cell.
+2. **« Modifier »** (redirection): the player gives one of their own movements a new destination and/or a new order without stopping it first. The movement keeps its row and its id. A new leg starts from the troops' current cell after a short regrouping time.
+3. **« Intercepter »**: the player sends troops against a **visible hostile movement**. The server computes the **meeting cell**: the first cell on the target's path that the interceptor reaches before the target does. The interceptor waits there and a battle breaks out when the target enters the cell.
+4. **« Embuscade »**: a post set in ambush attacks **every hostile movement that enters its cell**.
+5. **Field battles**: the target's survivors carry on toward their destination, delayed. A target that is wiped out ends there: its cargo is looted, and what the winner cannot carry becomes wreckage.
+
+Every time-dependent rule uses one timeline helper for movements (`MovementTimeline`, [§2](#2-movement-timeline)): the cell a movement is on at a given time, and when it enters each cell, from the cumulative step costs of its path. 064 and 065 already rely on these step-cost timings.
+
+**Depends on**: [`010`](../010-troop-movement-combat/spec.md) (movements, return trips), [`012`](../012-communication-reports/spec.md) (reports), [`017`](../017-realtime-websocket/spec.md) (events), [`018`](../018-app-composition-jobs/spec.md) (jobs), [`024`](../024-player-combat-pvp/spec.md) (battles, loot, field stacks), [`027`](../027-military-economy-technologies/spec.md) (speed and combat modifiers), [`028`](../028-command-center-shelter/spec.md) (movement cap), [`030`](../030-intelligence/spec.md) (Détection, incoming attacks), [`034`](../034-rankings/spec.md) (military value), [`035`](../035-faction-exchange/spec.md) (convoys), [`044`](../044-world-map-revamp/spec.md) / [`057`](../057-game-shell/spec.md) (map, radio), [`045`](../045-movements-revamp/spec.md) (movements page, send wizard), [`048`](../048-battle-wreckage/spec.md) (wreckage), [`049`](../049-exploration-sites-events/spec.md) (expeditions), [`050`](../050-relics/spec.md) (concealment, speed), [`053`](../053-world-events/spec.md) (mist, storms, hordes, caravans), [`054`](../054-player-profiles/spec.md) (battle record), [`055`](../055-world-generation/spec.md) (paths, step costs, terrain in battle), [`056`](../056-guilds/spec.md) (guild jobs, Ombres), [`061`](../061-resource-routes/spec.md) (route trips), [`067`](../067-ui-consistency/spec.md) (confirmation button, coordinate links). **Must land after [`064`](../064-fog-and-reconnaissance/spec.md) and [`065`](../065-territory/spec.md)**, which it extends: field stacks and the `reconnaissance` row, `GET /world/sightings`, `movement.arrive_at`, `RoutePort.cumulativeCosts` and the jobs that fire when a movement enters a cell.
+
+## Decisions (locked)
+
+Owner decisions (2026-12-03, marked « owner »), then the decisions this spec takes on top of them (marked « spec »).
+
+| Topic | Decision |
+| --- | --- |
+| Halte scope (owner) | Any **own** movement, outgoing or return, may be stopped, except **exchange convoys** and their carriers' return trip (`exchange_trade_id`) and an **attack already in battle** (`battle_id`). Each action is decided in [§3.1](#31-which-movements-may-be-stopped-or-redirected). |
+| Where they stop (owner) | On **the cell where they are** at that moment (`MovementTimeline.positionAt`). They become a **field stack** (troops with `movement_id` null), like 024 attack survivors and 064 reconnaissances. The finish job is cancelled. |
+| Cargo (owner) | **Kept** by the stopped troops; it rides on when they move on. Beaten on the cell, they lose it to the winner (loot up to the carriers' capacity), and the rest becomes wreckage (048). |
+| From a halt (owner) | « Reprendre » (original destination and order, re-validated, cap applies), « Rentrer » (nearest own city, or a chosen own place), or **any new order** from the cell. |
+| Redirection (owner) | « Modifier » changes the destination and/or the order of an own movement under way. Same scope as Halte. The movement keeps its row and id. Full validation as at creation. |
+| Interception (owner) | **Both modes**: « Intercepter » a visible hostile movement (server computes the meeting cell), and « Embuscade » on a cell. |
+| Survivors (owner) | The intercepted movement's survivors **continue** with their original order, **delayed**. Wiped out → the movement ends, its cargo is looted, the rest becomes wreckage. Interceptor and ambusher survivors stay on the cell. |
+| Field post model (spec) | **One table for every field stack a human keeps on purpose**: 064's `reconnaissance` row is generalized into **`field_post`** (`kind`: `reconnaissance` / `halt`; `stance`: `hold` / `ambush` / `intercept`; cargo; resume order; expiry). One row per player and cell. See [§4](#4-field-posts). |
+| Free cell (spec) | A post may only stand on a cell with **no settlement and no stationary troops of another player**, so it stays a single-owner field stack that 024 can attack. A halt on a cell that is not free falls back along the cells already crossed ([§3.2](#32-where-the-troops-stop)). |
+| Movement cap (spec) | **A post holds one slot**, as 064's reconnaissance does. A halt turns the movement's slot into the post's. A redirection keeps the movement's slot. |
+| Time limit (spec) | **24 h**, not scaled, the same constant as 064 (`FIELD_POST_MAX_STAY_MS`). Reset by « Prolonger ». On expiry the troops go home with their cargo. Ambushes and interception posts have the same limit. |
+| Exact position (spec) | Halts and redirections both use the **last cell entered**, never a point between two cells. Paths, territory, posts and battles are cell-based, and the part of a step already walked is lost: a small, fair cost that also discourages spam. |
+| Redirection limit (spec) | Each redirection costs a **regrouping time** of 1 min of game time (`REDIRECT_REGROUP_MS`, scaled). During it the troops stand on their cell. A movement can be redirected **at most 3 times** (`REDIRECT_MAX_PER_MOVEMENT`). Halte is not limited (it ends the movement). |
+| Order action (spec) | `MovementAction.INTERCEPT` with `movement.target_movement_id`, and `MovementAction.AMBUSH` (« Embuscade », to a cell). Both need an army that may attack (024 composition: ≥ 1 combat unit, no scout) and a `combat_strategy`. |
+| Hostile (spec) | Another faction, and therefore never an ally (033 alliances are single-faction). Same-faction movements are refused (`combat:same-faction-attack`) and never trigger an ambush. |
+| Visible target (spec) | Interception needs the target to be visible to the sender at order time: a 064 sighting in their or their allies' vision, a 065 passage on their land, or an incoming attack shown with its path (030 Détection ≥ 2). Concealed (050), misted (053) and Ombre-only (056, viewer below Détection 5) movements are not visible and cannot be targeted. |
+| Meeting cell (spec) | The **earliest** cell on the target's remaining path, origin and destination excluded, that the interceptor reaches **strictly before** the target enters it, within 60 plain steps of path cost and 24 h. One bounded Dijkstra per origin (cached), never one A* per cell ([§6.2](#62-meeting-cell)). |
+| Warning (spec) | An interception is an attack on the target's troops: the target's owner sees it in « Entrants » under the **030 Détection rules**, timed at the meeting. An **ambush gives no warning**. |
+| Ambush triggers (spec) | Every hostile movement that **crosses** the cell (origin and destination excluded): every action, return trips and route trips included. Exceptions: exchange convoys, hordes (053), and Ombre-only movements when the ambusher's Détection is below 5. Concealed and misted movements are caught: an ambush strikes what walks into it, it does not need to see it in advance. |
+| Ambush visibility (spec) | An ambush post is **hidden from 064 sightings** for viewers whose effective Détection is below **3**. It stays attackable and spyable by anyone who targets its cell. |
+| Ambush technology (spec) | **None.** Any army that may attack can ambush. Interception and ambushes are the counterplay to raids, so they are not locked behind research. |
+| Battle delay (spec) | 024 battles resolve in one burst (`COMBAT_ROUND_INTERVAL_MS` = 0), so a field battle takes no time. The surviving target is delayed by a fixed **10 min of game time** (`FIELD_BATTLE_DELAY_MS`, scaled): an interception buys time for whoever is threatened. |
+| Defender strategy (spec) | The movement's `combat_strategy` when it has one (attacks), else `balanced`. Attacker strategy: the post's strategy, chosen with the order (default `balanced`). |
+| Terrain (spec) | In a field encounter the **post side** (interceptor or ambusher) gets the terrain multiplier of 055 §7, not the movement: it chose and holds the ground. |
+| Cargo loot (spec) | Carried goods are **not a stock**: the winner's carriers take **100 %** of them up to their capacity, in 024's order (plastic → mushroom → plasma → water), with no ratio and no shelter. 048 then hauls wreckage with the capacity left. Plastic, mushroom and plasma that stay become wreckage on the cell. Water that stays is lost (048: spilled water is lost). The same rule applies when a 024 attack beats a post that holds cargo. |
+| System players (spec) | Humans may intercept and ambush ordinary system-player movements (016, 025, 058), which are another faction. **Hordes** (053) are excluded in v1. System players never halt, redirect, intercept or ambush (058 follow-up). |
+| Field stacks after a battle (spec) | 024 occupation survivors left on a field cell, and every existing human field stack at migration, become **halt posts** (slot counted without check, 24 h). There is no free permanent parking any more. |
+| Reconnaissance actions (spec) | 064's restriction (`reconnaissance:use-actions`: only « Avancer vers… » and « Rentrer ») is **lifted**: every post, reconnaissance included, accepts any order from its cell. |
+
+## Vocabulary (to add to `CONTEXT.md` on implementation)
+
+| Term | Meaning |
+| --- | --- |
+| **Halte** | Stopping an own movement where it is. The troops become a post on that cell. |
+| **Redirection** (« Modifier ») | A new destination and/or order for an own movement under way. A new leg starts from its current cell. |
+| **Leg** (*tronçon*) | The part of a movement's journey timed from one anchor: its departure, a redirection or the end of a field battle. |
+| **Regrouping** (*regroupement*) | The pause before a redirected movement sets off again. |
+| **Field post** (*poste*) | A player's troops kept on a field cell on purpose: a reconnaissance (064) or a halt. One per player and cell. It holds one movement slot and lasts 24 h unless extended. |
+| **Stance** (*posture*) | What a post does: `hold` (« En halte »), `ambush` (« En embuscade »), `intercept` (« En interception »: waiting for one target). |
+| **Resume order** (*ordre suspendu*) | The destination and order a halted movement had, kept on the post for « Reprendre ». |
+| **Interception** | Troops sent to wait on a cell of a visible hostile movement's path and fight it there. |
+| **Meeting cell** (*case de rencontre*) | The cell an interception waits on, computed by the server. |
+| **Embuscade** | A post that attacks every hostile movement crossing its cell. |
+| **Encounter** (*accrochage*) | A field battle between a post and a movement entering its cell. |
+
+*Avoid*: « annuler » for a halt (troops do not go back in time), « patrouille » (not a feature), « intercepteur » for the interceptor (it is a combat unit name, 024).
+
+## 1. Overview of the mechanics
+
+| Mechanic | Who | Trigger | Result |
+| --- | --- | --- | --- |
+| Halte | Movement owner | `POST /troop/movement/:id/halt` | Movement deleted; troops and cargo become a `halt` post (or join an own garrison or post) on the current cell. |
+| Redirection | Movement owner | `POST /troop/movement/:id/redirect` | Same row; new path from the current cell; regrouping; new `arrive_at`; jobs rescheduled. |
+| Reprendre / Rentrer / new order | Post owner | `/troop/post/:id/…`, `POST /troop/movement` from the post cell | A new movement from the post cell. |
+| Intercepter | Any player | `POST /troop/movement` `action: intercept` | Movement to the meeting cell → `intercept` post → encounter when the target enters. |
+| Embuscade | Any player | `POST /troop/movement` `action: ambush`, or `/troop/post/:id/ambush` | `ambush` post → an encounter with each hostile movement crossing the cell. |
+
+## 2. Movement timeline
+
+### 2.1 Timing model
+
+A movement is timed today by `started_at` and its finish job (`arrive_at`, stored since 064). 064 sightings and 065 passages spread that duration along the path in proportion to the step costs (065 §4). Halts, redirections and delays need a **leg anchor** so that a pause or a new path does not rewrite the past:
+
+| Column (new) | Meaning |
+| --- | --- |
+| `movement.leg_started_at` (timestamptz, null → `started_at`) | When the current leg sets off: departure, end of regrouping, or end of a field battle delay. |
+| `movement.leg_start_cost` (double precision, default 0) | Cumulative path cost at which the current leg starts: 0 for a new path, `C_k` after a battle on cell `k`. |
+
+`MovementTimeline` (`core/troop/movement/timeline.ts`, pure) takes the decoded path, its cumulative costs `C_0 = 0 … C_n` (065's `RoutePort.cumulativeCosts(cells)`), `leg_started_at`, `leg_start_cost` and `arrive_at`:
+
+- `costAt(t)`: `leg_start_cost` while `t ≤ leg_started_at` (the troops wait on the anchor cell). Otherwise `leg_start_cost + (C_n − leg_start_cost) × (t − leg_started_at) / (arrive_at − leg_started_at)`, clamped to `C_n`.
+- `entryAt(i)` for cells after the anchor: the inverse, `leg_started_at + (arrive_at − leg_started_at) × (C_i − leg_start_cost) / (C_n − leg_start_cost)`.
+- `positionAt(t) → { index, cell, entered_at, next_entry_at }`: the **last cell entered**, the largest `i` with `C_i ≤ costAt(t)`.
+- `remaining(t)`: the cells after `positionAt(t).index` with their entry times.
+
+The helper only answers for the present and the future. Times before the latest anchor are not kept (no surface needs them: sightings send `exit_at ≥ now`, passages and encounters are future jobs). **064's `visibleStretches` and 065's entry time and current cell call this helper** instead of timing `started_at → arrive_at` themselves (see [Updates to other specs](#updates-to-other-specs)).
+
+### 2.2 How each event moves the anchor
+
+| Event | `path` | `leg_started_at` | `leg_start_cost` | `arrive_at` |
+| --- | --- | --- | --- | --- |
+| Creation | Planned path | `started_at` | 0 | `started_at + duration` |
+| Redirection at `now` | New path from the current cell | `now + REDIRECT_REGROUP_MS` | 0 | `leg_started_at + duration(new path)` |
+| Field battle on cell `k`, ended at `t_end`, survivors continue | Unchanged | `t_end + FIELD_BATTLE_DELAY_MS` | `C_k` | `leg_started_at + (arrive_at_old − entryAt_old(k))` (the remaining duration is kept) |
+
+The finish job is cancelled and scheduled again at the new `arrive_at` (`cancelTroopMovementFinish`, then `scheduleTroopMovementFinish` with the same singleton key `movement_id`; pg-boss singletons only block `created` / `retry` / `active` jobs, so the new one is accepted). The 065 `territory.passage` and 068 `field.encounter` jobs do **not** need explicit rescheduling: at run time they recompute the entry time from the timeline and reschedule themselves when it lies in the future, or do nothing when the cell is no longer on the remaining path (065 §4 step 3).
+
+### 2.3 API and web
+
+`GET /troop/movement` and `/troop/movement/:id` add `leg_departure_at` (ms), `leg_start_index` (the path index of the anchor cell; 0 for a new path), `paused_until` (ms or null while regrouping or delayed), `redirect_count` and, on the detail, `current: { coordinates, index }`. `path` is always the current leg's path, from its anchor to the destination. The map token (`modules/map/movements.ts`) moves along `path` from `leg_start_index` between `leg_departure_at` and `arrive_at`, and stays on the anchor cell until `leg_departure_at`.
+
+## 3. Halte
+
+### 3.1 Which movements may be stopped or redirected
+
+The same table decides « Halte » and « Modifier ». A refused movement gets `movement:control-not-allowed` with a reason (`exchange`, `in_battle`, `expedition_waiting`, `terraform`, `guild_delivery`, `not_owner`, `system`).
+
+| Movement | Halte | Modifier | Notes |
+| --- | --- | --- | --- |
+| `explore` (plain, 064 hop) | Yes | Yes | Halted: it maps the path crossed so far plus the scout disc around the halt cell, as an arrival there would (064 §4). No trouvaille and no site event. The post is a `reconnaissance` when 064's `canStay` holds (scout-only, no cargo), else a `halt`. |
+| `explore` as an expedition, on its way (`site_id`, no `site_event_id`) | Yes | Yes | The expedition is dropped and the visit is not used. « Reprendre » re-validates the site (`site:already-visited`, site gone → plain explore). |
+| Expedition waiting at its site (`site_event_id`) | **No** (`expedition_waiting`) | **No** | The troops are already on the site and the pending choice is their order (049, 6 h timeout). |
+| `base`: stationing, camp, rebase | Yes | Yes | Redirecting to a camp re-checks terrain, public sites and the 065 ban. |
+| Return trips (`is_return`: explore, transport, spy, collect, caravan, reinforce turned back, recall, automatic reinforcement return, the carriers' return after a field win, an abandoned outpost's garrison) | Yes | Yes | Cargo kept. A redirection clears `is_return` unless the new order is « Rentrer » (a `base` to an own city or outpost). |
+| `transport` | Yes | Yes | Cargo kept. |
+| Route trip and its carriers' return (061, `route_id`) | Yes | Yes | The movement leaves its route: `route_id` cleared, its carriers removed from the route's assignment, and on an outbound trip the route **pauses** with the new reason `convoy_diverted` (« Convoi détourné »). A route left with no carrier pauses with « Plus de transporteurs ». `on_trip` is cleared, so the 061 check never reads a halt as « Convoi perdu ». |
+| `attack` on its way | Yes | Yes | The defender's « Entrants » entry disappears (`movement:incoming-withdrawn`, [§9](#9-websocket-events)). |
+| `attack` in battle (`battle_id`) | **No** (`in_battle`) | **No** | Owner decision. |
+| Movement in a field encounter (a battle with `context` ≠ `attack` and this `movement_id`, a second at most) | **No** (`in_battle`) | **No** | Same rule. |
+| `spy` | Yes | Yes | Spies are never announced, so nobody else is told. |
+| `reinforce`, `support` | Yes | Yes | A redirection re-validates the host (`alliance:invalid-reinforce-target`, 056 support target). |
+| `collect` | Yes | Yes | |
+| `caravan` | Yes | Yes | « Reprendre » and a redirection re-check the caravan (`world-event:caravan-not-here`). |
+| `terraform` (060) | **No** (`terraform`) | **No** | It belongs to an improvement order: cancelling the work (060) is the way to stop it. |
+| Guild delivery: a movement named by a job's `waiting_for` with stage `delivery` (056 « Transport », « Rapatriement », « Récupération » once loaded) | **No** (`guild_delivery`) | **No** | Its cargo is the requester's escrow. A halt would strand someone else's goods. |
+| Other movements that complete a guild job on arrival (Raid commandé, Espionnage commandé, Renfort à gages, Chantier assisté, Repérage, Expédition commandée, a pickup before loading) | Yes | Yes | The job keeps waiting until its deadline (056 §5). « Reprendre » can still complete it. The confirmation says « Le contrat de guilde attend l'arrivée de ces troupes. ». |
+| `intercept` on its way | Yes | Yes | The interception is dropped (`target_movement_id` cleared on halt). A redirection to another order drops it too. |
+| `ambush` on its way | Yes | Yes | |
+| `exchange` convoys and their carriers' return (`exchange_trade_id`) | **No** (`exchange`) | **No** | Owner decision. Convoys do not count toward the cap (035), so controlling them would also give free slots. The 045 copy « il ne peut être ni modifié ni intercepté » stays true. |
+| Horde waves (053), system-player movements | **No** (`system`) | **No** | Not human orders. |
+| 064 reconnaissance | n/a | n/a | Already a post. |
+
+### 3.2 Where the troops stop
+
+At `now`, `MovementTimeline.positionAt(now)` gives the last cell entered (during regrouping or a battle delay, the anchor cell). Then:
+
+1. **Own city or outpost** on that cell → the troops join its garrison (`TroopService.mergeTroopsInCell`). Cargo goes into the stock as a `base` arrival does: cities take everything, plasma and water included (010); an outpost takes plastic, mushroom and plasma up to its warehouses. What the stock cannot take has nowhere to go, since a post cannot stand on a settlement cell: overflow becomes wreckage on the cell, and water is lost (048: spilled water is lost). The confirmation warns « L'eau transportée sera perdue » or « Une partie de la cargaison sera perdue » in those cases.
+2. **Own post** on that cell → the troops merge into it: cargo added; `kind` stays `reconnaissance` only if both were reconnaissances; the resume order is kept if both orders are the same (action + destination), otherwise cleared (« Reprendre » unavailable); `expires_at` reset to `now + FIELD_POST_MAX_STAY_MS`.
+3. **Free cell** (no settlement, no stationary troops of another player) → a new `halt` post (`stance: hold`).
+4. **Not free** (another player's city, outpost, camp or stack: paths go through any settlement, since 055 costs only depend on terrain) → walk back along the cells already crossed on the current leg to the latest one where 1–3 applies. Reaching the leg's first cell:
+   - a field cell → rule 3 there (or 2);
+   - the origin settlement → rule 1 (a halt right after departure is a free cancel, which is fair: the troops have not gone anywhere);
+   - an allied city the troops were recalled from (033 `base` recall) → they are stationed there again, as before the recall.
+
+   The step back is at most a few cells, and the troops already crossed them.
+
+A halt never moves troops forward and never fails for lack of a cell.
+
+### 3.3 Effects
+
+In one transaction (`haltTroopMovement`, `app/command/troop/movement/control.ts`):
+
+- The troops' `movement_id` is set to null and they are merged per §3.2. The movement row is deleted. Its cargo moves to the post (or the stock), its resume order is written to the post (`resume_json`, [§4.1](#41-storage)), and its slot becomes the post's (no cap check).
+- After commit: `cancelTroopMovementFinish`. A finish job that runs anyway finds no row and is swallowed (`troop:movement:not-found`, 010). Passage and encounter jobs find no movement and do nothing.
+- Attack: `movement:incoming-withdrawn` to the defender (effective Détection ≥ 1, not concealed, not misted).
+- Interceptions aimed at this movement fail at once: « Cible perdue » ([§6.5](#65-failure)).
+- Route and guild hooks per §3.1. Explore reveal per §3.1.
+- No report for the owner (it is their own action). Radio INFO « Troupes arrêtées en (x, y) ». `field-post:updated` (`halted`) and `troop:movement-updated` (`removed`).
+
+## 4. Field posts
+
+### 4.1 Storage
+
+064's `reconnaissance` row becomes **`field_post`**. 064 and 068 need the same thing: a player's stationary troops on a field cell, with a slot, an expiry and actions. Two tables would duplicate the cap count, the expiry job, the « Rentrer » path, the merge rules and the map markers. Each new kind of field stack would also have to know about every earlier one. One table with a `kind` keeps 064 unchanged in behaviour.
+
+| Column | Notes |
+| --- | --- |
+| `id`, `player_id`, `cell_id`, `x`, `y` | Unique (`player_id`, `cell_id`), as 064. The troops are the player's stationary troops on that cell. |
+| `kind` | `reconnaissance` (made by an explore arrival, 064) or `halt` (everything else). Labels and the 064 Guide step read it. |
+| `stance` | `hold` (default), `ambush`, `intercept`. |
+| `combat_strategy` | For `ambush` and `intercept`; null otherwise. |
+| `intercept_movement_id`, `intercept_meet_at` | The target and the expected entry time, for `intercept`. No foreign key (the target may vanish). |
+| `plastic`, `mushroom`, `plasma`, `water` | Cargo held by the post's carriers (numeric, default 0). |
+| `resume_json` | `{ action, destination, combat_strategy, site_id, site_stance, origin }` of a halted movement, or null. `origin` keeps the movement's original origin for reports and 024 retreats. |
+| `arrived_at`, `expires_at` | 24 h stay, as 064. |
+
+**Migration path**: if 064 has shipped, this slice renames `reconnaissance` to `field_post` and adds the columns, with `kind = 'reconnaissance'` for existing rows. If both slices are implemented together, 064 creates `field_post` directly with these columns. `ReconnaissanceService` becomes `FieldPostService` (`core/troop/post/`), and `reconnaissance.expire` becomes `field-post.expire`.
+
+### 4.2 Rules
+
+| Rule | Decision |
+| --- | --- |
+| Cell | A free cell (§3.2). Posts never stand on a settlement cell. |
+| Slot | One per post (`AppService.getMovementCapacity` = movements + posts; 064 already counts reconnaissances). « dont N sur le terrain » on the meter. |
+| Expiry | `expires_at = arrived_at + FIELD_POST_MAX_STAY_MS` (24 h, not scaled). « Prolonger » or any arrival that merges resets it to `now + 24 h`. On expiry: « Rentrer » to the nearest own city with the cargo; radio INFO « Vos troupes en (x, y) rentrent ». An interception post that expires before its target comes also fails (« Cible jamais venue »). |
+| Vision | A post with at least one scout-role unit sees at `RECONNAISSANCE_VISION_RADIUS` (1, 064). Otherwise it only sees its own cell (radius 0). An army does not watch a region, but it knows what stands with it. |
+| Visibility to others | A field stack in 064 sightings (`stacks`, with `reconnaissance` replaced by `stance: 'hold' \| 'intercept'`), except an `ambush` post, which is hidden from viewers below effective Détection 3 and shown with `stance: 'ambush'` from 3. Ombre-only posts are hidden below 5 (064). |
+| Attackable | A single-owner field stack, so `resolveAttackTarget` (024) and `resolveSpyTarget` (030) already accept it, and `listIncomingAttacks` warns the owner (030). A spy report on a post shows its stance (« En embuscade »). |
+| Territory | Allowed on any free cell, foreign territory included: a post is not a settlement (065 bans camps, outposts and cities only). |
+| Settlement arriving | A camp (`base`) of another player arriving on the cell: the post ends and its troops go home with their cargo (as 064). An own `base`: the post's troops and cargo join the new camp. |
+| Beaten by a 024 attack | Attacker win: the post's troops are destroyed; the attacker's carriers take the post's cargo (100 % up to capacity, then 048 wreckage haul), the rest becomes wreckage (water lost); the post is deleted (vision snapshot, 064). Draw: the post stays with its survivors. Defender win: the post stays. |
+| 024 occupation | Attacker survivors that stay on a field cell after a win (combat troops, 048) become a `halt` post (merged if one exists). It counts in the cap without a check, like automatic returns. |
+| Attacks from a post | An attack whose origin is a post cell retreats there on a defender win or draw (024 retreat). The survivors merge into the post, or a new one if it is gone. If the cell is no longer free, they go home on a return trip. |
+
+### 4.3 Actions from a post
+
+| Action | Endpoint | Rule |
+| --- | --- | --- |
+| « Reprendre » | `POST /troop/post/:id/resume` | Shown only when `resume_json` is set. Creates a movement from the post cell to `resume.destination` with `resume.action` (strategy, site, stance), the **whole stack and its cargo**, through `createTroopMovement`: **every check runs again** (the target may have changed hands or vanished; same-faction ban; caravan; site; 064 knowledge; 065 ban for `base`). The movement replaces the post's slot (`replaced_movement_count: 1`): it is blocked only when the player is over the cap. |
+| « Rentrer » | `POST /troop/post/:id/return` `{ location_id? }` | Return trip (`is_return`) of the whole stack and cargo to the chosen own city or outpost, by default the nearest own city (Manhattan), else the nearest outpost (064). Never checked. |
+| « Prolonger » | `POST /troop/post/:id/extend` | `expires_at = now + 24 h`. |
+| « Embuscade » on / off | `POST /troop/post/:id/ambush` `{ enabled, combat_strategy? }` | On: the stack must pass 024's attack composition (`combat:combat-troop-required`, `combat:scout-not-allowed-on-attack`), and `stance` becomes `ambush` ([§7](#7-embuscade)). Off: back to `hold`. Not on an `intercept` post (`post:intercept-pending`). |
+| « Avancer vers… » (064) | `POST /troop/post/:id/advance` | Unchanged: an explore from the cell. |
+| Any other order | `POST /troop/movement` with `origin` = the post cell | The usual wizard. A subset leaves the rest in the post. |
+
+**Cargo on departure** (any of the above):
+
+- A departure with the **whole stack** carries the whole cargo. It is allowed only for orders that can carry goods: `transport` (delivery), `base` to an own city or outpost (deposit), « Rentrer », « Reprendre » of such an order, and `caravan` when the cargo is exactly the lots the caravan wants. Any other order is refused with the existing `troop:movement:transport-resources-not-allowed`.
+- A **subset** may leave without cargo. A `transport` subset takes the goods it names from the post's cargo (not from a stock), up to its capacity. The carriers that stay must still be able to carry what stays (transport weights, 010), otherwise `post:cargo-stranded` « Les transporteurs restants ne peuvent pas porter la cargaison ».
+- `createTroopMovement` reads the origin's stock from `field_post` when the origin is a post cell (today it reads `resource_stock.getByCellId`).
+
+## 5. Redirection (« Modifier »)
+
+### 5.1 Request
+
+`POST /troop/movement/:id/redirect` `{ destination, action, combat_strategy?, site_stance?, target_movement_id? }`. The troops and the cargo are those of the movement and cannot change. `action` may stay the same (new destination only), and `destination` may stay the same (new order only).
+
+A redirection to the **current cell** is refused (`movement:redirect-same-cell`): that is « Halte ».
+
+### 5.2 Validation
+
+`createTroopMovement`'s checks move into `validateMovementOrder({ player_id, action, origin, destination, move_troops, resources, combat_strategy, site_stance, target_movement_id, context: 'create' | 'redirect' | 'post' })` (`app/command/troop/movement/validate.ts`). Creation, redirection and departures from a post call it, so the rules and error codes are exactly the same:
+
+| Check | Existing code |
+| --- | --- |
+| Action allowed (`exchange`, `terraform` never) | `troop:movement:action-not-implemented` |
+| Attack: strategy, composition, target, same faction | `combat:strategy-required`, `combat:combat-troop-required`, `combat:scout-not-allowed-on-attack`, `combat:no-valid-target`, `combat:same-faction-attack` |
+| Spy: Espionnage, scouts only, target | `intel:espionage-required`, `intel:scout-only`, `intel:no-valid-target` |
+| Reinforce, support | `alliance:invalid-reinforce-target`, `alliance:combat-troops-only`, 056 support errors |
+| Collect, caravan | `wreckage:cell-not-explored`, `wreckage:collector-only`, `world-event:caravan-*` |
+| Caravane blindée (056) | `guild:troop-restricted` |
+| Expedition site visibility | `site:already-visited`, plain explore otherwise (049, 064) |
+| `base`: public site, terrain, territory (065) | `site:cell-has-site`, `outpost:terrain-not-allowed`, `territory:cell-claimed` |
+| Knowledge (064) | `world:cell-unknown` (every action but `explore`, `caravan` and `intercept`) |
+| Cargo | `troop:movement:transport-resources-required` (transport without cargo, unless a 056 empty pickup), `troop:movement:transport-resources-not-allowed` (cargo on an action that cannot carry it: the §4.3 list), `troop:movement:transport-capacity-exceeded` |
+| Intercept, ambush | [§6](#6-intercepter), [§7](#7-embuscade) |
+| Path | `movement:unreachable` |
+
+The movement cap is **not** checked: the movement keeps its slot. Redirection-specific errors: `movement:control-not-allowed` (§3.1), `movement:redirect-limit` (« Ces troupes ont déjà changé trois fois d'ordre »), `movement:redirect-same-cell`.
+
+### 5.3 Effects
+
+In one transaction (`redirectTroopMovement`):
+
+1. `position = positionAt(now)`. The leg origin is that cell (no step back: the troops do not stop there).
+2. `planMovementRoute(position.cell, destination)`. The speed is recomputed **as at creation**, with the current levels and the leg origin = the current cell: Propulsion (027), faction logistics (039), relic speed (050: a `city` scope only when leaving the holding city, so it does not apply from a field cell), guild speed (056: Relais routier at the destination end only), storm and mist multiplier on the current cell and the new destination (053). A redirection is a new departure.
+3. The row is updated: `action`, `destination`, `combat_strategy`, `site_id` / `site_stance` (`site_event_id` stays null), `target_movement_id`, `path` (the new leg), `leg_started_at = now + REDIRECT_REGROUP_MS`, `leg_start_cost = 0`, `arrive_at`, `redirect_count + 1`, `is_return` (§3.1), and `concealed` (kept on an attack that stays an attack; false otherwise). `origin` and `started_at` are unchanged: reports and 024 retreats still point home, and « Départ » keeps its time.
+4. After commit: the finish job is rescheduled. 065 passages: `schedulePassages(movement)` runs again on the new path (singleton keys dedupe). Jobs on cells left behind find their cell off the path and stop. Encounters: `scheduleEncounters(movement)` on the new path ([§7.2](#72-scheduling)).
+5. Others:
+   - the movement was an attack and is no longer aimed at the same target → `movement:incoming-withdrawn` to the former defender;
+   - it is now an attack on a new target → `notifyIncomingAttack` (030 Détection, concealment and mist rules) to the new defender;
+   - interceptions aimed at it are re-evaluated: a meeting cell no longer on the remaining path fails at once with « Cible perdue ». One still on it is checked when its encounter job runs: if the target now gets there before the interceptor, it fails with « Trop tard ».
+6. Route and guild hooks per §3.1. Owner event `troop:movement-updated` (`redirected`).
+
+**Why a regrouping time and a cap of three.** Dodging an interception by redirecting just after it is sent is part of the game: that is what Détection is for. Doing it forever is not. Each redirection costs a minute of standing still plus the part of a step already walked, and makes the interceptor's previous computation fail with a report. That report tells the interceptor the target turned. Three redirections cover real changes of plan (a target captured, a better destination, fleeing an army), and the counter is visible in the details (« Modifications : 1 / 3 »).
+
+## 6. Intercepter
+
+### 6.1 Order
+
+`POST /troop/movement` `{ action: 'intercept', origin, target_movement_id, move_troops, combat_strategy }`. The client sends no destination: the server computes the meeting cell, stores it as `destination` and returns it.
+
+| Check | Error |
+| --- | --- |
+| Army as for an attack (024 composition), strategy | `combat:combat-troop-required`, `combat:scout-not-allowed-on-attack`, `combat:strategy-required` |
+| Target in flight (`arrive_at > now`, finish job pending), not in a battle | `intercept:target-not-found` |
+| Target hostile (owner of another faction) | `combat:same-faction-attack` |
+| Target not protected: no exchange convoy, no horde (`world_event_id`) | `intercept:target-protected` |
+| Target visible to the sender now (below) | `intercept:target-not-visible` (same answer as not found for an invisible movement, so its existence does not leak) |
+| A meeting cell exists | `intercept:too-slow` « Interception impossible : trop lent » |
+| The meeting cell is free for a post (§3.2) | Such cells are skipped by the search, never an error. |
+| Movement cap | `troop:movement:limit-reached` |
+
+**Visible** (`isMovementVisibleTo(viewer, movement, now)`, `app/query/world/sightings.ts`): any one of
+- 064: a stretch of the movement inside the effective vision (own and allies' sources) with `enter_at ≤ now + SIGHTING_LOOKAHEAD_MS` and `exit_at ≥ now`; concealed, misted and (below Détection 5) Ombre-only movements are never sighted;
+- 065: the viewer received a passage alert for it and `GET /world/territory/passage/:movement_id` would answer a cell;
+- 030: it is in the viewer's incoming attacks and their effective Détection is ≥ 2 (origin and path shown).
+
+The 064 knowledge gate does not apply to `intercept` (the meeting cell may be Inconnu: the player saw the movement's route).
+
+### 6.2 Meeting cell
+
+Pure search `findMeetingCell` (`core/troop/interception/meeting.ts`), fed by the app layer:
+
+```text
+inputs: target timeline T (path, cumulative costs, anchor, arrive_at), now,
+        interceptor origin O, duration(d, cell) = travel time over path cost d to cell
+        (slowest unit, every speed modifier of §5.3 step 2, storm/mist with cell as destination)
+1. candidates = T.remaining(now) without the destination cell,
+                keeping cells with entry_at(c) − now ≤ FIELD_POST_MAX_STAY_MS,
+                at most INTERCEPT_MAX_CANDIDATES (400) in path order
+2. pre-filter: lower(c) = octile(O, c) × BASE_STEP × 0.5     (cheapest step: road, never overestimates)
+               drop c if octile(O, c) × BASE_STEP × 0.5 > INTERCEPT_MAX_DISTANCE
+               drop c if now + duration(lower(c), c) ≥ entry_at(c)
+               drop c if it is not free for the interceptor (§3.2)
+               (storm and mist regions only slow: they enter through duration(), never as a filter)
+3. none left → too slow
+4. D = reach(O, max_distance = min(INTERCEPT_MAX_DISTANCE, max over c of the distance
+                                    coverable before entry_at(c)))      (one bounded Dijkstra)
+5. meeting = first c in path order with D[c] defined and now + duration(D[c], c) < entry_at(c)
+6. none → too slow; else plan(O, meeting) once (A*) for the stored path
+```
+
+- `PathFinder.reach` (058, `core/world/path/finder.ts`) already returns the path distance to every cell within a bound with the same step rules as A*. One call replaces up to 400 A* searches, and `INTERCEPT_MAX_DISTANCE` = 60 × `BASE_STEP` (150 000: 60 plain steps, up to 120 on roads) bounds it to some 10 000 cells, a few milliseconds.
+- **Cache**: `D` depends on the origin and the bound only, not on the troops. The estimate is called again on each change of the troop selection, so `D` is cached per process (LRU 64, 30 s, key: origin cell, bound bucket, path-finder generation, since 056 roads rebuild the grid). The target's decoded path and costs come from 064's 5 s in-flight cache.
+- « Strictly before »: the interceptor must be on the cell before the target enters it. Equal times fail.
+- The meeting cell is recomputed at creation and never taken from the client.
+
+### 6.3 Waiting
+
+- The interceptor travels as an ordinary movement (`action: intercept`, `target_movement_id`, destination = meeting cell). Like any movement it can be halted, redirected, intercepted or ambushed on the way.
+- Creation schedules `field.encounter` for (target, meeting cell) at the target's entry time ([§7.2](#72-scheduling)).
+- **Arrival** (`finishTroopInterceptMovement`): the cell is checked again. If it is still free and the target still has it on its remaining path with an entry time after now, the troops become a post (`kind: halt`, `stance: intercept`, `intercept_movement_id`, `intercept_meet_at`, `combat_strategy`). The movement's slot becomes the post's. Otherwise the interception fails (§6.5).
+- **Warning to the target's owner** (030 rules): the interception is listed in their « Entrants » as soon as it is created, as an attack on their moving troops. Target « Vos troupes en route vers (x, y) », ETA = the meeting time, then the attacker, unit count and composition by Détection level. Created and redirected interceptions emit `movement:incoming`, and failures emit `movement:incoming-withdrawn`. `listIncomingAttacks` gains this branch: `intercept` movements and `intercept` posts whose target movement belongs to the viewer. Rationale: 030 warns about every attack on a player's troops, and Détection is the counter to interception. An ambush, by nature, warns nobody.
+
+### 6.4 Encounter
+
+When the target enters the meeting cell, the encounter job finds the `intercept` post aimed at it and resolves a field battle ([§8](#8-field-battles)) with `context: 'interception'`. The post then goes back to `stance: hold` with its survivors (`intercept_*` cleared), as a halt, and keeps its 24 h expiry.
+
+### 6.5 Failure
+
+The interception fails, and the interceptor's troops stay as a `hold` post on the meeting cell (or go home on a return trip if the cell is not free), with an `interception` report ([§10](#10-reports)), when:
+
+| Case | Detected at | Report outcome |
+| --- | --- | --- |
+| The target halts, is redirected away from the cell, arrives, is destroyed or ends | The target's halt or redirection; otherwise the encounter job or the interceptor's arrival | `target_lost` « Cible perdue » (no position given) |
+| The target would enter the cell before the interceptor arrives (the interceptor was delayed, halted then resumed, or the target was redirected onto an earlier path) | Encounter job (no post waiting) or arrival (entry time already past) | `too_late` « Trop tard » |
+| The meeting cell is not free on arrival | Arrival | `cell_taken` « Case occupée » (troops go home) |
+| The post expires first | Expiry | `never_came` « Cible jamais venue » |
+
+`interception:updated` goes to the interceptor's owner. On a failure, `movement:incoming-withdrawn` goes to the target's owner.
+
+### 6.6 Several interceptions
+
+Any number of players may intercept the same movement on different cells. They fire in path order. Two interceptions cannot share a meeting cell, since a post needs a free cell: the second search skips cells already taken by a post of another player.
+
+## 7. Embuscade
+
+### 7.1 Setting up
+
+- **Order**: `POST /troop/movement` `{ action: 'ambush', destination, move_troops, combat_strategy }`. It needs an attack army (024 composition), a known cell (064 `world:cell-unknown`), a free cell (`post:cell-not-free`), and a slot. On arrival the troops become (or merge into) a post with `stance: ambush`. If the cell is no longer free, they become a post on the previous free cell of their path (§3.2 rule 4).
+- **From a post**: `POST /troop/post/:id/ambush` `{ enabled: true, combat_strategy }`.
+- **No technology** (decision table). One post per cell and player, bounded by the movement cap.
+
+### 7.2 Scheduling
+
+Encounters use one job, **`field.encounter`** (`app/command/troop/encounter.ts`, stately, singleton key `<movement_id>:<x>,<y>`, payload: movement id and cell). It is the same pattern as 065's `territory.passage`:
+
+1. **Movement created or redirected** (`createTroopMovement`, `redirectTroopMovement`, return trips, system and horde movements excluded per the eligibility below): the remaining path cells, origin and destination excluded, are matched against `field_post` rows with `stance = 'ambush'` in one query by coordinates. For each post whose owner is hostile to the mover, a job is scheduled at the cell's entry time.
+2. **Ambush set up** (post switches to ambush, or an `ambush` arrival): the in-flight movements whose remaining path crosses the cell after now are found from 064's in-flight cache (bounding boxes first, then the decoded path), and jobs are scheduled for the hostile ones.
+3. **Interception created**: one job for (target, meeting cell).
+
+**Eligible movers** for an ambush: not owned by the post's owner, of another faction, not an exchange convoy or its carriers' return, not a horde. Ombre-only movements only when the ambusher's effective Détection is ≥ 5 (checked at run time). Every action counts, return trips included.
+
+**At run time**:
+
+1. Read the movement. Gone, or arrived → nothing.
+2. Recompute from the timeline: the cell is not on the remaining path, or the movement already left it → nothing. Entry in the future (the movement was delayed by another encounter) → reschedule to that time.
+3. Find the post on the cell: an `ambush` post hostile to the mover, or an `intercept` post aimed at this movement. None, or the post's stack can no longer attack (no combat unit left) → nothing.
+4. The movement is in another encounter (a second earlier) → reschedule in 5 s.
+5. Resolve the field battle ([§8](#8-field-battles)) in the job's transaction.
+
+**Rate**: one battle per movement per post (the singleton key, and the movement moves on after the delay). Several ambushes on one path fire in the order of their cells, each against what is left. A movement whose path re-enters the same cell meets the post once.
+
+Jobs scheduled for a post that is later removed or switched off find no ambush at run time and do nothing, so turning an ambush off needs no cancellation.
+
+### 7.3 Visibility
+
+An ambush post is absent from other players' sightings below effective Détection **3**, and shown with « En embuscade » from 3. Rationale: an ambush must be able to surprise, yet a player who invests in Renseignement sees the trap. Its owner and allies always see it. Its troops are still a field stack: an attack or a spy sent to the cell finds them.
+
+## 8. Field battles
+
+### 8.1 Sides
+
+| Item | Rule |
+| --- | --- |
+| Attacker | The post's owner and its stack (troops with `movement_id` null on the cell), strategy `field_post.combat_strategy`. |
+| Defender | The mover and the movement's troops (`movement_id` = the movement), strategy `movement.combat_strategy` or `balanced`. |
+| Modifiers | 027 attack and life per side (owner levels), relic `always` multipliers (050), **terrain of the cell to the attacker** (055 §7, `battle.state_json.terrain` with `side: 'attacker'`). No reinforcements (033), no city defenses (029), no shelter (028), no garrison bonus (037). |
+| Rounds | Five rounds of 024, early end and draw rules unchanged. |
+| Persistence | `battle` row with `context` (`interception` / `ambush`; `attack` for 024 battles), `movement_id` = the defending movement, `post_id`. The unique index on `battle.movement_id` becomes partial (`WHERE context = 'attack'`): a movement may meet several posts. `target_kind` = `movement` (new `BattleTargetKind.MOVEMENT`). |
+
+### 8.2 Outcomes
+
+| Result | Movement (defender) | Post (attacker) |
+| --- | --- | --- |
+| **Attacker wins** (defender has no combat unit left, attacker has one; a movement without combat units falls in round 1, as a 024 field stack of carriers does) | Every remaining troop is destroyed (024 field-stack win). The movement **ends**: row deleted, finish job cancelled, 065 and 068 jobs stop on their own. Cargo: the post's surviving carriers take 100 % up to capacity (024 order), then haul wreckage (048); the rest of the plastic, mushroom and plasma becomes wreckage on the cell; water left is lost. | Survivors stay; loot and haul go into the post's cargo (no return trip: the post is already where it wants to be). The stance stays `ambush`; an `intercept` post becomes `hold`. |
+| **Defender wins** | Survivors **continue** (§8.3). Its carriers may haul wreckage with their free capacity into the cargo (048 winner haul). | Combat troops are gone. Non-combat survivors stay in the post (it becomes `hold`); a post left empty is deleted. |
+| **Draw** (five rounds, or mutual wipe) | Survivors continue (§8.3). | Survivors stay; the stance is unchanged. |
+
+### 8.3 Survivors continue
+
+In the outcome transaction, when the movement has troops left:
+
+- the dead are removed from the movement's troops;
+- leg anchor per §2.2: `leg_start_cost = C_k`, `leg_started_at = t_end + FIELD_BATTLE_DELAY_MS`, `arrive_at` shifted by the same amount;
+- after commit: the finish job is rescheduled. For an attack, the target's incoming entry updates on its own (its ETA is read from `arrive_at`); `movement:incoming` with the new `arrive_at` goes to the defender (030 rules) so their list refreshes. The owner gets `troop:movement-updated` (`delayed`).
+
+The original action, destination, strategy and cargo are unchanged. A spy or an attack that arrives later resolves as usual with what is left.
+
+### 8.4 Side effects
+
+| System | Rule |
+| --- | --- |
+| Reports | A `battle` report for both owners, with `context` and the encounter block ([§10](#10-reports)). |
+| Military value (034) | As 024: each side gains the resource value of the other's losses. System players are never credited. |
+| Battle record (054) | The post's owner: attack won / lost / drawn. The mover: defense held / lost. Units destroyed and lost as usual. |
+| Wreckage (048) | Losses of both sides become wreckage on the cell, plus the cargo left over. |
+| Route trips (061) | Carriers lost leave the route at once (resolves 061's « Losses on the way »). A wiped trip pauses the route with `convoy_lost` and the battle `report_id` (resolves 061's « Lost convoy with a battle report »). |
+| Guild jobs (056) | A guild delivery that is wiped out fails its job back to open **without a strike** (it was attacked, not negligent). The goods are lost or looted as any cargo. Other job movements just do not arrive. |
+| Expeditions (049) | A wiped expedition ends; survivors go on to the site. |
+| 064 vision | A destroyed post with vision writes its vision snapshot (064). |
+| Objectives (052) | Battle deltas as for any battle. Optional achievement `ambusher` « Embusqué » ([§12](#12-objectives-ai-and-system-players)). |
+
+## 9. WebSocket events
+
+All emitted after commit ([`017`](../017-realtime-websocket/spec.md)):
+
+| Event | To | Payload | Client |
+| --- | --- | --- | --- |
+| `troop:movement-updated` | Movement owner | `{ movement_id, event: 'removed' \| 'redirected' \| 'delayed' }` | Refetch movements, capacity, the movement detail. |
+| `field-post:updated` | Post owner | `{ post_id, kind, stance, event: 'halted' \| 'arrived' \| 'merged' \| 'resumed' \| 'returned' \| 'extended' \| 'expired' \| 'lost' \| 'ambush_on' \| 'ambush_off' \| 'intercept_waiting', coordinates, report_id }` | Generalizes 064's `reconnaissance:updated`. Refetch posts and capacity; radio. |
+| `interception:updated` | Interceptor's owner | `{ movement_id \| null, post_id \| null, event: 'waiting' \| 'missed', outcome?, report_id }` | Radio INFO « Interception manquée : cible perdue ». |
+| `movement:incoming` | Defender (030 rules) | Unchanged shape; now also for a redirected attack's new target, a delayed attack's new ETA and an interception aimed at the player's troops. | Refetch « Entrants ». |
+| `movement:incoming-withdrawn` (new) | Former defender, when they could see the entry (effective Détection ≥ 1, not concealed, not misted) | `{ player_id, movement_id }` | Drops the row from « Entrants ». |
+| `battle:finished` | Both owners | Unchanged (024) | Report badge, radio. |
+| `world:vision-changed` | Owner and allies | Unchanged (064) | When a post with vision appears or disappears. |
+
+`movement:incoming-withdrawn` tells the defender nothing their list would not show on its next refetch: the entry would vanish anyway. The radio says nothing.
+
+## 10. Reports
+
+| Report | Change |
+| --- | --- |
+| `battle` | `ReportBattleMetadata` gains `context: 'attack' \| 'interception' \| 'ambush'` and, for field encounters, `encounter: { movement_action, movement_continued, delay_ms, cargo_looted: Resource, cargo_wrecked: Resource }`; `target_kind` may be `movement`. `origin` = the movement's origin, `destination` = the encounter cell (both reports). Web titles: post side « Interception réussie en (x, y) » / « Embuscade en (x, y) »; movement side « Vos troupes ont été interceptées » / « Vos troupes sont tombées dans une embuscade », with « Elles poursuivent leur route (retard 10 min) » or « Elles ont été anéanties ». |
+| `interception` (new) | `report_interception` (`report_id`, `outcome` `target_lost` / `too_late` / `cell_taken` / `never_came`, `target_owner_player_id`, `x`, `y`). Title « Interception manquée ». The interceptor's owner only. |
+
+Halts, redirections and resumptions write no report: they are the player's own actions, shown in the movement list and the radio.
+
+## 11. HTTP and API client
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| `POST` | `/troop/movement/:id/halt` | → `{ post_id: string \| null, joined: 'post' \| 'garrison' \| 'host', coordinates }`. Errors `troop:movement:not-found`, `troop:movement:not-owner`, `movement:control-not-allowed` (`reason`). |
+| `POST` | `/troop/movement/:id/redirect` | `{ destination?, action?, combat_strategy?, site_stance?, target_movement_id? }` → `{ movement_id, arrive_at, path, meeting? }`. Errors of §5.2, `movement:redirect-limit`, `movement:redirect-same-cell`, `movement:control-not-allowed`. |
+| `POST` | `/troop/movement` | New actions `intercept` (`target_movement_id`, no `destination`) and `ambush`. Answer adds `meeting: { coordinates, meet_at }` for `intercept`. Origin may be a post cell (whole stack replaces the post's slot). |
+| `POST` | `/troop/movement/estimate` | Accepts `intercept` (with `target_movement_id`) → `interception: { coordinates, meet_at, arrive_at, wait_ms } \| null` and `intercept_error: 'too_slow' \| null` instead of a plain duration. Accepts `movement_id` for a redirection preview: origin = the current cell, regrouping included, `redirects_left`. Accepts a post cell as origin. |
+| `GET` | `/troop/movement`, `/troop/movement/:id` | Add `leg_departure_at`, `leg_start_index`, `paused_until`, `redirect_count`, `target_movement_id`, `controls: { can_halt, can_redirect, reason }`; the detail adds `current`. |
+| `GET` | `/troop/movement/incoming` | Adds interceptions aimed at the viewer's troops (`kind: 'interception'`, `target_movement_id`, ETA = meeting). |
+| `GET` | `/troop/post` | Generalizes 064's `/troop/reconnaissance`: `{ posts: [{ id, kind, stance, coordinates, troops, cargo, resume, combat_strategy, intercept: { meet_at } \| null, arrived_at, expires_at, site, vision_radius }] }`. |
+| `POST` | `/troop/post/:id/resume`, `/return`, `/extend`, `/ambush`, `/advance` | §4.3. Errors: `post:not-found`, `post:no-resume`, `post:intercept-pending`, `post:cargo-stranded`, `post:cell-not-free`, plus the creation errors. 064's `/troop/reconnaissance/*` paths are renamed; the API client is the only consumer. |
+| `GET` | `/world/sightings` | `stacks[].reconnaissance` → `stance` (§4.2); ambush posts filtered by Détection; `movements[].id` usable as `target_movement_id`. |
+
+New errors (`web/known-error-codes.ts`, `helpers/error-translations.ts`):
+
+| Code | FR copy |
+| --- | --- |
+| `movement:control-not-allowed` | « Ce mouvement ne peut pas être modifié ni arrêté. » (+ the reason: « Convoi de bourse », « Bataille en cours », « Expédition en attente de décision », « Convoi d'aménagement », « Livraison de guilde ») |
+| `movement:redirect-limit` | « Ces troupes ont déjà changé trois fois d'ordre. » |
+| `movement:redirect-same-cell` | « Choisissez une autre case, ou faites halte ici. » |
+| `intercept:target-not-found` / `intercept:target-not-visible` | « Ce mouvement n'est plus visible. » |
+| `intercept:target-protected` | « Ce mouvement ne peut pas être intercepté. » |
+| `intercept:too-slow` | « Interception impossible : trop lent. » |
+| `post:not-found` | « Ce poste n'existe plus. » |
+| `post:no-resume` | « Aucun ordre à reprendre. » |
+| `post:intercept-pending` | « Ces troupes attendent une interception. » |
+| `post:cargo-stranded` | « Les transporteurs restants ne peuvent pas porter la cargaison. » |
+| `post:cell-not-free` | « Une autre armée ou un établissement occupe cette case. » |
+
+API client: `client.troop.movement.halt / redirect`, `client.post`, `PostError`, `InterceptError`, `MovementAction.INTERCEPT / AMBUSH`, `PostKind`, `PostStance`, the constants of §13, report and event types.
+
+## 12. Objectives, AI and system players
+
+- **Objectives (052, optional, may ship later)**: counter `field_encounters_won` (battles won as the post side), public achievement `ambusher` « Embusqué »: bronze 5, silver 25, gold 100. Halts and redirections count nothing; arrivals count as today.
+- **AI (016, 025, 058)**: system players never halt, redirect, intercept or ambush in v1. Their movements (hordes excepted) can be intercepted and ambushed like anyone's. A delayed AI movement is read live by the planner; a wiped one is a lost battle. Follow-up for 058: ambushes on the roads to their cities, interception of incoming attacks, avoiding known ambushes when planning.
+- **Hordes (053)**: never intercepted nor ambushed in v1: their battles feed the event score and their waves are announced by the event. Follow-up.
+- System players never own posts: their explores never stay (064), and their occupation survivors stay stationary as today.
+
+## 13. Constants
+
+`core/troop/post/constant.ts` and `core/troop/interception/constant.ts`, exported by the API client:
+
+| Constant | Value | Role |
+| --- | --- | --- |
+| `FIELD_POST_MAX_STAY_MS` | 24 h, not scaled | Stay of every post (= 064's `RECONNAISSANCE_MAX_STAY_MS`, renamed). |
+| `REDIRECT_REGROUP_MS` | 1 min, scaled | Pause before a redirected leg. |
+| `REDIRECT_MAX_PER_MOVEMENT` | 3 | Redirections per movement. |
+| `FIELD_BATTLE_DELAY_MS` | 10 min, scaled | Delay of a movement that survives an encounter. |
+| `INTERCEPT_MAX_DISTANCE` | 60 × `BASE_STEP` | Bound of the interceptor's search. |
+| `INTERCEPT_MAX_CANDIDATES` | 400 | Path cells examined. |
+| `AMBUSH_SIGHTING_DETECTION` | 3 | Détection needed to see an ambush. |
+| `POST_SCOUT_VISION_RADIUS` | 1 | Vision of a post with a scout (0 otherwise). |
+| `MEETING_REACH_CACHE` | 64 entries, 30 s | Dijkstra cache. |
+
+## 14. Persistence and migration
+
+Migration **`000NN_movement_control`**, number: **next free at implementation** (064–067 take 00038–00040 and maybe more). It must follow 064's and 065's migrations.
+
+| Change | Detail |
+| --- | --- |
+| `field_post` | Rename of 064's `reconnaissance` (or created by 064 with these columns) + `kind text not null default 'reconnaissance' check in ('reconnaissance','halt')`, `stance text not null default 'hold' check in ('hold','ambush','intercept')`, `combat_strategy text null`, `intercept_movement_id uuid null`, `intercept_meet_at timestamptz null`, `plastic`, `mushroom`, `plasma`, `water` (numeric not null default 0), `resume_json jsonb null`. Index on (`stance`, `x`, `y`) for the ambush match. |
+| `movement` | `leg_started_at timestamptz null`, `leg_start_cost double precision not null default 0`, `target_movement_id uuid null` (no foreign key), `redirect_count smallint not null default 0`. `arrive_at` comes from 064 (added here if absent). |
+| `battle` | `context text not null default 'attack'`, `post_id uuid null`; `battle_movement_id_unique_idx` replaced by a partial unique index `WHERE context = 'attack'`. Code that finds « the battle of an attack movement » (movement list `battle_id`, outcomes) filters on `context = 'attack'`. |
+| `report_interception` | `report_id uuid primary key references report(id) on delete cascade`, `outcome text not null`, `target_owner_player_id uuid null references player(id) on delete set null`, `x`, `y`. Report type `interception`. |
+| `report_battle` | Metadata JSON gains `context` and `encounter` (no column change if stored as JSON; otherwise `context text not null default 'attack'`, `encounter_json jsonb null`). |
+| Existing field stacks | Data step at boot (`ensureFieldPosts`, `data_backfill` key `field_posts`, since migrations never import app code, 054): every human player's stationary troops on a cell without a settlement and without a post become a `halt` post (`expires_at` = deploy + 24 h, no resume order, no cargo). |
+
+Down: drop the new columns and `report_interception`, restore the full unique index (run with no encounter battle stored), rename `field_post` back to `reconnaissance` after deleting non-reconnaissance rows (their troops stay as bare field stacks).
+
+**Jobs** (018): `field.encounter` (stately, singleton `<movement_id>:<x>,<y>`), `field-post.expire` (renamed from 064's `reconnaissance.expire`, singleton = post id; a run whose `expires_at` moved is ignored).
+
+**Deploy**: movements in flight have `leg_started_at` null (timed from `started_at`) and can be halted and redirected at once. Ambushes only see movements created after them, or found by the in-flight scan of §7.2.
+
+## 15. Web UI
+
+### Movements panel (`apps/web/src/modules/movement/`)
+
+- **Rows and details** (`list/row.tsx`, `details/index.tsx`): own movements get « Halte » and « Modifier » when `controls.can_halt` / `can_redirect`, otherwise the reason as a tooltip. « Halte » is a 067 **`ConfirmButton`** (in place, two steps) with the consequence line « Les troupes s'arrêtent en (x, y) et y restent 24 h au plus. », plus « La route sera mise en pause. » for a route trip, « Le contrat de guilde attend ces troupes. » when relevant, and « L'eau transportée sera perdue. » for a halt onto an outpost. « Modifier » opens the wizard (below). The details show « Position actuelle (x, y) » (067 coordinate link), « Regroupement : 0:42 » or « Retardé jusqu'à 14:20 » while `paused_until` is set, « Modifications : 1 / 3 », and for an interception « Rencontre prévue en (x, y) à 14:05 ».
+- **Tab « Sur le terrain (N) »** (renames 064's « Reconnaissance » tab, `list/tabs.tsx`; new `post/{hooks,row,details}.tsx` replacing 064's `reconnaissance/*`): two groups, « Reconnaissances » and **« Haltes et embuscades »**. Each row shows the cell, troops, cargo icons, stance badge (« En halte », « En embuscade », « En interception »), time left (« Rentre seule dans 17 h ») and buttons « Reprendre » (when a resume order exists, with its label « Reprendre : Attaque sur (40, 12) »), « Rentrer » (home picker), « Embuscade » on / off (a toggle; off when the stack cannot attack, with the reason), « Prolonger », « Envoyer… » (wizard from the post) and « Avancer vers… » for reconnaissances.
+- **« Entrants »**: interceptions aimed at the player's troops (« Interception de vos troupes vers (x, y) »), with Détection-gated fields; incoming attacks shown with their path (Détection ≥ 2) offer « Intercepter ».
+- **Cap meter**: « dont N sur le terrain ».
+
+### Send wizard (`send/index.tsx`, `send/step-order.tsx`, `send/actions.ts`, `send/step-summary.tsx`, `send/recap-panel.tsx`, `api/estimate.ts`)
+
+- **Redirection mode** (`?redirect=<movement_id>`): origin « Position actuelle (x, y) », troops and cargo shown locked, the player picks a destination and an order. Step 2 offers the actions §5.2 allows for those troops and that cargo. The summary shows the estimate from the current cell, the regrouping and « Modifications restantes : 2 ». « Envoyer » becomes « Modifier l'ordre ».
+- **Post origin**: troops limited to the post's stack, cargo from the post's cargo, « Reprendre » as a shortcut.
+- **« Intercepter »** (`?action=intercept&target=<movement_id>`): no destination step. Step 2 picks troops and strategy. The summary shows « Rencontre en (x, y) à 14:05 — vos troupes y seront à 13:58 (attente 7 min) », or « Interception impossible : trop lent » with « Envoyer » disabled. The estimate is refetched on each troop change.
+- **« Embuscade »** on a known free cell: attack army and strategy. Summary « Vos troupes attaqueront toute troupe ennemie qui traversera cette case (24 h, prolongeable). Cachées sous Détection 3. ».
+
+### Map (`apps/web/src/modules/map/`)
+
+- **Markers** (`layers/markers.tsx`, `markers.ts`): own posts by stance (halt flag, ambush with a dashed ring, interception with a target ring and a line to the meeting time), with the stack size; foreign stacks in view by `stance` (ambush only when sent).
+- **Movement tokens** (`layers/movements.tsx`, `movements.ts`, `token.ts`): own tokens and foreign sighting tokens become **selectable**. An own token opens a menu « Modifier » / « Halte » (the same `ConfirmButton`) / « Détails ». A hostile foreign token opens « Intercepter » (wizard prefilled), or the reason when it cannot be targeted (« Allié », « Même faction », « Convoi de bourse »). Tokens wait on their anchor cell while `paused_until` is set.
+- **Cell menu** (`cell-menu.tsx`): « Embuscade » on a known free cell; on a cell with an own post, the post's actions.
+- **Legend** (`legend.tsx`): « Halte · Embuscade · Interception ».
+
+### Elsewhere
+
+- Reports (`modules/communication/report/`): encounter titles and block in battle details, new `interception-details.tsx`, translations.
+- Radio (057): INFO on halts, expiries and missed interceptions; ALERTE when own troops fall into an ambush or are intercepted (from the battle report).
+- Errors (`helpers/error-translations.ts`): §11.
+
+## Testing
+
+| Area | Tests |
+| --- | --- |
+| Timeline | `entryAt` and `positionAt` from cumulative costs; waiting on the anchor during regrouping and battle delay; after a redirection (new path, cost 0); after a battle (`leg_start_cost = C_k`, remaining duration kept); 064 `visibleStretches` and 065 entry times read through it. |
+| Halte scope | Every row of §3.1: allowed actions and returns; refused exchange convoys and carriers' return, attack in battle, movement in an encounter, waiting expedition, terraform, guild delivery, system and horde movements, not owner. |
+| Halte cell | Free cell → new post with cargo and resume order; own post → merge (kind, resume kept or cleared, expiry reset); own city / outpost → garrison and stock (outpost water lost); foreign settlement or stack → step back to the latest free crossed cell; back to the origin settlement → garrison; recall halted at the host → stationed again. |
+| Halte effects | Finish job cancelled; a late finish job swallowed; passage and encounter jobs do nothing; slot transferred; defender gets `movement:incoming-withdrawn` (Détection ≥ 1 only, not concealed); interception aimed at it fails with `target_lost`; route paused `convoy_diverted`, carriers removed, `on_trip` cleared; halted explore maps path + disc, no trouvaille, post kind per `canStay`; halted expedition keeps the visit. |
+| Posts | Cap counts posts; expiry sends troops home with cargo; extend; vision 1 with a scout, 0 without; « Reprendre » re-validates (target captured → error, same faction, site used, caravan gone, territory) and replaces the slot; « Rentrer » to nearest city or chosen place; any order from the cell; cargo rules on whole-stack and subset departures, `post:cargo-stranded`; 064's `use-actions` gone; foreign camp arriving sends them home, own camp absorbs; attack retreat to a post cell; occupation survivors become a post; migration data step. |
+| Post in battle | 024 attack on a post: attacker loots 100 % of the cargo up to capacity, wreckage for the rest, water lost; post deleted on loss, kept on draw. |
+| Redirection | Same scope as Halte; same row and id; new path from the current cell; regrouping; modifiers recomputed with the field origin (no city relic scope); `arrive_at`; finish job rescheduled; passages and encounters scheduled on the new path, old ones stop; limit 3 (`movement:redirect-limit`); same cell refused; every validation of §5.2 with its existing code (composition, cargo, same faction, `world:cell-unknown`, `territory:cell-claimed`, Espionnage, site visibility); attack redirected → withdrawn for the old defender, incoming for the new one; `is_return` and `concealed` rules; interceptions re-evaluated (`target_lost` at once, `too_late` at the job). |
+| Meeting cell | Earliest reachable cell; strictly before; destination and origin excluded; non-free cells skipped; octile pre-filter never drops a reachable cell; bound by distance and 24 h; storm multiplier per candidate; one `reach` per origin, cache hit on a troop change; `too_slow`; recomputed at creation. |
+| Interception | Visibility sources (sighting, passage, Détection 2 incoming) and refusals (concealed, misted, Ombre-only below 5, invisible = not found); hostile only; exchange convoys and hordes protected; cap; arrival → `intercept` post; encounter at entry; failures `target_lost`, `too_late`, `cell_taken`, `never_came` with reports; target owner's « Entrants » per Détection; several interceptions in path order. |
+| Ambush | Order and post toggle; composition; known and free cell; scheduling at creation and redirection, and the in-flight scan at setup; eligibility (other faction, every action, returns, route trips; not same faction, not exchange, not horde; Ombre-only from Détection 5; concealed and misted caught); destination and origin cells excluded; one battle per movement per post; several ambushes in order with delays; switched off → nothing; hidden from sightings below Détection 3. |
+| Field battle | Sides and strategies; terrain to the post side; no reinforcements or defenses; attacker win destroys the movement, loots cargo 100 % then hauls, wreckage, water lost; defender win and draw → survivors continue with `FIELD_BATTLE_DELAY_MS`, finish job rescheduled, incoming ETA updated; post outcomes per §8.2; battle with `context` and `post_id`; partial unique index; military value, battle record; route hooks with `report_id`; guild delivery fails without strike; reports for both sides. |
+| HTTP | Halt and redirect handlers and errors; estimate with `intercept` and `movement_id`; list and detail fields; post endpoints; sightings `stance`; error codes registered. |
+| Migration | Up / down; rename from `reconnaissance`; partial index; boot data step runs once. |
+| Web | Row and detail buttons and `ConfirmButton` consequences; « Sur le terrain » tab groups and actions; wizard redirection mode (locked troops and cargo, origin label, remaining count), post origin, intercept summary and too-slow state, ambush summary; map token menus (own and foreign), post markers by stance, cell menu « Embuscade »; « Entrants » interceptions and « Intercepter »; report details; WS listeners. |
+
+## Files
+
+| Area | Paths |
+| --- | --- |
+| Domain (new) | `apps/server/src/core/troop/movement/timeline.ts` (+ spec), `apps/server/src/core/troop/post/{entity,service,constant,error}.ts` (from 064's `core/troop/reconnaissance/*`), `apps/server/src/core/troop/interception/{meeting,constant,error}.ts` (+ `meeting.spec.ts`) |
+| Domain (changed) | `core/troop/constant/movement-action.ts` (`INTERCEPT`, `AMBUSH`), `core/troop/movement/entity.ts` (leg anchor, `target_movement_id`, `redirect_count`, `controlBlocker()`), `core/troop/error.ts`, `core/troop/service.ts`, `core/combat/value/battle-target-kind.ts` (`MOVEMENT`), `core/combat/entity/battle.ts` (`context`, `post_id`), `core/combat/service.ts` (terrain side), `core/communication/value/report-type.ts` (`interception`), `core/events.ts`, `core/objective/{counter,constant/achievement}.ts` (optional) |
+| Commands (new) | `apps/server/src/app/command/troop/movement/{control,validate}.ts` (halt, redirect; shared validation), `app/command/troop/movement/finish/{intercept,ambush}.ts`, `app/command/troop/post/{resume,return,extend,ambush,advance,expire,merge}.ts`, `app/command/troop/encounter.ts` (schedule, run, outcomes), `app/command/troop/post/ensure.ts` (boot data step) |
+| Commands (changed) | `app/command/troop/movement/{create,shared,rebase,attack-target,spy-target}.ts`, `app/saga/finish/movement.ts` (routing of `intercept` and `ambush`), `app/saga/finish/attack.ts`, `app/command/combat/{advance-round,apply-battle-outcomes}.ts`, `app/command/territory/passage.ts` (065, timeline), `app/command/route/hooks.ts` (061: diverted, losses, lost with report), `app/command/guild/trigger.ts` (056: delivery guard, failure without strike), `app/command/expedition/*` (049 halted expedition), `app/command/troop/movement/finish/{explore,base}.ts`, `app/service.ts` (`getMovementCapacity`) |
+| Queries | `app/query/troop/movement/{list,get,estimate,incoming,capacity}.ts`, new `app/query/troop/post/list.ts`, `app/query/world/sightings.ts` (064: `isMovementVisibleTo`, stance, ambush filter, timeline), `app/query/communication/report/get.ts` |
+| Jobs | `apps/server/src/adapter/job-queue/troop/{encounter,post-expire}.ts`, `adapter/job-queue/troop/finish-movement.ts` (reschedule helper), `adapter/job-queue/{job-queue,register-workers}.ts`, `app/port/job-queue.ts` |
+| Ports | `app/port/route.ts` (065's `cumulativeCosts`; `reach` exposed for the meeting search), `adapter/route/*` |
+| Persistence | `apps/server/src/adapter/database/migrations/000NN_movement_control.ts`, `adapter/database/types.ts`, `adapter/database/repository/{field-post,movement,battle,report,index}.ts`, `app/port/repository/{field-post,generic}.ts` |
+| HTTP | `apps/server/src/web/handler/troop/movement/{halt,redirect,create,estimate,list,get,incoming}.ts`, new `web/handler/troop/post/index.ts`, `web/handler/world/sightings.ts`, `web/router.ts`, `web/ws.ts`, `web/known-error-codes.ts`, `app/event-bus.ts` |
+| API client | `packages/api-client/src/endpoints/troop/movement/{halt,redirect,create,estimate,list,get,incoming}.ts`, new `endpoints/post/*`, `endpoints/world/sightings.ts`, `endpoints/communication/report/get.ts`, `src/{index,events}.ts` |
+| Web | `apps/web/src/modules/movement/{page,translations}.ts(x)`, `movement/list/{tabs,table,row,incoming-row}.tsx`, `movement/details/index.tsx`, `movement/incoming/details.tsx`, new `movement/post/{hooks,row,details}.tsx`, `movement/send/{index,actions,step-order,step-summary,recap-panel,search}.ts(x)`, `movement/api/estimate.ts`; `apps/web/src/modules/map/{movements,markers,token,cell-menu,legend,page}.ts(x)`, `map/layers/{movements,markers}.tsx`; `apps/web/src/modules/communication/report/{details,translations}.ts(x)`, new `interception-details.tsx`; `apps/web/src/helpers/error-translations.ts`; radio messages in `apps/web/src/ui/shell/` |
+| Tests | `core/troop/movement/timeline.spec.ts`, `core/troop/interception/meeting.spec.ts`, `core/troop/post/service.spec.ts`, `app/command/troop/movement/control.spec.ts`, `app/command/troop/post/lifecycle.spec.ts`, `app/command/troop/encounter.spec.ts` on a new `app/test-support/field-world.ts` (in-memory world with paths and jobs), `adapter/database/repository/field-post.spec.ts` (migration up / down, partial index), handler specs; web tests next to each changed module |
+| Docs | `CONTEXT.md`, [`specs/README.md`](../README.md) |
+
+## Updates to other specs
+
+On implementation, add a « Halte, redirection et interception (slice 068) » section or line to:
+
+| Spec | Update |
+| --- | --- |
+| [`010`](../010-troop-movement-combat/spec.md) | Halt and redirect endpoints; actions `intercept` and `ambush`; leg anchor columns and the timeline; finish job rescheduled on redirection and delay; origin may be a post cell (cargo from the post); `controls`, `current`, `paused_until` on reads. |
+| [`012`](../012-communication-reports/spec.md) | `battle` metadata `context` and `encounter`; new type `interception`. |
+| [`017`](../017-realtime-websocket/spec.md) | `troop:movement-updated`, `field-post:updated` (replaces `reconnaissance:updated`), `interception:updated`, `movement:incoming-withdrawn`; wider use of `movement:incoming`. |
+| [`018`](../018-app-composition-jobs/spec.md) | `field.encounter`, `field-post.expire`; boot `ensureFieldPosts`. |
+| [`024`](../024-player-combat-pvp/spec.md) | Decision « no manual intercept from other cells » **replaced**: field encounters (interception, ambush) with the post as attacker, terrain to the post side, the movement's strategy or `balanced`, survivors continuing after a 10 min delay. `BattleTargetKind.MOVEMENT`, `battle.context`, partial unique index. Cargo of a post or movement looted at 100 % up to capacity. Occupation survivors on a field cell become a halt post; attacks from a post retreat to it. |
+| [`028`](../028-command-center-shelter/spec.md) | Every field post holds a slot; a halt transfers the slot; a redirection keeps it. |
+| [`030`](../030-intelligence/spec.md) | Interceptions aimed at the player's troops listed in « Entrants » by Détection level; `movement:incoming-withdrawn`; Détection 3 reveals ambushes in sightings; Détection 5 lets ambushes catch Ombre-only movements; incoming attacks with a path (Détection ≥ 2) can be intercepted. |
+| [`033`](../033-alliances/spec.md) | A halted recall at its host is stationed again. |
+| [`034`](../034-rankings/spec.md) / [`054`](../054-player-profiles/spec.md) | Field encounters credit military value and the battle record (post side as attacker, movement as defender). |
+| [`045`](../045-movements-revamp/spec.md) | Out-of-scope line « Cancelling or redirecting a movement under way (not a game rule) » **removed**; details « No cancel » replaced by « Halte » (067 `ConfirmButton`) and « Modifier »; wizard redirection mode (current position, locked troops and cargo), post origin, « Intercepter » and « Embuscade » actions; « Sur le terrain » tab with « Haltes et embuscades »; « Entrants » interceptions; the convoy copy « ni modifié ni intercepté » stays true. |
+| [`048`](../048-battle-wreckage/spec.md) | Field encounters leave wreckage; cargo not looted becomes wreckage (water lost); the post side keeps loot and haul in its cargo (no return trip). |
+| [`049`](../049-exploration-sites-events/spec.md) | A waiting expedition cannot be halted or redirected; an expedition halted on its way keeps its visit; « Reprendre » re-validates the site. |
+| [`050`](../050-relics/spec.md) | Concealed attacks cannot be intercepted but are caught by ambushes; a redirected attack keeps `concealed`; city-scoped relic speed does not apply to a leg leaving a field cell. |
+| [`052`](../052-quests-and-achievements/spec.md) | Optional counter `field_encounters_won` and achievement `ambusher` « Embusqué ». |
+| [`053`](../053-world-events/spec.md) | Hordes never intercepted nor ambushed; misted movements not targetable but caught by ambushes; storm and mist multipliers on redirected legs and interceptor candidates; caravan movements may be halted, redirected and intercepted. |
+| [`056`](../056-guilds/spec.md) | Guild deliveries cannot be halted or redirected; other job movements can (the job waits); a wiped delivery fails without strike; Ombre-only movements hidden from interception below Détection 5 and from ambushes below the ambusher's Détection 5; Caravane blindée rule applies to redirections. |
+| [`058`](../058-smarter-ai-players/spec.md) / [`016`](../016-system-controlled-players/spec.md) | AI never uses halts, redirections, interceptions or ambushes in v1; its movements can be intercepted and ambushed; follow-up. |
+| [`061`](../061-resource-routes/spec.md) | Halted or redirected trips leave the route (pause `convoy_diverted`, carriers removed); losses on the way remove carriers at once; a wiped trip pauses with the battle report. Both follow-ups resolved. |
+| [`064`](../064-fog-and-reconnaissance/spec.md) | `reconnaissance` generalized into `field_post`; `reconnaissance:use-actions` removed; `/troop/reconnaissance/*` → `/troop/post/*`; « Reconnaissance » tab → « Sur le terrain »; `visibleStretches` uses `MovementTimeline`; sightings `stacks[].stance` with ambushes hidden below Détection 3; halts are vision sources (radius 1 with a scout, else 0). |
+| [`065`](../065-territory/spec.md) | Entry times and the current cell use `MovementTimeline` (leg anchor); passages scheduled again on a redirected path; posts and ambushes allowed on foreign territory (not settlements); a redirected `base` checks the ban. |
+| [`067`](../067-ui-consistency/spec.md) | « Halte » uses `ConfirmButton` with consequence lines; positions and meeting cells use the coordinate link. |
+| [`044`](../044-world-map-revamp/spec.md) / [`057`](../057-game-shell/spec.md) | Selectable movement tokens (own: « Modifier » / « Halte »; foreign: « Intercepter »), post markers by stance, cell menu « Embuscade », radio lines. |
+| `CONTEXT.md` | Vocabulary above. |
+
+## Out of scope
+
+- Halting, redirecting, intercepting or ambushing by system players (058 follow-up), and intercepting or ambushing hordes.
+- Patrols, escorts that follow another movement, and automatic « intercept everything coming » orders.
+- Meeting points between two cells, and battles mid-step.
+- Merging two movements in the field into one, or splitting a movement without halting it.
+- A warning before a post expires (as 064).
+- Rewinding: a halt never sends troops back along their path beyond the free-cell rule of §3.2.
+
+## Assumptions (confirm on review)
+
+1. **One `field_post` table** for 064 reconnaissances and 068 halts, ambushes and interception posts, with `kind` and `stance`. 064's restriction to « Avancer vers… » and « Rentrer » is lifted.
+2. **Free-cell rule**: posts never share a cell with another player's settlement or troops. A halt on such a cell falls back to the latest free cell already crossed.
+3. **Cargo loot at 100 %** up to the winner's capacity (carried goods are not a stock), in 024's order. Leftover water is lost.
+4. **Interceptions warn the target's owner** through « Entrants » under 030 Détection rules. Ambushes warn nobody and are hidden from sightings below Détection 3.
+5. **Ambushes catch every hostile action**, return trips, concealed and misted movements included; exchange convoys and hordes never; Ombre-only movements only from Détection 5.
+6. **Battle delay 10 min** (game time) for survivors; **regrouping 1 min** and **at most 3 redirections** per movement.
+7. **Terrain bonus goes to the post side** in field encounters.
+8. **No technology** for ambushes.
+9. **Occupation survivors and existing field stacks become halt posts** (slot, 24 h): no permanent free parking on field cells.
+10. Halting or redirecting a **route trip** takes it out of the route and pauses the route (`convoy_diverted`).
+11. **Guild deliveries** cannot be controlled. A wiped delivery fails its job **without a strike**.
+12. Humans may intercept and ambush **ordinary AI movements**.
