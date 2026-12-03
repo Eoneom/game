@@ -2,13 +2,16 @@ import React, { FormEvent, useState } from 'react'
 import { radioError } from '#ui/radio/store'
 
 import { useLogin } from '#auth/hooks'
+import { AuthBackLink } from '#auth/screen'
 import { Button } from '#ui/button'
 
 interface Props {
   onGoToSignup: () => void
+  /** Back to the landing page (slice 069); no link when absent. */
+  onBack?: () => void
 }
 
-export const AuthLoginForm: React.FC<Props> = ({ onGoToSignup }) => {
+export const AuthLoginForm: React.FC<Props> = ({ onGoToSignup, onBack }) => {
   const [playerName, setPlayerName] = useState('')
   const [password, setPassword] = useState('')
   const { mutate: login } = useLogin()
@@ -35,7 +38,8 @@ export const AuthLoginForm: React.FC<Props> = ({ onGoToSignup }) => {
       className="surface-panel relative z-10 w-full max-w-md animate-boot-sweep motion-reduce:animate-none space-y-4 border-amber/40 p-6 neon-amber motion-safe-neon"
       onSubmit={onSubmit}
     >
-      <h1 className="m-0 text-center text-display tracking-[0.2em] text-amber">EONEOM</h1>
+      {onBack ? <AuthBackLink onClick={onBack} /> : null}
+      <h1 tabIndex={-1} className="m-0 text-center text-display tracking-[0.2em] text-amber">EONEOM</h1>
       <p className="m-0 text-center text-body text-amber-dim">
         Entrez votre nom de commandant et votre mot de passe pour rejoindre la colonie.
       </p>

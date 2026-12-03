@@ -233,6 +233,8 @@ Returns `{ player_id, city_id }` from created entities.
 
 **Faction picture** (2026-11-29): the chosen faction's picture sits above the faction list as a 2:1 banner with the faction name, crossfaded when the choice changes (`/factions/<code>.webp` with its `-256.webp` through `srcset`, art entries in [`047`](../047-original-artwork/spec.md)); a picture that fails to load is left out. The auth screen scrolls on its own (`h-full overflow-y-auto`), since the page does not, so the form fits short and small screens.
 
+**Landing page** ([`069`](../069-landing-page/spec.md)): without a session the auth screen opens on a landing page that presents the game; its buttons open the signup or login form (also reachable at `#inscription` / `#connexion`), and each form has « ← Découvrir le jeu » to go back.
+
 Client-side validation uses French toast messages before submit; server enforces typed `RequestError` codes above.
 
 ### Signup evidence

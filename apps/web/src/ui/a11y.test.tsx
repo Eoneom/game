@@ -90,6 +90,7 @@ import { BugReportForm } from '#communication/bug-report/form'
 import { BugReportButton } from '#communication/bug-report/button'
 import { MapCellMenu } from '#map/cell-menu'
 import { MainPanel } from '#ui/shell/panel'
+import { AuthLanding } from '#auth/landing'
 import type { Report, ReportItem } from '#types'
 
 const violations = async (container: Element = document.body): Promise<string[]> => {
@@ -272,6 +273,13 @@ describe('accessibility (axe-core, WCAG 2.2 AA)', () => {
       </div>
     )
     expect(await violations()).toEqual([])
+  })
+
+  it('landing page, with the landmark rule on (slice 069)', async () => {
+    // A whole page with its own header, main and footer: every piece of content must sit in a landmark.
+    const { container } = render(<AuthLanding onSignup={vi.fn()} onLogin={vi.fn()} />)
+    const results = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })
+    expect(results.violations.map(violation => `${violation.id}: ${violation.nodes.map(node => node.target.join(' ')).join(', ')}`)).toEqual([])
   })
 
   it('bug report dialog', async () => {

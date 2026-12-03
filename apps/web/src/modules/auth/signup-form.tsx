@@ -12,10 +12,13 @@ import { useSignup } from '#auth/hooks'
 import { factionArtSrc } from '#faction/art'
 import { FactionTranslations } from '#faction/translations'
 import { artImageProps } from '#ui/art-image'
+import { AuthBackLink } from '#auth/screen'
 import { Button } from '#ui/button'
 
 interface Props {
   onGoToLogin: () => void
+  /** Back to the landing page (slice 069); no link when absent. */
+  onBack?: () => void
 }
 
 /** Displayed width of the faction picture in the form, for `sizes` (the form is 28 rem wide at most). */
@@ -49,7 +52,7 @@ const FactionPicture: React.FC<{ code: FactionCode }> = ({ code }) => {
   )
 }
 
-export const AuthSignupForm: React.FC<Props> = ({ onGoToLogin }) => {
+export const AuthSignupForm: React.FC<Props> = ({ onGoToLogin, onBack }) => {
   const [playerName, setPlayerName] = useState('')
   const [cityName, setCityName] = useState('')
   const [password, setPassword] = useState('')
@@ -105,7 +108,8 @@ export const AuthSignupForm: React.FC<Props> = ({ onGoToLogin }) => {
       className="surface-panel relative z-10 w-full max-w-md animate-boot-sweep motion-reduce:animate-none space-y-4 border-amber/40 p-6 neon-amber motion-safe-neon"
       onSubmit={onSubmit}
     >
-      <h1 className="m-0 text-center text-display tracking-[0.2em] text-amber">EONEOM</h1>
+      {onBack ? <AuthBackLink onClick={onBack} /> : null}
+      <h1 tabIndex={-1} className="m-0 text-center text-display tracking-[0.2em] text-amber">EONEOM</h1>
       <p className="m-0 text-center text-body text-amber-dim">
         Choisissez votre faction et fondez votre première ville.
       </p>

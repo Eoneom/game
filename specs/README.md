@@ -69,6 +69,7 @@ Feature specs live under `specs/<slice>-<name>/spec.md`. Status reflects **imple
 | 066 | First steps: a short tutorial and a dock that grows with the colony | Planned | [spec](./066-first-steps/spec.md) |
 | 067 | UI consistency: coordinates, resources and shared formats | Planned | [spec](./067-ui-consistency/spec.md) |
 | 068 | Halte, redirection et interception: stopping, redirecting and meeting movements in the field | Planned | [spec](./068-halt-and-interception/spec.md) |
+| 069 | Landing page for logged-out visitors | Implemented | [spec](./069-landing-page/spec.md) |
 
 **Merged slices** (stubs point to canonical spec): **003** → [002](./003-player-registration-signup/spec.md); **020** → [021](./020-system-player-observability/spec.md); **023** → [008](./023-technology-research-queue/spec.md).
 
