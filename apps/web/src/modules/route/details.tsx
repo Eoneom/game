@@ -1,7 +1,7 @@
 import React from 'react'
 import type { RouteHistoryItem, RouteItem } from '@eoneom/api-client'
 
-import { formatDate } from '#helpers/transform'
+import { GameTime } from '#ui/game-time'
 import { useNow } from '#hook/now'
 import { TroopTranslations } from '#troop/translations'
 import { Button } from '#ui/button'
@@ -14,6 +14,7 @@ import {
 } from '#route/format'
 import { RouteCargoList, RouteEndpointLabel, RouteRuleLabel } from '#route/labels'
 import { ResourceList } from '#ui/resource/resource-list'
+import { formatInteger } from '#helpers/number'
 
 const Line: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
   <div className="flex flex-wrap gap-x-2">
@@ -26,14 +27,14 @@ const HistoryLine: React.FC<{ entry: RouteHistoryItem }> = ({ entry }) => {
   if (entry.kind === 'skip') {
     return (
       <li className="text-muted">
-        <span className="font-mono tabular-nums">{formatDate(entry.at)}</span> · Départ sauté : {RouteSkipReasonLabels[entry.reason]}
+        <GameTime at={entry.at} /> · Départ sauté : {RouteSkipReasonLabels[entry.reason]}
         {entry.count > 1 ? ` (× ${entry.count})` : ''}
       </li>
     )
   }
   return (
     <li className="text-ink">
-      <span className="font-mono tabular-nums">{formatDate(entry.at)}</span> · Convoi : <ResourceList amounts={entry.sent} />
+      <GameTime at={entry.at} /> · Convoi : <ResourceList amounts={entry.sent} />
       {entry.outcome === null
         ? <span className="text-label"> · en route</span>
         : (
@@ -92,10 +93,10 @@ export const RouteDetails: React.FC<{ route: RouteItem; onEdit: () => void; onDe
           {route.carriers.length
             ? route.carriers.map(carrier => `${TroopTranslations[carrier.code].name} × ${carrier.count}`).join(' · ')
             : 'aucun'}
-          {' '}(capacité {route.capacity.toLocaleString('fr-FR')})
+          {' '}(capacité {formatInteger(route.capacity)})
         </Line>
         <Line label="Départ"><RouteRuleLabel rule={route.rule} /></Line>
-        {route.last_departure_at !== null && <Line label="Dernier départ">{formatDate(route.last_departure_at)}</Line>}
+        {route.last_departure_at !== null && <Line label="Dernier départ"><GameTime at={route.last_departure_at} /></Line>}
       </dl>
       <RouteActions route={route} onEdit={onEdit} onDeleted={onDeleted} />
       <section className="space-y-1">

@@ -10,7 +10,7 @@ import {
   type RouteTripOutcome,
 } from '@eoneom/api-client'
 
-import { formatCompactDuration } from '#helpers/transform'
+import { formatDuration } from '#helpers/duration'
 import { formatResourceAmount, formatResources } from '#ui/resource/format'
 import { resourceLabel } from '#ui/resource/resources'
 
@@ -87,7 +87,7 @@ export const formatRouteStatus = (route: RouteItem, now: number): string => {
   const skip = route.history[0]?.kind === 'skip' ? route.history[0] : null
   if (route.rule.kind === 'interval' && route.next_departure_at !== null) {
     const seconds = Math.ceil((route.next_departure_at - now) / 1000)
-    const next = seconds > 0 ? `Départ dans ${formatCompactDuration(seconds)}` : 'Départ au prochain contrôle'
+    const next = seconds > 0 ? `Départ dans ${formatDuration(seconds)}` : 'Départ au prochain contrôle'
     return skip ? `${next} · ${RouteSkipReasonLabels[skip.reason]}` : next
   }
   return skip ? RouteSkipReasonLabels[skip.reason] : 'En attente du seuil'

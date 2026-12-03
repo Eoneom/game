@@ -2,7 +2,7 @@ import React from 'react'
 import classNames from 'classnames'
 import type { ObjectiveOverviewDataResponse, ObjectiveView } from '@eoneom/api-client'
 
-import { formatCompactDuration } from '#helpers/transform'
+import { formatDuration } from '#helpers/duration'
 import { useNow } from '#hook/now'
 import { useClaimAllObjectives, useClaimObjective, useRerollTask } from '#objective/hooks'
 import { ClaimControl, ObjectiveProgress, RewardLine } from '#objective/parts'
@@ -85,7 +85,7 @@ const TaskSection: React.FC<{
     <h3 className="m-0 flex flex-wrap items-baseline gap-2 text-heading text-amber">
       {title}
       <span className="text-meta font-normal text-label">
-        Renouvelées dans {formatCompactDuration((resetAt - now) / 1000)}
+        Renouvelées dans {formatDuration((resetAt - now) / 1000)}
       </span>
     </h3>
     {tasks.length === 0 ? (

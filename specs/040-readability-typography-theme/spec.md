@@ -435,3 +435,5 @@ The Konva canvas is one focusable `role="application"` element: arrows pan, + / 
 ## UI consistency (slice 067)
 
 A consistency guard (`apps/web/src/ui/consistency-guard.test.ts`) sits next to the typography guard: no hand-built coordinates, `formatCoordinates` in JSX only in the text-only places, no number followed by a resource word outside `ui/resource/`, no « ▣ ◍ » glyphs, no `window.confirm`.
+
+Part 2 adds four rules: no removed number helper (`transformDecimals`…), no bare integer formatting outside `helpers/number.ts`, no removed duration helper, no `formatDate` in player screens. Lists use the shared `Loading` (meta size, `aria-busy`) and `EmptyState`.

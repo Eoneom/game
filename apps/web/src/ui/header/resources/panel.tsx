@@ -3,7 +3,8 @@ import classNames from 'classnames'
 import { OutpostType } from '@eoneom/api-client'
 
 import type { City, Outpost } from '#types'
-import { transformApproximateTimeUntilSeconds, transformHourlyEarnings } from '#helpers/transform'
+import { formatExactHourly, formatHourlyEarnings, formatInteger } from '#helpers/number'
+import { formatDuration } from '#helpers/duration'
 import { Button } from '#ui/button'
 import { EnergyReadout } from '#ui/energy-readout'
 import { ResourceIcon } from '#ui/resource/resources'
@@ -12,7 +13,7 @@ import {
   outpostProductionRows,
   ProductionBreakdownTable,
 } from '#ui/production-breakdown-table'
-import { formatExactAmount, WAREHOUSE_WARN_RATIO } from '#ui/header/resources/format'
+import { WAREHOUSE_WARN_RATIO } from '#ui/header/resources/format'
 
 export const RESOURCE_PANEL_ID = 'resource-panel'
 
@@ -55,7 +56,7 @@ const fullIn = (row: StockRow): string => {
   if (row.capacity === undefined) return '—'
   if (row.stock >= row.capacity) return 'plein'
   if (!row.earningsPerSecond || !row.warehouseFullInSeconds) return '—'
-  return transformApproximateTimeUntilSeconds(row.warehouseFullInSeconds)
+  return `~${formatDuration(row.warehouseFullInSeconds)}`
 }
 
 const StockTable: React.FC<{ rows: StockRow[] }> = ({ rows }) => (
@@ -79,9 +80,9 @@ const StockTable: React.FC<{ rows: StockRow[] }> = ({ rows }) => (
               {row.name}
             </span>
           </th>
-          <td className={classNames(cellClass, 'text-amber')}>{formatExactAmount(row.stock)}</td>
+          <td className={classNames(cellClass, 'text-amber')}>{formatInteger(row.stock)}</td>
           <td className={classNames(cellClass, 'text-amber-dim')}>
-            {row.capacity === undefined ? <span className="font-display text-meta text-label">illimitée</span> : formatExactAmount(row.capacity)}
+            {row.capacity === undefined ? <span className="font-display text-meta text-label">illimitée</span> : formatInteger(row.capacity)}
           </td>
           <td className={cellClass}>
             {row.capacity === undefined ? <span className="text-label">—</span> : <FillCell stock={row.stock} capacity={row.capacity} name={row.name} />}
@@ -89,8 +90,8 @@ const StockTable: React.FC<{ rows: StockRow[] }> = ({ rows }) => (
           <td className={classNames(cellClass, row.capacity !== undefined && row.stock >= row.capacity ? 'text-danger' : 'text-amber-dim')}>
             {fullIn(row)}
           </td>
-          <td className={classNames(cellClass, 'text-amber')}>
-            {row.earningsPerSecond === undefined ? '—' : transformHourlyEarnings(row.earningsPerSecond)}
+          <td className={classNames(cellClass, 'text-amber')} title={row.earningsPerSecond === undefined ? undefined : formatExactHourly(row.earningsPerSecond)}>
+            {row.earningsPerSecond === undefined ? '—' : formatHourlyEarnings(row.earningsPerSecond)}
           </td>
         </tr>
       ))}

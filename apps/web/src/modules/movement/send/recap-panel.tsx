@@ -1,7 +1,7 @@
 import React from 'react'
 import { CombatStrategy, Coordinates, MovementAction, TroopCode } from '@eoneom/api-client'
 
-import { formatTime } from '#helpers/transform'
+import { formatDuration } from '#helpers/duration'
 import { CoordinatesLink } from '#ui/coordinates-link'
 import { useNow } from '#hook/now'
 import { TroopTranslations } from '#troop/translations'
@@ -82,7 +82,7 @@ export const MovementSendRecapPanel: React.FC<Props> = ({
         {durationSeconds !== null && arrival !== null && (
           <Row label="Arrivée">
             <span className="font-mono tabular-nums">{formatArrivalClock(arrival, now)}</span>
-            <span className="block text-meta text-amber-dim">Durée {formatTime(Math.ceil(durationSeconds))}</span>
+            <span className="block text-meta text-amber-dim">Durée {formatDuration(Math.ceil(durationSeconds), 'precise')}</span>
           </Row>
         )}
       </dl>

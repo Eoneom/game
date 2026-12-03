@@ -6,7 +6,7 @@ import { queryCardState } from '#location/dashboard/card'
 import { useCountdownRefetch } from '#location/dashboard/refetch'
 import { technologyKeys, useListTechnologies } from '#technology/hooks'
 import { projectResearchQueueLevels } from '#technology/queue-levels'
-import { TechnologyTranslations } from '#technology/translations'
+import { EntityLink } from '#ui/entity-link'
 import { TechnologyItem } from '#types'
 import { DashboardQueueCard } from '#city/dashboard/queue-card'
 
@@ -45,7 +45,7 @@ export const ResearchQueueCard: React.FC<{ cityId: string }> = ({ cityId }) => {
       active={inProgress ? {
         label: (
           <>
-            {TechnologyTranslations[inProgress.code].name} {inProgress.level} → {inProgress.level + 1}
+            <EntityLink kind="technology" code={inProgress.code} cityId={cityId} /> {inProgress.level} → {inProgress.level + 1}
             {elsewhere ? <span className="text-label"> · {elsewhere}</span> : null}
           </>
         ),
@@ -56,7 +56,7 @@ export const ResearchQueueCard: React.FC<{ cityId: string }> = ({ cityId }) => {
         id: item.id,
         label: (
           <>
-            {TechnologyTranslations[item.technology_code].name} → {item.level}
+            <EntityLink kind="technology" code={item.technology_code} cityId={cityId} /> → {item.level}
             <span className="text-label"> · {item.city_name}</span>
           </>
         ),

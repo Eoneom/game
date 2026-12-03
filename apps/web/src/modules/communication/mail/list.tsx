@@ -2,8 +2,9 @@ import React from 'react'
 import classNames from 'classnames'
 import { GAME_LETTER_SENDER_NAME, type CommunicationMailBox, type CommunicationMailItem } from '@eoneom/api-client'
 
-import { formatDate } from '#helpers/transform'
+import { GameTime } from '#ui/game-time'
 import { Button } from '#ui/button'
+import { EmptyState } from '#ui/state'
 
 const BOXES: { box: CommunicationMailBox; label: string }[] = [
   { box: 'inbox', label: 'Reçus' },
@@ -78,7 +79,7 @@ export const MailList: React.FC<Props> = ({
         </div>
       )}
       {mails.length === 0 && (
-        <p className="m-0 text-body text-label">{box === 'inbox' ? 'Aucune lettre reçue.' : 'Aucune lettre envoyée.'}</p>
+        <EmptyState>{box === 'inbox' ? 'Aucune lettre reçue.' : 'Aucune lettre envoyée.'}</EmptyState>
       )}
       <ul className="m-0 list-none space-y-2 p-0">
         {mails.map(mail => (
@@ -105,7 +106,7 @@ export const MailList: React.FC<Props> = ({
                   {/* Unread is told in words too, not only by the amber glow. */}
                   {mail.was_read ? null : <span className="ml-2 font-semibold normal-case tracking-normal text-amber">· non lu</span>}
                 </span>
-                <time dateTime={new Date(mail.sent_at).toISOString()}>{formatDate(mail.sent_at)}</time>
+                <GameTime at={mail.sent_at} />
               </span>
               <span className="mt-1 block truncate text-body">{mail.subject}</span>
             </button>

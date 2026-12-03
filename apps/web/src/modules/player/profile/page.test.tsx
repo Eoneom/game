@@ -102,7 +102,7 @@ describe('PlayerProfilePage (slice 054)', () => {
 
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('[ABC] Rivet')
     expect(screen.getByText('La confédération')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Les Rouilleurs [ABC]' })).toHaveAttribute('href', '/alliance/a1')
+    expect(screen.getByRole('link', { name: '[ABC] Les Rouilleurs' })).toHaveAttribute('href', '/alliance/a1')
     expect(screen.getByText('Inscrit le 3 sept. 2026')).toBeInTheDocument()
     expect(screen.getByText('4 villes')).toBeInTheDocument()
     expect(screen.getByText('Territoire : 37 cases')).toBeInTheDocument()

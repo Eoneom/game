@@ -1,7 +1,7 @@
 import React from 'react'
 import classNames from 'classnames'
 
-import { formatCompactDuration, formatTime } from '#helpers/transform'
+import { formatDuration } from '#helpers/duration'
 import { IconDuration } from '#ui/icon/duration'
 import { ResourceAmount } from '#ui/resource/resource-amount'
 import { artImageProps } from '#ui/art-image'
@@ -56,10 +56,10 @@ const CostRow: React.FC<{ cost: CatalogueCardCost, stock?: Required<CatalogueRes
       <ResourceAmount resource="mushroom" amount={cost.mushroom} format="compact" available={stock?.mushroom} className={chip(cost.mushroom, stock?.mushroom)} />
       {cost.plasma > 0 ? <ResourceAmount resource="plasma" amount={cost.plasma} format="compact" available={stock?.plasma} className={chip(cost.plasma, stock?.plasma)} /> : null}
       {water > 0 ? <ResourceAmount resource="water" amount={water} format="compact" available={stock?.water} className={chip(water, stock?.water)} /> : null}
-      <span className="inline-flex items-center gap-0.5 font-mono text-ink" title={`Durée : ${formatTime(cost.duration)}`}>
+      <span className="inline-flex items-center gap-0.5 font-mono text-ink" title={`Durée : ${formatDuration(cost.duration, 'precise')}`}>
         <span className="inline-flex text-label [&_svg]:h-4 [&_svg]:w-4" aria-hidden><IconDuration /></span>
         <span className="sr-only">Durée</span>
-        {formatCompactDuration(cost.duration)}
+        {formatDuration(cost.duration)}
       </span>
     </p>
   )

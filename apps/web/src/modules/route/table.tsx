@@ -5,6 +5,7 @@ import type { RouteItem } from '@eoneom/api-client'
 import { RouteActions } from '#route/details'
 import { formatRouteStatus } from '#route/format'
 import { RouteCargoList, RouteEndpointLabel, RouteRuleLabel } from '#route/labels'
+import { formatInteger } from '#helpers/number'
 
 const headerClass = 'px-2 py-1 font-normal'
 const cellClass = 'px-2 py-1.5 align-middle'
@@ -57,7 +58,7 @@ export const RouteTable: React.FC<Props> = ({ routes, now, selectedId, onSelect,
               <span className="block text-caption text-label"><RouteEndpointLabel endpoint={route.origin} /> → <RouteEndpointLabel endpoint={route.destination} /></span>
             </td>
             <td className={cellClass}><RouteCargoList cargo={route.cargo} /></td>
-            <td className={classNames(cellClass, 'tabular-nums')}>{units} · {route.capacity.toLocaleString('fr-FR')}</td>
+            <td className={classNames(cellClass, 'tabular-nums')}>{units} · {formatInteger(route.capacity)}</td>
             <td className={cellClass}><RouteRuleLabel rule={route.rule} /></td>
             <td className={classNames(cellClass, route.state === 'paused' && 'text-danger')}>{formatRouteStatus(route, now)}</td>
             <td className={cellClass}><RouteActions route={route} compact onEdit={() => onEdit(route.id)} /></td>

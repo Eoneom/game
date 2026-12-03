@@ -33,7 +33,7 @@ vi.mock('#alliance/reinforcements', () => ({
 }))
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ children, to, search }: { children: React.ReactNode, to: string, search?: Record<string, string> }) => (
-    <a href={`${to}?code=${search?.code ?? ''}`}>{children}</a>
+    <a href={`${to}?detail=${search?.detail ?? ''}`}>{children}</a>
   ),
 }))
 
@@ -158,7 +158,7 @@ describe('catalogue pages (043)', () => {
     expect(within(action).getByText('Coût')).toBeInTheDocument()
     expect(within(action).getByRole('button', { name: 'Construire' })).toBeInTheDocument()
     expect(within(action).getByRole('link', { name: 'Laboratoire de recherche' }))
-      .toHaveAttribute('href', '/city/$cityId/base/building?code=research_lab')
+      .toHaveAttribute('href', '/city/$cityId/base/building?detail=building:research_lab')
     expect(action.compareDocumentPosition(screen.getByText(/Un guichet blindé/)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 

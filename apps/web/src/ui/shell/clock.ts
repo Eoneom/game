@@ -3,6 +3,8 @@
  * Tasks are drawn and Guild boosts fade one step (slices 052, 056).
  */
 
+import { formatDuration } from '#helpers/duration'
+
 const PARIS = 'Europe/Paris'
 const DAILY_RESET_HOUR = 4
 
@@ -42,10 +44,5 @@ const parisTime = new Intl.DateTimeFormat('fr-FR', { timeZone: PARIS, hour: '2-d
 /** « 12:04 », Paris time. */
 export const formatParisTime = (now: number): string => parisTime.format(new Date(now))
 
-const pad = (value: number) => String(value).padStart(2, '0')
-
-/** « 15:56 » (hours:minutes) until the reset; « 0:42 » in the last hour. */
-export const formatResetCountdown = (ms: number): string => {
-  const minutes = Math.max(0, Math.ceil(ms / 60_000))
-  return `${Math.floor(minutes / 60)}:${pad(minutes % 60)}`
-}
+/** « 15 h 56 », « 42 min » until the reset, to the minute (the `compact` style, slice 067). */
+export const formatResetCountdown = (ms: number): string => formatDuration(Math.max(0, Math.ceil(ms / 60_000)) * 60, 'compact')

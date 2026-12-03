@@ -247,7 +247,7 @@ describe('Occupation reports (slice 070 §9)', () => {
     )
     expect(screen.getByRole('heading', { name: 'Fin d\'occupation' })).toBeInTheDocument()
     expect(screen.getByText(/Raison : Révolte victorieuse/)).toBeInTheDocument()
-    expect(screen.getByText(/Tribut rapatrié au total/)).toHaveTextContent('4200')
+    expect(screen.getByText(/Tribut rapatrié au total/)).toHaveTextContent('4 200')
     expect(screen.getByText(/aucune occupation pendant 24 h/)).toBeInTheDocument()
   })
 

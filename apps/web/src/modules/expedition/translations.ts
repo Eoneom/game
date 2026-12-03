@@ -1,6 +1,6 @@
 import type { SiteKind, Stance, WorldSite } from '@eoneom/api-client'
 
-import { formatCompactDuration } from '#helpers/transform'
+import { formatDuration } from '#helpers/duration'
 
 /** Stance names of slice 049 (« consigne »). */
 export const STANCE_LABELS: Record<Stance, string> = {
@@ -30,13 +30,8 @@ export const SITE_KIND_LABELS: Record<SiteKind, string> = {
 /** « 2 fouilles restantes », « 1 fouille restante ». */
 const visitsLabel = (visits: number): string => `${visits} fouille${visits > 1 ? 's' : ''} restante${visits > 1 ? 's' : ''}`
 
-/** « 2 j 4 h », « 3 h 05 », « 12 min ». */
-const formatSiteDelay = (ms: number): string => {
-  const seconds = Math.max(0, Math.round(ms / 1000))
-  const days = Math.floor(seconds / 86_400)
-  if (days > 0) return `${days} j ${Math.floor((seconds % 86_400) / 3600)} h`
-  return formatCompactDuration(seconds)
-}
+/** « 2 j 04 h », « 3 h 05 », « 12 min », from milliseconds. */
+const formatSiteDelay = (ms: number): string => formatDuration(ms / 1000, 'compact')
 
 /** Hover card and drawer lines of a site (slice 049 « Hover card »). */
 export const siteLines = (site: WorldSite, now: number): string[] => {

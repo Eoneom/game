@@ -3,11 +3,8 @@ import classNames from 'classnames'
 
 import { formatCoordinates } from '#helpers/coordinates'
 
-import {
-  formatDate,
-  transformDecimals,
-  transformHourlyEarnings,
-} from '#helpers/transform'
+import { formatDate } from '#admin/format'
+import { formatCompact, formatHourlyEarnings } from '#helpers/number'
 import type {
   AdminSystemPlayerCitySummary,
   AdminSystemPlayerDefenseCount,
@@ -41,9 +38,9 @@ type Props = {
 
 function formatProductionLine(earnings_per_second: Resource): string {
   return [
-    `${RESOURCE_LABEL.plastic} ${transformHourlyEarnings(earnings_per_second.plastic)}`,
-    `${RESOURCE_LABEL.mushroom} ${transformHourlyEarnings(earnings_per_second.mushroom)}`,
-    `${RESOURCE_LABEL.plasma} ${transformHourlyEarnings(earnings_per_second.plasma)}`,
+    `${RESOURCE_LABEL.plastic} ${formatHourlyEarnings(earnings_per_second.plastic)}`,
+    `${RESOURCE_LABEL.mushroom} ${formatHourlyEarnings(earnings_per_second.mushroom)}`,
+    `${RESOURCE_LABEL.plasma} ${formatHourlyEarnings(earnings_per_second.plasma)}`,
   ].join(' · ')
 }
 
@@ -165,7 +162,7 @@ function WarehouseStockBars({
         <div className="mb-0.5 flex justify-between text-caption text-amber-dim">
           <span>{RESOURCE_LABEL.plastic}</span>
           <span>
-            {transformDecimals(resources.plastic)} / {transformDecimals(warehouses_capacity.plastic)}
+            {formatCompact(resources.plastic)} / {formatCompact(warehouses_capacity.plastic)}
           </span>
         </div>
         <progress
@@ -182,7 +179,7 @@ function WarehouseStockBars({
         <div className="mb-0.5 flex justify-between text-caption text-amber-dim">
           <span>{RESOURCE_LABEL.mushroom}</span>
           <span>
-            {transformDecimals(resources.mushroom)} / {transformDecimals(warehouses_capacity.mushroom)}
+            {formatCompact(resources.mushroom)} / {formatCompact(warehouses_capacity.mushroom)}
           </span>
         </div>
         <progress

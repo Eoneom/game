@@ -4,7 +4,7 @@ import {
   ExchangeSide,
 } from '@eoneom/api-client'
 
-import { formatCompactDuration } from '#helpers/transform'
+import { formatDuration } from '#helpers/duration'
 import { resourceLabel } from '#ui/resource/resources'
 
 export const ExchangeResourceLabels: Record<ExchangeResource, string> = {
@@ -32,32 +32,16 @@ export const ExchangeStatusLabels: Record<ExchangeOrderStatus, string> = {
   [ExchangeOrderStatus.EXPIRED]: 'Expiré',
 }
 
-/** Delivery time such as `2 h 05 min` or `12 min`, from milliseconds. */
-export const formatDeliveryDuration = (duration_ms: number): string => {
-  const minutes = Math.max(1, Math.ceil(duration_ms / 60_000))
-  const hours = Math.floor(minutes / 60)
-  const rest = minutes % 60
-  if (hours === 0) return `${rest} min`
-  return `${hours} h ${String(rest).padStart(2, '0')} min`
-}
-
-const DAY_MS = 24 * 60 * 60 * 1000
-const HOUR_MS = 60 * 60 * 1000
+/** Delivery time such as `2 h 05` or `12 min` (at least a minute), from milliseconds. */
+export const formatDeliveryDuration = (duration_ms: number): string =>
+  formatDuration(Math.max(1, Math.ceil(duration_ms / 60_000)) * 60, 'compact')
 
 /**
- * Time left before an order expires (slice 046): `6 j 4 h` from a day on, else the compact duration (`4 h 05`,
- * `12 min`); `bientôt` once the 7 days are over (the hourly expiry job has not run yet).
+ * Time left before an order expires (slice 046): the compact duration (`6 j 04 h`, `4 h 05`, `12 min`);
+ * `bientôt` once the 7 days are over (the hourly expiry job has not run yet).
  */
-export const formatRelativeExpiry = (expires_at: number, now: number): string => {
-  const left = expires_at - now
-  if (left <= 0) return 'bientôt'
-  if (left >= DAY_MS) {
-    const days = Math.floor(left / DAY_MS)
-    const hours = Math.floor((left % DAY_MS) / HOUR_MS)
-    return hours > 0 ? `${days} j ${hours} h` : `${days} j`
-  }
-  return formatCompactDuration(left / 1000)
-}
+export const formatRelativeExpiry = (expires_at: number, now: number): string =>
+  expires_at <= now ? 'bientôt' : formatDuration((expires_at - now) / 1000, 'compact')
 
 /** `25/11 14:02`. */
 const formatShortDate = (timestamp: number): string => {

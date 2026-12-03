@@ -24,15 +24,15 @@ describe('exchange translations', () => {
   it('formats the delivery time', () => {
     expect(formatDeliveryDuration(30_000)).toBe('1 min')
     expect(formatDeliveryDuration(12 * 60_000)).toBe('12 min')
-    expect(formatDeliveryDuration(125 * 60_000)).toBe('2 h 05 min')
+    expect(formatDeliveryDuration(125 * 60_000)).toBe('2 h 05')
   })
 
 
   it('says how long an order has left before it expires (slice 046)', () => {
     const now = 1_000_000
     const hour = 60 * 60 * 1000
-    expect(formatRelativeExpiry(now + (6 * 24 + 4) * hour + 59_000, now)).toBe('6 j 4 h')
-    expect(formatRelativeExpiry(now + 2 * 24 * hour, now)).toBe('2 j')
+    expect(formatRelativeExpiry(now + (6 * 24 + 4) * hour + 59_000, now)).toBe('6 j 04 h')
+    expect(formatRelativeExpiry(now + 2 * 24 * hour, now)).toBe('2 j 00 h')
     expect(formatRelativeExpiry(now + 4 * hour + 5 * 60_000, now)).toBe('4 h 05')
     expect(formatRelativeExpiry(now + 12 * 60_000, now)).toBe('12 min')
     expect(formatRelativeExpiry(now - 1, now)).toBe('bientôt')

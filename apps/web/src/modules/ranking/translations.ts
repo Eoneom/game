@@ -1,5 +1,7 @@
 import { RankingCategory, RankingKind } from '@eoneom/api-client'
 
+import { formatInteger } from '#helpers/number'
+
 /** Alliances are ranked from 3 members (slice 034). */
 export const RANKING_ALLIANCE_MIN_MEMBERS = 3
 
@@ -31,4 +33,4 @@ export const formatComputedAt = (computedAt: number): string => {
   return `Mis à jour à ${hh}:${mm}`
 }
 
-export const formatPoints = (points: number): string => points.toLocaleString('fr-FR')
+export const formatPoints = (points: number): string => formatInteger(points)

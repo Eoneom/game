@@ -23,6 +23,7 @@ import { ResistanceGauge } from '#occupation/gauge'
 import { OCCUPATION_POLICY_HINTS, OCCUPATION_POLICY_LABELS, formatCoverage, outpostLabel, placeLabel } from '#occupation/format'
 import { useHaulTribute, useSetOccupationPolicy, useSetOccupationStrategy, useWithdrawOccupation } from '#occupation/hooks'
 import { MovementCreateCombatStrategy } from '#movement/send/strategy'
+import { formatInteger } from '#helpers/number'
 
 const AnyLink = Link as unknown as React.ComponentType<{
   to: string
@@ -100,7 +101,7 @@ export const OccupationCard: React.FC<Props> = ({ occupation }) => {
         </div>
         <div className="flex justify-between gap-2">
           <dt className="text-amber-dim">Puissance de la garnison</dt>
-          <dd className="m-0 font-mono tabular-nums text-amber">{Math.round(occupation.garrison_power)} / {Math.round(occupation.required_power)}</dd>
+          <dd className="m-0 font-mono tabular-nums text-amber">{formatInteger(Math.round(occupation.garrison_power))} / {formatInteger(Math.round(occupation.required_power))}</dd>
         </div>
         <div className="flex justify-between gap-2">
           <dt className="text-amber-dim">Sabotage prévu</dt>

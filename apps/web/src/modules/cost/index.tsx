@@ -1,7 +1,7 @@
 import React from 'react'
 import classNames from 'classnames'
 
-import { formatTime } from '#helpers/transform'
+import { formatDuration } from '#helpers/duration'
 import { IconDuration } from '#ui/icon/duration'
 import { ResourceAmount } from '#ui/resource/resource-amount'
 import { ResourceKey } from '#ui/resource/resources'
@@ -41,7 +41,7 @@ export const Cost: React.FC<Props> = ({ cityId, plastic, mushroom, plasma = 0, d
         <li className={classNames(chipClass, 'flex items-center gap-1.5 border-rust/50 bg-chrome/60 text-amber')}>
           <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center text-label"><IconDuration /></span>
           <span className="sr-only">Durée : </span>
-          {formatTime(duration)}
+          {formatDuration(duration, 'precise')}
         </li>
       </ul>
       {action}

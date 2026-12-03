@@ -2,14 +2,15 @@ import React, { useState } from 'react'
 import { CombatStrategy, type OccupationView } from '@eoneom/api-client'
 
 import { ConfirmButton } from '#ui/confirm-button'
+import { GameTime } from '#ui/game-time'
 import { useNow } from '#hook/now'
-import { formatDate } from '#helpers/transform'
 import { PlayerLink } from '#player/link'
 import { TroopTranslations } from '#troop/translations'
 import { MovementCreateCombatStrategy } from '#movement/send/strategy'
 import { ResistanceGauge } from '#occupation/gauge'
 import { formatIn, hoursToRevolt, immunityText } from '#occupation/format'
 import { useLaunchRevolt } from '#occupation/hooks'
+import { formatInteger } from '#helpers/number'
 
 interface Props {
   occupation: OccupationView
@@ -43,19 +44,19 @@ export const OccupiedBanner: React.FC<Props> = ({ occupation, kind }) => {
       <p className="m-0 text-heading text-danger">
         {kind === 'city' ? 'Ville occupée' : 'Avant-poste occupé'} par{' '}
         <PlayerLink id={occupation.occupier.id} name={occupation.occupier.name} faction_code={occupation.occupier.faction_code} />{' '}
-        depuis le {formatDate(occupation.started_at)}
+        <GameTime at={occupation.started_at} />
       </p>
       <ResistanceGauge resistance={occupation.resistance} growth_per_hour={occupation.growth_per_hour} />
       <ul className="m-0 grid list-none gap-1 p-0 text-meta sm:grid-cols-2">
         <li className="flex justify-between gap-2">
           <span className="text-amber-dim">Puissance de la garnison</span>
-          <span className="font-mono tabular-nums text-amber">{Math.round(occupation.garrison_power)}</span>
+          <span className="font-mono tabular-nums text-amber">{formatInteger(Math.round(occupation.garrison_power))}</span>
         </li>
         {insurgents !== null && (
           <li className="flex justify-between gap-2">
             <span className="text-amber-dim">Puissance des insurgés</span>
             <span className="font-mono tabular-nums text-amber">
-              {Math.round(insurgents)}{ratio !== null ? ` (×${ratio.toLocaleString('fr-FR', { maximumFractionDigits: 2 })})` : ''}
+              {formatInteger(Math.round(insurgents))}{ratio !== null ? ` (×${ratio.toLocaleString('fr-FR', { maximumFractionDigits: 2 })})` : ''}
             </span>
           </li>
         )}

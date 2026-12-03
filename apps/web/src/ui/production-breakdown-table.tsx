@@ -2,7 +2,7 @@ import React from 'react'
 import classNames from 'classnames'
 
 import type { City, Outpost } from '#types'
-import { transformDecimals } from '#helpers/transform'
+import { formatCompact, formatExactHourly } from '#helpers/number'
 import { ResourceIcon, amountName, resourceLabel } from '#ui/resource/resources'
 
 export type ProductionResource = 'plastic' | 'mushroom' | 'plasma' | 'water'
@@ -19,7 +19,7 @@ export const formatTechnologyBonus = (multiplier: number): string => {
 const formatCoefficient = (value: number): string => `×${Math.round(value * 100) / 100}`
 
 /** Hourly amount from a per-second rate, e.g. 0.5 → "1.8k". */
-const formatHourly = (perSecond: number): string => transformDecimals(Math.round(perSecond * 3600))
+const formatHourly = (perSecond: number): string => formatCompact(Math.round(perSecond * 3600))
 
 export interface ProductionBreakdownRow {
   resource: ProductionResource
@@ -161,7 +161,7 @@ export const ProductionBreakdownTable: React.FC<Props> = ({ rows, relicLines, en
                   {resourceLabel(row.resource)}
                 </span>
               </th>
-              <td className={classNames(cellClass, 'text-amber-dim')}>{formatHourly(row.base)}</td>
+              <td className={classNames(cellClass, 'text-amber-dim')} title={formatExactHourly(row.base)}>{formatHourly(row.base)}</td>
               <td className={classNames(cellClass, 'text-label')}>{formatCoefficient(row.terrain)}</td>
               <td className={classNames(cellClass, 'text-label')}>
                 {row.faction === undefined ? '—' : formatTechnologyBonus(row.faction)}
@@ -174,7 +174,7 @@ export const ProductionBreakdownTable: React.FC<Props> = ({ rows, relicLines, en
                   {energyPercent} %
                 </td>
               ) : null}
-              <td className={classNames(cellClass, 'font-semibold text-amber')}>{formatHourly(row.current)}</td>
+              <td className={classNames(cellClass, 'font-semibold text-amber')} title={formatExactHourly(row.current)}>{formatHourly(row.current)}</td>
             </tr>
           ))}
         </tbody>

@@ -316,6 +316,8 @@ Routes may deliver to the cities of current alliance members. Leaving, being kic
 
 Member cities show the city name and a coordinates link (no longer leaves the panel); applications show a `PlayerLink`; reinforcement owner and host are `PlayerLink`s with a coordinates link; transfer, kick, leave and dissolve use the in-place `ConfirmButton` with their consequence; the description and application message are linkified.
 
+Part 2: the « Rejoindre une alliance » search, invitations and own applications show the alliance as an `AllianceLink` (`[TAG] Name` to the public page); dates are `GameTime` (« fondée il y a 3 j », « expire demain à 14:32 »); lists use the shared loading and empty states.
+
 ## Fog and reconnaissance (slice 064)
 
 Members share their maps and vision on read (union of bitmaps and vision sources). On leave, kick or dissolve the departing members keep a copy of the alliance's knowledge and latest sightings (no contact, no counter for copied cells). See [`064`](../064-fog-and-reconnaissance/spec.md).

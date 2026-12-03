@@ -5,7 +5,7 @@ import type { AdminWorldDataResponse, GenericResponse } from '@eoneom/api-client
 import { useAuth } from '#auth/context'
 import { client } from '#helpers/api'
 import { isError } from '#helpers/assertion'
-import { formatDate } from '#helpers/transform'
+import { formatDate } from '#admin/format'
 import { useWorldTerrain } from '#map/hooks'
 import { reliefImage } from '#map/layers/terrain'
 import { TERRAIN_LABELS, TERRAIN_LEGEND, terrainColor } from '#map/relief'

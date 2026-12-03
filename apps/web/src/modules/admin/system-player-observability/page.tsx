@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react'
 
 import { AdminRouteGate } from '#admin/session'
-import { formatDate } from '#helpers/transform'
+import { formatDate } from '#admin/format'
 import {
   useLiveSystemPlayerEvents,
   useObservabilitySession,

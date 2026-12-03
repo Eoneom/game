@@ -1,7 +1,7 @@
 import React from 'react'
 import type { TroopIncomingMovement } from '@eoneom/api-client'
 
-import { formatTime } from '#helpers/transform'
+import { formatDuration } from '#helpers/duration'
 import { useNow } from '#hook/now'
 import { LayoutDetailsContent } from '#ui/layout/details/content'
 import { TroopTranslations } from '#troop/translations'
@@ -48,7 +48,7 @@ export const IncomingMovementDetails: React.FC<Props> = ({ movement }) => {
         {movement.origin ? <p className="details-meta">Origine : <CoordinatesLink coordinates={movement.origin} /></p> : null}
         <p className="details-meta">
           Arrivée dans{' '}
-          <span className="font-mono tabular-nums text-danger">{remaining > 0 ? formatTime(remaining) : 'Arrivée…'}</span>
+          <span className="font-mono tabular-nums text-danger">{remaining > 0 ? formatDuration(remaining, 'precise') : 'Arrivée…'}</span>
           {' '}·{' '}
           <time className="tabular-nums" dateTime={new Date(movement.arrive_at).toISOString()}>
             {formatArrivalClock(movement.arrive_at, now)}

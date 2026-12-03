@@ -173,7 +173,7 @@ describe('OutpostDashboard', () => {
     expect(status).toHaveTextContent('Type Permanent')
     expect(status).toHaveTextContent('Avant-poste permanent — production active.')
     expect(within(status).queryByRole('button', { name: 'Rendre permanent' })).not.toBeInTheDocument()
-    expect(screen.getByRole('region', { name: /Stocks et production/ })).toHaveTextContent('~1.8k/h')
+    expect(screen.getByRole('region', { name: /Stocks et production/ })).toHaveTextContent('~1,8 k/h')
   })
 
   it('shows the garrison size and dispatches a strategy change', async () => {

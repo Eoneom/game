@@ -5,6 +5,8 @@ import { troopImageSrc } from '#troop/image'
 import React from 'react'
 import { LayoutDetailsContent } from '#ui/layout/details/content'
 import { CoordinatesLink } from '#ui/coordinates-link'
+import { EntityLink } from '#ui/entity-link'
+import { GameTime } from '#ui/game-time'
 import { ResourceLabel } from '#ui/resource/resource-label'
 import { ResourceAmount } from '#ui/resource/resource-amount'
 import { ResourceList } from '#ui/resource/resource-list'
@@ -150,7 +152,7 @@ export const ReportDetails: React.FC<Props> = ({ report }) => {
         {report.map && <ReportMapSection map={report.map} />}
         <h2 className="details-section">Troupes</h2>
         <ul>
-          {report.troops.map(troop => <li key={troop.code}>{TroopTranslations[troop.code].name} {troop.count}</li>)}
+          {report.troops.map(troop => <li key={troop.code}><EntityLink kind="troop" code={troop.code} /> {troop.count}</li>)}
         </ul>
       </LayoutDetailsContent>
     )
@@ -161,9 +163,7 @@ export const ReportDetails: React.FC<Props> = ({ report }) => {
     const sent: ReportResources = trade.side === ExchangeSide.SELL
       ? { plastic: 0, mushroom: 0, plasma: 0, water: 0, [trade.resource]: trade.lots * exchange_lot_size[trade.resource] }
       : { plastic: 0, mushroom: 0, plasma: 0, water: trade.lots * trade.price }
-    const at = (timestamp: number) => (
-      <time dateTime={new Date(timestamp).toISOString()}>{new Date(timestamp).toLocaleString()}</time>
-    )
+    const at = (timestamp: number) => <GameTime at={timestamp} />
     return (
       <LayoutDetailsContent>
         <h1>{ReportTypeLabels[report.type]} : {ExchangeSideLabels[trade.side].toLowerCase()} de {ExchangeResourceLabels[trade.resource].toLowerCase()}</h1>
@@ -191,7 +191,7 @@ export const ReportDetails: React.FC<Props> = ({ report }) => {
                 alt={TroopTranslations[troop.code].name}
                 className="h-8 w-8"
               />
-              {TroopTranslations[troop.code].name} × {troop.count}
+              <EntityLink kind="troop" code={troop.code} /> × {troop.count}
             </li>
           ))}
         </ul>
@@ -242,7 +242,7 @@ export const ReportDetails: React.FC<Props> = ({ report }) => {
                 alt={TroopTranslations[troop.code].name}
                 className="h-8 w-8"
               />
-              {TroopTranslations[troop.code].name} × {troop.count}
+              <EntityLink kind="troop" code={troop.code} /> × {troop.count}
             </li>
           ))}
         </ul>
@@ -305,7 +305,7 @@ export const ReportDetails: React.FC<Props> = ({ report }) => {
                 alt={TroopTranslations[troop.code].name}
                 className="h-8 w-8"
               />
-              {TroopTranslations[troop.code].name} × {troop.count}
+              <EntityLink kind="troop" code={troop.code} /> × {troop.count}
             </li>
           ))}
         </ul>
@@ -324,7 +324,7 @@ export const ReportDetails: React.FC<Props> = ({ report }) => {
                     alt={DefenseTranslations[defense.code].name}
                     className="h-8 w-8"
                   />
-                  {DefenseTranslations[defense.code].name} × {defense.count}
+                  <EntityLink kind="defense" code={defense.code} cityId={battle.perspective === 'attacker' ? null : undefined} /> × {defense.count}
                 </li>
               ))}
             </ul>
@@ -393,7 +393,7 @@ export const ReportDetails: React.FC<Props> = ({ report }) => {
     <ul>
       {
         report.troops.map(troop => <li key={troop.code}>
-          {TroopTranslations[troop.code].name} {troop.count}
+          <EntityLink kind="troop" code={troop.code} /> {troop.count}
         </li>)
       }
     </ul>

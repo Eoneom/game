@@ -3,7 +3,8 @@ import classNames from 'classnames'
 
 import { useCountdownProgress } from '#hook/countdown-progress'
 import { CountdownProgress } from '#ui/countdown-progress'
-import { DashboardCard, DashboardCardState, DashboardEmpty } from '#location/dashboard/card'
+import { DashboardCard, DashboardCardState } from '#location/dashboard/card'
+import { EmptyState } from '#ui/state'
 
 const pad = (value: number): string => String(value).padStart(2, '0')
 
@@ -100,7 +101,7 @@ export const DashboardQueueCard: React.FC<Props> = ({
           ) : idle ? (
             <div className="space-y-1">
               <p className="m-0 text-body text-terminal">Libre</p>
-              <DashboardEmpty cta={empty.cta}>{empty.sentence}</DashboardEmpty>
+              <EmptyState cta={empty.cta}>{empty.sentence}</EmptyState>
             </div>
           ) : (
             <p className="m-0 text-body text-label">En attente</p>

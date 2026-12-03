@@ -2,7 +2,7 @@ import React from 'react'
 
 import { useGetCity } from '#city/hooks'
 import { getEnergyUsagePercent } from '#helpers/energy'
-import { transformDecimals } from '#helpers/transform'
+import { formatCompact, formatInteger } from '#helpers/number'
 import { EnergyReadout } from '#ui/energy-readout'
 import { DashboardCard, queryCardState } from '#location/dashboard/card'
 
@@ -25,9 +25,9 @@ export const EnergyCard: React.FC<{ cityId: string }> = ({ cityId }) => {
           <EnergyReadout consumption={city.energy_consumption} production={city.energy} lede="" />
           <p className="m-0 flex justify-between gap-2 text-meta">
             {margin >= 0 ? (
-              <span className="text-terminal">Réserve <span className="font-mono tabular-nums">+{transformDecimals(margin)}</span></span>
+              <span className="text-terminal">Réserve <span className="font-mono tabular-nums" title={formatInteger(margin)}>+{formatCompact(margin)}</span></span>
             ) : (
-              <span className="text-danger">Déficit <span className="font-mono tabular-nums">−{transformDecimals(-margin)}</span></span>
+              <span className="text-danger">Déficit <span className="font-mono tabular-nums" title={formatInteger(-margin)}>−{formatCompact(-margin)}</span></span>
             )}
             <span className="font-mono tabular-nums text-label">
               {Math.round(getEnergyUsagePercent(city.energy_consumption, city.energy))} %

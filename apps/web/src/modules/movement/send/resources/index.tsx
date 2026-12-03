@@ -4,6 +4,7 @@ import classNames from 'classnames'
 import { ResourceLabel } from '#ui/resource/resource-label'
 import { resourceLabel } from '#ui/resource/resources'
 import { MovementSendCargo } from '#movement/send/search'
+import { formatInteger } from '#helpers/number'
 
 interface Props {
   cargo: MovementSendCargo
@@ -15,7 +16,6 @@ interface Props {
   onChange: (cargo: MovementSendCargo) => void
 }
 
-const formatAmount = (value: number): string => new Intl.NumberFormat('fr-FR').format(value)
 
 const ROWS: { key: keyof MovementSendCargo, label: string }[] = ([ 'plastic', 'mushroom', 'plasma', 'water' ] as const)
   .map(key => ({ key, label: resourceLabel(key) }))
@@ -37,7 +37,7 @@ export const MovementSendResources: React.FC<Props> = ({
       <legend className="mb-2 px-0 field-label">Cargaison</legend>
       <div className="space-y-1">
         <p className={classNames('m-0 text-meta tabular-nums', over ? 'text-danger' : 'text-amber-dim')}>
-          Charge {formatAmount(usedCapacity)} / {formatAmount(capacity)}
+          Charge {formatInteger(usedCapacity)} / {formatInteger(capacity)}
         </p>
         <div className="h-1.5 overflow-hidden rounded-sm bg-chrome" aria-hidden>
           <div

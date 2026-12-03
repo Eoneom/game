@@ -6,6 +6,7 @@ import { useListCities } from '#city/hooks'
 import { Button } from '#ui/button'
 import { ResourceList } from '#ui/resource/resource-list'
 import { OBJECTIVE_COPY } from '#objective/translations'
+import { formatInteger } from '#helpers/number'
 
 /** The non-zero resources of a reward, with their icons (shared `ResourceList`, slice 067). */
 export const RewardLine: React.FC<{ reward: Partial<Resource>, className?: string }> = ({ reward, className }) => (
@@ -32,7 +33,7 @@ export const ObjectiveProgress: React.FC<{ progress: ObjectiveView['progress'], 
         <div className="h-full bg-gradient-to-r from-copper to-amber" style={{ width: `${Math.round(ratio * 100)}%` }} />
       </div>
       <span className="shrink-0 font-mono text-meta tabular-nums text-ink">
-        {progress.current.toLocaleString('fr-FR')} / {progress.target.toLocaleString('fr-FR')}
+        {formatInteger(progress.current)} / {formatInteger(progress.target)}
       </span>
     </div>
   )

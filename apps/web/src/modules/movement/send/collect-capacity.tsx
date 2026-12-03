@@ -1,6 +1,6 @@
 import React from 'react'
 
-import { formatAmount } from '#map/wreckage'
+import { formatInteger } from '#helpers/number'
 
 const CAPACITY_TOO_LOW = 'Capacité insuffisante pour tout ramasser'
 
@@ -10,9 +10,9 @@ export const MovementSendCollectCapacity: React.FC<{ capacity: number; knownTota
   return (
     <section className="space-y-1" aria-label="Capacité de récupération">
       <p className="m-0 text-body text-amber-dim">
-        Capacité <span className="font-mono tabular-nums text-amber">{formatAmount(capacity)}</span>
+        Capacité <span className="font-mono tabular-nums text-amber">{formatInteger(capacity)}</span>
         {knownTotal !== null && (
-          <> / épaves connues <span className="font-mono tabular-nums text-amber">{formatAmount(knownTotal)}</span></>
+          <> / épaves connues <span className="font-mono tabular-nums text-amber">{formatInteger(knownTotal)}</span></>
         )}
       </p>
       {knownTotal !== null && (

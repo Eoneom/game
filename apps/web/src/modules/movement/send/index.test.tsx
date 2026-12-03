@@ -374,7 +374,7 @@ describe('MovementSendWizard (slice 045)', () => {
       // No fallback to « destination »: the origin cell is allowed for « Récupérer ».
       expect(onStateChange).not.toHaveBeenCalledWith(expect.objectContaining({ step: 'destination' }), expect.anything())
       expect(screen.getByText('Épaves vues il y a 2 h : la quantité a pu changer.')).toBeInTheDocument()
-      expect(screen.getByText('5min 0s')).toBeInTheDocument()
+      expect(screen.getByText('5 min 00 s')).toBeInTheDocument()
     })
   })
 })

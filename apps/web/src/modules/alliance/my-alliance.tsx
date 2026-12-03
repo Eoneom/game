@@ -6,7 +6,7 @@ import {
 } from '@eoneom/api-client'
 
 import { client } from '#helpers/api'
-import { formatDate } from '#helpers/transform'
+import { GameTime } from '#ui/game-time'
 import { Button } from '#ui/button'
 import { ConfirmButton } from '#ui/confirm-button'
 import { CoordinatesLink } from '#ui/coordinates-link'
@@ -23,6 +23,7 @@ import { AllianceRanks } from '#ranking/alliance-ranks'
 import { PlayerLink } from '#player/link'
 import { RANKING_ALLIANCE_MIN_MEMBERS } from '#ranking/translations'
 import { RouteRefusals } from '#route/refusals'
+import { EmptyState } from '#ui/state'
 
 type MyAllianceData = NonNullable<AllianceMineDataResponse['alliance']>
 type Member = MyAllianceData['members'][number]
@@ -69,14 +70,14 @@ const ReceivedApplications: React.FC = () => {
   return (
     <section className="space-y-2">
       <h3 className={sectionTitleClass}>Candidatures</h3>
-      {received.length === 0 && <p className="m-0 text-body text-label">Aucune candidature en attente.</p>}
+      {received.length === 0 && <EmptyState>Aucune candidature en attente.</EmptyState>}
       <ul className="m-0 list-none space-y-2 p-0">
         {received.map(application => (
           <li key={application.id} className="space-y-1 rounded-sm border border-rust/30 p-2">
             <div className="flex items-center justify-between gap-2">
               <div>
                 <div className="text-body"><PlayerLink id={application.player.id} name={application.player.name} /></div>
-                <div className="text-caption text-label">Le {formatDate(application.created_at)}</div>
+                <div className="text-caption text-label"><GameTime at={application.created_at} /></div>
               </div>
               <div className="flex gap-2">
                 <Button disabled={accept.isPending} onClick={() => accept.mutate(application.id)}>Accepter</Button>
@@ -221,7 +222,7 @@ export const MyAlliance: React.FC<{
       <header className="space-y-1">
         <h2 className="m-0 text-heading text-amber">{allianceDisplayName(alliance.name, alliance.tag)}</h2>
         <p className="m-0 text-meta text-label">
-          Votre rôle : {AllianceRoleLabels[alliance.viewer_role]} — fondée le {formatDate(alliance.created_at)}
+          Votre rôle : {AllianceRoleLabels[alliance.viewer_role]} — fondée <GameTime at={alliance.created_at} />
         </p>
         {alliance.description
           ? <p className="m-0 whitespace-pre-wrap text-body text-amber-dim"><LinkifiedText text={alliance.description} /></p>

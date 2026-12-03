@@ -4,12 +4,13 @@ import { useRouterState } from '@tanstack/react-router'
 
 import type { City, Outpost } from '#types'
 import { useNow } from '#hook/now'
-import { formatCompactAmount, formatCompactDuration, transformDecimals } from '#helpers/transform'
+import { formatCompact, formatInteger } from '#helpers/number'
+import { formatDuration } from '#helpers/duration'
 import { getEnergyDisplayStatus } from '#helpers/energy'
 import { ResourceIcon } from '#ui/resource/resources'
 import { HeaderResourcePanel, RESOURCE_PANEL_ID } from '#ui/header/resources/panel'
 import { useResourcePanel } from '#ui/header/resources/context'
-import { formatExactAmount, WAREHOUSE_WARN_RATIO } from '#ui/header/resources/format'
+import { WAREHOUSE_WARN_RATIO } from '#ui/header/resources/format'
 
 /** Stock `elapsedMs` after the fetch at the production rate, capped by the warehouse (never lowered). */
 export const tickedStock = ({ value, perSecond, elapsedMs, capacity }: {
@@ -26,7 +27,7 @@ export const tickedStock = ({ value, perSecond, elapsedMs, capacity }: {
 /** « +640/h », « −12/h ». */
 export const formatHourlyRate = (perSecond: number): string => {
   const hourly = Math.round(perSecond * 3600)
-  return `${hourly < 0 ? '−' : '+'}${transformDecimals(Math.abs(hourly))}/h`
+  return `${hourly < 0 ? '−' : '+'}${formatCompact(Math.abs(hourly))}/h`
 }
 
 interface StockCounterProps {
@@ -61,9 +62,9 @@ const StockCounter: React.FC<StockCounterProps> = ({ name, icon, value, perSecon
   const fillPct = limited ? Math.min(100, Math.max(0, value / capacity * 100)) : 0
   const toFull = capacity !== undefined && capacity > 0 && perSecond > 0 && !full ? (capacity - value) / perSecond : null
   const title = [
-    `${name} : ${formatExactAmount(value)}${capacity !== undefined ? ` / ${formatExactAmount(capacity)}` : ''}`,
+    `${name} : ${formatInteger(value)}${capacity !== undefined ? ` / ${formatInteger(capacity)}` : ''}`,
     formatHourlyRate(perSecond),
-    capacity === undefined ? 'stockage illimité' : full ? 'Plein' : toFull !== null ? `plein dans ${formatCompactDuration(toFull)}` : null,
+    capacity === undefined ? 'stockage illimité' : full ? 'Plein' : toFull !== null ? `plein dans ${formatDuration(toFull)}` : null,
   ].filter(Boolean).join(' · ')
 
   return (
@@ -85,9 +86,9 @@ const StockCounter: React.FC<StockCounterProps> = ({ name, icon, value, perSecon
         <span aria-hidden className={classNames('font-mono text-body font-medium tabular-nums', full ? 'text-danger' : 'text-amber')}>
           {/* Shape cue next to the red (accessibility pass): a full store is not told by colour alone. */}
           {full ? <FullMark /> : null}
-          {transformDecimals(Math.floor(value))}
+          {formatCompact(Math.floor(value))}
           {limited ? (
-            <span className="ml-0.5 text-caption font-normal text-label" data-capacity>/ {formatCompactAmount(capacity)}</span>
+            <span className="ml-0.5 text-caption font-normal text-label" data-capacity>/ {formatCompact(capacity)}</span>
           ) : null}
           {near ? <span className="ml-1 inline-block h-1.5 w-1.5 rounded-full bg-danger align-middle" data-warning="near" /> : null}
         </span>
@@ -113,7 +114,7 @@ const EnergyCounter: React.FC<{ consumption: number, production: number, expande
 }) => {
   const status = getEnergyDisplayStatus(consumption, production)
   const surplus = production - consumption
-  const title = `Énergie : ${formatExactAmount(consumption)} consommée / ${formatExactAmount(production)} produite`
+  const title = `Énergie : ${formatInteger(consumption)} consommée / ${formatInteger(production)} produite`
   return (
     <button
       type="button"
@@ -127,10 +128,10 @@ const EnergyCounter: React.FC<{ consumption: number, production: number, expande
       <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center text-label"><ResourceIcon resource="energy" /></span>
       <span className="flex flex-col leading-none">
         <span aria-hidden className={classNames('font-mono text-body font-medium tabular-nums', status === 'danger' ? 'text-danger' : status === 'warn' ? 'text-amber' : 'text-terminal')}>
-          {transformDecimals(consumption)}/{transformDecimals(production)}
+          {formatCompact(consumption)}/{formatCompact(production)}
         </span>
         <span aria-hidden className={classNames('font-mono text-caption tabular-nums', surplus < 0 ? 'text-danger' : 'text-terminal')}>
-          {surplus < 0 ? '−' : '+'}{transformDecimals(Math.abs(surplus))} libre
+          {surplus < 0 ? '−' : '+'}{formatCompact(Math.abs(surplus))} libre
         </span>
       </span>
       <span className="sr-only">{`${title}. Afficher le détail de la production.`}</span>

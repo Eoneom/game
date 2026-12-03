@@ -6,7 +6,8 @@ import { useListBuildings } from '#building/hooks'
 import { useMyExchangeOrders } from '#exchange/hooks'
 import { ExchangeResourceLabels, ExchangeSideLabels } from '#exchange/translations'
 import { ExchangePrice } from '#exchange/amounts'
-import { DashboardCard, DashboardEmpty, DashboardLink, queryCardState } from '#location/dashboard/card'
+import { DashboardCard, DashboardLink, queryCardState } from '#location/dashboard/card'
+import { EmptyState } from '#ui/state'
 
 const MAX_ORDERS = 3
 
@@ -63,7 +64,7 @@ export const ExchangeOrdersCard: React.FC<{ cityId: string }> = ({ cityId }) => 
             </span>
           </p>
           {orders.length === 0 ? (
-            <DashboardEmpty cta={{ label: 'Placer un ordre', to: '/exchange' }}>Aucun ordre ouvert.</DashboardEmpty>
+            <EmptyState cta={{ label: 'Placer un ordre', to: '/exchange' }}>Aucun ordre ouvert.</EmptyState>
           ) : (
             <ul className="m-0 list-none space-y-2 p-0">
               {visible.map(order => <OrderLine key={order.id} order={order} />)}

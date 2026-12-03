@@ -7,6 +7,7 @@ import { isError } from '#helpers/assertion'
 import { translateError } from '#helpers/error-translations'
 import { useAuth } from '#auth/context'
 import { setGuildArtFaction } from '#guild/art'
+import { formatInteger } from '#helpers/number'
 
 /** Query keys of slice 056. */
 const guildKeys = {
@@ -127,7 +128,7 @@ export const useDeliverGuildJob = () => useGuildMutation(
 
 export const useConvertInHouse = () => useGuildMutation(
   (token, input: Parameters<typeof client.guild.convert>[1]) => client.guild.convert(token, input),
-  output => `Conversion faite : ${(output.received ?? 0).toLocaleString('fr-FR')} reçus`
+  output => `Conversion faite : ${formatInteger(output.received ?? 0)} reçus`
 )
 
 export const useRaiseBuilding = () => useGuildMutation(

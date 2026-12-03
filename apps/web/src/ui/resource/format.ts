@@ -1,11 +1,11 @@
-import { transformDecimals } from '#helpers/transform'
+import { formatCompact, formatInteger } from '#helpers/number'
 import { RESOURCE_KEYS, ResourceAmounts, ResourceKey, amountName, resourceLabel } from '#ui/resource/resources'
 
 export type AmountFormat = 'full' | 'compact'
 
-/** « 12 480 » (full) or the compact « 12.48k » of the HUD (part 2 of slice 067 turns it French). */
+/** « 12 480 » (full) or « 12,4 k » (compact, slice 067 §3.3). */
 export const formatAmount = (amount: number, format: AmountFormat = 'full'): string =>
-  format === 'compact' ? transformDecimals(amount) : Math.floor(amount).toLocaleString('fr-FR')
+  format === 'compact' ? formatCompact(amount) : formatInteger(amount)
 
 /** « 420 plastique », « 30 eau pure »: names are invariable. */
 export const formatResourceAmount = (resource: ResourceKey, amount: number, format: AmountFormat = 'full'): string =>

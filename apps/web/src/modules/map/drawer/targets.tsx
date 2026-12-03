@@ -12,10 +12,10 @@ import {
   BALANCE_LABELS,
   Balance,
   balanceOf,
-  formatReportAge,
   formatStrength,
   reportAgeClass,
 } from '#map/overlays'
+import { formatGameTime } from '#ui/game-time'
 
 export const NO_REPORT = 'Aucun rapport d\'espionnage — envoyez des éclaireurs'
 
@@ -34,7 +34,7 @@ const AGE_CLASS = {
 /** Spy report age badge: solid when fresh, faded 6–24 h, outline only past 24 h. */
 const ReportAgeBadge: React.FC<{ recordedAt: number; now: number }> = ({ recordedAt, now }) => (
   <span className={classNames('inline-block rounded-sm px-1.5 text-caption tabular-nums', AGE_CLASS[reportAgeClass(recordedAt, now)])}>
-    {formatReportAge(recordedAt, now)}
+    {formatGameTime(recordedAt, now)}
   </span>
 )
 
@@ -44,7 +44,7 @@ export const IntelSummary: React.FC<{ intel: WorldTargetIntel; attack: number; n
   return (
     <div className="space-y-1">
       <p className="m-0 text-meta text-label">
-        Rapport niv. {intel.tier} · il y a <ReportAgeBadge recordedAt={intel.recorded_at} now={now} />
+        Rapport niv. {intel.tier} · <ReportAgeBadge recordedAt={intel.recorded_at} now={now} />
         {(intel.relic_count ?? 0) > 0 && <span className="ml-2 text-amber" title="Reliques repérées par ce rapport">✦</span>}
       </p>
       <p className="m-0 font-mono text-meta tabular-nums text-ink">

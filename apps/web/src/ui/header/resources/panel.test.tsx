@@ -70,8 +70,8 @@ describe('HeaderResourcePanel', () => {
     const plastic = within(row(stocks, 'Plastique'))
     expect(plastic.getByText('90 %')).toBeInTheDocument()
     expect(plastic.getByRole('progressbar', { name: 'Remplissage Plastique' })).toHaveAttribute('aria-valuenow', '90')
-    expect(plastic.getByText('~1min 40s')).toBeInTheDocument()
-    expect(plastic.getByText('~3.6k/h')).toBeInTheDocument()
+    expect(plastic.getByText('~1 min')).toBeInTheDocument()
+    expect(plastic.getByText('~3,6 k/h')).toBeInTheDocument()
 
     const plasma = within(row(stocks, 'Plasma'))
     expect(plasma.getByText('illimitée')).toBeInTheDocument()
@@ -94,7 +94,7 @@ describe('HeaderResourcePanel', () => {
     expect(headers).toEqual([ 'Ressource', 'Base', 'Terrain', 'Faction', 'Techno', 'Énergie', 'Actuelle' ])
 
     const plastic = within(row(breakdown, 'Plastique')).getAllByRole('cell').map(cell => cell.textContent)
-    expect(plastic).toEqual([ '3.6k', '×1.2', '—', '+15 %', '80 %', '3.6k' ])
+    expect(plastic).toEqual([ '3,6\u202fk', '×1.2', '—', '+15 %', '80 %', '3,6\u202fk' ])
 
     const mushroom = within(row(breakdown, 'Champignon')).getAllByRole('cell').map(cell => cell.textContent)
     expect(mushroom[2]).toBe('+10 %')

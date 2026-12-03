@@ -102,21 +102,3 @@ export const DashboardCard: React.FC<Props> = ({
     </section>
   )
 }
-
-/** Empty state sentence with an optional call to action link. */
-export const DashboardEmpty: React.FC<{
-  children: React.ReactNode
-  cta?: { label: string, to: string, params?: Record<string, string>, search?: Record<string, string> }
-}> = ({ children, cta }) => (
-  <p className="m-0 text-meta text-amber-dim">
-    {children}
-    {cta ? (
-      <>
-        {' '}
-        <DashboardLink to={cta.to} params={cta.params} search={cta.search} className="text-amber">
-          {cta.label}
-        </DashboardLink>
-      </>
-    ) : null}
-  </p>
-)

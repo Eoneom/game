@@ -1,6 +1,6 @@
 import type { CellState, Coordinates, VisionSource } from '@eoneom/api-client'
 
-import { formatSentAgo } from '#movement/send/recent-targets'
+import { formatGameTime } from '#ui/game-time'
 
 /** Copy of the fog of war (slice 064), in the game's voice. */
 export const FOG_COPY = {
@@ -20,11 +20,11 @@ export const FOG_COPY = {
 } as const
 
 /** « vu il y a 3 j » next to a remembered settlement (a sighting, slice 064). */
-export const seenLabel = (seen_at: number, now: number = Date.now()): string => `vu ${formatSentAgo(seen_at, now)}`
+export const seenLabel = (seen_at: number, now: number = Date.now()): string => `vu ${formatGameTime(seen_at, now)}`
 
 /** « Vu il y a 3 j : la situation a pu changer » in the cell menu of a remembered settlement. */
 export const staleHint = (seen_at: number, now: number = Date.now()): string =>
-  `Vu ${formatSentAgo(seen_at, now)} : la situation a pu changer`
+  `Vu ${formatGameTime(seen_at, now)} : la situation a pu changer`
 
 const distance = (a: Coordinates, b: Coordinates): number => Math.abs(a.x - b.x) + Math.abs(a.y - b.y)
 

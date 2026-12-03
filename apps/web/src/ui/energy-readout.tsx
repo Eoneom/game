@@ -6,7 +6,7 @@ import {
   getEnergyDisplayStatus,
   getEnergyUsagePercent,
 } from '#helpers/energy'
-import { transformDecimals } from '#helpers/transform'
+import { formatCompact, formatInteger } from '#helpers/number'
 import { ResourceIcon } from '#ui/resource/resources'
 
 const formatSolarCoeff = (value: number): string => {
@@ -94,11 +94,11 @@ export const EnergyReadout: React.FC<Props> = ({
               </span>
               <span className="truncate">Ville</span>
             </span>
-            <span className={classNames('text-right font-mono text-body tabular-nums', statusTextClass[status])}>
-              {transformDecimals(consumption)}
+            <span className={classNames('text-right font-mono text-body tabular-nums', statusTextClass[status])} title={formatInteger(consumption)}>
+              {formatCompact(consumption)}
             </span>
-            <span className="text-right font-mono text-meta tabular-nums text-amber-dim">
-              {transformDecimals(baseProduction)}
+            <span className="text-right font-mono text-meta tabular-nums text-amber-dim" title={formatInteger(baseProduction)}>
+              {formatCompact(baseProduction)}
             </span>
             <span className="text-right font-mono text-body tabular-nums text-label">
               {formatPhotovoltaicCoeff(photovoltaicOptimizationLevel)}
@@ -106,8 +106,8 @@ export const EnergyReadout: React.FC<Props> = ({
             <span className="text-right font-mono text-body tabular-nums text-label">
               {formatSolarCoeff(solarCoefficient)}
             </span>
-            <span className={classNames('text-right font-mono text-body tabular-nums', statusTextClass[status])}>
-              {transformDecimals(production)}
+            <span className={classNames('text-right font-mono text-body tabular-nums', statusTextClass[status])} title={formatInteger(production)}>
+              {formatCompact(production)}
             </span>
           </div>
         </div>
@@ -116,8 +116,8 @@ export const EnergyReadout: React.FC<Props> = ({
       <div>
         <div className={classNames('flex justify-between text-amber-dim', labelClass)}>
           <span>{energyLabel}</span>
-          <span className={classNames('tabular-nums', !dense && 'font-mono', statusTextClass[status])}>
-            {transformDecimals(consumption)} / {transformDecimals(production)}
+          <span className={classNames('tabular-nums', !dense && 'font-mono', statusTextClass[status])} title={`${formatInteger(consumption)} / ${formatInteger(production)}`}>
+            {formatCompact(consumption)} / {formatCompact(production)}
           </span>
         </div>
         <progress

@@ -3,7 +3,7 @@ import React from 'react'
 import { queryCardState } from '#location/dashboard/card'
 import { useCountdownRefetch } from '#location/dashboard/refetch'
 import { troopKeys, useCityRecruitQueue, useListCityTroops } from '#troop/hooks'
-import { TroopTranslations } from '#troop/translations'
+import { EntityLink } from '#ui/entity-link'
 import { DashboardQueueCard } from '#city/dashboard/queue-card'
 
 /** « Recrutement » (slice 042): the running batch and the waiting batches (one `GET /city/:city_id/troop`). */
@@ -26,13 +26,13 @@ export const RecruitmentQueueCard: React.FC<{ cityId: string }> = ({ cityId }) =
       onRetry={() => void troopsQuery.refetch()}
       onJobDone={refetch}
       active={running && recruitment ? {
-        label: `${recruitment.remaining_count} ${TroopTranslations[running.code].name}`,
+        label: <>{recruitment.remaining_count} <EntityLink kind="troop" code={running.code} cityId={cityId} /></>,
         startAt: recruitment.started_at,
         endAt: recruitment.finish_at,
       } : null}
       waiting={queue.map(item => ({
         id: item.id,
-        label: `${item.count} ${TroopTranslations[item.troop_code].name}`,
+        label: <>{item.count} <EntityLink kind="troop" code={item.troop_code} cityId={cityId} /></>,
       }))}
       limit={limit}
       footer={limit === 0 ? 'Construisez un Centre de commandement pour mettre des lots en file.' : undefined}

@@ -4,7 +4,7 @@ import { MovementAction, MovementKind } from '@eoneom/api-client'
 
 import { LayoutDetailsContent } from '#ui/layout/details/content'
 import { EntityThumb } from '#ui/entity-thumb'
-import { formatTime } from '#helpers/transform'
+import { formatDuration } from '#helpers/duration'
 import { useNow } from '#hook/now'
 import { CombatStrategyLabels, MovementActionLabels } from '#movement/translations'
 import { TroopTranslations } from '#troop/translations'
@@ -113,7 +113,7 @@ export const MovementDetails: React.FC<Props> = ({ movementId, movement, showMap
         {!movement.battle_id && (
           <p className="details-meta">
             Arrivée dans{' '}
-            <span className="font-mono tabular-nums text-amber">{remaining > 0 ? formatTime(remaining) : 'Arrivée…'}</span>
+            <span className="font-mono tabular-nums text-amber">{remaining > 0 ? formatDuration(remaining, 'precise') : 'Arrivée…'}</span>
           </p>
         )}
         {Number.isFinite(movement.departure_at) && (

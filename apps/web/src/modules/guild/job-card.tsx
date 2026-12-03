@@ -2,15 +2,15 @@ import React from 'react'
 import classNames from 'classnames'
 import type { GuildJobView, GuildPlaceView, GuildOverviewDataResponse } from '@eoneom/api-client'
 
-import { BuildingTranslations } from '#building/translations'
 import { DefenseTranslations } from '#defense/translations'
-import { TechnologyTranslations } from '#technology/translations'
 import { PlayerLink } from '#player/link'
 import { Button } from '#ui/button'
 import { ConfirmButton } from '#ui/confirm-button'
 import { CoordinatesLink } from '#ui/coordinates-link'
 import { ResourceAmount } from '#ui/resource/resource-amount'
 import { ResourceList } from '#ui/resource/resource-list'
+import { GameTime } from '#ui/game-time'
+import { EntityLink } from '#ui/entity-link'
 import { resourceLabel } from '#ui/resource/resources'
 import {
   useAbandonGuildJob,
@@ -19,6 +19,7 @@ import {
   useTakeGuildJob,
 } from '#guild/hooks'
 import { GUILD_COPY, JOB_STATUS_LABELS, formatDelay } from '#guild/translations'
+import { formatInteger } from '#helpers/number'
 
 /** « Bastion (Joueur) · (3, 4) », the coordinates as a link; hidden coordinates say so. */
 const Place: React.FC<{ value: GuildPlaceView | undefined }> = ({ value }) => {
@@ -38,11 +39,11 @@ const jobParamLines = (job: GuildJobView): { key: string, node: React.ReactNode 
   if (p.destination) add('destination', <>Destination : <Place value={p.destination} /></>)
   if (p.source) add('source', <>{p.source_kind === 'outpost' ? 'Avant-poste' : 'Épaves'} : <Place value={p.source} /></>)
   if (p.target) add('target', <>Cible : <Place value={p.target} /></>)
-  if (p.building_code) add('building', `Bâtiment : ${BuildingTranslations[p.building_code].name}`)
-  if (p.technology_code) add('technology', `Technologie : ${TechnologyTranslations[p.technology_code].name} (niveau ${(p.level ?? 0) + 1})`)
-  if (p.defense_code) add('defense', `Défense : ${p.count ?? 0} × ${DefenseTranslations[p.defense_code].name}`)
+  if (p.building_code) add('building', <>Bâtiment : <EntityLink kind="building" code={p.building_code} /></>)
+  if (p.technology_code) add('technology', <>Technologie : <EntityLink kind="technology" code={p.technology_code} /> (niveau {(p.level ?? 0) + 1})</>)
+  if (p.defense_code) add('defense', <>Défense : {p.count ?? 0} × <EntityLink kind="defense" code={p.defense_code} /></>)
   if (p.engineers) add('engineers', `${p.engineers} ingénieurs`)
-  if (p.min_power) add('power', `Puissance minimale ${p.min_power.toLocaleString('fr-FR')}`)
+  if (p.min_power) add('power', `Puissance minimale ${formatInteger(p.min_power)}`)
   if (p.hours) add('hours', `Durée ${p.hours} h`)
   if (p.days) add('days', `Durée ${p.days} jours`)
   if (p.radius) add('radius', `Rayon ${p.radius}`)
@@ -91,7 +92,7 @@ export const GuildJobCard: React.FC<{
         {job.held.plastic + job.held.mushroom + job.held.plasma > 0 ? <span className="text-label"> · en dépôt : <ResourceList amounts={job.held} /></span> : null}
       </p>
       <p className="m-0 text-caption text-muted">
-        Publiée il y a {formatDelay(now - job.posted_at)} ·{' '}
+        Publiée <GameTime at={job.posted_at} /> ·{' '}
         {job.status === 'taken' && job.deadline_at ? `échéance dans ${formatDelay(job.deadline_at - now)}` : `délai de livraison ${formatDelay(job.deadline_ms)}`}
         {job.progress?.stay_since ? ` · sur place depuis ${formatDelay(now - job.progress.stay_since)}` : ''}
         {job.progress?.stage === 'delivery' ? ' · marchandise en route' : ''}

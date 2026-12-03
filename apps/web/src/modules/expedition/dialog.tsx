@@ -15,6 +15,7 @@ import { useChooseExpeditionChoice, useExpeditionEvent } from '#expedition/hooks
 import { STANCE_LABELS, dangerLabel, timeoutLine } from '#expedition/translations'
 import { CoordinatesLink } from '#ui/coordinates-link'
 import { LinkifiedText } from '#ui/linkified-text'
+import { formatInteger } from '#helpers/number'
 
 /** Stance tags in the 040 tones: bold reads as danger, careful as amber, leave stays neutral. */
 const STANCE_TAG_CLASS: Record<Stance, string> = {
@@ -26,7 +27,7 @@ const STANCE_TAG_CLASS: Record<Stance, string> = {
 /** « Vos troupes : 12 Éclaireurs, 4 Transporteurs (cap. 4 800) » */
 export const troopsLine = (view: Pick<ExpeditionEventView, 'troops' | 'transport_capacity'>): string => {
   const units = view.troops.map(troop => `${troop.count} ${TroopTranslations[troop.code].name}`).join(', ')
-  return `Vos troupes : ${units || 'aucune'} (cap. ${new Intl.NumberFormat('fr-FR').format(view.transport_capacity)})`
+  return `Vos troupes : ${units || 'aucune'} (cap. ${formatInteger(view.transport_capacity)})`
 }
 
 const Result: React.FC<{ view: ExpeditionEventView }> = ({ view }) => {

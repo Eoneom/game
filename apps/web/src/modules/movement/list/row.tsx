@@ -2,7 +2,7 @@ import React from 'react'
 import classNames from 'classnames'
 import { MovementAction } from '@eoneom/api-client'
 
-import { formatTime } from '#helpers/transform'
+import { formatDuration } from '#helpers/duration'
 import { MovementItem } from '#types'
 import { CargoIcons } from '#movement/cargo-icons'
 import { formatArrivalClock, secondsUntil } from '#movement/clock'
@@ -58,7 +58,7 @@ export const ArrivalCountdown: React.FC<{ arrive_at: number; now: number; battle
   const remaining = secondsUntil(arrive_at, now)
   return (
     <span className={classNames('font-mono tabular-nums', danger ? 'text-danger' : 'text-amber')}>
-      {remaining > 0 ? formatTime(remaining) : 'Arrivée…'}
+      {remaining > 0 ? formatDuration(remaining, 'precise') : 'Arrivée…'}
     </span>
   )
 }
@@ -67,7 +67,7 @@ export const ArrivalCountdown: React.FC<{ arrive_at: number; now: number; battle
 const WaitingOrders: React.FC<{ siteEventId: string; expires_at: number; now: number }> = ({ siteEventId, expires_at, now }) => (
   <span className="inline-flex flex-wrap items-center gap-2">
     <span className="inline-block rounded-sm border border-amber/60 bg-chrome px-1.5 py-0.5 text-caption text-amber">En attente d&apos;ordres</span>
-    <span className="font-mono tabular-nums text-label">{formatTime(secondsUntil(expires_at, now))}</span>
+    <span className="font-mono tabular-nums text-label">{formatDuration(secondsUntil(expires_at, now), 'precise')}</span>
     <Link
       to="/expedition/$siteEventId"
       params={{ siteEventId }}

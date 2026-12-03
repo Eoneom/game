@@ -19,7 +19,7 @@ describe('HUD clock (slice 057)', () => {
 
   it('formats the server time and the countdown', () => {
     expect(formatParisTime(Date.UTC(2026, 10, 28, 11, 4))).toBe('12:04')
-    expect(formatResetCountdown((15 * 60 + 56) * 60_000)).toBe('15:56')
-    expect(formatResetCountdown(42 * 60_000 - 1)).toBe('0:42')
+    expect(formatResetCountdown((15 * 60 + 56) * 60_000)).toBe('15 h 56')
+    expect(formatResetCountdown(42 * 60_000 - 1)).toBe('42 min')
   })
 })

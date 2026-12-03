@@ -33,6 +33,7 @@ import {
   formatDelay,
 } from '#guild/translations'
 import { ResourceAmount } from '#ui/resource/resource-amount'
+import { formatInteger } from '#helpers/number'
 
 const CONVERTIBLES: GuildConvertible[] = [ 'plastic', 'mushroom', 'plasma' ]
 
@@ -131,7 +132,7 @@ const HouseForm: React.FC<{ overview: GuildOverviewDataResponse }> = ({ overview
   return (
     <div className="space-y-2">
       <p className="m-0 text-meta text-label">
-        Taux {Math.round(membership.house_rate * 100)} % · {membership.house_used.toLocaleString('fr-FR')} / {membership.house_limit.toLocaleString('fr-FR')} unités aujourd’hui
+        Taux {Math.round(membership.house_rate * 100)} % · {formatInteger(membership.house_used)} / {formatInteger(membership.house_limit)} unités aujourd’hui
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <span className="inline-block w-28">

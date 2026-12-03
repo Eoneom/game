@@ -6,7 +6,7 @@ import {
 } from '@eoneom/api-client'
 
 import { client } from '#helpers/api'
-import { formatDate } from '#helpers/transform'
+import { GameTime } from '#ui/game-time'
 import { Button } from '#ui/button'
 import {
   useAllianceAction,
@@ -14,7 +14,8 @@ import {
   useAllianceInvitations,
   useAllianceSearch,
 } from '#alliance/hooks'
-import { allianceDisplayName } from '#alliance/translations'
+import { AllianceLink } from '#alliance/link'
+import { EmptyState } from '#ui/state'
 
 export const fieldClass = 'w-full rounded-sm border border-edge bg-transparent px-3 py-2 text-body text-amber placeholder:text-muted focus:border-amber'
 export const sectionTitleClass = 'm-0 text-caption uppercase tracking-wider text-label'
@@ -97,12 +98,12 @@ const AllianceSearch: React.FC<{ appliedAllianceIds: Set<string> }> = ({ applied
         value={message}
         onChange={event => setMessage(event.target.value)}
       />
-      {!isFetching && alliances.length === 0 && <p className="m-0 text-body text-label">Aucune alliance trouvée.</p>}
+      {!isFetching && alliances.length === 0 && <EmptyState>Aucune alliance trouvée.</EmptyState>}
       <ul className="m-0 list-none space-y-2 p-0">
         {alliances.map(alliance => (
           <li key={alliance.id} className="flex items-center justify-between gap-2 rounded-sm border border-rust/30 p-2">
             <div>
-              <div className="text-body text-amber">{allianceDisplayName(alliance.name, alliance.tag)}</div>
+              <div className="text-body"><AllianceLink id={alliance.id} name={alliance.name} tag={alliance.tag} /></div>
               <div className="text-caption text-label">{alliance.member_count} membre{alliance.member_count > 1 ? 's' : ''}</div>
             </div>
             {appliedAllianceIds.has(alliance.id)
@@ -138,9 +139,9 @@ const PendingInvitations: React.FC = () => {
         {invitations.map(invitation => (
           <li key={invitation.id} className="flex items-center justify-between gap-2 rounded-sm border border-rust/30 p-2">
             <div>
-              <div className="text-body text-amber">{allianceDisplayName(invitation.alliance.name, invitation.alliance.tag)}</div>
+              <div className="text-body"><AllianceLink id={invitation.alliance.id} name={invitation.alliance.name} tag={invitation.alliance.tag} /></div>
               <div className="text-meta text-label">
-                Invité par {invitation.invited_by.name} — expire le {formatDate(invitation.expires_at)}
+                Invité par {invitation.invited_by.name} — expire <GameTime at={invitation.expires_at} />
               </div>
             </div>
             <div className="flex gap-2">
@@ -171,8 +172,8 @@ const OwnApplications: React.FC = () => {
         {sent.map(application => (
           <li key={application.id} className="flex items-center justify-between gap-2 rounded-sm border border-rust/30 p-2">
             <div>
-              <div className="text-body text-amber">{allianceDisplayName(application.alliance.name, application.alliance.tag)}</div>
-              <div className="text-caption text-label">Envoyée le {formatDate(application.created_at)}</div>
+              <div className="text-body"><AllianceLink id={application.alliance.id} name={application.alliance.name} tag={application.alliance.tag} /></div>
+              <div className="text-caption text-label">Envoyée <GameTime at={application.created_at} /></div>
             </div>
             <Button variant="ghost" disabled={withdraw.isPending} onClick={() => withdraw.mutate(application.id)}>
               Retirer
@@ -199,7 +200,7 @@ export const NoAlliance: React.FC<{ cooldownUntil: number | null }> = ({ cooldow
       </header>
       {cooldownUntil && (
         <p role="status" className="m-0 rounded-sm border border-danger/60 p-2 text-body text-amber">
-          Vous avez quitté une alliance : vous pourrez en rejoindre ou en fonder une à partir du {formatDate(cooldownUntil)}.
+          Vous avez quitté une alliance : vous pourrez en rejoindre ou en fonder une <GameTime at={cooldownUntil} />.
         </p>
       )}
       <PendingInvitations />

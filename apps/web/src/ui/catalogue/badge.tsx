@@ -1,7 +1,7 @@
 import React from 'react'
 import classNames from 'classnames'
 
-import { formatCompactDuration } from '#helpers/transform'
+import { formatDuration } from '#helpers/duration'
 import { CatalogueCardState, CatalogueKind } from '#ui/catalogue/state'
 
 type CatalogueBadgeTone = 'amber' | 'amber_outline' | 'red_outline' | 'grey' | 'red' | 'green'
@@ -31,7 +31,7 @@ export const catalogueBadge = (state: CatalogueCardState): CatalogueBadgeCopy | 
         detail: state.remaining_units !== undefined
           ? plural(state.remaining_units, 'restant')
           : state.remaining_seconds !== undefined
-            ? formatCompactDuration(state.remaining_seconds)
+            ? formatDuration(state.remaining_seconds)
             : undefined,
         tone: 'amber',
       }
@@ -62,7 +62,7 @@ export const catalogueBadge = (state: CatalogueCardState): CatalogueBadgeCopy | 
         detail: state.warehouse_too_small
           ? 'Entrepôt trop petit'
           : state.affordable_in_seconds !== undefined
-            ? `dans ${formatCompactDuration(state.affordable_in_seconds)}`
+            ? `dans ${formatDuration(state.affordable_in_seconds)}`
             : undefined,
         tone: 'red',
       }

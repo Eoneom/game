@@ -3,7 +3,8 @@ import { CombatStrategy, MovementAction, TroopCode, TroopMovementEstimateDataRes
 
 import { Button } from '#ui/button'
 import { EntityThumb } from '#ui/entity-thumb'
-import { formatSpeed, formatTime } from '#helpers/transform'
+import { formatSpeed } from '#helpers/transform'
+import { formatDuration } from '#helpers/duration'
 import { useNow } from '#hook/now'
 import { TroopTranslations } from '#troop/translations'
 import { troopImageSrc } from '#troop/image'
@@ -168,7 +169,7 @@ export const MovementSendStepSummary: React.FC<Props> = ({
               : <Line label="Distance">{formatCellDistance(distance)}</Line>}
             <Line label="Vitesse">{formatSpeed(estimate.speed)}</Line>
             {(estimate.regroup ?? 0) > 0 && <Line label="Regroupement">{estimate.regroup} s</Line>}
-            <Line label="Durée">{formatTime(Math.ceil(estimate.duration))}</Line>
+            <Line label="Durée">{formatDuration(Math.ceil(estimate.duration), 'precise')}</Line>
             <Line label="Arrivée prévue">
               <time dateTime={new Date(arrival).toISOString()} data-testid="estimated-arrival">
                 {formatArrivalClock(arrival, now)}

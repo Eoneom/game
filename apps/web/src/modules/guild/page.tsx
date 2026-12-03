@@ -7,6 +7,7 @@ import { GuildCatalogue } from '#guild/catalogue'
 import { useGuildOverview } from '#guild/hooks'
 import { MyGuild } from '#guild/my-guild'
 import { GUILD_COPY, formatDelay } from '#guild/translations'
+import { Loading } from '#ui/state'
 
 type GuildTab = 'guild' | 'catalogue' | 'board'
 
@@ -31,7 +32,7 @@ export const GuildsPage: React.FC = () => {
             Données indisponibles.{' '}
             <button type="button" className="cursor-pointer text-amber underline" onClick={() => void refetch()}>Réessayer</button>
           </p>
-        ) : <p className="m-0 text-meta text-label">Chargement…</p>
+        ) : <Loading />
       ) : (
         <>
           <div role="tablist" aria-label="Sections des guildes" className="flex gap-2">

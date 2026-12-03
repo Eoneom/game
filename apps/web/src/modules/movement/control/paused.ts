@@ -1,4 +1,4 @@
-import { formatTime } from '#helpers/transform'
+import { formatDuration } from '#helpers/duration'
 
 const pad = (value: number): string => String(value).padStart(2, '0')
 
@@ -15,5 +15,5 @@ export const pausedLine = (
     const until = new Date(movement.paused_until)
     return `Retardé jusqu'à ${pad(until.getHours())}:${pad(until.getMinutes())}`
   }
-  return `Regroupement : ${formatTime(Math.max(0, Math.ceil((movement.paused_until - now) / 1000)))}`
+  return `Regroupement : ${formatDuration(Math.max(0, Math.ceil((movement.paused_until - now) / 1000)), 'precise')}`
 }

@@ -6,7 +6,7 @@ import {
   type CommunicationMailBox,
 } from '@eoneom/api-client'
 
-import { formatDate } from '#helpers/transform'
+import { GameTime } from '#ui/game-time'
 import { Button } from '#ui/button'
 import { ConfirmButton } from '#ui/confirm-button'
 import { LinkifiedText } from '#ui/linkified-text'
@@ -32,7 +32,7 @@ export const MailDetails: React.FC<Props> = ({ mail, box, onReply, onDeleted }) 
         <h2 className="m-0 break-words text-heading text-amber">{mail.subject}</h2>
         <p className="m-0 text-meta text-amber-dim">
           De <strong>{mail.sender ? <PlayerLink id={mail.sender.id} name={mail.sender.name} /> : GAME_LETTER_SENDER_NAME}</strong>
-          {' '}à <strong><PlayerLink id={mail.recipient.id} name={mail.recipient.name} /></strong> · {formatDate(mail.sent_at)}
+          {' '}à <strong><PlayerLink id={mail.recipient.id} name={mail.recipient.name} /></strong> · <GameTime at={mail.sent_at} />
         </p>
       </header>
       <p className="m-0 max-w-[72ch] whitespace-pre-wrap break-words text-body text-ink"><LinkifiedText text={mail.body} /></p>

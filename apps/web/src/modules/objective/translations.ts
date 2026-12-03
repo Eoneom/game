@@ -5,6 +5,7 @@ import type {
   ObjectiveKind,
   TaskCode,
 } from '@eoneom/api-client'
+import { formatInteger } from '#helpers/number'
 
 /** Where a Guide hint's « Y aller » leads; city pages use the current city. The Enceinte is built from Défense (slice 066). */
 export type ObjectiveLinkTarget = 'building' | 'technology' | 'troop' | 'defense' | 'map' | 'exchange' | 'alliance' | 'guilds'
@@ -158,7 +159,7 @@ export const GUIDE_STEP_COPY: Record<GuideStepCode, GuideStepCopy> = {
 
 type TaskCopy = { title: string, describe: (target: number) => string }
 
-const count = (value: number): string => value.toLocaleString('fr-FR')
+const count = (value: number): string => formatInteger(value)
 
 /** French copy of the task pool (slice 052). */
 const TASK_COPY: Record<TaskCode, TaskCopy> = {
@@ -294,7 +295,7 @@ export const OBJECTIVE_COPY = {
   storyEmpty: 'Explorez les sites d\'intérêt pour découvrir des histoires.',
   storyHidden: '???',
   /** Lore story quests (slice 059 §5): the found count, never the target. */
-  loreFound: (count: number) => `${count.toLocaleString('fr-FR')} fragment${count > 1 ? 's' : ''} trouvé${count > 1 ? 's' : ''}`,
+  loreFound: (count: number) => `${formatInteger(count)} fragment${count > 1 ? 's' : ''} trouvé${count > 1 ? 's' : ''}`,
   privateBadge: 'Visible par vous seul',
   titleLabel: 'Titre affiché',
   noTitle: 'aucun',

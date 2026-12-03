@@ -1,7 +1,8 @@
-import { formatDate } from '#helpers/transform'
+import { GameTime } from '#ui/game-time'
 import { ReportTypeLabels } from '#communication/report/translations'
 import { CoordinatesLink } from '#ui/coordinates-link'
 import { Button } from '#ui/button'
+import { EmptyState, Loading } from '#ui/state'
 import { ReportItem } from '#types'
 import classNames from 'classnames'
 import React from 'react'
@@ -10,6 +11,8 @@ export type ReportReadFilter = boolean | undefined
 
 interface Props {
   reports: ReportItem[]
+  /** The first page is on its way. */
+  loading?: boolean
   currentPage: number
   total: number
   pageSize: number
@@ -28,8 +31,15 @@ const FILTERS: { label: string; value: ReportReadFilter }[] = [
   { label: 'Lus', value: true },
 ]
 
+const EMPTY_SENTENCES: Record<string, string> = {
+  undefined: 'Aucun rapport.',
+  false: 'Aucun rapport non lu.',
+  true: 'Aucun rapport lu.',
+}
+
 export const ReportList: React.FC<Props> = ({
   reports,
+  loading = false,
   currentPage,
   total,
   pageSize,
@@ -86,6 +96,7 @@ export const ReportList: React.FC<Props> = ({
           </div>
         </div>
       )}
+      {loading ? <Loading /> : reports.length === 0 ? <EmptyState>{EMPTY_SENTENCES[String(wasReadFilter)]}</EmptyState> : null}
       <ul className="m-0 list-none space-y-2 p-0">
         {reports.map(report => (
           <li
@@ -110,7 +121,7 @@ export const ReportList: React.FC<Props> = ({
                   {report.was_read ? null : <span className="ml-2 font-semibold normal-case tracking-normal text-amber">· non lu</span>}
                 </span>
                 <time dateTime={new Date(report.recorded_at).toISOString()}>
-                  {formatDate(report.recorded_at)}
+                  <GameTime at={report.recorded_at} />
                 </time>
               </span>
             </button>

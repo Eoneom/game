@@ -246,7 +246,7 @@ describe('BuildingQueueCard', () => {
     const card = region(/Construction/)
     expect(card).toHaveTextContent('Centre de recyclage 4 → 5')
     expect(within(card).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '60')
-    expect(card).toHaveTextContent('04:00')
+    expect(card).toHaveTextContent('4 min 00 s')
     const rows = within(card).getAllByRole('listitem')
     expect(rows[0]).toHaveTextContent('2. Ferme à champignons → 4')
     expect(rows[0]).toHaveTextContent('fin 14:32')
@@ -280,7 +280,9 @@ describe('ResearchQueueCard', () => {
     queryClient.setQueryData(activityKeys.city('c1'), activityData({ id: 'c1', name: 'Nouvelle-Rouille' }))
     wrap(<ResearchQueueCard cityId="c1" />)
 
-    expect(screen.getByText(/Agronomie 2 → 3/)).not.toHaveTextContent('Nouvelle-Rouille')
+    const summary = screen.getByText(/2 → 3/)
+    expect(summary).toHaveTextContent('Agronomie 2 → 3')
+    expect(summary).not.toHaveTextContent('Nouvelle-Rouille')
   })
 
   it('shows « Libre » with a call to action when idle', () => {

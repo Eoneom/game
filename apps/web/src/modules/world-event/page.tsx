@@ -9,6 +9,7 @@ import { cellKey, useWorldExploration } from '#map/hooks'
 import { movementSendPath, usePathNavigate, type MovementOrigin } from '#movement/navigation'
 import { Button } from '#ui/button'
 import { CoordinatesLink, useShowOnMap } from '#ui/coordinates-link'
+import { GameTime } from '#ui/game-time'
 import { LinkifiedText } from '#ui/linkified-text'
 import { ResourceAmount } from '#ui/resource/resource-amount'
 import { ResourceList } from '#ui/resource/resource-list'
@@ -24,6 +25,7 @@ import {
   formatPercent,
   worldEventName,
 } from '#world-event/translations'
+import { formatInteger } from '#helpers/number'
 
 const KIND_GLYPHS: Record<WorldEventView['kind'], string> = {
   horde: '🜂',
@@ -90,7 +92,7 @@ const HordeSection: React.FC<{ event: WorldEventView, origin: MovementOrigin | n
       {detail ? (
         <>
           <p className="m-0 text-meta text-ink">
-            Score : <span className="text-amber">{detail.me.score.toLocaleString('fr-FR')}</span>
+            Score : <span className="text-amber">{formatInteger(detail.me.score)}</span>
             {detail.me.rank ? ` · rang ${detail.me.rank}` : ''} · vagues tenues {detail.me.waves_held}, perdues {detail.me.waves_lost}
           </p>
           <section aria-label={WORLD_EVENT_COPY.myCities} className="space-y-1">
@@ -108,8 +110,8 @@ const HordeSection: React.FC<{ event: WorldEventView, origin: MovementOrigin | n
                 {detail.my_cities.map(city => (
                   <tr key={city.city_id} className="text-ink">
                     <td>{city.name} <CoordinatesLink coordinates={city.coordinates} /></td>
-                    <td>{city.city_power.toLocaleString('fr-FR')}</td>
-                    <td>{city.next_wave_power ? city.next_wave_power.toLocaleString('fr-FR') : '—'}</td>
+                    <td>{formatInteger(city.city_power)}</td>
+                    <td>{city.next_wave_power ? formatInteger(city.next_wave_power) : '—'}</td>
                     <td className="space-x-1">
                       {city.waves.map(wave => wave.result === null ? (
                         <span key={wave.wave} role="img" className="text-muted" aria-label={`Vague ${wave.wave} à venir`}>·</span>
@@ -142,7 +144,7 @@ const HordeSection: React.FC<{ event: WorldEventView, origin: MovementOrigin | n
                       {city.player_name} — {city.name} <CoordinatesLink coordinates={city.coordinates} />
                       {' · '}
                       <span className={city.next_wave_power > city.city_power ? 'text-danger' : 'text-label'}>
-                        vague {city.next_wave_power.toLocaleString('fr-FR')} / défense {city.city_power.toLocaleString('fr-FR')}
+                        vague {formatInteger(city.next_wave_power)} / défense {formatInteger(city.city_power)}
                       </span>
                     </span>
                     {origin ? (
@@ -164,7 +166,7 @@ const HordeSection: React.FC<{ event: WorldEventView, origin: MovementOrigin | n
               <ol className="m-0 list-none space-y-0.5 p-0 text-meta text-ink">
                 {detail.top.map(entry => (
                   <li key={entry.rank}>
-                    {entry.rank}. {entry.alliance_tag ? `[${entry.alliance_tag}] ` : ''}{entry.player_name} — {entry.score.toLocaleString('fr-FR')}
+                    {entry.rank}. {entry.alliance_tag ? `[${entry.alliance_tag}] ` : ''}{entry.player_name} — {formatInteger(entry.score)}
                   </li>
                 ))}
               </ol>
@@ -173,7 +175,7 @@ const HordeSection: React.FC<{ event: WorldEventView, origin: MovementOrigin | n
               <h4 className="m-0 text-body font-semibold text-amber">{WORLD_EVENT_COPY.topAlliances}</h4>
               <ol className="m-0 list-none space-y-0.5 p-0 text-meta text-ink">
                 {detail.alliances.map(entry => (
-                  <li key={entry.rank}>{entry.rank}. [{entry.tag}] {entry.name} — {entry.score.toLocaleString('fr-FR')}</li>
+                  <li key={entry.rank}>{entry.rank}. [{entry.tag}] {entry.name} — {formatInteger(entry.score)}</li>
                 ))}
               </ol>
             </section>
@@ -194,7 +196,7 @@ const CaravanSection: React.FC<{ event: WorldEventView, origin: MovementOrigin |
         Achète {CARAVAN_RESOURCE_NAMES[caravan.resource]} à <ResourceAmount resource="water" amount={caravan.price} className="text-amber" /> le lot pour votre faction.
       </p>
       <p className="m-0">
-        Lots restants : {caravan.remaining_lots.toLocaleString('fr-FR')} / {caravan.total_lots.toLocaleString('fr-FR')} · votre part : {caravan.player_remaining_lots.toLocaleString('fr-FR')}
+        Lots restants : {formatInteger(caravan.remaining_lots)} / {formatInteger(caravan.total_lots)} · votre part : {formatInteger(caravan.player_remaining_lots)}
       </p>
       <p className="m-0 text-label">{WORLD_EVENT_COPY.firstComeFirstServed}</p>
       {origin && event.point && event.status === 'active' ? (
@@ -233,11 +235,11 @@ const WorldEventCard: React.FC<{ event: WorldEventView, now: number, expanded?: 
   const origin = useEventOrigin()
   const showOnMap = useShowOnMap()
   const where = event.region?.center ?? event.point
-  const timing = event.status === 'announced'
+  const timing: React.ReactNode = event.status === 'announced'
     ? `Début dans ${formatCountdown(event.starts_at - now)}`
     : event.status === 'active'
       ? `Fin dans ${formatCountdown(event.ends_at - now)}`
-      : event.finished_at ? `Terminé le ${new Date(event.finished_at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}` : ''
+      : event.finished_at ? <>Terminé <GameTime at={event.finished_at} /></> : ''
   return (
     <li className="surface-panel flex flex-col gap-2 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">

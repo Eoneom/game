@@ -13,6 +13,7 @@ import { CoordinatesLink } from '#ui/coordinates-link'
 import { LinkifiedText } from '#ui/linkified-text'
 import { ResourceList } from '#ui/resource/resource-list'
 import { ReportMapSection } from '#communication/report/map-details'
+import { formatInteger } from '#helpers/number'
 
 type Amounts = { plastic: number; mushroom: number; plasma: number; water?: number }
 
@@ -79,7 +80,7 @@ export const ExpeditionOutcome: React.FC<{ expedition: ReportExpeditionMetadata;
                 {expedition.skirmish.round_summaries.map(round => (
                   <tr key={round.round} className="border-t border-rust/30">
                     <td className="px-2 py-1">{round.round}</td>
-                    <td className="px-2 py-1 text-right font-mono tabular-nums">{Math.round(round.attacker_attack_pool)} / {Math.round(round.defender_attack_pool)}</td>
+                    <td className="px-2 py-1 text-right font-mono tabular-nums">{formatInteger(Math.round(round.attacker_attack_pool))} / {formatInteger(Math.round(round.defender_attack_pool))}</td>
                     <td className="px-2 py-1 text-right font-mono tabular-nums">
                       {round.attacker_losses.reduce((total, line) => total + line.count, 0)} / {round.defender_losses.reduce((total, line) => total + line.count, 0)}
                     </td>

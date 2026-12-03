@@ -1,11 +1,12 @@
 import React, { useState } from 'react'
 import type { ExchangeResource, ExchangeTrade } from '@eoneom/api-client'
 
-import { formatDate } from '#helpers/transform'
+import { GameTime } from '#ui/game-time'
 import { useExchangeTrades } from '#exchange/hooks'
 import { headRowClass, rowClass, sectionTitleClass, tableClass, textButtonClass } from '#exchange/styles'
 import { formatTradeSpan } from '#exchange/translations'
 import { formatResourceAmount } from '#ui/resource/format'
+import { Loading } from '#ui/state'
 
 const WIDTH = 300
 const HEIGHT = 60
@@ -74,7 +75,7 @@ export const ExchangeTrades: React.FC<{ resource: ExchangeResource }> = ({ resou
   return (
     <section className="space-y-2" aria-label="Derniers échanges">
       <h3 className={sectionTitleClass}>Derniers échanges</h3>
-      {isPending && <p className="m-0 text-body text-label">Chargement…</p>}
+      {isPending && <Loading />}
       {!isPending && trades.length === 0 && <p className="m-0 text-body text-label">Aucun échange pour l&apos;instant.</p>}
       {trades.length > 0 && (
         <table className={tableClass}>
@@ -88,7 +89,7 @@ export const ExchangeTrades: React.FC<{ resource: ExchangeResource }> = ({ resou
           <tbody>
             {visible.map((trade, index) => (
               <tr key={`${trade.executed_at}-${index}`} className={rowClass}>
-                <td className="px-2 py-1 text-meta">{formatDate(trade.executed_at)}</td>
+                <td className="px-2 py-1 text-meta"><GameTime at={trade.executed_at} /></td>
                 <td className="px-2 py-1 text-right font-mono tabular-nums">{trade.price}</td>
                 <td className="px-2 py-1 text-right font-mono tabular-nums">{trade.lots}</td>
               </tr>

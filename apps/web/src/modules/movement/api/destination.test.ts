@@ -89,7 +89,7 @@ describe('destination resolution (slices 045 / 064)', () => {
 
   it('describes the cell', () => {
     const describe_at = (x: number, y: number) => describeDestination(resolveDestinationInfo({ coordinates: { x, y }, cells, myAlliance }))
-    expect(describe_at(4, 4)).toMatch(/^Ville ennemie \[ABC\] Brasier — Liturgie des cendres \(vu il y a \d+ j\)$/)
+    expect(describe_at(4, 4)).toMatch(/^Ville ennemie \[ABC\] Brasier — Liturgie des cendres \(vu le 3 janv\. 2020\)$/)
     expect(describe_at(8, 8)).toBe('Case inconnue')
     expect(describe_at(5, 5)).toBe('Votre avant-poste')
     expect(describe_at(1, 1)).toBe('Votre ville Alpha')

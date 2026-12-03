@@ -1,7 +1,7 @@
 import React from 'react'
 
 import { useCountdownProgress } from '#hook/countdown-progress'
-import { formatDurationMmSs, formatTime } from '#helpers/transform'
+import { formatDuration } from '#helpers/duration'
 
 interface Props {
   start_at: number
@@ -23,8 +23,8 @@ export const QueueItemTiming: React.FC<Props> = ({
 
   return (
     <span className="shrink-0 text-right font-mono text-caption leading-tight text-label">
-      <span className="block text-amber-dim">fin {formatDurationMmSs(remainingSeconds)}</span>
-      <span className="block">{formatTime(duration_seconds)}</span>
+      <span className="block text-amber-dim">fin {formatDuration(remainingSeconds, 'precise')}</span>
+      <span className="block">{formatDuration(duration_seconds)}</span>
     </span>
   )
 }

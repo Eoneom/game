@@ -110,7 +110,7 @@ describe('HUD (slice 057)', () => {
     expect(tickedStock({ value: 4990, perSecond: 2, elapsedMs: 60_000, capacity: 5000 })).toBe(5000)
     expect(tickedStock({ value: 6000, perSecond: 2, elapsedMs: 60_000, capacity: 5000 })).toBe(6000)
     expect(tickedStock({ value: 10, perSecond: 1, elapsedMs: 1000 })).toBe(11)
-    expect(formatHourlyRate(2)).toBe('+7.2k/h')
+    expect(formatHourlyRate(2)).toBe('+7,2\u202fk/h')
     expect(formatHourlyRate(-0.01)).toBe('−36/h')
   })
 
@@ -120,7 +120,7 @@ describe('HUD (slice 057)', () => {
     expect(within(counters).getAllByRole('button')).toHaveLength(5)
     const plastic = within(counters).getByRole('button', { name: /^Plastique/ })
     expect(plastic).toHaveTextContent('500')
-    expect(plastic).toHaveTextContent('+3.6k/h')
+    expect(plastic).toHaveTextContent('+3,6 k/h')
 
     act(() => {
       vi.advanceTimersByTime(5000)
@@ -136,7 +136,7 @@ describe('HUD (slice 057)', () => {
     renderHud()
     const counters = screen.getByRole('group', { name: 'Ressources' })
     const plastic = within(counters).getByRole('button', { name: /^Plastique/ })
-    expect(plastic.querySelector('[data-capacity]')).toHaveTextContent('/ 5k')
+    expect(plastic.querySelector('[data-capacity]')).toHaveTextContent('/ 5 k')
     const plasticGauge = plastic.querySelector('[data-gauge]')
     expect(plasticGauge).toHaveAttribute('aria-hidden')
     const plasticFill = plasticGauge?.firstElementChild as HTMLElement
@@ -201,7 +201,7 @@ describe('HUD (slice 057)', () => {
     renderHud()
     const clock = screen.getByLabelText('Horloge du serveur')
     expect(clock).toHaveTextContent('12:04')
-    expect(clock).toHaveTextContent('reset 15:56')
+    expect(clock).toHaveTextContent('reset 15 h 56')
   })
 
   it('ends with the player menu after the clock, the bug report and the version notice still in the bar (slice 066)', () => {

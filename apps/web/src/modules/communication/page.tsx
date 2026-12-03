@@ -33,6 +33,7 @@ export const ReportPage: React.FC<{
     <InboxTabs active="report" />
     <ReportList
       reports={reports}
+      loading={!reportsData}
       currentPage={currentPage}
       total={reportsData?.total ?? 0}
       pageSize={reportsData?.page_size ?? 0}

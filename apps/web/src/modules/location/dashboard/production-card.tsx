@@ -2,7 +2,8 @@ import React from 'react'
 import classNames from 'classnames'
 import { OutpostType } from '@eoneom/api-client'
 
-import { formatCompactDuration, transformDecimals, transformHourlyEarnings } from '#helpers/transform'
+import { formatCompact, formatExactHourly, formatHourlyEarnings, formatInteger } from '#helpers/number'
+import { formatDuration } from '#helpers/duration'
 import { useGetCity } from '#city/hooks'
 import { useGetOutpost } from '#outpost/hooks'
 import { Button } from '#ui/button'
@@ -38,7 +39,7 @@ const fullInLabel = (row: StockRow): string => {
   if (row.fill === null) return '—'
   if (row.fill >= 100) return 'plein'
   if (!row.rate || row.rate <= 0 || row.fullInSeconds === null) return '—'
-  return `~${formatCompactDuration(row.fullInSeconds)}`
+  return `~${formatDuration(row.fullInSeconds)}`
 }
 
 const WarehouseBar: React.FC<{ label: string, fill: number | null }> = ({ label, fill }) => {
@@ -85,9 +86,9 @@ const StockTable: React.FC<{ rows: StockRow[] }> = ({ rows }) => (
           <th scope="row" className="py-1 pr-2 text-left text-meta font-normal text-label">
             <span className="flex items-center gap-1">{row.icon} {row.label}</span>
           </th>
-          <td className="px-2 py-1 text-right font-mono text-body tabular-nums text-amber">{transformDecimals(row.stock)}</td>
-          <td className="px-2 py-1 text-right font-mono text-meta tabular-nums text-amber-dim">
-            {row.rate === null ? '—' : transformHourlyEarnings(row.rate)}
+          <td className="px-2 py-1 text-right font-mono text-body tabular-nums text-amber" title={formatInteger(row.stock)}>{formatCompact(row.stock)}</td>
+          <td className="px-2 py-1 text-right font-mono text-meta tabular-nums text-amber-dim" title={row.rate === null ? undefined : formatExactHourly(row.rate)}>
+            {row.rate === null ? '—' : formatHourlyEarnings(row.rate)}
           </td>
           <td className="px-2 py-1"><WarehouseBar label={row.label} fill={row.fill} /></td>
           <td className="py-1 pl-2 text-right font-mono text-meta tabular-nums text-amber-dim">{fullInLabel(row)}</td>

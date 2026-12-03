@@ -6,6 +6,7 @@ import type {
 } from '@eoneom/api-client'
 
 import { achievementName as objectiveAchievementName } from '#objective/translations'
+import { formatInteger } from '#helpers/number'
 
 export const PROFILE_COPY = {
   ownNote: 'Voici ce que les autres joueurs voient.',
@@ -55,7 +56,7 @@ export const achievementName = (code: AchievementCode): string => objectiveAchie
 const plural = (count: number, singular: string, pluralForm = `${singular}s`): string =>
   `${formatCount(count)} ${count > 1 ? pluralForm : singular}`
 
-export const formatCount = (value: number): string => value.toLocaleString('fr-FR')
+export const formatCount = (value: number): string => formatInteger(value)
 
 export const cityCountLabel = (count: number): string => plural(count, 'ville')
 

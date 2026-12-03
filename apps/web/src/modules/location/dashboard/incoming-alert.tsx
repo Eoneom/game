@@ -2,7 +2,7 @@ import React from 'react'
 
 import { factionColor } from '#faction/color'
 import { FactionTranslations } from '#faction/translations'
-import { formatDurationMmSs } from '#helpers/transform'
+import { formatDuration } from '#helpers/duration'
 import { useCountdownProgress } from '#hook/countdown-progress'
 import { formatIncomingUnitCount } from '#movement/incoming/translations'
 import { MovementOrigin, movementListPath } from '#movement/navigation'
@@ -16,7 +16,7 @@ const ENTRANTS_TAB = { tab: 'entrants' }
 const FirstArrival: React.FC<{ arriveAt: number }> = ({ arriveAt }) => {
   const refetch = useCountdownRefetch(troopKeys.incomingMovements)
   const { remainingSeconds } = useCountdownProgress({ endAt: arriveAt, onDone: refetch })
-  return <span className="font-mono tabular-nums text-danger">{formatDurationMmSs(remainingSeconds)}</span>
+  return <span className="font-mono tabular-nums text-danger">{formatDuration(remainingSeconds, 'precise')}</span>
 }
 
 /**

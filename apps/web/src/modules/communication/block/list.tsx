@@ -1,6 +1,6 @@
 import React from 'react'
 
-import { formatDate } from '#helpers/transform'
+import { GameTime } from '#ui/game-time'
 import { Button } from '#ui/button'
 import { useListBlockedPlayers, useUnblockPlayer } from '#communication/block/hooks'
 import { PlayerLink } from '#player/link'
@@ -24,7 +24,7 @@ export const BlockedPlayers: React.FC<{ onClose: () => void }> = ({ onClose }) =
           <li key={player.id} className="flex items-center justify-between gap-2 rounded-sm border border-rust/30 p-2">
             <div>
               <div className="text-body"><PlayerLink id={player.id} name={player.name} /></div>
-              <div className="text-caption text-label">Bloqué le {formatDate(player.blocked_at)}</div>
+              <div className="text-caption text-label">Bloqué <GameTime at={player.blocked_at} /></div>
             </div>
             <Button variant="ghost" disabled={unblock.isPending} onClick={() => unblock.mutate(player.id)}>
               Débloquer

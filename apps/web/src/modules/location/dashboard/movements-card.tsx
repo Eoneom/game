@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef } from 'react'
 import classNames from 'classnames'
 import { Coordinates, MovementAction, TechnologyCode } from '@eoneom/api-client'
 
-import { formatDurationMmSs } from '#helpers/transform'
+import { formatDuration } from '#helpers/duration'
 import { CoordinatesLink } from '#ui/coordinates-link'
 import { useNow } from '#hook/now'
 import { secondsUntil } from '#movement/clock'
@@ -11,7 +11,8 @@ import { MovementOrigin, movementListPath, movementSendPath } from '#movement/na
 import { MovementActionLabels } from '#movement/translations'
 import { useListTechnologies } from '#technology/hooks'
 import { troopKeys, useListIncomingMovements, useListMovements, useMovementCapacity } from '#troop/hooks'
-import { DashboardCard, DashboardEmpty, DashboardLink, queryCardState } from '#location/dashboard/card'
+import { DashboardCard, DashboardLink, queryCardState } from '#location/dashboard/card'
+import { EmptyState } from '#ui/state'
 import { LocationMovementGroup, classifyLocationMovements } from '#location/dashboard/movements'
 import { useCountdownRefetch } from '#location/dashboard/refetch'
 import { Link } from '@tanstack/react-router'
@@ -160,9 +161,9 @@ export const LocationMovementsCard: React.FC<Props> = ({ origin, coordinates, ro
       </div>
 
       {rows.length === 0 ? (
-        <DashboardEmpty cta={{ label: 'Envoyer des troupes', to: movementSendPath(origin) }}>
+        <EmptyState cta={{ label: 'Envoyer des troupes', to: movementSendPath(origin) }}>
           Aucun mouvement en cours depuis ou vers {isOutpost ? 'cet avant-poste' : 'cette ville'}.
-        </DashboardEmpty>
+        </EmptyState>
       ) : (
         <>
           <table className="w-full border-collapse text-left text-meta">
@@ -187,7 +188,7 @@ export const LocationMovementsCard: React.FC<Props> = ({ origin, coordinates, ro
                     <td className={classNames('px-2 py-1 text-right font-mono tabular-nums', row.danger ? 'text-danger' : 'text-amber')}>
                       {row.site_event_id
                         ? <Link to="/expedition/$siteEventId" params={{ siteEventId: row.site_event_id }} className="text-amber underline">Décider</Link>
-                        : row.battle ? 'En bataille' : remaining > 0 ? formatDurationMmSs(remaining) : 'Arrivée…'}
+                        : row.battle ? 'En bataille' : remaining > 0 ? formatDuration(remaining, 'precise') : 'Arrivée…'}
                     </td>
                   </tr>
                 )

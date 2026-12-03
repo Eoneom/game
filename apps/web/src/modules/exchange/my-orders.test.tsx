@@ -86,7 +86,7 @@ describe('ExchangeMyOrders (slice 046)', () => {
     expect(within(rows[0]).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '3')
     expect(rows[0]).toHaveTextContent('12 eau pure / lot')
     expect(rows[0]).toHaveTextContent('700 plastique')
-    expect(within(rows[0]).getByText('6 j 4 h')).toHaveAttribute('title', expect.stringMatching(/^\d{2}\/\d{2}\/2026 \d{2}:\d{2}$/))
+    expect(within(rows[0]).getByText('6 j 04 h')).toHaveAttribute('title', expect.stringMatching(/^\d{1,2} \S+ 2026 à \d{2}:\d{2}$/))
     // The selected pair is highlighted, other pairs stay listed.
     expect(rows[0]).toHaveAttribute('aria-current', 'true')
     expect(rows[1]).toHaveTextContent('Achat · Champignon')

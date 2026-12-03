@@ -197,8 +197,8 @@ describe('CityProductionCard', () => {
     wrap(<CityProductionCard cityId="c1" />)
 
     const plastic = screen.getByRole('rowheader', { name: /Plastique/ }).closest('tr') as HTMLElement
-    expect(plastic).toHaveTextContent('12.48k')
-    expect(plastic).toHaveTextContent('~1.26k/h')
+    expect(plastic).toHaveTextContent('12,4 k')
+    expect(plastic).toHaveTextContent('~1,2 k/h')
     expect(within(plastic).getByRole('progressbar', { name: 'Entrepôt plastique' })).toHaveAttribute('aria-valuenow', '62')
     expect(plastic).toHaveTextContent('~3 h 10')
     expect(within(plastic).getByRole('progressbar').firstElementChild).toHaveClass('bg-amber')
@@ -288,7 +288,7 @@ describe('LocationMovementsCard', () => {
     ])
     expect(rows[0].firstElementChild).toHaveClass('text-danger')
     expect(rows[0]).toHaveTextContent('? → (12, 7)')
-    expect(rows[0]).toHaveTextContent('03:10')
+    expect(rows[0]).toHaveTextContent('3 min 10 s')
     expect(rows[1]).toHaveTextContent('(12, 7) → (15, 2)')
     expect(within(region).getByRole('link', { name: '+1 autre' })).toHaveAttribute('href', '/city/c1/world/movement')
     expect(within(region).getByRole('heading', { name: /Mouvements/ }).querySelector('a')).toHaveAttribute('href', '/city/c1/world/movement')
@@ -349,7 +349,7 @@ describe('IncomingAlert', () => {
 
     const alert = screen.getByRole('status')
     expect(alert).toHaveTextContent('2 attaques vers cette ville')
-    expect(alert).toHaveTextContent('première arrivée 03:10')
+    expect(alert).toHaveTextContent('première arrivée 3 min 10 s')
     expect(alert).not.toHaveTextContent('unité')
     expect(within(alert).getByRole('link', { name: 'Voir les déplacements' })).toHaveAttribute('href', '/city/c1/world/movement?tab=entrants')
   })

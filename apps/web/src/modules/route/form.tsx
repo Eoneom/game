@@ -19,7 +19,7 @@ import {
   type RouteRule,
 } from '@eoneom/api-client'
 
-import { formatCompactDuration } from '#helpers/transform'
+import { formatDuration } from '#helpers/duration'
 import { formatCoordinates } from '#helpers/coordinates'
 import { useListCities } from '#city/hooks'
 import { useListOutposts } from '#outpost/hooks'
@@ -33,6 +33,7 @@ import { useCreateRoute, useUpdateRoute } from '#route/hooks'
 import { ResourceLabel } from '#ui/resource/resource-label'
 import { amountName } from '#ui/resource/resources'
 import { RouteResourceLabels, intervalMs, intervalParts, loadOf, tripsPerDay } from '#route/format'
+import { formatInteger } from '#helpers/number'
 
 /** One place a route can name, with what the selects show. */
 export interface RoutePlace {
@@ -395,13 +396,13 @@ export const RouteForm: React.FC<Props> = ({ route, defaultOrigin, onDone, onCan
       <section aria-label="Aperçu" className="space-y-1 rounded-sm border border-edge p-2">
         <h3 className="m-0 text-caption uppercase tracking-wider text-label">Aperçu</h3>
         <p className={`m-0 tabular-nums ${capacity !== null && load > capacity ? 'text-danger' : 'text-ink'}`}>
-          Chargement : {load.toLocaleString('fr-FR')} / {capacity !== null ? capacity.toLocaleString('fr-FR') : '—'}
+          Chargement : {formatInteger(load)} / {capacity !== null ? formatInteger(capacity) : '—'}
         </p>
         <p className="m-0 text-ink">
-          Trajet : {estimate.data ? `${formatCompactDuration(estimate.data.duration)} · ${formatRoute(estimate.data.route)}` : '—'}
+          Trajet : {estimate.data ? `${formatDuration(estimate.data.duration)} · ${formatRoute(estimate.data.route)}` : '—'}
         </p>
         {ruleKind === 'interval' && every_ms > 0 && (
-          <p className="m-0 text-ink">Environ {tripsPerDay(every_ms).toLocaleString('fr-FR')} convois par jour</p>
+          <p className="m-0 text-ink">Environ {tripsPerDay(every_ms).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} convois par jour</p>
         )}
       </section>
 

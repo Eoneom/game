@@ -1,5 +1,4 @@
 import React from 'react'
-import { Link } from '@tanstack/react-router'
 import classNames from 'classnames'
 import {
   RankingCategory,
@@ -11,7 +10,7 @@ import {
 import { LayoutPage } from '#ui/layout/page'
 import { Button } from '#ui/button'
 import { FactionTranslations } from '#faction/translations'
-import { allianceDisplayName } from '#alliance/translations'
+import { AllianceLink } from '#alliance/link'
 import { PlayerLink } from '#player/link'
 import { useRankingList, useRankingMe } from '#ranking/hooks'
 import {
@@ -21,6 +20,7 @@ import {
   formatPoints,
   formatRankChange,
 } from '#ranking/translations'
+import { EmptyState, Loading } from '#ui/state'
 
 export interface RankingPageSearch {
   category?: RankingCategory
@@ -28,22 +28,12 @@ export interface RankingPageSearch {
   page?: number
 }
 
-const AnyLink = Link as React.ComponentType<{
-  to: string
-  params?: Record<string, string>
-  search?: Record<string, string>
-  className?: string
-  children: React.ReactNode
-}>
-
 const tabClass = (active: boolean) => classNames(
   'rounded-sm border px-3 py-1 text-caption uppercase tracking-wider transition',
   active
     ? 'neon-amber motion-safe-neon border-amber/50 bg-chrome text-amber'
     : 'border-rust/40 text-amber-dim hover:border-rust hover:text-amber'
 )
-
-const linkClass = 'text-amber hover:underline'
 
 const entityKey = (row: RankingRow): string => row.entity.kind === RankingKind.FACTION ? row.entity.code : row.entity.id
 
@@ -58,9 +48,7 @@ const RowName: React.FC<{ row: RankingRow }> = ({ row }) => {
       return <span className="text-label">Alliance dissoute</span>
     }
     return (
-      <AnyLink to="/alliance/$allianceId" params={{ allianceId: entity.id }} className={linkClass}>
-        {allianceDisplayName(entity.name, entity.tag)}
-      </AnyLink>
+      <AllianceLink id={entity.id} name={entity.name} tag={entity.tag} />
     )
   }
   return <span className="text-amber">{FactionTranslations[entity.code].name}</span>
@@ -151,16 +139,16 @@ export const RankingPage: React.FC<{
           </nav>
         </header>
 
-        {isPending && <p className="m-0 text-body text-label">Chargement…</p>}
+        {isPending && <Loading />}
         {!isPending && data?.computed_at === null && (
-          <p className="m-0 text-body text-label">Le premier classement n&apos;a pas encore été calculé.</p>
+          <EmptyState>Le premier classement n&apos;a pas encore été calculé.</EmptyState>
         )}
         {!isPending && data && data.computed_at !== null && data.rows.length === 0 && (
-          <p className="m-0 text-body text-label">
+          <EmptyState>
             {kind === RankingKind.ALLIANCE
               ? 'Aucune alliance classée (il faut au moins 3 membres).'
               : 'Personne n\'est classé ici.'}
-          </p>
+          </EmptyState>
         )}
 
         {data && data.rows.length > 0 && (

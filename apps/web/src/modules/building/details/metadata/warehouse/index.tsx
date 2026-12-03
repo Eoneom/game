@@ -11,8 +11,8 @@ interface Props {
 export const BuildingDetailsMetadataWarehouse: React.FC<Props> = ({ currentCapacity, nextCapacity }) => {
   return <>
     <p>
-      Capacité actuelle : <strong>{formatAmount(currentCapacity, 'compact')}</strong><br />
-      Capacité suivante : <strong>{formatAmount(nextCapacity, 'compact')}</strong>
+      Capacité actuelle : <strong title={formatAmount(currentCapacity)}>{formatAmount(currentCapacity, 'compact')}</strong><br />
+      Capacité suivante : <strong title={formatAmount(nextCapacity)}>{formatAmount(nextCapacity, 'compact')}</strong>
     </p>
   </>
 }

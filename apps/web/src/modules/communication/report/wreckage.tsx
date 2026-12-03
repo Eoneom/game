@@ -20,7 +20,8 @@ import { LocationLabel, useLocationDirectory } from '#movement/location-label'
 import { MovementOrigin, movementListPath, movementSendPath } from '#movement/navigation'
 import { ReportTypeLabels } from '#communication/report/translations'
 import { artImageProps } from '#ui/art-image'
-import { Wreckage, formatAmount, isWreckageEmpty } from '#map/wreckage'
+import { Wreckage, isWreckageEmpty } from '#map/wreckage'
+import { formatInteger } from '#helpers/number'
 import { CoordinatesLink } from '#ui/coordinates-link'
 import { ResourceList } from '#ui/resource/resource-list'
 
@@ -135,8 +136,8 @@ export const collectReportLines = (report: Pick<Report, 'resources' | 'remaining
     left: isWreckageEmpty(left) ? 'La case est vide.' : <>Reste sur place : <Amounts wreckage={left} /></>,
     // Collectors take what they can carry: anything left means they filled up.
     capacity: !isWreckageEmpty(left) && !isWreckageEmpty(collected)
-      ? `Capacité pleine (${formatAmount(capacity)})`
-      : `Capacité : ${formatAmount(capacity)}`,
+      ? `Capacité pleine (${formatInteger(capacity)})`
+      : `Capacité : ${formatInteger(capacity)}`,
   }
 }
 

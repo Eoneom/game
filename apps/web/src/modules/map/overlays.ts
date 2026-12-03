@@ -2,6 +2,7 @@ import { CombatRole, TroopCode } from '@eoneom/api-client'
 import { troop_characteristics } from '@server-core/troop/constant/characteristic'
 
 import { TerrainMetric } from '#map/search'
+import { formatInteger } from '#helpers/number'
 
 /** Explored cell of `GET /world/exploration`. */
 export interface ExploredCell {
@@ -100,8 +101,6 @@ export const formatReportAge = (recorded_at: number, now: number): string => {
   return `${Math.floor(hours / 24)} j`
 }
 
-const integer = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 })
-
 /** « ATK ≈ 1 200 · VIE ≈ 3 400 », prefixed « ≥ » when the tier did not reveal defenses. */
 export const formatStrength = ({
   attack,
@@ -113,7 +112,7 @@ export const formatStrength = ({
   defenses_known: boolean
 }): string => {
   const prefix = defenses_known ? '' : '≥ '
-  return `${prefix}ATK ≈ ${integer.format(attack)} · VIE ≈ ${integer.format(life)}`
+  return `${prefix}ATK ≈ ${formatInteger(Math.round(attack))} · VIE ≈ ${formatInteger(Math.round(life))}`
 }
 
 export type Balance = 'favorable' | 'uncertain' | 'risky'

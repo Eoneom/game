@@ -9,8 +9,8 @@ import { TroopTranslations } from '#troop/translations'
 import { troopImageSrc } from '#troop/image'
 import { DefenseTranslations } from '#defense/translations'
 import { defenseImageSrc } from '#defense/image'
-import { BuildingTranslations } from '#building/translations'
-import { TechnologyTranslations } from '#technology/translations'
+import { EntityLink } from '#ui/entity-link'
+import { isGuildExclusiveCode } from '#guild/art'
 import { FactionTranslations } from '#faction/translations'
 import { CombatStrategyLabels } from '#movement/translations'
 import { ReportTypeLabels } from '#communication/report/translations'
@@ -24,6 +24,9 @@ import { spyWreckageLine } from '#communication/report/wreckage'
 import { improvementLine } from '#terraform/format'
 import { PlayerLink } from '#player/link'
 import { artImageProps } from '#ui/art-image'
+
+/** Regular buildings and technologies are in every city's catalogue; a guild exclusive may not be (plain text). */
+const ownCatalogue = (code: string): null | undefined => isGuildExclusiveCode(code) ? null : undefined
 
 const SpyIntel: React.FC<{ spy: ReportSpyMetadata }> = ({ spy }) => (
   <>
@@ -73,7 +76,7 @@ const SpyIntel: React.FC<{ spy: ReportSpyMetadata }> = ({ spy }) => (
         <h2 className="details-section">Bâtiments</h2>
         <ul>
           {spy.buildings.map(building => (
-            <li key={building.code}>{BuildingTranslations[building.code].name} — niveau {building.level}</li>
+            <li key={building.code}><EntityLink kind="building" code={building.code} cityId={ownCatalogue(building.code)} /> — niveau {building.level}</li>
           ))}
         </ul>
       </>
@@ -84,7 +87,7 @@ const SpyIntel: React.FC<{ spy: ReportSpyMetadata }> = ({ spy }) => (
         {spy.technologies.length ? (
           <ul>
             {spy.technologies.map(technology => (
-              <li key={technology.code}>{TechnologyTranslations[technology.code].name} — niveau {technology.level}</li>
+              <li key={technology.code}><EntityLink kind="technology" code={technology.code} cityId={ownCatalogue(technology.code)} /> — niveau {technology.level}</li>
             ))}
           </ul>
         ) : <p className="details-meta">Aucune technologie</p>}

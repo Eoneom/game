@@ -6,6 +6,7 @@ import { GuildJobCard } from '#guild/job-card'
 import { GuildJobForm } from '#guild/job-form'
 import { CitySelect, useDefaultCityId } from '#guild/my-guild'
 import { GUILD_COPY } from '#guild/translations'
+import { EmptyState } from '#ui/state'
 
 /** The board tab (§8): any guild of the faction (to post), its open jobs, « Mes commandes ». */
 export const GuildBoard: React.FC<{ overview: GuildOverviewDataResponse, now: number }> = ({ overview, now }) => {
@@ -48,7 +49,7 @@ export const GuildBoard: React.FC<{ overview: GuildOverviewDataResponse, now: nu
       ) : null}
       <section aria-labelledby="guild-open" className="space-y-2">
         <h2 id="guild-open" className="m-0 text-title text-amber">{GUILD_COPY.open}</h2>
-        {open.length === 0 ? <p className="m-0 text-meta text-label">{GUILD_COPY.emptyBoard}</p> : (
+        {open.length === 0 ? <EmptyState>{GUILD_COPY.emptyBoard}</EmptyState> : (
           <ul className="m-0 grid list-none grid-cols-1 gap-3 p-0 @[64rem]:grid-cols-2">
             {open.map(job => <GuildJobCard key={job.id} job={job} overview={overview} now={now} payoutCityId={payout} />)}
           </ul>
@@ -57,7 +58,7 @@ export const GuildBoard: React.FC<{ overview: GuildOverviewDataResponse, now: nu
       {guild ? <GuildJobForm key={guild.code} guild={guild} /> : null}
       <section aria-labelledby="guild-mine" className="space-y-2">
         <h2 id="guild-mine" className="m-0 text-title text-amber">{GUILD_COPY.mine}</h2>
-        {mine.length === 0 ? <p className="m-0 text-meta text-label">Aucune commande.</p> : (
+        {mine.length === 0 ? <EmptyState>Aucune commande.</EmptyState> : (
           <ul className="m-0 grid list-none grid-cols-1 gap-3 p-0 @[64rem]:grid-cols-2">
             {mine.map(job => <GuildJobCard key={job.id} job={job} overview={overview} now={now} payoutCityId={payout} />)}
           </ul>

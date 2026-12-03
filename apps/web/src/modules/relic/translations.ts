@@ -1,6 +1,6 @@
 import type { Resource, RelicAcquiredVia, RelicPowerView } from '@eoneom/api-client'
 
-import { formatCompactDuration } from '#helpers/transform'
+import { formatDuration } from '#helpers/duration'
 
 /** French labels of slice 050. */
 export const RelicPowerKindLabels: Record<RelicPowerView['kind'], string> = {
@@ -24,7 +24,7 @@ export const RelicAcquiredViaLabels: Record<RelicAcquiredVia, string> = {
 }
 
 /** Game seconds of content (cooldowns, durations) as « 2 h 00 »; scaled values come from the server in ms. */
-export const formatRelicSeconds = (seconds: number): string => formatCompactDuration(seconds)
+export const formatRelicSeconds = (seconds: number): string => formatDuration(seconds)
 
 /** « Recharge : 18 h 12 » */
-export const formatRemaining = (until: number, now: number): string => formatCompactDuration((until - now) / 1000)
+export const formatRemaining = (until: number, now: number): string => formatDuration((until - now) / 1000)

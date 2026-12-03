@@ -1,6 +1,7 @@
 import type { ExchangeResource, WorldEventView } from '@eoneom/api-client'
 
 import { formatCoordinates } from '#helpers/coordinates'
+import { formatDuration } from '#helpers/duration'
 import { formatResourceAmount } from '#ui/resource/format'
 
 /** French copy of slice 053 (world events). */
@@ -60,27 +61,11 @@ export const WORLD_EVENT_COPY = {
   announcementLabel: 'Annonce',
 } as const
 
-const pad = (value: number) => String(value).padStart(2, '0')
+/** « 1 j 22 h », « 5 h 10 », « 12 min », from milliseconds (the `compact` style, slice 067). */
+export const formatCountdown = (ms: number): string => formatDuration(ms / 1000, 'compact')
 
-/** « 1 j 22 h », « 5 h 10 », « 12 min ». */
-export const formatCountdown = (ms: number): string => {
-  const total = Math.max(0, Math.floor(ms / 1000))
-  const days = Math.floor(total / 86_400)
-  const hours = Math.floor((total % 86_400) / 3600)
-  const minutes = Math.floor((total % 3600) / 60)
-  if (days > 0) return `${days} j ${hours} h`
-  if (hours > 0) return `${hours} h ${pad(minutes)}`
-  return `${minutes} min`
-}
-
-/** « 1:12:40 », for the horde wave timer. */
-export const formatClockCountdown = (ms: number): string => {
-  const total = Math.max(0, Math.floor(ms / 1000))
-  const hours = Math.floor(total / 3600)
-  const minutes = Math.floor((total % 3600) / 60)
-  const seconds = total % 60
-  return `${hours}:${pad(minutes)}:${pad(seconds)}`
-}
+/** « 1:12:40 », « 12:40 », for the horde wave timer (the `clock` style, slice 067). */
+export const formatClockCountdown = (ms: number): string => formatDuration(ms / 1000, 'clock')
 
 export const formatPercent = (ratio: number): string => `${Math.round(ratio * 100)} %`
 

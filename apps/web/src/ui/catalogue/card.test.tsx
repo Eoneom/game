@@ -25,7 +25,7 @@ describe('CatalogueCard (043)', () => {
     expect(screen.getByRole('option', { name: 'Centre de commandement' })).toHaveAttribute('aria-selected', 'false')
     expect(screen.getByText('Niv. 4')).toBeInTheDocument()
     expect(screen.getByText('▸ niv. 5')).toBeInTheDocument()
-    expect(screen.getByText('12.48k')).toBeInTheDocument()
+    expect(screen.getByText('12,4 k')).toBeInTheDocument()
     expect(screen.getByText('14 min')).toBeInTheDocument()
     expect(screen.getByText('Améliorable')).toBeInTheDocument()
     expect(container.querySelector('[data-resource="plasma"]')).toBeNull()

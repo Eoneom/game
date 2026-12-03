@@ -107,6 +107,8 @@ New report types `world_event` (`report_world_event`: `metadata_json` with a hor
 
 Report coordinates are coordinates links (« (x, y) », centre the world and open the cell detail); amounts are drawn by the shared `ResourceList` / `ResourceAmount` with their icons; report lines that held coordinates or amounts return React nodes; the report list shows the type label (it showed the raw code) and its coordinates sit under the row button.
 
+Part 2: the viewer's own unit names (and defenses destroyed, except from the attacker's side, and spied buildings and technologies) are `EntityLink`s to the catalogue; report dates are `GameTime`; the list shows « Chargement… » and an empty sentence that follows the read filter.
+
 ## Fog and reconnaissance (slice 064)
 
 `exploration` and `expedition` reports carry a `map` block (`report_exploration`: cells mapped, path cells, radius, sites found, first contacts, stay or return); new report type `contact` « Premier contact » (`report_contact`). See [`064`](../064-fog-and-reconnaissance/spec.md).

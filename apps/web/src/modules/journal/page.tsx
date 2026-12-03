@@ -3,12 +3,13 @@ import classNames from 'classnames'
 import { useNavigate } from '@tanstack/react-router'
 import type { JournalDataResponse } from '@eoneom/api-client'
 
-import { formatDate } from '#helpers/transform'
+import { GameTime } from '#ui/game-time'
 import { useOptionalLocation } from '#location/context'
 import { useJournal, useJournalFragment, useMarkJournalOpened } from '#expedition/hooks'
 import { ChainRelicBlock, JournalRelicsTab } from '#journal/relics-tab'
 import { CoordinatesLink } from '#ui/coordinates-link'
 import { LinkifiedText } from '#ui/linkified-text'
+import { Loading } from '#ui/state'
 
 type Arc = JournalDataResponse['arcs'][number]
 type Fragment = Arc['fragments'][number]
@@ -75,7 +76,7 @@ const OpeningPage: React.FC<{ onContinue: () => void }> = ({ onContinue }) => (
 
 const Reader: React.FC<{ fragmentId: string, onSelect: (fragment: string | undefined) => void }> = ({ fragmentId, onSelect }) => {
   const { data: fragment, error, isPending } = useJournalFragment(fragmentId)
-  if (isPending) return <p className="m-0 text-body text-label">Chargement…</p>
+  if (isPending) return <Loading />
   if (!fragment) return <p className="m-0 text-body text-danger">{error ? 'Ce fragment ne fait pas partie de votre Journal.' : ''}</p>
   return (
     <article className="space-y-3" aria-labelledby="journal-fragment-title">
@@ -120,7 +121,7 @@ const ArcPage: React.FC<{ arc: Arc, relicsTab: boolean, onRead: (fragment: strin
               >
                 {row.fragment.unread && <span role="img" aria-label="non lu" className="h-2 w-2 shrink-0 rounded-full bg-amber" />}
                 <span className="flex-1 text-body text-ink">{row.fragment.title}</span>
-                <span className="text-meta text-label">{formatDate(row.fragment.acquired_at)}</span>
+                <GameTime at={row.fragment.acquired_at} className="text-meta text-label" />
               </button>
             </li>
           )
@@ -201,7 +202,7 @@ export const JournalPage: React.FC<{
           )}
         </div>
       </header>
-      {isPending && <p className="m-0 text-body text-label">Chargement…</p>}
+      {isPending && <Loading />}
       {opening && (
         <div className="surface-panel border-edge p-4">
           <OpeningPage

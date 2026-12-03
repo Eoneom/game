@@ -5,7 +5,8 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 /**
- * Slice 067 guard: coordinates, resource amounts and confirmations go through the shared components. Scans
+ * Slice 067 guard: coordinates, resource amounts, confirmations, numbers, durations and dates go through the shared
+ * components and helpers. Scans
  * `apps/web/src/**\/*.{ts,tsx}` minus tests and the operator console (`modules/admin/`, out of scope).
  */
 
@@ -78,6 +79,30 @@ const lineRules: LineRule[] = [
     pattern: /\bwindow\.confirm\(/,
     allowed: [],
   },
+  {
+    id: 6,
+    message: 'Old compact number: use formatCompact (« 12,4 k », exact value in title) or ResourceAmount (067 §3.3).',
+    pattern: /\b(?:transformDecimals|formatCompactAmount|formatExactAmount)\(/,
+    allowed: [],
+  },
+  {
+    id: 7,
+    message: 'Hand-formatted integer: use formatInteger from helpers/number (067 §3.3).',
+    pattern: /\.toLocaleString\((?:'fr-FR')?\)|\bIntl\.NumberFormat\('fr-FR'(?:, \{ maximumFractionDigits: 0 \})?\)/,
+    allowed: [ 'helpers/number.ts' ],
+  },
+  {
+    id: 8,
+    message: 'Old duration helper: use formatDuration from helpers/duration (067 §3.4).',
+    pattern: /\b(?:formatTime|formatDurationMmSs|formatCompactDuration|transformApproximateTimeUntilSeconds)\(/,
+    allowed: [],
+  },
+  {
+    id: 9,
+    message: 'Absolute date in a player screen: render GameTime, or formatGameTime for text (067 §3.4).',
+    pattern: /\bformatDate\(/,
+    allowed: [],
+  },
 ]
 
 const isAllowed = (file: string, allowed: string[]): boolean =>
@@ -110,7 +135,7 @@ const format = (violations: Violation[]): string =>
   violations.map(v => `${v.file}:${v.line}: ${v.match} — ${v.message}`).join('\n')
 
 describe('consistency guard (067)', () => {
-  it('finds no hand-built coordinates, resource words, glyphs or native confirm in apps/web/src', () => {
+  it('finds no hand-built coordinates, resource words, glyphs, native confirm or old formats in apps/web/src', () => {
     const violations = listSources(SRC_DIR)
       .map(full => path.relative(SRC_DIR, full).split(path.sep).join('/'))
       .filter(file => !file.startsWith('modules/admin/'))
@@ -128,6 +153,14 @@ describe('consistency guard (067)', () => {
     { rule: 3, file: 'modules/x.tsx', bad: '<span>{price}&nbsp;eau</span>', good: '<p>Le plastique se négocie ici</p>' },
     { rule: 4, file: 'modules/x.ts', bad: "const glyph = '▣'", good: "const glyph = '☼'" },
     { rule: 5, file: 'modules/x.tsx', bad: "if (window.confirm('Supprimer ?')) remove()", good: '<ConfirmButton onConfirm={remove}>Supprimer</ConfirmButton>' },
+    { rule: 6, file: 'modules/x.tsx', bad: '<td>{transformDecimals(stock)}</td>', good: '<td title={formatInteger(stock)}>{formatCompact(stock)}</td>' },
+    { rule: 6, file: 'ui/x.tsx', bad: '/ {formatCompactAmount(capacity)}', good: '/ {formatCompact(capacity)}' },
+    { rule: 7, file: 'modules/x.tsx', bad: "{route.capacity.toLocaleString('fr-FR')}", good: '{formatInteger(route.capacity)}' },
+    { rule: 7, file: 'modules/x.ts', bad: "const integer = new Intl.NumberFormat('fr-FR')", good: "ratio.toLocaleString('fr-FR', { maximumFractionDigits: 2 })" },
+    { rule: 7, file: 'modules/x.tsx', bad: '{new Date(at).toLocaleString()}', good: '<GameTime at={at} />' },
+    { rule: 8, file: 'modules/x.tsx', bad: '{formatTime(remaining)}', good: "{formatDuration(remaining, 'precise')}" },
+    { rule: 8, file: 'modules/x.ts', bad: 'return formatCompactDuration(seconds)', good: 'return formatDuration(seconds)' },
+    { rule: 9, file: 'modules/x.tsx', bad: 'Envoyée le {formatDate(created_at)}', good: 'Envoyée <GameTime at={created_at} />' },
   ]
 
   it.each(fixtures)('rule $rule flags « $bad » and accepts « $good »', ({ rule, file, bad, good }) => {
@@ -141,5 +174,6 @@ describe('consistency guard (067)', () => {
     expect(scanSource('ui/resource/format.ts', 'return `${amount} plastique`')).toEqual([])
     expect(scanSource('modules/map/hover-card.tsx', '<p>{formatCoordinates(c)}</p>')).toEqual([])
     expect(scanSource('modules/x.ts', 'const label = formatCoordinates(c)')).toEqual([])
+    expect(scanSource('helpers/number.ts', "const integerFormat = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 })")).toEqual([])
   })
 })

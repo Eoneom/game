@@ -5,6 +5,7 @@ import type { PlayerProfileDataResponse } from '@eoneom/api-client'
 import { Button } from '#ui/button'
 import { ConfirmButton } from '#ui/confirm-button'
 import { formatDay } from '#helpers/transform'
+import { AllianceLink } from '#alliance/link'
 import { allianceDisplayName } from '#alliance/translations'
 import { factionColor } from '#faction/color'
 import { FactionTranslations } from '#faction/translations'
@@ -18,8 +19,6 @@ const RouterLink = Link as unknown as React.ComponentType<{
   className?: string
   children: React.ReactNode
 }>
-
-const linkClass = 'text-amber hover:underline'
 
 /** Faction initial in a ring of the faction colour. */
 const FactionEmblem: React.FC<{ profile: PlayerProfileDataResponse }> = ({ profile }) => {
@@ -76,9 +75,7 @@ export const ProfileIdentity: React.FC<{ profile: PlayerProfileDataResponse }> =
     profile.alliance ? (
       <span key="alliance">
         Alliance{' '}
-        <RouterLink to="/alliance/$allianceId" params={{ allianceId: profile.alliance.id }} className={linkClass}>
-          {profile.alliance.name} [{profile.alliance.tag}]
-        </RouterLink>
+        <AllianceLink id={profile.alliance.id} name={profile.alliance.name} tag={profile.alliance.tag} />
       </span>
     ) : <span key="alliance">{PROFILE_COPY.noAlliance}</span>,
     // Slice 056: the guild in the player's faction name and the jobs delivered (public).

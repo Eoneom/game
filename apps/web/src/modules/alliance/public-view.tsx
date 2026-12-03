@@ -2,13 +2,14 @@ import React from 'react'
 import { Link } from '@tanstack/react-router'
 
 import { LayoutPage } from '#ui/layout/page'
-import { formatDate } from '#helpers/transform'
+import { GameTime } from '#ui/game-time'
 import { translateError } from '#helpers/error-translations'
 import { useAllianceDetails } from '#alliance/hooks'
 import { AllianceRoleLabels, allianceDisplayName } from '#alliance/translations'
 import { FactionTranslations } from '#faction/translations'
 import { PlayerLink } from '#player/link'
 import { LinkifiedText } from '#ui/linkified-text'
+import { Loading } from '#ui/state'
 
 const AnyLink = Link as React.ComponentType<{
   to: string
@@ -24,7 +25,7 @@ const AnyLink = Link as React.ComponentType<{
 export const AlliancePublicView: React.FC<{ allianceId: string }> = ({ allianceId }) => {
   const { data, isPending, error } = useAllianceDetails(allianceId)
 
-  let content: React.ReactNode = <p className="m-0 text-body text-label">Chargement…</p>
+  let content: React.ReactNode = <Loading />
   if (error) {
     content = <p role="alert" className="m-0 text-body text-danger">{translateError(error.message)}</p>
   } else if (!isPending && data) {
@@ -33,7 +34,7 @@ export const AlliancePublicView: React.FC<{ allianceId: string }> = ({ allianceI
         <header className="space-y-1">
           <h2 className="m-0 text-heading text-amber">{allianceDisplayName(data.name, data.tag)}</h2>
           <p className="m-0 text-meta text-label">
-            {FactionTranslations[data.faction_code].name} — {data.member_count} membre{data.member_count > 1 ? 's' : ''} — fondée le {formatDate(data.created_at)}
+            {FactionTranslations[data.faction_code].name} — {data.member_count} membre{data.member_count > 1 ? 's' : ''} — fondée <GameTime at={data.created_at} />
           </p>
         </header>
         {data.chef && (

@@ -1,6 +1,6 @@
 import React, { useId } from 'react'
 
-import { formatDurationMmSs } from '#helpers/transform'
+import { formatDuration } from '#helpers/duration'
 
 export interface CountdownProgressProps {
   summary: React.ReactNode
@@ -16,7 +16,7 @@ export const CountdownProgress: React.FC<CountdownProgressProps> = ({
   doneLabel = 'Terminé'
 }) => {
   const summaryId = useId()
-  const timeLabel = formatDurationMmSs(remainingSeconds)
+  const timeLabel = formatDuration(remainingSeconds, 'precise')
   const complete = remainingSeconds <= 0
   const fillPct = Math.min(100, Math.max(0, elapsedProgress * 100))
 

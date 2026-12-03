@@ -2,7 +2,7 @@ import React from 'react'
 import type { RelicCatalogueEntry, RelicCityView, RelicDataResponse } from '@eoneom/api-client'
 
 import { translateError } from '#helpers/error-translations'
-import { formatCompactDuration } from '#helpers/transform'
+import { formatDuration } from '#helpers/duration'
 import { Button } from '#ui/button'
 import { useRebuildRelic } from '#relic/hooks'
 import { RelicCost } from '#relic/cost'
@@ -25,7 +25,7 @@ const RebuildLine: React.FC<{ entry: RelicCatalogueEntry, city: RelicCityView, m
     <li className="space-y-1 border-t border-rust/30 pt-2">
       <p className="m-0 text-body text-ink"><span className="text-amber">{entry.name}</span> — schéma complet</p>
       <p className="m-0 text-meta text-amber-dim">
-        <RelicCost cost={entry.rebuild.cost} cityId={city.id} /> · {formatCompactDuration(entry.rebuild.duration_s)} · {entry.copies_available} exemplaire{entry.copies_available > 1 ? 's' : ''} restant{entry.copies_available > 1 ? 's' : ''}
+        <RelicCost cost={entry.rebuild.cost} cityId={city.id} /> · {formatDuration(entry.rebuild.duration_s)} · {entry.copies_available} exemplaire{entry.copies_available > 1 ? 's' : ''} restant{entry.copies_available > 1 ? 's' : ''}
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <Button

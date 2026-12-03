@@ -3,7 +3,7 @@ import classNames from 'classnames'
 import type { ExchangeOrder, ExchangeResource } from '@eoneom/api-client'
 
 import { Button } from '#ui/button'
-import { formatDate } from '#helpers/transform'
+import { GameTime, formatGameTimeTitle } from '#ui/game-time'
 import { useNow } from '#hook/now'
 import { TroopTranslations } from '#troop/translations'
 import { useCancelExchangeOrder, useMyExchangeOrders } from '#exchange/hooks'
@@ -16,6 +16,7 @@ import {
 } from '#exchange/translations'
 import { ExchangePrice } from '#exchange/amounts'
 import { ResourceList } from '#ui/resource/resource-list'
+import { EmptyState, Loading } from '#ui/state'
 
 const Reservation: React.FC<{ order: ExchangeOrder }> = ({ order }) => (
   <>
@@ -71,8 +72,8 @@ export const ExchangeMyOrders: React.FC<{ resource: ExchangeResource }> = ({ res
   return (
     <section className={classNames(panelClass, 'space-y-3')} aria-labelledby={titleId}>
       <h2 id={titleId} className="m-0 text-heading text-amber">Mes ordres</h2>
-      {isPending && <p className="m-0 text-body text-label">Chargement…</p>}
-      {!isPending && open.length === 0 && <p className="m-0 text-body text-label">Aucun ordre ouvert.</p>}
+      {isPending && <Loading />}
+      {!isPending && open.length === 0 && <EmptyState>Aucun ordre ouvert.</EmptyState>}
       {open.length > 0 && (
         <table className={tableClass}>
           <thead>
@@ -99,7 +100,7 @@ export const ExchangeMyOrders: React.FC<{ resource: ExchangeResource }> = ({ res
                 <td className="px-2 py-1 text-right font-mono tabular-nums"><ExchangePrice price={order.price} /></td>
                 <td className="px-2 py-1 text-meta"><Reservation order={order} /></td>
                 <td className="px-2 py-1 text-meta">
-                  <span title={formatDate(order.expires_at)}>{formatRelativeExpiry(order.expires_at, now)}</span>
+                  <span title={formatGameTimeTitle(order.expires_at)}>{formatRelativeExpiry(order.expires_at, now)}</span>
                 </td>
                 <td className="px-2 py-1 text-right">
                   <Button variant="ghost" disabled={cancel.isPending} onClick={() => cancel.mutate(order.id)}>
@@ -122,7 +123,7 @@ export const ExchangeMyOrders: React.FC<{ resource: ExchangeResource }> = ({ res
         <span aria-hidden>{historyOpen ? '▾' : '▸'} </span>Historique (50 derniers)
       </button>
       <div id={historyId} hidden={!historyOpen}>
-        {!isPending && closed.length === 0 && <p className="m-0 text-body text-label">Aucun ordre clos.</p>}
+        {!isPending && closed.length === 0 && <EmptyState>Aucun ordre clos.</EmptyState>}
         {closed.length > 0 && (
           <table className={tableClass}>
             <thead>
@@ -143,7 +144,7 @@ export const ExchangeMyOrders: React.FC<{ resource: ExchangeResource }> = ({ res
                   <td className="px-2 py-1 text-right font-mono tabular-nums">{order.filled_lots} / {order.lots}</td>
                   <td className="px-2 py-1 text-right font-mono tabular-nums">{order.price}</td>
                   <td className="px-2 py-1">{ExchangeStatusLabels[order.status]}</td>
-                  <td className="px-2 py-1 text-meta">{order.closed_at ? formatDate(order.closed_at) : '—'}</td>
+                  <td className="px-2 py-1 text-meta">{order.closed_at ? <GameTime at={order.closed_at} /> : '—'}</td>
                 </tr>
               ))}
             </tbody>

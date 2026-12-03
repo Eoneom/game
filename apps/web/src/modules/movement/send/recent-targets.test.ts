@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MovementAction } from '@eoneom/api-client'
 
-import { formatSentAgo, pushRecentTarget, readRecentTargets } from '#movement/send/recent-targets'
+import { pushRecentTarget, readRecentTargets } from '#movement/send/recent-targets'
 
 describe('recent targets (slice 045)', () => {
   let store: Record<string, string>
@@ -41,12 +41,5 @@ describe('recent targets (slice 045)', () => {
     })
     expect(readRecentTargets('p1')).toEqual([])
     expect(() => pushRecentTarget('p1', { coordinates: { x: 1, y: 1 }, action: MovementAction.EXPLORE, sent_at: 1 })).not.toThrow()
-  })
-
-  it('says how long ago', () => {
-    expect(formatSentAgo(0, 30_000)).toBe('à l\'instant')
-    expect(formatSentAgo(0, 5 * 60_000)).toBe('il y a 5 min')
-    expect(formatSentAgo(0, 2 * 3_600_000)).toBe('il y a 2 h')
-    expect(formatSentAgo(0, 3 * 86_400_000)).toBe('il y a 3 j')
   })
 })

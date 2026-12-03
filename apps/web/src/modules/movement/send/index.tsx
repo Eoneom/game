@@ -47,7 +47,7 @@ import { MovementSendStepOrder } from '#movement/send/step-order'
 import { MovementSendStepSummary } from '#movement/send/step-summary'
 import { MovementSendRecapPanel } from '#movement/send/recap-panel'
 import { useWorldWreckage, wreckageAt, wreckageTotal } from '#map/wreckage'
-import { formatReportAge } from '#map/overlays'
+import { formatGameTime } from '#ui/game-time'
 import { useCellIntel } from '#map/hooks'
 import { ATTACK_MODE_LABELS } from '#movement/send/attack-mode'
 
@@ -441,7 +441,7 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
           wreckageNote={action === MovementAction.COLLECT && wreckageEntry
             ? wreckageEntry.visible || wreckageEntry.seen_at === null
               ? 'Premier arrivé, premier servi.'
-              : `Épaves vues il y a ${formatReportAge(wreckageEntry.seen_at, now)} : la quantité a pu changer.`
+              : `Épaves vues ${formatGameTime(wreckageEntry.seen_at, now)} : la quantité a pu changer.`
             : null}
           warnings={{
             isTemporaryOutpost: outpost?.type === OutpostType.TEMPORARY,

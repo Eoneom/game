@@ -31,7 +31,7 @@ describe('typography tokens on shared components (040)', () => {
   it('CountdownProgress uses text-meta for the summary and text-body for the time', () => {
     render(<CountdownProgress summary="Mine niveau 2" elapsedProgress={0.5} remainingSeconds={65} />)
     expect(screen.getByText('Mine niveau 2')).toHaveClass('text-meta')
-    expect(screen.getByText('01:05')).toHaveClass('text-body', 'font-mono')
+    expect(screen.getByText('1 min 05 s')).toHaveClass('text-body', 'font-mono')
   })
 
   it('CatalogueCard uses text-body for the name, text-meta for the level and text-caption for the badge (043)', () => {

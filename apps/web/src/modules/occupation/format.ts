@@ -7,7 +7,7 @@ import type {
 } from '@eoneom/api-client'
 
 import { formatCoordinates } from '#helpers/coordinates'
-import { formatCompactDuration } from '#helpers/transform'
+import { formatDuration } from '#helpers/duration'
 
 /** « Légère », « Normale », « Lourde » (slice 070 §4.1). */
 export const OCCUPATION_POLICY_LABELS: Record<OccupationPolicy, string> = {
@@ -51,7 +51,7 @@ export const hoursToRevolt = (view: Pick<OccupationView, 'resistance' | 'growth_
   view.growth_per_hour > 0 ? Math.max(0, (100 - view.resistance) / view.growth_per_hour) : null
 
 /** « dans 3 h 20 » for a time left in ms. */
-export const formatIn = (ms: number): string => `dans ${formatCompactDuration(Math.max(0, Math.ceil(ms / 1000)))}`
+export const formatIn = (ms: number): string => `dans ${formatDuration(Math.max(0, Math.ceil(ms / 1000)))}`
 
 /** Radio lines of slice 070 §9. */
 export const startedRadioText = (summary: OccupationEventSummary, viewer_id: string | null, occupier_name: string | null): string =>

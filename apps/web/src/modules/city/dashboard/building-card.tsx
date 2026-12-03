@@ -3,7 +3,7 @@ import { BUILDING_UPGRADE_QUEUE_LIMIT } from '@eoneom/api-client'
 
 import { buildingKeys, useListBuildings } from '#building/hooks'
 import { projectUpgradeQueueLevels } from '#building/queue-levels'
-import { BuildingTranslations } from '#building/translations'
+import { EntityLink } from '#ui/entity-link'
 import { queryCardState } from '#location/dashboard/card'
 import { useCountdownRefetch } from '#location/dashboard/refetch'
 import { BuildingItem } from '#types'
@@ -33,13 +33,13 @@ export const BuildingQueueCard: React.FC<{ cityId: string }> = ({ cityId }) => {
       onRetry={() => void query.refetch()}
       onJobDone={refetch}
       active={inProgress ? {
-        label: `${BuildingTranslations[inProgress.code].name} ${inProgress.level} → ${inProgress.level + 1}`,
+        label: <><EntityLink kind="building" code={inProgress.code} cityId={cityId} /> {inProgress.level} → {inProgress.level + 1}</>,
         startAt: inProgress.upgrade_started_at,
         endAt: inProgress.upgrade_at,
       } : null}
       waiting={waiting.map(item => ({
         id: item.id,
-        label: `${BuildingTranslations[item.building_code].name} → ${item.level}`,
+        label: <><EntityLink kind="building" code={item.building_code} cityId={cityId} /> → {item.level}</>,
         finishAt: item.finish_at,
       }))}
       limit={BUILDING_UPGRADE_QUEUE_LIMIT}

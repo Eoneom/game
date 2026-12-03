@@ -1,6 +1,7 @@
 import { Coordinates, MovementAction, MovementKind, TroopIncomingMovement } from '@eoneom/api-client'
 
 import { MovementItem } from '#types'
+import { formatDuration } from '#helpers/duration'
 
 /**
  * A movement on the map (slice 044): own movements, and incoming attacks once Détection reveals the origin. Drawn as a
@@ -71,13 +72,5 @@ export const toMapArrows = ({
   return { arrows, rings }
 }
 
-const pad = (value: number): string => String(value).padStart(2, '0')
-
-/** Compact countdown for the map: « 12:04 », « 1:02:09 ». */
-export const formatCountdown = (seconds: number): string => {
-  const total = Math.max(0, Math.ceil(seconds))
-  const hours = Math.floor(total / 3600)
-  const minutes = Math.floor((total % 3600) / 60)
-  const rest = total % 60
-  return hours > 0 ? `${hours}:${pad(minutes)}:${pad(rest)}` : `${pad(minutes)}:${pad(rest)}`
-}
+/** Countdown of a map token: « 12:04 », « 1:02:09 », « 2 j 04:12 » (the `clock` style, slice 067). */
+export const formatCountdown = (seconds: number): string => formatDuration(seconds, 'clock')

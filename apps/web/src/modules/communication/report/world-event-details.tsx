@@ -6,10 +6,12 @@ import { Report } from '#types'
 import { LayoutDetailsContent } from '#ui/layout/details/content'
 import { ReportTypeLabels } from '#communication/report/translations'
 import { CoordinatesLink } from '#ui/coordinates-link'
+import { GameTime } from '#ui/game-time'
 import { LinkifiedText } from '#ui/linkified-text'
 import { ResourceAmount } from '#ui/resource/resource-amount'
 import { ResourceList } from '#ui/resource/resource-list'
 import { CARAVAN_RESOURCE_NAMES, HORDE_TIER_LABELS, WORLD_EVENT_NAMES, formatPercent } from '#world-event/translations'
+import { formatInteger } from '#helpers/number'
 
 /**
  * The lines of a `world_event` report (slice 053): horde summary, environment notice. Story texts render as prose.
@@ -20,7 +22,7 @@ export const worldEventReportLines = (metadata: ReportWorldEventMetadata): React
   case 'horde':
     return [
       `Vagues tenues : ${metadata.waves_held} · vagues perdues : ${metadata.waves_lost}.`,
-      `Score personnel : ${metadata.score.toLocaleString('fr-FR')}${metadata.rank ? ` (rang ${metadata.rank})` : ''}${metadata.alliance_rank ? ` · alliance au rang ${metadata.alliance_rank}` : ''}.`,
+      `Score personnel : ${formatInteger(metadata.score)}${metadata.rank ? ` (rang ${metadata.rank})` : ''}${metadata.alliance_rank ? ` · alliance au rang ${metadata.alliance_rank}` : ''}.`,
       `Hordes repoussées sur le serveur : ${formatPercent(metadata.destroyed_ratio)} · palier ${HORDE_TIER_LABELS[metadata.tier as 0 | 1 | 2 | 3]}.`,
       ...metadata.rewards.map(reward => <>{reward.label} : <ResourceList amounts={reward.resources} empty={null} /> à récupérer dans « Objectifs ».</>),
     ]
@@ -29,7 +31,7 @@ export const worldEventReportLines = (metadata: ReportWorldEventMetadata): React
     return [
       <>{name} s'abat sur vos emplacements, autour de <CoordinatesLink coordinates={metadata.region.center} /> (rayon {metadata.region.radius}).</>,
       ...metadata.locations.map(location => <>{location.name ?? 'Avant-poste'} <CoordinatesLink coordinates={location.coordinates} /></>),
-      `Fin prévue le ${new Date(metadata.ends_at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}.`,
+      <>Fin prévue <GameTime at={metadata.ends_at} />.</>,
     ]
   }
   default:
@@ -51,8 +53,8 @@ export const WorldEventReportDetails: React.FC<{ report: Report, metadata: Repor
 /** The lines of a `caravan` report (slice 053). */
 export const caravanReportLines = (caravan: ReportCaravanMetadata): React.ReactNode[] => caravan.lots_sold > 0
   ? [
-    <>{caravan.lots_sold.toLocaleString('fr-FR')} lots vendus à <ResourceAmount resource="water" amount={caravan.price} /> pièce : <ResourceAmount resource="water" amount={caravan.water} />.</>,
-    ...(caravan.unsold_lots > 0 ? [ `${caravan.unsold_lots.toLocaleString('fr-FR')} lots invendus repartent avec vos transporteurs.` ] : []),
+    <>{formatInteger(caravan.lots_sold)} lots vendus à <ResourceAmount resource="water" amount={caravan.price} /> pièce : <ResourceAmount resource="water" amount={caravan.water} />.</>,
+    ...(caravan.unsold_lots > 0 ? [ `${formatInteger(caravan.unsold_lots)} lots invendus repartent avec vos transporteurs.` ] : []),
   ]
   : [ caravan.world_event_id ? 'La caravane n\'a rien acheté : demande épuisée ou votre part atteinte. Tout repart avec vos transporteurs.' : 'La caravane était repartie. Tout repart avec vos transporteurs.' ]
 

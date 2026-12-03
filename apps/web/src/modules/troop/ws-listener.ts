@@ -6,7 +6,7 @@ import {
   type TroopMovementUpdatedEventPayload,
 } from '@eoneom/api-client'
 import { translateError } from '#helpers/error-translations'
-import { formatDate } from '#helpers/transform'
+import { formatGameTime } from '#ui/game-time'
 import { wsClient } from '#helpers/websocket'
 import { queryClient } from '#helpers/query-client'
 import { troopKeys } from '#troop/hooks'
@@ -75,7 +75,7 @@ export function registerTroopWsListeners(): void {
     pushRadio({
       id: `movement-incoming-${movement_id}`,
       channel: 'alerte',
-      text: `Attaque entrante ! Arrivée prévue ${formatDate(arrive_at)}`,
+      text: `Attaque entrante ! Arrivée prévue ${formatGameTime(arrive_at, Date.now())}`,
       link: incomingLink(movement_id),
     })
     queryClient.invalidateQueries({ queryKey: troopKeys.incomingMovements })

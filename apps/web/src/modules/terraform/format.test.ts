@@ -24,8 +24,8 @@ describe('terraforming labels (slice 060)', () => {
     expect(canAfford(undefined, cost)).toBe(false)
   })
 
-  it('writes durations in hours and minutes', () => {
-    expect(formatTerraformDuration(24 * 3_600_000)).toBe('24 h')
+  it('writes durations in days, hours and minutes (slice 067)', () => {
+    expect(formatTerraformDuration(24 * 3_600_000)).toBe('1 j 00 h')
     expect(formatTerraformDuration(0.9 * 24 * 3_600_000)).toBe('21 h 36')
     expect(formatTerraformDuration(45 * 60_000)).toBe('45 min')
   })

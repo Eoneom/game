@@ -30,7 +30,10 @@ vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => vi.fn(),
   useRouterState: ({ select }: { select: (state: { location: { pathname: string } }) => unknown }) => select({ location: { pathname: '/city/c1/base/building' } }),
 }))
-vi.mock('#location/context', () => ({ useLocation: () => ({ cityId: 'c1', outpostId: null, setCity: vi.fn(), setOutpost: vi.fn() }) }))
+vi.mock('#location/context', () => {
+  const location = { cityId: 'c1', outpostId: null, setCity: vi.fn(), setOutpost: vi.fn() }
+  return { useLocation: () => location, useOptionalLocation: () => location }
+})
 vi.mock('#location/activity-hooks', () => ({ useLocationActivity: () => ({ data: { movements: { count: 2, next_arrive_at: null } } }) }))
 vi.mock('#city/hooks', () => ({
   useGetCity: () => ({

@@ -1,6 +1,7 @@
 import { GuildCode, type GuildJobStatus, type GuildExclusiveKind, type GuildConvertible } from '@eoneom/api-client'
 
 import { resourceLabel } from '#ui/resource/resources'
+import { formatDuration } from '#helpers/duration'
 
 export const GUILD_COPY = {
   navEntry: 'Guildes',
@@ -66,17 +67,8 @@ export const CONVERTIBLE_LABELS: Record<GuildConvertible, string> = {
   plasma: resourceLabel('plasma'),
 }
 
-/** « 3 j 4 h », « 5 h 12 min », « 40 s ». */
-export const formatDelay = (ms: number): string => {
-  const seconds = Math.max(0, Math.round(ms / 1000))
-  const days = Math.floor(seconds / 86400)
-  const hours = Math.floor((seconds % 86400) / 3600)
-  const minutes = Math.floor((seconds % 3600) / 60)
-  if (days > 0) return `${days} j${hours ? ` ${hours} h` : ''}`
-  if (hours > 0) return `${hours} h${minutes ? ` ${minutes} min` : ''}`
-  if (minutes > 0) return `${minutes} min`
-  return `${seconds} s`
-}
+/** « 3 j 04 h », « 5 h 12 », « 40 s », from milliseconds (the `compact` style, slice 067). */
+export const formatDelay = (ms: number): string => formatDuration(ms / 1000, 'compact')
 
 /** « +30 % » from a 1.3 multiplier. */
 export const formatBoost = (multiplier: number): string => `+${Math.round((multiplier - 1) * 100)} %`

@@ -15,7 +15,7 @@ describe('ProductionBreakdownTable', () => {
 
     const plastic = screen.getByRole('rowheader', { name: 'Plastique' }).closest('tr') as HTMLElement
     expect(within(plastic).getAllByRole('cell').map(cell => cell.textContent)).toEqual([
-      '1.8k', '×1.2', '-10 %', '+15 %', '100 %', '2.23k',
+      '1,8\u202fk', '×1.2', '-10 %', '+15 %', '100 %', '2,2\u202fk',
     ])
     const water = screen.getByRole('rowheader', { name: 'Eau pure' }).closest('tr') as HTMLElement
     expect(within(water).getAllByRole('cell').map(cell => cell.textContent)).toEqual([

@@ -4,10 +4,8 @@ import classNames from 'classnames'
 import { formatCoordinates } from '#helpers/coordinates'
 
 import type { AdminSystemPlayerBrain } from '@eoneom/api-client'
-import {
-  formatDate,
-  transformDecimals,
-} from '#helpers/transform'
+import { formatDate } from '#admin/format'
+import { formatCompact } from '#helpers/number'
 
 import {
   AI_GOAL_LABEL,
@@ -127,8 +125,8 @@ export const SystemPlayerBrainPanel: React.FC<{ brain?: AdminSystemPlayerBrain }
               ] as const).map(([ label, current, target ]) => (
                 <tr key={label}>
                   <td>{label}</td>
-                  <td className={current >= target ? 'text-emerald-400' : undefined}>{transformDecimals(current)}</td>
-                  <td>{transformDecimals(target)}</td>
+                  <td className={current >= target ? 'text-emerald-400' : undefined}>{formatCompact(current)}</td>
+                  <td>{formatCompact(target)}</td>
                 </tr>
               ))}
             </tbody>
@@ -145,7 +143,7 @@ export const SystemPlayerBrainPanel: React.FC<{ brain?: AdminSystemPlayerBrain }
           <li>
             Menaces (7 jours) : {brain.threats.length === 0
               ? 'aucune'
-              : brain.threats.map(threat => `${threat.is_horde ? 'horde' : threat.attacker_name ?? '?'} → ${formatCoordinates(threat.target)} (${transformDecimals(threat.strength)})`).join(' · ')}
+              : brain.threats.map(threat => `${threat.is_horde ? 'horde' : threat.attacker_name ?? '?'} → ${formatCoordinates(threat.target)} (${formatCompact(threat.strength)})`).join(' · ')}
           </li>
           <li>
             Attaquants : {brain.attackers.length === 0

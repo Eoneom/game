@@ -432,3 +432,5 @@ The dashboard is the « Ville » main panel (640 px, « Élargir » 960 px) over
 ## UI consistency (slice 067)
 
 Header coordinates and the movements card coordinates are coordinates links; the production card uses the shared resource icons.
+
+Part 2: compact numbers are French (« 12,4 k », exact value in `title`); the queue cards name their entries with `EntityLink`; live countdowns read « 3 min 10 s »; empty cards use the shared `EmptyState`.

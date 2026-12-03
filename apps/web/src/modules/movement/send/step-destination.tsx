@@ -9,7 +9,8 @@ import { DestinationInfo, describeDestination } from '#movement/api/destination'
 import { describeSite } from '#expedition/translations'
 import { MovementOrigin } from '#movement/navigation'
 import { MovementSendCoordinate } from '#movement/send/coordinate'
-import { RecentTarget, formatSentAgo } from '#movement/send/recent-targets'
+import { RecentTarget } from '#movement/send/recent-targets'
+import { formatGameTime } from '#ui/game-time'
 
 interface Props {
   origin: MovementOrigin
@@ -193,7 +194,7 @@ export const MovementSendStepDestination: React.FC<Props> = ({
             {recents.map(target => (
               <li key={`${target.coordinates.x}:${target.coordinates.y}`}>
                 <button type="button" className={pickClass} onClick={() => pick(target.coordinates)}>
-                  {formatCoordinates(target.coordinates)} — {MovementActionLabels[target.action]}, {formatSentAgo(target.sent_at, now)}
+                  {formatCoordinates(target.coordinates)} — {MovementActionLabels[target.action]}, {formatGameTime(target.sent_at, now)}
                 </button>
               </li>
             ))}

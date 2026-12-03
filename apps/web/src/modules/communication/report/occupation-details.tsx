@@ -4,11 +4,13 @@ import type { ReportOccupationMetadata, ReportOccupationSabotageMetadata } from 
 import { LayoutDetailsContent } from '#ui/layout/details/content'
 import { CoordinatesLink } from '#ui/coordinates-link'
 import { ResourceList } from '#ui/resource/resource-list'
-import { formatCompactDuration, formatDate } from '#helpers/transform'
+import { GameTime } from '#ui/game-time'
+import { formatDuration } from '#helpers/duration'
 import { TroopTranslations } from '#troop/translations'
 import { OCCUPATION_END_LABELS, OCCUPATION_POLICY_LABELS, formatIn, formatTrend } from '#occupation/format'
 import { ATTACK_MODE_LABELS } from '#movement/send/attack-mode'
 import { Report } from '#types'
+import { formatInteger } from '#helpers/number'
 
 type Place = Pick<ReportOccupationMetadata, 'location' | 'coordinates'>
 
@@ -36,7 +38,7 @@ export const OccupationReportDetails: React.FC<{
     <p className="details-meta">Propriétaire : {occupation.owner_name} · Occupant : {occupation.occupier_name}</p>
     {occupation.event === 'started' && (
       <>
-        <p className="details-meta">Début : {formatDate(occupation.started_at)}</p>
+        <p className="details-meta">Début : <GameTime at={occupation.started_at} /></p>
         <p className="details-meta">
           La garnison tient le lieu. Rien n&apos;est détruit ni transféré : la population résiste, l&apos;occupant prélève un tribut.
         </p>
@@ -46,10 +48,10 @@ export const OccupationReportDetails: React.FC<{
       <>
         {occupation.end_reason && <p className="details-meta">Raison : {OCCUPATION_END_LABELS[occupation.end_reason]}</p>}
         {occupation.duration_ms !== null && (
-          <p className="details-meta">Durée : {formatCompactDuration(Math.round(occupation.duration_ms / 1000))}</p>
+          <p className="details-meta">Durée : {formatDuration(Math.round(occupation.duration_ms / 1000))}</p>
         )}
         {occupation.tribute_hauled !== null && (
-          <p className="details-meta">Tribut rapatrié au total : <span className="font-mono tabular-nums text-amber">{Math.round(occupation.tribute_hauled)}</span> ressources</p>
+          <p className="details-meta">Tribut rapatrié au total : <span className="font-mono tabular-nums text-amber">{formatInteger(Math.round(occupation.tribute_hauled))}</span> ressources</p>
         )}
         {occupation.tribute_returned && (
           <p className="details-meta">Tribut rendu au lieu : <ResourceList amounts={occupation.tribute_returned} /></p>
@@ -79,7 +81,7 @@ export const OccupationSabotageReportDetails: React.FC<{
         Lieu : <PlaceLabel place={sabotage} />
       </p>
       <p className="details-meta">Propriétaire : {sabotage.owner_name} · Occupant : {sabotage.occupier_name}</p>
-      <p className="details-meta">Période : {formatDate(sabotage.period_start)} → {formatDate(sabotage.period_end)}</p>
+      <p className="details-meta">Période : <GameTime at={sabotage.period_start} /> → <GameTime at={sabotage.period_end} /></p>
       <p className="details-meta">
         Résistance : {Math.round(sabotage.resistance_from)} → {Math.round(sabotage.resistance_to)} ({formatTrend(trend)})
       </p>
