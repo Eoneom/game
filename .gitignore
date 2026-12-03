@@ -22,3 +22,6 @@ containers/postgres-data
 .env
 coverage
 logs/
+
+# Claude Code worktrees of parallel sessions
+.claude/worktrees/
