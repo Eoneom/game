@@ -35,7 +35,7 @@ The first two rows are the owner's request; the others are decisions this spec t
 | **Server text** (spec) | No server change. Every report already carries structured coordinates and amounts; the only coordinates in server-written prose are world event announcements in the chat (`core/world-event/announcement.ts`), already written « (x, y) », which the linkifier covers. |
 | **Admin** (spec) | Out of scope for links and icons: the operator console has no world (057 « Admin »). It only picks up the new text format through the shared formatter. |
 | **Not linked** (spec) | A coordinate is plain text (in the « (x, y) » format) where a link cannot or should not be: inside another button or `<option>`, in `title` and `aria-label`, in radio messages (each message is already one button, 057 §7), on the map's own hover card, cell menu and cell drawer title (the cell is already the selection). See [§1.6](#16-not-linked). |
-| **Resource names** (spec) | One table for icon, label and amount wording: « Plastique », « Champignon », « Plasma », « Eau pure », « Énergie » as labels; in amounts « 420 plastique », « 1 champignon » / « 420 champignons », « 15 plasma », « 30 eau pure ». Icons stay `aria-hidden`; the name is read by screen readers (`sr-only`). |
+| **Resource names** (spec) | One table for icon, label and amount wording: « Plastique », « Champignon », « Plasma », « Eau pure », « Énergie » as labels; in amounts « 420 plastique », « 420 champignon », « 15 plasma », « 30 eau pure »: every resource name is **invariable** (owner decision: a resource is a material, the icon carries the meaning). Icons stay `aria-hidden`; the name is read by screen readers (`sr-only`). |
 | **Text-only contexts** (spec) | Where only text fits (`title`, `aria-label`, `<option>`, radio, validation messages), one shared text formatter writes the same wording, without glyphs. |
 | **Guard test** (spec) | A guard test, built like `ui/typography-guard.test.ts`, fails on hand-built coordinate strings, on « number + resource word » strings, on the « ▣ ◍ » glyphs and on `window.confirm` outside the shared modules and an explicit allowlist ([§6](#6-testing)). |
 
@@ -188,7 +188,7 @@ Fog and reconnaissance (064, planned) hides cells the viewer never saw. A coordi
 
 ### 2.1 One resource table
 
-New `apps/web/src/ui/resource/resources.ts`: for each of `plastic`, `mushroom`, `plasma`, `water`, `energy` the icon component, the label (« Plastique »…), and the amount wording (`amountName(resource, n)`: « plastique », « champignon » / « champignons », « plasma », « eau pure », « énergie »). It replaces the copies in `movement/cargo-icons.tsx:10`, `objective/parts.tsx:13`, `ui/catalogue/card.tsx:73–79`, `modules/cost/index.tsx`, `ui/shell/hud-resources.tsx:195–201`, and the name maps in `route/format.ts:18`, `relic/translations.ts:27`, `terraform/format.ts:52`, `guild/translations.ts:61`, `exchange/translations.ts:12–20`, `world-event/translations.ts:27` (the last keeps its article forms « le plastique » for sentences).
+New `apps/web/src/ui/resource/resources.ts`: for each of `plastic`, `mushroom`, `plasma`, `water`, `energy` the icon component, the label (« Plastique »…), and the amount wording (`amountName(resource)`: « plastique », « champignon », « plasma », « eau pure », « énergie », invariable). It replaces the copies in `movement/cargo-icons.tsx:10`, `objective/parts.tsx:13`, `ui/catalogue/card.tsx:73–79`, `modules/cost/index.tsx`, `ui/shell/hud-resources.tsx:195–201`, and the name maps in `route/format.ts:18`, `relic/translations.ts:27`, `terraform/format.ts:52`, `guild/translations.ts:61`, `exchange/translations.ts:12–20`, `world-event/translations.ts:27` (the last keeps its article forms « le plastique » for sentences).
 
 Today the wording differs: « champignon » (reports, routes, cargo) vs « champignons » (relic costs, shelter, objective rewards), « eau » (relic costs) vs « eau pure ». After 067 there is one wording.
 
@@ -330,6 +330,7 @@ Dates today: `formatDate` « 03/12/2026 14:32 » in 17 player places (report lis
 Change:
 
 - `apps/web/src/helpers/duration.ts` `formatDuration(seconds, style)`: `compact` « 1 j 22 h », « 2 h 05 », « 14 min », « 40 s » (cards, badges, costs); `precise` « 1 h 02 min 03 s » (live countdowns in details); `clock` « 1:02:09 » (map tokens only). The ten helpers above call it.
+- **Days from 24 h, in every style** (owner question: today only the world event countdown shows days; `formatTime` writes « 52h 14min 3s », `formatDurationMmSs` « 52:14:03 », `formatCompactDuration` « 52 h 14 »). From 24 h: `compact` « 2 j 04 h » (seconds and minutes dropped), `precise` « 2 j 04 h 12 min » (seconds dropped above a day: a live countdown that long does not need them), `clock` « 2 j 04:12 ». **No months**: a month has no fixed length and no job or delay of the game comes near one; days go on (« 45 j 03 h »). Dates far away use the month name instead (`GameTime` « le 5 déc. à 14:32 », « le 3 janv. »).
 - `apps/web/src/ui/game-time.tsx` `<GameTime at />`: a `<time dateTime>` element; past moments read relative (« à l'instant », « il y a 5 min », « il y a 3 h », « il y a 2 j », then « le 3 déc. ») and future ones as a clock (« à 14:32 », « demain à 14:32 », « le 5 déc. à 14:32 »); the exact date and time is always in `title` (« 3 décembre 2026 à 14:32 »). Refreshed by one shared `useNow(30_000)`. Replaces `formatDate` in player screens and the three relative helpers. Admin keeps `formatDate`.
 
 ### 3.5 Tooltips on icon-only buttons
@@ -370,9 +371,11 @@ Change: `apps/web/src/ui/state.tsx` with `<Loading label? />` (one look, `aria-b
 | 2 | `LinkifiedText` ([§1.4](#14-free-text-linkifiedtext)); « Copier » in the cell detail ([§3.6](#36-copy-coordinates)). |
 | 3 | `ui/resource/` table and components; existing icon users migrated; report lines as nodes; inventory [§2.4](#24-inventory-resource-amounts-shown-to-the-player); insufficient amounts. |
 | 4 | `ConfirmButton`, `PlayerLink` additions, `IconButton`. |
-| 5 | `helpers/number.ts`, `helpers/duration.ts`, `GameTime`. |
-| 6 | `EntityLink`, `AllianceLink`, `Loading` / `EmptyState` (may become a follow-up). |
-| 7 | Guard test switched on with the final allowlist. |
+| 5 | **Part 2.** `helpers/number.ts`, `helpers/duration.ts` (days from 24 h), `GameTime`. |
+| 6 | **Part 2.** `EntityLink`, `AllianceLink`, `Loading` / `EmptyState`. |
+| 7 | Guard test: the coordinate, resource-word, glyph and `window.confirm` rules switch on at the end of part 1; the `transformDecimals` rule at the end of part 2. |
+
+Steps 1–4 are **part 1**, shipped first; steps 5–6 are **part 2** (owner decision).
 
 ## 5. Server and API
 
@@ -385,7 +388,7 @@ Component tests (Vitest + Testing Library, next to each component):
 - `ui/coordinates-link.test.tsx`: renders « (12, 34) » with the name « Voir (12, 34) sur la carte »; in a shell, clicking pushes `x=12&y=34&detail=cell:12:34` on the current path and keeps `zoom`, `layers` and the pathname; Back restores the previous `detail`; `centreOnly` and an open `send` or `route` detail leave `detail` untouched; outside a shell it renders a `<span>`; inside a clickable row the row handler is not called (click and Enter).
 - `ui/linkified-text.test.tsx`: the accepted spellings, bounds (`0`, `401`, leading zero), the refused patterns (« 12:34 », « 12.34 », « 12,34 », « [12, 34] »), the 20-link cap, line breaks kept.
 - `helpers/coordinates.test.ts`, `helpers/number.test.ts`, `helpers/duration.test.ts`: formats, French separators, floor, the duration styles.
-- `ui/resource/*.test.tsx`: icon `aria-hidden`, `sr-only` wording (plural of champignon), `compact` tooltip with the exact value, `available` → danger, `data-short` and « manque 1 240 », `ResourceList` order, zeros hidden or shown, empty « — ».
+- `ui/resource/*.test.tsx`: icon `aria-hidden`, `sr-only` wording (invariable names), `compact` tooltip with the exact value, `available` → danger, `data-short` and « manque 1 240 », `ResourceList` order, zeros hidden or shown, empty « — ».
 - `ui/confirm-button.test.tsx`, `ui/icon-button.test.tsx`, `ui/game-time.test.tsx` (relative and clock wording around midnight, `title`, `dateTime`).
 - Updated: `helpers/transform.test.ts`, `movement/location-label` and `spy-translations.test.ts` (new format), `communication/report/{wreckage,relic-details,world-event-details,expedition-details}.test.tsx` (lines as nodes, same text), `modules/cost/index.test.tsx`, `ui/shell/location-switcher.test.ts` (numeric sort), `ui/shell/hud.test.tsx` (number format), `modules/map/page.test.tsx` (a coordinates link while a panel is open centres and selects the cell).
 
@@ -395,7 +398,7 @@ Component tests (Vitest + Testing Library, next to each component):
 | --- | --- | --- |
 | Hand-built coordinates | `${a.x}, ${a.y}`, `${a.x}.${a.y}`, JSX `{a.x}, {a.y}` | `helpers/coordinates.ts`; map canvas code where `.x`/`.y` are pixels is not matched (the rule needs the `, ` or `.` between two `${…}` of `x` then `y`) |
 | `formatCoordinates(` in `.tsx` | any call | the files of [§1.6](#16-not-linked) (text-only places) |
-| Number + resource word | `${…} plastique`, `} champignons?`, `} plasma`, `} eau( pure)?`, `} énergie` | `ui/resource/` |
+| Number + resource word | `${…} plastique`, `} champignons?` (the plural form is also flagged), `} plasma`, `} eau( pure)?`, `} énergie` | `ui/resource/` |
 | Resource glyphs | `▣`, `◍` | none |
 | Native confirm | `window.confirm(` | none |
 | Old number helper (after step 5) | `transformDecimals(` | none |
@@ -458,15 +461,21 @@ On implementation, add a « UI consistency (slice 067) » line or section to:
 
 ## Assumptions (confirm on review)
 
-1. **Opening the cell detail replaces the current detail** (report, movement…), with Back to return, except for forms and « centre only » links. The alternative is « centre and select only, never touch the detail », which keeps the report visible but makes the player click the cell to act on it.
-2. **« Voir sur la carte » in movement details centres only** (the movement stays open), while the alliance and journal ones open the cell detail.
-3. **« (x, y) » is the only linked pattern** in free text, comma only, bounds 1 to `WORLD_SIZE`.
-4. **Amount wording**: « champignon » takes a plural (« 420 champignons »), the others are invariable; labels stay singular (« Champignon »).
-5. **No server change**: the incoming attacker, the spy target owner and world event participants stay unlinked. Adding `attacker.id` to `GET /troop/movement/incoming` (Détection 2) and `player_id` to world event lists would be a few lines each if wanted.
-6. **Dates in browser local time** (as `formatDate` today); only the daily reset stays in Paris time (057 clock).
-7. **Compact numbers become French** (« 12,4 k » instead of « 12.48k »). It touches the HUD and every card.
-8. **Confirmation is an in-place two-step button**, not a modal; removing a queued item that has not started keeps one click.
-9. **Steps 5 and 6** (numbers, durations, dates, entity links, alliance links, empty states) may be split into a follow-up slice if step 1–4 is enough for the next release.
+Confirmed by the owner (2026-12-03), now decisions:
+
+- **Opening the cell detail replaces the current detail** (report, movement…), with Back to return, except for forms and « centre only » links.
+- **Resource names are invariable** in amounts (« 420 champignon »); labels stay singular (« Champignon »).
+- **Compact numbers become French** (« 12,4 k » instead of « 12.48k »), the HUD and every card included.
+- **Two deliveries**: **part 1** = steps 1–4 (coordinates, resource icons, confirmations, player names, tooltips, copy); **part 2** = steps 5–6 (numbers, durations with days, dates, entity and alliance links, empty and loading states). Part 2 is planned in this spec and ships after part 1; it needs no new spec.
+- **Durations show days from 24 h, never months** ([§3.4](#34-durations-and-dates)).
+
+Still to confirm:
+
+1. **« Voir sur la carte » in movement details centres only** (the movement stays open), while the alliance and journal ones open the cell detail.
+2. **« (x, y) » is the only linked pattern** in free text, comma only, bounds 1 to `WORLD_SIZE`.
+3. **No server change**: the incoming attacker, the spy target owner and world event participants stay unlinked. Adding `attacker.id` to `GET /troop/movement/incoming` (Détection 2) and `player_id` to world event lists would be a few lines each if wanted.
+4. **Dates in browser local time** (as `formatDate` today); only the daily reset stays in Paris time (057 clock).
+5. **Confirmation is an in-place two-step button**, not a modal; removing a queued item that has not started keeps one click.
 
 ## Coordination
 
