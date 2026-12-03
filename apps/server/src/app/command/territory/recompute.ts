@@ -135,36 +135,3 @@ export async function recomputeTerritory({
   })
   return changed
 }
-
-/** A capture (024): the settlement's rows go to the new owner with their claim time; nothing else moves. */
-export async function transferTerritory({
-  kind,
-  location_id,
-  player_id,
-  seat,
-  at,
-}: {
-  kind: TerritoryLocationKind
-  location_id: string
-  player_id: string
-  seat: Coordinates
-  at: number
-}): Promise<void> {
-  const repository = Factory.getRepository()
-  await repository.territory.lock()
-  const moved = await repository.territory.reassignLocation({
-    location_kind: kind,
-    location_id,
-    player_id,
-  })
-  if (moved === 0) {
-    return
-  }
-  await raiseTerritoryPeaks([ player_id ])
-  const radius = territoryRadius(kind)
-  afterTerritoryChange({
-    bounds: squareAround(seat, radius),
-    changed: discCells(seat, radius),
-    at,
-  })
-}

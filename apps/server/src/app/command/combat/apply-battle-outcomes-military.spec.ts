@@ -24,6 +24,8 @@ import { testWreckageRepositories } from '#app/test-support/wreckage'
 import { testBattleRecordRepository } from '#app/test-support/battle-record'
 import { spyObjectiveRecorder } from '#app/test-support/objective-recorder'
 
+vi.mock('#app/command/occupation/battle', () => ({ afterSettlementBattle: vi.fn().mockResolvedValue({}) }))
+
 vi.mock('#app/command/communication/report/create-battle', () => ({
   createBattleReports: vi.fn().mockResolvedValue({
     attacker_report_id: 'attacker-report',
@@ -111,6 +113,8 @@ describe('battle outcomes credit military value (slice 034)', () => {
             x: 1,
             y: 1
           },
+          // Slice 070: a won city battle starts an occupation (the survivors stay, nothing rides home).
+          attack_mode: 'occupy',
         }),
         delete: vi.fn().mockResolvedValue(undefined),
       },
@@ -261,7 +265,7 @@ describe('battle outcomes credit military value (slice 034)', () => {
     })
   })
 
-  it('credits the attacker with the defender stacks destroyed by the capture', async () => {
+  it('credits the attacker with the stacks destroyed in the fight only: an occupation destroys nothing more (slice 070)', async () => {
     setup({
       attacker_stacks: [
         {
@@ -293,7 +297,7 @@ describe('battle outcomes credit military value (slice 034)', () => {
 
     expect(addMilitaryValue).toHaveBeenCalledWith({
       player_id: 'attacker',
-      value: LEGIONNAIRE_VALUE + 2 * 1200
+      value: LEGIONNAIRE_VALUE,
     })
     expect(addMilitaryValue).toHaveBeenCalledTimes(1)
   })
@@ -418,7 +422,7 @@ describe('battle outcomes credit military value (slice 034)', () => {
         attacks_lost: 1,
         units_destroyed: 2,
         units_lost: 4,
-        cities_captured: 0
+        occupations: 0
       })
       // Raw attack at battle start: host 1 + 2 lost legionnaires, ally 3: the 4 kills split 2 / 2.
       expect(result.battle_record_deltas[1]).toMatchObject({
@@ -433,7 +437,7 @@ describe('battle outcomes credit military value (slice 034)', () => {
       })
     })
 
-    it('counts a city capture and records system players too', async () => {
+    it('counts an occupation and records system players too', async () => {
       setup({
         ...stacks,
         system_player_ids: [ 'host' ],
@@ -448,9 +452,9 @@ describe('battle outcomes credit military value (slice 034)', () => {
       expect(result.battle_record_deltas[0]).toMatchObject({
         player_id: 'attacker',
         attacks_won: 1,
-        cities_captured: 1,
-        // Defender losses + the standing stacks destroyed with the capture.
-        units_destroyed: 2 + 1 + 3,
+        occupations: 1,
+        // Defender losses only: the survivors of an occupied city stay (slice 070).
+        units_destroyed: 2,
         loot_taken: 0,
       })
       expect(result.battle_record_deltas[1]).toMatchObject({

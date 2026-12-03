@@ -20,14 +20,25 @@ export type DefenseBattleStack = {
   count: number
 }
 
-export type BattleStack = TroopBattleStack | DefenseBattleStack
+/**
+ * A settlement's militia (slice 070 §1): on the defender side of an attack on a city or a permanent outpost, on the
+ * insurgent (attacker) side of a revolt. It has no troop class and takes only the place's terrain and fortification.
+ */
+export type MilitiaBattleStack = {
+  kind: 'militia'
+  count: number
+}
+
+export type BattleStack = TroopBattleStack | DefenseBattleStack | MilitiaBattleStack
 
 /** Same shape as a stack: defense lines carry `kind: 'defense'`, troop lines may omit `kind`. */
 export type BattleCasualtyLine = BattleStack
 
 export const isDefenseStack = (stack: BattleStack): stack is DefenseBattleStack => stack.kind === 'defense'
 
-export const isTroopStack = (stack: BattleStack): stack is TroopBattleStack => stack.kind !== 'defense'
+export const isMilitiaStack = (stack: BattleStack): stack is MilitiaBattleStack => stack.kind === 'militia'
+
+export const isTroopStack = (stack: BattleStack): stack is TroopBattleStack => stack.kind !== 'defense' && stack.kind !== 'militia'
 
 export type BattleRoundSummary = {
   round: number
@@ -107,6 +118,13 @@ export type BattleStateJson = {
   defender_owner_modifiers?: Record<string, CombatModifiers>
   /** Terrain of the battle cell (slice 055); absent on battles started before it. */
   terrain?: string
+  /**
+   * Slice 070: the open occupation this battle fights (a third-faction attack on a garrison, a revolt or a liberation);
+   * absent otherwise.
+   */
+  occupation_id?: string
+  /** Slice 070: the militia at battle start (the defender's, or the insurgents' boosted one); absent without militia. */
+  militia_start?: number
 }
 
 /** Arsenal modifiers of one troop stack: its owner's when keyed, the side's otherwise. */

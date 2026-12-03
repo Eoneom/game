@@ -36,6 +36,10 @@ import { TroopService } from '#core/troop/service'
 import type { Stance } from '#core/expedition/constant/stance'
 import { TroopCount } from '#core/troop/type'
 import { Coordinates } from '#core/world/value/coordinates'
+import type { AttackMode } from '#core/occupation/constant'
+import { OccupationError } from '#core/occupation/error'
+import { combatRoleFor } from '#core/combat/troop-combat'
+import { CombatRole } from '#core/troop/constant/combat-role'
 import { Resource } from '#shared/resource'
 import { now } from '#shared/time'
 
@@ -60,6 +64,8 @@ export interface CreateTroopMovementParams {
   post_event?: FieldPostEvent
   /** Fixed duration of a movement onto its own cell (an expedition on a post's site, slice 064). */
   local_duration_ms?: number
+  /** Slice 070: « Piller » or « Occuper » for an attack on a city or a permanent outpost (default « Piller »). */
+  attack_mode?: AttackMode | null
 }
 
 export interface CreateTroopMovementResult {
@@ -97,6 +103,7 @@ export async function createTroopMovement({
   target_movement_id,
   post_event = 'advanced',
   local_duration_ms,
+  attack_mode: requested_attack_mode = null,
 }: CreateTroopMovementParams): Promise<CreateTroopMovementResult> {
   return runCommand('troop:move', async () => {
     const repository = Factory.getRepository()
@@ -159,6 +166,7 @@ export async function createTroopMovement({
 
     const {
       attack_target,
+      attack_mode,
       expedition_site,
       logistics,
     } = await validateMovementOrder({
@@ -171,6 +179,7 @@ export async function createTroopMovement({
       combat_strategy,
       site_stance,
       terraform_work_id,
+      attack_mode: requested_attack_mode,
       context: origin_post ? 'post' : 'create',
     })
 
@@ -203,8 +212,17 @@ export async function createTroopMovement({
       repository.city.searchByCell({ cell_id: origin_cell.id }),
       repository.outpost.searchByCell({ cell_id: origin_cell.id }),
     ])
+    // Slice 070: the occupier leaves an occupied place with any order (as from a post); the owner's combat units are
+    // confined there; an ally of the occupier leaves as a recall.
+    const departure = await Factory.getOccupationPort().departureRole({
+      player_id,
+      cell_id: origin_cell.id,
+    })
+    if (departure === 'owner' && move_troops.some(troop => troop.count > 0 && combatRoleFor(troop.code) === CombatRole.COMBAT)) {
+      throw new Error(OccupationError.UNITS_CONFINED)
+    }
     // Stationed reinforcements only leave through their owner's recall (slice 033).
-    const is_foreign_city = Boolean(origin_city && !origin_city.isOwnedBy(player_id))
+    const is_foreign_city = Boolean(origin_city && !origin_city.isOwnedBy(player_id)) && departure !== 'occupier'
     if (is_foreign_city) {
       await assertRecallDestination({
         player_id,
@@ -320,7 +338,7 @@ export async function createTroopMovement({
     if (interception && arrive_at >= interception.meeting.meet_at) {
       throw new Error(InterceptError.TOO_SLOW)
     }
-    const movement = expedition_site || concealed || interception
+    const movement = expedition_site || concealed || interception || attack_mode
       ? MovementEntity.create({
         ...created_movement,
         ...(expedition_site
@@ -331,6 +349,7 @@ export async function createTroopMovement({
           : {}),
         concealed,
         target_movement_id: interception?.target.id ?? null,
+        attack_mode,
       })
       : created_movement
 
@@ -426,6 +445,15 @@ export async function createTroopMovement({
       movement_id: movement.id,
       execute_at: arrive_at,
     })
+
+    // Slice 070: a garrison left without combat units ends its occupation (`abandoned`).
+    if (departure === 'occupier' || departure === 'garrison_ally') {
+      await Factory.getOccupationPort().onTroopsLeft({
+        cell_id: origin_cell.id,
+        player_id,
+        at,
+      })
+    }
 
     // Slice 065: an attack or a spy crossing someone's territory is announced when it enters it.
     if (action === MovementAction.ATTACK || action === MovementAction.SPY) {

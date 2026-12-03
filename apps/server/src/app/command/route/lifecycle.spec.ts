@@ -345,7 +345,6 @@ describe('resource routes (slice 061)', () => {
       await Factory.getResourceRoutePort().onSettlementBattle({
         cell_id: home.cell_id,
         defender_player_id: me,
-        captured: null,
         at: now(),
       })
       expect(world.routes.get(route.id)?.carriers).toEqual([
@@ -358,7 +357,6 @@ describe('resource routes (slice 061)', () => {
       await Factory.getResourceRoutePort().onSettlementBattle({
         cell_id: home.cell_id,
         defender_player_id: me,
-        captured: null,
         at: now(),
       })
       expect(world.routes.get(route.id)).toMatchObject({
@@ -720,7 +718,7 @@ describe('resource routes (slice 061)', () => {
       })
     })
 
-    it('a captured destination pauses, a captured origin deletes the route', async () => {
+    it('a lost destination pauses, a lost origin deletes the route', async () => {
       const to_second = await create()
       const from_outpost = await create({
         origin: {
@@ -741,7 +739,7 @@ describe('resource routes (slice 061)', () => {
       await Factory.getResourceRoutePort().onSettlementBattle({
         cell_id: second.cell_id,
         defender_player_id: me,
-        captured: {
+        lost: {
           kind: 'city',
           id: second.id,
         },
@@ -754,7 +752,7 @@ describe('resource routes (slice 061)', () => {
       await Factory.getResourceRoutePort().onSettlementBattle({
         cell_id: outpost_cell,
         defender_player_id: me,
-        captured: {
+        lost: {
           kind: 'outpost',
           id: outpost_id,
         },

@@ -1,7 +1,7 @@
 import React from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
-import { Feature, Terrain } from '@eoneom/api-client'
+import { FactionCode, Feature, Terrain, type WorldMarkerCity } from '@eoneom/api-client'
 
 import { MapHoverCard } from '#map/hover-card'
 
@@ -94,5 +94,51 @@ describe('map hover card territory line (slice 065)', () => {
   it('keeps the line on an Inconnu cell the server shows as claimed', () => {
     render(<MapHoverCard {...base} terrain={undefined} state="unknown" territory={{ name: 'Harrow', alliance_tag: 'SYS', relation: 'system' }} />)
     expect(screen.getByRole('tooltip')).toHaveTextContent('Territoire de Harrow')
+  })
+})
+
+describe('map hover card on occupied places (slice 070 §11)', () => {
+  const city = (overrides: Partial<WorldMarkerCity>): WorldMarkerCity => ({
+    id: 'c9',
+    name: 'Cendrelune',
+    player_id: 'p-owner',
+    owner_name: 'Owner',
+    faction_code: FactionCode.THE_CONFEDERATION,
+    alliance_tag: null,
+    relation: 'faction',
+    seen_at: null,
+    stale: false,
+    size: 2,
+    coordinates: { x: 10, y: 12 },
+    ...overrides,
+  })
+  const renderMarker = (marker: WorldMarkerCity, now: number) => render(
+    <MapHoverCard
+      target={{
+        kind: 'marker',
+        coordinates: marker.coordinates,
+        marker: { kind: 'city', key: 'city-c9', marker, relation: marker.relation, coordinates: marker.coordinates, center: { x: 0, y: 0 }, radius: 8, current: false, stale: false },
+      }}
+      anchor={{ x: 10, y: 10 }}
+      stage={{ width: 900, height: 600 }}
+      terrain={undefined}
+      explored={undefined}
+      intel={undefined}
+      now={now}
+    />
+  )
+
+  it('names the occupier', () => {
+    renderMarker(city({ occupation: { occupier_id: 'p-occ', occupier_name: 'Occupier', relation: 'enemy' } }), 0)
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Occupée par Occupier')
+  })
+
+  it('shows the répit until its end only', () => {
+    const until = new Date('2026-12-04T09:05:00').getTime()
+    renderMarker(city({ occupation_immune_until: until }), until - 60_000)
+    expect(screen.getByRole('tooltip')).toHaveTextContent('En répit jusqu\'à 09:05')
+    cleanup()
+    renderMarker(city({ occupation_immune_until: until }), until + 1)
+    expect(screen.getByRole('tooltip')).not.toHaveTextContent('En répit')
   })
 })

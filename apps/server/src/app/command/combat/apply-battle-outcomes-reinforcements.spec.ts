@@ -2,6 +2,7 @@ import type { MockInstance } from 'vitest'
 import { Factory } from '#adapter/factory'
 import { AppEventBus } from '#app/event-bus'
 import { applyBattleOutcomes } from '#app/command/combat/apply-battle-outcomes'
+import { afterSettlementBattle } from '#app/command/occupation/battle'
 import { advanceCombatRound } from '#app/command/combat/advance-round'
 import { Repository } from '#app/port/repository/generic'
 import { JobQueue } from '#app/port/job-queue'
@@ -27,6 +28,8 @@ import { TroopEntity } from '#core/troop/entity'
 import { AppService } from '#app/service'
 import { testWreckageRepositories } from '#app/test-support/wreckage'
 import { testBattleRecordRepository } from '#app/test-support/battle-record'
+
+vi.mock('#app/command/occupation/battle', () => ({ afterSettlementBattle: vi.fn().mockResolvedValue({}) }))
 
 describe('battle outcomes with reinforcements (slice 033)', () => {
   const destination_cell = testCityCell({ cell_id: 'city-cell' })
@@ -144,6 +147,7 @@ describe('battle outcomes with reinforcements (slice 033)', () => {
             x: 1,
             y: 1 
           },
+          attack_mode: 'occupy',
         }),
         delete: vi.fn().mockResolvedValue(undefined),
       },
@@ -222,9 +226,13 @@ describe('battle outcomes with reinforcements (slice 033)', () => {
       finished_at: 2000,
     })
 
-    expect(troopDelete).toHaveBeenCalledWith('host-legion')
-    expect(troopDelete).toHaveBeenCalledWith('ally-legion')
+    // Slice 070: the rows that fought are rewritten in place, ids kept.
+    expect(troopDelete).not.toHaveBeenCalled()
     const recreated = troopUpdateOne.mock.calls.map(call => call[0] as TroopEntity)
+    expect(recreated.map(troop => troop.id)).toEqual([
+      'host-legion',
+      'ally-legion',
+    ])
     expect(recreated.map(troop => [
       troop.player_id,
       troop.cell_id,
@@ -274,7 +282,7 @@ describe('battle outcomes with reinforcements (slice 033)', () => {
     ])
   })
 
-  it('destroys the reinforcements with the garrison on an attacker win and takes no loot from the captured stock', async () => {
+  it('destroys the reinforcements with the garrison on an occupation, keeps the owner\'s row at zero and puts the haul in the tribute', async () => {
     setup({
       attacker_stacks: [
         {
@@ -307,16 +315,17 @@ describe('battle outcomes with reinforcements (slice 033)', () => {
     })
 
     expect(troopDelete).toHaveBeenCalledWith('ally-legion')
-    const recreated = troopUpdateOne.mock.calls.map(call => call[0] as TroopEntity)
-    expect(recreated.every(troop => troop.player_id === 'attacker')).toBe(true)
-    // The only stock read is the haul deposit into the captured city (slice 048): the stock is not looted.
-    expect(getByCellId).toHaveBeenCalledTimes(1)
-    expect(getByCellId).toHaveBeenCalledWith({ cell_id: destination_cell.id })
-    const deposited = stockUpdateOne.mock.calls[0][0]
-    // 16 legionnaires and 5 penitent hordes (1 250 / 1 250 each) destroyed: 21 × 1 250 × 30 % plastic and
-    // × 15 % mushroom of wreckage, all hauled into the captured stock.
-    expect(deposited.plastic).toBe(1000 + 7875)
-    expect(deposited.mushroom).toBe(1000 + 3937)
+    expect(troopDelete).not.toHaveBeenCalledWith('host-legion')
+    const written = troopUpdateOne.mock.calls.map(call => call[0] as TroopEntity)
+    expect(written.find(troop => troop.id === 'host-legion')?.count).toBe(0)
+    expect(written.filter(troop => troop.id !== 'host-legion').every(troop => troop.player_id === 'attacker')).toBe(true)
+    // The stock is neither looted nor filled: 16 legionnaires and 5 penitent hordes (1 250 / 1 250 each) destroyed,
+    // 21 × 1 250 × 30 % plastic and × 15 % mushroom of wreckage, hauled into the tribute stock (slice 070).
+    expect(stockUpdateOne).not.toHaveBeenCalled()
+    expect(vi.mocked(afterSettlementBattle).mock.calls[0][0].tribute).toMatchObject({
+      plastic: 7875,
+      mushroom: 3937,
+    })
     const call = createBattleReports.mock.calls[0][0] as { reinforcement_reports: { report: ReportEntity }[] }
     expect(call.reinforcement_reports[0].report.troops).toEqual([
       {

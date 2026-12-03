@@ -94,7 +94,7 @@ export async function startTroopRecruitment({
   })
 
   const {
-    resource, duration: base_duration
+    resource: base_resource, duration: base_duration
   } = PricingService.getTroopCost({
     code: troop.code,
     count,
@@ -107,6 +107,20 @@ export async function startTroopRecruitment({
     code: BuildingCode.ARMY_BARRACKS,
   })
   const duration = Math.max(1, Math.ceil(base_duration * Math.max(0, 1 - BARRACKS_RECRUIT_PER_LEVEL * barracks_level)))
+
+  // Slice 070: the owner's combat units cost twice the resources in an occupied city (same duration).
+  const cost_multiplier = await Factory.getOccupationPort().recruitCostMultiplier({
+    city_id,
+    troop_code,
+  })
+  const resource = cost_multiplier === 1
+    ? base_resource
+    : {
+      plastic: base_resource.plastic * cost_multiplier,
+      mushroom: base_resource.mushroom * cost_multiplier,
+      plasma: base_resource.plasma * cost_multiplier,
+      water: base_resource.water * cost_multiplier,
+    }
 
   const stock = await repository.resource_stock.getByCellId({ cell_id: city_cell.id })
   AppService.assertCityResourceStockContext({

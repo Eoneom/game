@@ -461,7 +461,7 @@ class OutcomeResolver {
       this.troops.set(code, 0)
     }
     for (const stack of result.final_attacker_stacks) {
-      if (stack.kind !== 'defense') {
+      if (stack.kind !== 'defense' && stack.kind !== 'militia') {
         this.troops.set(stack.code, stack.count)
       }
     }

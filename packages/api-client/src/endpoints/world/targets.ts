@@ -16,6 +16,8 @@ export interface WorldTargetIntel {
   estimated: { attack: number, life: number }
   /** Relics listed by that report (tier ≥ 3 on a city, slice 050): the « ✦ » badge; absent when none. */
   relic_count?: number
+  /** The militia the report saw (slice 070); absent on older reports and field stacks. */
+  militia?: number
 }
 
 export interface WorldTarget {

@@ -25,6 +25,8 @@ export const ReportTypeLabels: Record<ReportType, string> = {
   [ReportType.TERRITORY_PASSAGE]: 'Passage sur votre territoire',
   [ReportType.TERRITORY_POST]: 'Troupes sur votre territoire',
   [ReportType.INTERCEPTION]: 'Interception',
+  [ReportType.OCCUPATION]: 'Occupation',
+  [ReportType.OCCUPATION_SABOTAGE]: 'Sabotage',
 }
 
 /**
@@ -41,6 +43,9 @@ export const battleReportTitle = ({
   cell: { x: number, y: number }
 }): string | null => {
   if (!context || context === 'attack') return null
+  // Slice 070: a revolt and a liberation are fought on the occupied place.
+  if (context === 'revolt') return perspective === 'attacker' ? 'Révolte' : 'Révolte contre votre garnison'
+  if (context === 'liberation') return perspective === 'attacker' ? 'Libération' : 'Libération contre votre garnison'
   const where = formatCoordinates(cell)
   if (perspective === 'attacker') {
     return context === 'interception' ? `Interception réussie en ${where}` : `Embuscade en ${where}`

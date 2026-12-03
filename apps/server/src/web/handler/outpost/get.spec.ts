@@ -108,6 +108,14 @@ describe('outpostGetHandler', () => {
     expect(res.json).toHaveBeenCalledWith({
       status: 'ok',
       data: {
+        // Slice 070: the neutral occupation port (no militia, no occupation).
+        militia: {
+          current: 0,
+          full: 0,
+          full_at: null,
+        },
+        occupation: null,
+        occupation_immune_until: null,
         id: 'o1',
         coordinates: {
           x: 3,

@@ -21,6 +21,10 @@ import {
   HORDE_WAVE_INTERVAL_MS,
 } from '#core/world-event/constant/rules'
 import { manhattan } from '#core/world-event/region'
+import {
+  MILITIA_ATTACK,
+  MILITIA_LIFE,
+} from '#core/occupation/constant'
 import type { Resource } from '#shared/resource'
 
 type Stack = { code: TroopCode, count: number }
@@ -37,23 +41,27 @@ const defensePower = (defenses: { code: DefenseCode, count: number }[]): number 
 }, 0)
 
 /**
- * City power at spawn (slice 053 « City power and horde size »): the stationed defence (owner troops, reinforcements
- * and defenses on the cell) or the empire share (every combat troop of the owner / number of cities), the larger.
+ * City power at spawn (slice 053 « City power and horde size »): the stationed defence (owner troops, reinforcements,
+ * defenses on the cell and the militia, slice 070) or the empire share (every combat troop of the owner / number of cities), the larger.
  */
 export const cityPower = ({
   stationed,
   reinforcements,
   defenses,
+  militia = 0,
   empire_troops,
   city_count,
 }: {
   stationed: Stack[]
   reinforcements: Stack[]
   defenses: { code: DefenseCode, count: number }[]
+  /** The city's current militia (slice 070), worth a basic combat unit each. */
+  militia?: number
   empire_troops: Stack[]
   city_count: number
 }): number => {
   const stationed_power = troopPower(stationed) + troopPower(reinforcements) + defensePower(defenses)
+    + Math.max(0, militia) * (MILITIA_ATTACK + MILITIA_LIFE)
   const empire_share = troopPower(empire_troops) / Math.max(1, city_count)
   return Math.round(Math.max(stationed_power, empire_share))
 }

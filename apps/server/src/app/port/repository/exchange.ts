@@ -39,8 +39,6 @@ export interface ExchangeRepository {
   findOrderForUpdate(id: string): Promise<ExchangeOrderEntity | null>
 
   countOpenByCity(city_id: string): Promise<number>
-  /** Open orders of the city, row-locked until the transaction ends (city capture, slice 035). */
-  listOpenByCityForUpdate(city_id: string): Promise<ExchangeOrderEntity[]>
   listOpenByPlayer(player_id: string): Promise<ExchangeOrderEntity[]>
   listClosedByPlayer(query: { player_id: string, limit: number }): Promise<ExchangeOrderEntity[]>
   /** Open orders created before `before` (expiry job). */

@@ -31,6 +31,8 @@ import type {
   WorldEventRecord,
 } from '#core/world-event/type'
 
+vi.mock('#app/command/occupation/battle', () => ({ afterSettlementBattle: vi.fn().mockResolvedValue({}) }))
+
 vi.mock('#app/command/communication/report/create-battle', () => ({
   createBattleReports: vi.fn().mockResolvedValue({
     attacker_report_id: 'attacker-report-id',
@@ -340,7 +342,7 @@ describe('applyBattleOutcomes horde branch (slice 053)', () => {
     const host_record = records.applied.find(delta => delta.player_id === HOST)
     assert.ok(host_record)
     const harrow_record = records.applied.find(delta => delta.player_id === HARROW)
-    assert.strictEqual(harrow_record?.cities_captured ?? 0, 0)
+    assert.strictEqual(harrow_record?.occupations ?? 0, 0)
     assert.strictEqual(harrow_record?.loot_taken ?? 0, 0)
     // A lost wave for the host, scored.
     expect(participants.get(HOST)?.waves_lost).toBe(1)

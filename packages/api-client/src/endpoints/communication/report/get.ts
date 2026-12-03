@@ -7,6 +7,10 @@ import type {
   ReportTerritoryPostMetadata,
 } from '@server-core/territory/type'
 import type { ReportInterceptionMetadata } from '@server-core/troop/interception/constant'
+import type {
+  ReportOccupationMetadata,
+  ReportOccupationSabotageMetadata,
+} from '@server-core/occupation/report'
 import { ReportBattleMetadata } from '../../../types/report-battle'
 import {
   ReportSpyDetectedMetadata,
@@ -96,6 +100,10 @@ export interface CommunicationGetReportDataResponse {
   interception?: ReportInterceptionMetadata & { target_owner_name: string | null }
   /** `rebase` reports: why the troops came back (slice 065); `claimant` for `territory_claimed`. */
   rebase?: { reason: RebaseReason, claimant: { id: string, name: string, alliance_tag: string | null } | null }
+  /** `occupation` reports (slice 070): a start, an end or a policy change; names are `[TAG] Name`. */
+  occupation?: ReportOccupationMetadata & { owner_name: string, occupier_name: string }
+  /** `occupation_sabotage` reports (slice 070): the garrison's losses of the last 6 h and the resistance trend. */
+  occupation_sabotage?: ReportOccupationSabotageMetadata & { owner_name: string, occupier_name: string }
 }
 
 export type CommunicationGetReportResponse = GenericResponse<CommunicationGetReportDataResponse>

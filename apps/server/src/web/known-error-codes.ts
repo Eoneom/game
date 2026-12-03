@@ -15,6 +15,7 @@ import { GuildError } from '#core/guild/error'
 import { IntelError } from '#core/intel/error'
 import { JournalError } from '#core/journal/error'
 import { ObjectiveError } from '#core/objective/error'
+import { OccupationError } from '#core/occupation/error'
 import { OnboardingError } from '#core/onboarding/error'
 import { OutpostError } from '#core/outpost/error'
 import { PlayerError } from '#core/player/error'
@@ -55,6 +56,7 @@ const KNOWN_ERROR_ENUMS: Record<string, string>[] = [
   IntelError,
   JournalError,
   ObjectiveError,
+  OccupationError,
   OnboardingError,
   OutpostError,
   PlayerError,

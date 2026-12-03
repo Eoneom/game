@@ -96,7 +96,7 @@ Owner decisions (2026-12-03; review confirmations marked « review »), then the
 | Bâtiments | always | `guide_recycling` (step 1) | The first thing to do. |
 | Technologies | `research_lab` ≥ 1 in any city | `guide_architecture` (6), after `guide_lab` (5) | The catalogue needs the lab (every technology requires `research_lab` ≥ 1). |
 | Troupes | `cloning_factory` ≥ 1 in any city · the player owns ≥ 1 unit | `guide_scouts` (9), after `guide_cloning` (8) | Every unit requires the cloning factory (`TroopRequirement`). |
-| Défense | `architecture` ≥ 2 (the Enceinte becomes buildable: `CITY_WALL` in `core/requirement/constant/building.ts`) · Guide step `guide_wall` (19) reached · `city_wall` ≥ 1 in any city · the player owns ≥ 1 defense (a captured city) | `guide_wall` (19) | The Enceinte is built from the Défense tab itself, not from the building list ([`029`](../029-city-defenses/spec.md) §Enceinte), and every other defense requires it (`DefenseRequirement`). A condition on `city_wall` ≥ 1 alone would be circular: the entry appears as soon as the Enceinte can be built. |
+| Défense | `architecture` ≥ 2 (the Enceinte becomes buildable: `CITY_WALL` in `core/requirement/constant/building.ts`) · Guide step `guide_wall` (19) reached · `city_wall` ≥ 1 in any city | `guide_wall` (19) | The Enceinte is built from the Défense tab itself, not from the building list ([`029`](../029-city-defenses/spec.md) §Enceinte), and every other defense requires it (`DefenseRequirement`). A condition on `city_wall` ≥ 1 alone would be circular: the entry appears as soon as the Enceinte can be built. |
 | Déplacements | the player owns ≥ 1 unit · the player has ≥ 1 movement in progress | `guide_explore` (10) links to the map; the send wizard lives here | Nothing to send before. |
 | Objectifs | always | — | The Guide lives there; the tutorial ends on it. |
 | Événements | a world event is announced or active now · a world event ended after the player's `created_at` | — | Shows only once the world did something. The HUD badges keep linking to `/events`. |
@@ -265,7 +265,7 @@ Migration **`00038_first_steps`** (066 shipped before [`064`](../064-fog-and-rec
 
 | Area | Tests |
 | --- | --- |
-| Conditions (server, pure) | Each entry's condition true and false, including the alternative triggers (owned unit without cloning factory, Défense at Architecture 2 with no wall built, at `guide_wall` reached, at `city_wall` ≥ 1, and with captured defenses, pending alliance invitation, battle fought, exchange order); always-entries; guide thresholds by code (`guide_explore` closed, `guide_outpost` closed, `guide_guild` reached, line finished); **latest reveal**: for every Guide step whose web link targets a dock entry, the entry is revealed when that step becomes active. |
+| Conditions (server, pure) | Each entry's condition true and false, including the alternative triggers (owned unit without cloning factory, Défense at Architecture 2 with no wall built, at `guide_wall` reached, at `city_wall` ≥ 1, pending alliance invitation, battle fought, exchange order); always-entries; guide thresholds by code (`guide_explore` closed, `guide_outpost` closed, `guide_guild` reached, line finished); **latest reveal**: for every Guide step whose web link targets a dock entry, the entry is revealed when that step becomes active. |
 | Overview | New player → Ville, Bâtiments, Objectifs (+ Événements with an active event); a new reveal is stored with `seen: false`; sticky after losing the lab; revealed entries are not re-evaluated (state reads skipped when all are revealed); concurrent calls insert once; `player` id and name. |
 | Seen | Marks once, returns the stored time afterwards; not revealed → `seen_at: null`, nothing stored; unknown code → `onboarding:entry-invalid`. |
 | Tutorial endpoint | `pending` → `completed` / `skipped` with step and time; second call unchanged; `preexisting` unchanged; bad outcome or step → errors. |
@@ -353,3 +353,7 @@ Not done: the manual browser pass at 1280 × 720 and 1920 × 1080.
 ## Fog and reconnaissance (slice 064)
 
 Tutorial step « Le monde » adds one sentence on the fog (`apps/web/src/modules/onboarding/tutorial/steps.ts`); the new Guide step `guide_reconnaissance` links to the map and shifts no dock reveal. See [`064`](../064-fog-and-reconnaissance/spec.md).
+
+## Occupation, milice et révolte (slice 070)
+
+The « Défense » entry's captured-city trigger is removed: no city is captured any more. See [`070`](../070-occupation/spec.md).

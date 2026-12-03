@@ -1,6 +1,7 @@
 import {
   BattleStack,
-  isDefenseStack
+  isMilitiaStack,
+  isTroopStack,
 } from '#core/combat/type/battle-stack'
 import { CombatTroopClass } from '#core/combat/value/combat-troop-class'
 import { defense_characteristics } from '#core/defense/constant/characteristic'
@@ -78,32 +79,41 @@ export function lifeContribution({
   }
 }
 
-/** Combat-role troop units; defense stacks are ignored. */
-export function countCombatStacks(stacks: BattleStack[]): number {
+/** Combat-role troop units; defense and militia stacks are ignored. */
+function countCombatStacks(stacks: BattleStack[]): number {
   return stacks.reduce((sum, s) => {
-    if (s.count <= 0 || isDefenseStack(s) || combatRoleFor(s.code) !== CombatRole.COMBAT) {
+    if (s.count <= 0 || !isTroopStack(s) || combatRoleFor(s.code) !== CombatRole.COMBAT) {
       return sum
     }
     return sum + s.count
   }, 0)
 }
 
-/** Units that keep a side in the fight: combat troops plus armed defenses (turret, plasma battery, spore cloud), slices 029 / 036. */
+/**
+ * Units that keep a side in the fight: combat troops plus armed defenses (turret, plasma battery, spore cloud), slices
+ * 029 / 036, plus the militia (slice 070).
+ */
 export function countBattlePresence(stacks: BattleStack[]): number {
-  const armed_defenses = stacks.reduce((sum, s) => {
-    if (s.count <= 0 || !isDefenseStack(s) || !defense_characteristics[s.code].armed) {
+  const armed = stacks.reduce((sum, s) => {
+    if (s.count <= 0) {
+      return sum
+    }
+    if (isMilitiaStack(s)) {
+      return sum + s.count
+    }
+    if (s.kind !== 'defense' || !defense_characteristics[s.code].armed) {
       return sum
     }
     return sum + s.count
   }, 0)
-  return countCombatStacks(stacks) + armed_defenses
+  return countCombatStacks(stacks) + armed
 }
 
 /** Exposure counts troop classes only: defense stacks are ignored (slice 029). */
 export function isHomogeneousCombatArmy(stacks: BattleStack[]): boolean {
   const classes = new Set<CombatTroopClass>()
   for (const stack of stacks) {
-    if (stack.count <= 0 || isDefenseStack(stack)) {
+    if (stack.count <= 0 || !isTroopStack(stack)) {
       continue
     }
     if (combatRoleFor(stack.code) !== CombatRole.COMBAT) {

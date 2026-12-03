@@ -15,10 +15,17 @@ export type AdminCombatSimulatorDefenseStackWire = {
   count: number
 }
 
-/** Result line: troops carry `troop_code`, defenses `defense_code`. */
+/** A settlement's militia line (slice 070). */
+export type AdminCombatSimulatorMilitiaStackWire = {
+  militia: true
+  count: number
+}
+
+/** Result line: troops carry `troop_code`, defenses `defense_code`, the militia `militia`. */
 export type AdminCombatSimulatorResultStackWire =
   | AdminCombatSimulatorStackWire
   | AdminCombatSimulatorDefenseStackWire
+  | AdminCombatSimulatorMilitiaStackWire
 
 export type AdminCombatSimulatorRoundSummaryWire = {
   round: number
@@ -61,6 +68,10 @@ export type AdminCombatSimulatorRequest = {
   terrain?: Terrain
   /** City plasma available to plasma batteries for the whole battle; omitted = unlimited. */
   defender_city_plasma?: number
+  /** Militia units on the defender side (slice 070); omitted = none. */
+  defender_militia?: number
+  /** Militia units on the attacker side, as in a revolt (slice 070); omitted = none. */
+  attacker_militia?: number
 }
 
 export type AdminCombatSimulatorDataResponse = {

@@ -1,6 +1,7 @@
 import type { MockInstance } from 'vitest'
 import { Factory } from '#adapter/factory'
 import { applyBattleOutcomes } from '#app/command/combat/apply-battle-outcomes'
+import { afterSettlementBattle } from '#app/command/occupation/battle'
 import { createBattleReports } from '#app/command/communication/report/create-battle'
 import { JobQueue } from '#app/port/job-queue'
 import { Repository } from '#app/port/repository/generic'
@@ -26,6 +27,8 @@ import { PlayerEntity } from '#core/player/entity'
 import { ResourceStockEntity } from '#core/resources/resource-stock/entity'
 import { TroopCode } from '#core/troop/constant/code'
 import { CellWreckage } from '#core/wreckage/type'
+
+vi.mock('#app/command/occupation/battle', () => ({ afterSettlementBattle: vi.fn().mockResolvedValue({}) }))
 
 vi.mock('#app/command/communication/report/create-battle', () => ({
   createBattleReports: vi.fn().mockResolvedValue({
@@ -76,6 +79,7 @@ describe('applyBattleOutcomes wreckage (slice 048)', () => {
     storage = [],
     attacker_faction_code = FactionCode.THE_SYMBIOSIS,
     warehouse = 1_000_000,
+    attack_mode = null,
     system_player_ids = [],
   }: {
     target_kind?: BattleTargetKind
@@ -87,6 +91,7 @@ describe('applyBattleOutcomes wreckage (slice 048)', () => {
     storage?: CellWreckage[]
     attacker_faction_code?: FactionCode
     warehouse?: number
+    attack_mode?: 'raid' | 'occupy' | null
     system_player_ids?: string[]
   }): void {
     const battle = BattleEntity.create({
@@ -161,6 +166,7 @@ describe('applyBattleOutcomes wreckage (slice 048)', () => {
             x: 1,
             y: 1
           },
+          attack_mode,
         }),
         delete: vi.fn().mockResolvedValue(undefined),
         create: movementCreate,
@@ -356,7 +362,7 @@ describe('applyBattleOutcomes wreckage (slice 048)', () => {
   })
 
   describe('delivery', () => {
-    it('deposits into the captured city with the whole capacity, takes no loot and returns the overflow', async () => {
+    it('« Occuper »: the haul goes into the tribute stock, the place\'s stock untouched, nothing rides home (slice 070)', async () => {
       setup({
         target_kind: BattleTargetKind.CITY,
         attacker_stacks: army(1),
@@ -365,32 +371,49 @@ describe('applyBattleOutcomes wreckage (slice 048)', () => {
           plastic: 9_000,
           mushroom: 0,
         }),
-        warehouse: 10_000,
+        attack_mode: 'occupy',
       })
 
       await run(BattleWinner.ATTACKER)
 
       const report = vi.mocked(createBattleReports).mock.calls[0][0]
       expect(report.outcome.loot_applied).toBe(false)
-      // Capacity 10 000 all for wreckage: 7 500 plastic + 2 500 mushroom; the warehouse takes 1 000 plastic more.
       expect(report.wreckage!.hauled).toEqual({
         plastic: 7_500,
         mushroom: 2_500,
         plasma: 0,
       })
-      expect(report.wreckage!.hauler?.delivery.kind).toBe('location')
-      expect(report.wreckage!.returned_overflow).toEqual({
-        plastic: 6_500,
-        mushroom: 0,
-        plasma: 0,
-      })
-      expect(stockUpdateOne.mock.calls[0][0].plastic).toBe(10_000)
-      expect(stockUpdateOne.mock.calls[0][0].mushroom).toBe(2_500)
-      expect(wreck.storage.get(destination_cell.id)).toMatchObject({
-        plastic: 6_500,
-        mushroom: 1_250,
-      })
+      expect(stockUpdateOne).not.toHaveBeenCalled()
       expect(movementCreate).not.toHaveBeenCalled()
+      expect(vi.mocked(afterSettlementBattle).mock.calls[0][0].tribute).toEqual({
+        plastic: 7_500,
+        mushroom: 2_500,
+        plasma: 0,
+        water: 0,
+      })
+    })
+
+    it('« Piller »: loot and haul ride home with every survivor (slice 070)', async () => {
+      setup({
+        target_kind: BattleTargetKind.CITY,
+        attacker_stacks: army(1),
+        stock: testResourceStock({
+          cell_id: destination_cell.id,
+          plastic: 0,
+          mushroom: 0,
+        }),
+        attack_mode: 'raid',
+      })
+
+      await run(BattleWinner.ATTACKER)
+
+      const report = vi.mocked(createBattleReports).mock.calls[0][0]
+      expect(report.wreckage!.hauler?.delivery.kind).toBe('return_trip')
+      expect(movementCreate).toHaveBeenCalledTimes(1)
+      expect(movementCreate.mock.calls[0][0].resources).toMatchObject({
+        plastic: report.wreckage!.hauled.plastic,
+        mushroom: report.wreckage!.hauled.mushroom,
+      })
     })
 
     it('deposits into the host city when the host wins with carriers on the cell', async () => {

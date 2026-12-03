@@ -124,7 +124,7 @@ export async function onRouteTripHome({ movement }: { movement: MovementEntity }
 }
 
 /**
- * After a battle on `cell_id` (§3, §5). A captured city or outpost: the defender's routes leaving it are deleted
+ * After a battle on `cell_id` (§3, §5). A settlement that is gone (an abandoned outpost): the routes leaving it are deleted
  * (their carriers follow the usual rules of the lost settlement) and every route toward it pauses. Otherwise the
  * defender's carriers that died defending leave their routes, route after route; a route left without carriers
  * pauses (« Plus de transporteurs »).
@@ -132,15 +132,15 @@ export async function onRouteTripHome({ movement }: { movement: MovementEntity }
 export async function onRouteSettlementBattle({
   cell_id,
   defender_player_id,
-  captured,
+  lost = null,
 }: {
   cell_id: string
   defender_player_id: string
-  captured: RouteEndpoint | null
+  lost?: RouteEndpoint | null
 }): Promise<void> {
   const repository = Factory.getRepository()
-  if (captured) {
-    const leaving = (await repository.resource_route.listByOrigin(captured))
+  if (lost) {
+    const leaving = (await repository.resource_route.listByOrigin(lost))
       .filter(route => route.player_id === defender_player_id)
     for (const route of leaving) {
       await repository.resource_route.delete(route.id)
@@ -151,7 +151,7 @@ export async function onRouteSettlementBattle({
       })
     }
     await pauseRoutes({
-      routes: await repository.resource_route.listByDestination(captured),
+      routes: await repository.resource_route.listByDestination(lost),
       reason: 'destination_lost',
     })
     return

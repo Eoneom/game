@@ -56,7 +56,7 @@ const battleOf = ({
   },
 })
 
-const deltasOf = (battle: BattleRecordBattle, overrides: { captured?: boolean, loot?: typeof NO_LOOT } = {}) => {
+const deltasOf = (battle: BattleRecordBattle, overrides: { occupied?: boolean, loot?: typeof NO_LOOT } = {}) => {
   const attacker_wins = isAttackerWin({
     winner: battle.winner,
     attacker_stacks: battle.state_json.attacker_stacks
@@ -64,7 +64,7 @@ const deltasOf = (battle: BattleRecordBattle, overrides: { captured?: boolean, l
   return battleRecordDeltas({
     battle,
     attacker_wins,
-    captured: overrides.captured ?? false,
+    occupied: overrides.occupied ?? false,
     destroyed_defender_stacks: attacker_wins ? battle.state_json.defender_stacks : [],
     loot: overrides.loot ?? NO_LOOT,
   })
@@ -224,12 +224,12 @@ describe('battle record deltas (slice 054)', () => {
       const [ attacker ] = battleRecordDeltas({
         battle,
         attacker_wins: true,
-        captured: false,
+        occupied: false,
         destroyed_defender_stacks: [],
         loot: NO_LOOT,
       })
       expect(attacker.units_destroyed).toBe(1)
-      expect(attacker.cities_captured).toBe(0)
+      expect(attacker.occupations).toBe(0)
     })
 
     it('splits the attacker losses between host and reinforcements by raw attack, the shares adding up', () => {
@@ -305,7 +305,7 @@ describe('battle record deltas (slice 054)', () => {
   describe('captures and loot (stored for slice 052)', () => {
     it('counts a city capture and the delivered loot for the attacker only', () => {
       const deltas = byPlayer(deltasOf(battleOf({ winner: BattleWinner.ATTACKER }), {
-        captured: true,
+        occupied: true,
         loot: {
           plastic: 100,
           mushroom: 50,
@@ -315,11 +315,11 @@ describe('battle record deltas (slice 054)', () => {
       }))
 
       expect(deltas.get('attacker')).toMatchObject({
-        cities_captured: 1,
+        occupations: 1,
         loot_taken: 157
       })
       expect(deltas.get('host')).toMatchObject({
-        cities_captured: 0,
+        occupations: 0,
         loot_taken: 0
       })
     })

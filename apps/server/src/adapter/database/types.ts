@@ -205,6 +205,9 @@ export interface City {
   id: Generated<string>;
   name: string;
   player_id: string;
+  militia_count: Generated<number>;
+  militia_updated_at: Timestamp | null;
+  occupation_immune_until: Timestamp | null;
 }
 
 export interface Defense {
@@ -349,6 +352,7 @@ export interface Movement {
   leg_started_at: Timestamp | null;
   leg_start_cost: Generated<number>;
   target_movement_id: string | null;
+  attack_mode: string | null;
 }
 
 export interface Outpost {
@@ -358,6 +362,50 @@ export interface Outpost {
   id: Generated<string>;
   player_id: string;
   type: string;
+  militia_count: Generated<number>;
+  militia_updated_at: Timestamp | null;
+  occupation_immune_until: Timestamp | null;
+}
+
+export interface Occupation {
+  cell_id: string;
+  combat_strategy: string;
+  end_reason: string | null;
+  ended_at: Timestamp | null;
+  id: Generated<string>;
+  location_id: string;
+  location_kind: string;
+  occupier_player_id: string;
+  owner_player_id: string;
+  policy: Generated<string>;
+  resistance: number;
+  resistance_at: Timestamp;
+  revolt_cooldown_until: Timestamp | null;
+  sabotage_carry: Generated<number>;
+  sabotage_pending_json: Generated<Json>;
+  sabotage_reported_at: Timestamp;
+  sabotage_reported_resistance: number;
+  start_battle_id: string | null;
+  started_at: Timestamp;
+  tribute_hauled: Generated<number>;
+  tribute_mushroom: Generated<number>;
+  tribute_plasma: Generated<number>;
+  tribute_plastic: Generated<number>;
+  tribute_water: Generated<number>;
+  x: number;
+  y: number;
+}
+
+export interface ReportOccupation {
+  metadata_json: Json;
+  occupation_id: string;
+  report_id: string;
+}
+
+export interface ReportOccupationSabotage {
+  metadata_json: Json;
+  occupation_id: string;
+  report_id: string;
 }
 
 export interface PgbossBam {
@@ -553,7 +601,7 @@ export interface PlayerBattleRecord {
   attacks_won: Generated<number>;
   biggest_battle_id: string | null;
   biggest_battle_value: Generated<Int8>;
-  cities_captured: Generated<number>;
+  occupations: Generated<number>;
   defenses_held: Generated<number>;
   defenses_lost: Generated<number>;
   loot_taken: Generated<Int8>;
@@ -1153,6 +1201,9 @@ export interface DB {
   report_territory_passage: ReportTerritoryPassage;
   report_territory_post: ReportTerritoryPost;
   report_interception: ReportInterception;
+  occupation: Occupation;
+  report_occupation: ReportOccupation;
+  report_occupation_sabotage: ReportOccupationSabotage;
   report_exploration: ReportExploration;
   report_guild: ReportGuild;
   report_relic: ReportRelic;

@@ -19,10 +19,6 @@ export class NeutralTerritoryPort implements TerritoryPort {
     return undefined
   }
 
-  async onCaptured(): Promise<void> {
-    return undefined
-  }
-
   async onHostileMovementCreated(): Promise<void> {
     return undefined
   }

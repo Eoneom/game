@@ -361,7 +361,6 @@ describe('field post lifecycle (slice 064)', () => {
         destination: FIELD,
         destination_cell_id: world.cellAt(FIELD).id,
         target_kind: BattleTargetKind.FIELD,
-        captured: null,
         destroyed_outpost: false,
         at: AT + 3,
       }

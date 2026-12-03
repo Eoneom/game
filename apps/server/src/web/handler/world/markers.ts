@@ -61,6 +61,7 @@ const hideInMist = (result: DescribedSettlements, at: number): DescribedSettleme
         name: UNKNOWN,
         owner_name: UNKNOWN,
         alliance_tag: null,
+        occupation: city.occupation ? { ...city.occupation, occupier_name: UNKNOWN } : city.occupation,
       }
       : city),
     outposts: result.outposts.map(outpost => hidden(outpost.relation, outpost.coordinates)
@@ -68,6 +69,7 @@ const hideInMist = (result: DescribedSettlements, at: number): DescribedSettleme
         ...outpost,
         owner_name: UNKNOWN,
         alliance_tag: null,
+        occupation: outpost.occupation ? { ...outpost.occupation, occupier_name: UNKNOWN } : outpost.occupation,
       }
       : outpost),
   }
@@ -91,6 +93,8 @@ const response_mapper = ({
     coordinates: city.coordinates,
     seen_at: city.seen_at,
     stale: city.stale,
+    ...(city.occupation ? { occupation: city.occupation } : {}),
+    ...(city.occupation_immune_until ? { occupation_immune_until: city.occupation_immune_until } : {}),
   })),
   outposts: outposts.map(outpost => ({
     id: outpost.id,
@@ -103,5 +107,7 @@ const response_mapper = ({
     coordinates: outpost.coordinates,
     seen_at: outpost.seen_at,
     stale: outpost.stale,
+    ...(outpost.occupation ? { occupation: outpost.occupation } : {}),
+    ...(outpost.occupation_immune_until ? { occupation_immune_until: outpost.occupation_immune_until } : {}),
   }))
 })

@@ -10,6 +10,8 @@ import { useListIncomingMovements } from '#troop/hooks'
 import { compareCoordinates, formatCoordinates } from '#helpers/coordinates'
 import { usePosts } from '#movement/post/hooks'
 import { useStartAdvance } from '#movement/post/navigation'
+import { useOccupations } from '#occupation/hooks'
+import { placeLabel } from '#occupation/format'
 
 interface SwitchTarget {
   kind: 'city' | 'outpost'
@@ -60,6 +62,9 @@ export const LocationSwitcher: React.FC = () => {
   const { data: posts = [] } = usePosts()
   const reconnaissances = posts.filter(post => post.kind === 'reconnaissance')
   const startAdvance = useStartAdvance()
+  // Slice 070: the places the player occupies, under their own section; choosing one opens the « Occupations » tab.
+  const { data: occupationList = [] } = useOccupations()
+  const occupations = occupationList.filter(occupation => occupation.role === 'occupier')
   const navigate = useNavigate() as unknown as ShellNavigate
   const pathname = useRouterState({ select: state => state.location.pathname })
   const [ open, setOpen ] = useState(false)
@@ -170,6 +175,35 @@ export const LocationSwitcher: React.FC = () => {
               )
             })}
           </ul>
+          {occupations.length > 0 ? (
+            <>
+              <p className="m-0 mt-1 px-2 py-1 text-caption uppercase tracking-wider text-label">Occupations {occupations.length}</p>
+              <ul className="m-0 list-none p-0">
+                {occupations.map(occupation => (
+                  <li key={occupation.id}>
+                    <button
+                      type="button"
+                      className="flex w-full cursor-pointer items-center gap-2 rounded-sm border-l-2 border-transparent px-2 py-1.5 text-left text-body text-amber-dim hover:bg-chrome-3/60 hover:text-amber"
+                      onClick={() => {
+                        setOpen(false)
+                        const base = cityId ? `/city/${cityId}` : outpostId ? `/outpost/${outpostId}` : null
+                        if (!base) return
+                        navigate({
+                          to: `${base}/world/movement`,
+                          search: previous => ({ ...previous, tab: 'occupations', x: occupation.coordinates.x, y: occupation.coordinates.y, detail: undefined }),
+                        })
+                      }}
+                    >
+                      <span className="min-w-0 flex-1 truncate">{placeLabel(occupation)}</span>
+                      <span className={classNames('shrink-0 font-mono text-caption', occupation.resistance >= 75 ? 'text-danger' : 'text-label')}>
+                        résistance {Math.round(occupation.resistance)}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
           {reconnaissances.length > 0 ? (
             <>
               <p className="m-0 mt-1 px-2 py-1 text-caption uppercase tracking-wider text-label">Reconnaissances {reconnaissances.length}</p>

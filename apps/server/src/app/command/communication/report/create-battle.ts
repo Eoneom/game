@@ -33,6 +33,8 @@ type CreatedBattleReports = {
   attacker_report_id: string
   defender_report_id: string
   reinforcement_reports: { player_id: string; report_id: string }[]
+  /** Slice 070: attacker-perspective copies for the other insurgents of a liberation (the owner, or a helper). */
+  helper_reports?: { player_id: string; report_id: string }[]
 }
 
 /** Troop loss lines of one owner; `owner_id` `null` = the side's own player (lines without `player_id`). */
@@ -112,6 +114,7 @@ export async function createBattleReports({
   relics = [],
   horde,
   encounter,
+  attacker_helpers = [],
   finished_at,
 }: {
   battle: BattleEntity
@@ -130,6 +133,8 @@ export async function createBattleReports({
   horde?: { id: string, wave: number, wave_count: number, label: string }
   /** Slice 068 §10: the encounter block of a field battle (`battle.context` ≠ `attack`). */
   encounter?: ReportBattleEncounter
+  /** Slice 070: other players on the attacker side (a liberation's owner or helper): an attacker-perspective copy each. */
+  attacker_helpers?: string[]
   finished_at: number
 }): Promise<CreatedBattleReports> {
   const repository = Factory.getRepository()
@@ -223,15 +228,34 @@ export async function createBattleReports({
     },
   }))
 
+  const attacker_metadata = {
+    ...shared,
+    outcome: tagged(withRelics(withWreckage(outcome, wreckageFor(wreckage, 'attacker')), relics.filter(line => line.result !== 'evacuated'))),
+    perspective: ReportPerspective.ATTACKER,
+    sheltered: NOTHING,
+  }
+  const helper_entries = attacker_helpers
+    .filter(helper_id => helper_id !== battle.attacker_player_id)
+    .map(helper_id => ({
+      report: ReportEntity.create({
+        id: id(),
+        type: ReportType.BATTLE,
+        was_read: false,
+        player_id: helper_id,
+        troops: troopLossesOf(battle.state_json.cumulative_attacker_losses, helper_id),
+        recorded_at: finished_at,
+        origin: movement.origin,
+        destination: movement.destination,
+        resources: NOTHING,
+        remaining_resources: NOTHING,
+      }),
+      metadata: attacker_metadata,
+    }))
+
   await repository.report.createBattleReports({
     attacker_report: horde ? null : attacker_report,
     defender_report,
-    attacker_metadata: {
-      ...shared,
-      outcome: tagged(withRelics(withWreckage(outcome, wreckageFor(wreckage, 'attacker')), relics.filter(line => line.result !== 'evacuated'))),
-      perspective: ReportPerspective.ATTACKER,
-      sheltered: NOTHING,
-    },
+    attacker_metadata,
     defender_metadata: {
       ...shared,
       outcome: {
@@ -241,7 +265,14 @@ export async function createBattleReports({
       perspective: ReportPerspective.DEFENDER,
       sheltered,
     },
-    ...(reinforcement_entries.length > 0 ? { reinforcement_reports: reinforcement_entries } : {}),
+    ...(reinforcement_entries.length + helper_entries.length > 0
+      ? {
+        reinforcement_reports: [
+          ...reinforcement_entries,
+          ...helper_entries,
+        ],
+      }
+      : {}),
   })
 
   return {
@@ -251,5 +282,13 @@ export async function createBattleReports({
       player_id: entry.report.player_id,
       report_id: entry.report.id,
     })),
+    ...(helper_entries.length > 0
+      ? {
+        helper_reports: helper_entries.map(entry => ({
+          player_id: entry.report.player_id,
+          report_id: entry.report.id,
+        })),
+      }
+      : {}),
   }
 }

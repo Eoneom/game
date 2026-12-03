@@ -3,6 +3,7 @@ import { MovementRepository } from '#app/port/repository/movement'
 import { PostgreSQLGenericRepository } from '#adapter/database/repository/generic'
 import { TroopError } from '#core/troop/error'
 import { CombatStrategy } from '#core/combat/value/combat-strategy'
+import type { AttackMode } from '#core/occupation/constant'
 import { MovementAction } from '#core/troop/constant/movement-action'
 import type { DB } from '#adapter/database/types'
 import type { Stance } from '#core/expedition/constant/stance'
@@ -168,6 +169,7 @@ export class PostgresMovementRepository
       leg_started_at: fromTimestamp(row.leg_started_at),
       leg_start_cost: Number(row.leg_start_cost ?? 0),
       target_movement_id: row.target_movement_id,
+      attack_mode: row.attack_mode as AttackMode | null,
     })
   }
 
@@ -198,6 +200,7 @@ export class PostgresMovementRepository
       route_id: entity.route_id,
       leg_started_at: toTimestamp(entity.leg_started_at),
       leg_start_cost: entity.leg_start_cost,
+      attack_mode: entity.attack_mode,
       target_movement_id: entity.target_movement_id,
     }
   }

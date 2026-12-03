@@ -30,6 +30,7 @@ import { ResourceList } from '#ui/resource/resource-list'
 import { siteArtSrc } from '#expedition/art'
 import { SITE_KIND_LABELS, siteLines } from '#expedition/translations'
 import { improvementLine } from '#terraform/format'
+import { immunityText } from '#occupation/format'
 
 /** The cell's state for the viewer's side (slice 064). */
 const CELL_STATE_LINE: Record<CellState, string> = {
@@ -66,8 +67,10 @@ interface Props {
   onAction: (action: MapCellAction) => void
 }
 
-const SettlementBlock: React.FC<{ city: WorldMarkerCity | null; outpost: WorldMarkerOutpost | null }> = ({ city, outpost }) => {
+const SettlementBlock: React.FC<{ city: WorldMarkerCity | null; outpost: WorldMarkerOutpost | null; now: number }> = ({ city, outpost, now }) => {
   const marker = city ?? outpost
+  const occupation = city?.occupation ?? outpost?.occupation
+  const immuneUntil = city?.occupation_immune_until ?? outpost?.occupation_immune_until
   if (!marker) return null
   const name = city ? city.name : outpostLabel((outpost as WorldMarkerOutpost).type)
   return (
@@ -78,6 +81,12 @@ const SettlementBlock: React.FC<{ city: WorldMarkerCity | null; outpost: WorldMa
       </p>
       <p className="m-0 text-meta text-label">Relation : <span className="text-ink">{RELATION_NAMES[marker.relation]}</span></p>
       {city && outpost && <p className="m-0 text-meta text-label">Avec {outpostLabel(outpost.type).toLowerCase()} sur la case.</p>}
+      {occupation && (
+        <p className="m-0 text-meta text-danger">
+          Occupée par <PlayerLink id={occupation.occupier_id} name={occupation.occupier_name} /> · {RELATION_NAMES[occupation.relation]}
+        </p>
+      )}
+      {!occupation && immuneUntil && immuneUntil > now && <p className="m-0 text-meta text-terminal">{immunityText(immuneUntil)}</p>}
     </div>
   )
 }
@@ -120,7 +129,7 @@ export const MapDrawerCell: React.FC<Props> = ({
       <p className="m-0 text-meta text-amber-dim">{CELL_STATE_LINE[state]}</p>
       {territoryLine(territory) && <p className="m-0 text-meta text-label">{territoryLine(territory)}</p>}
 
-      <SettlementBlock city={city} outpost={outpost} />
+      <SettlementBlock city={city} outpost={outpost} now={now} />
       {stale && <p className="m-0 text-meta text-amber-dim">{stale}</p>}
 
       {site && (

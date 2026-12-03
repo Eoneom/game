@@ -2,7 +2,9 @@ import { defense_characteristics } from '#core/defense/constant/characteristic'
 import {
   BattleStack,
   BattleStateJson,
-  isDefenseStack
+  isDefenseStack,
+  isMilitiaStack,
+  isTroopStack,
 } from '#core/combat/type/battle-stack'
 import { RankingService } from '#core/ranking/service'
 import { troop_characteristics } from '#core/troop/constant/characteristic'
@@ -12,10 +14,13 @@ type MilitaryCredit = {
   value: number
 }
 
-/** Resource value of destroyed troop and defense lines (also the size of a battle in the battle record, slice 054). */
+/**
+ * Resource value of destroyed troop and defense lines (also the size of a battle in the battle record, slice 054). The
+ * militia costs nothing and is worth nothing (slice 070 §1.4).
+ */
 export function lostValue(lines: BattleStack[]): number {
   return lines.reduce((sum, line) => {
-    if (line.count <= 0) {
+    if (line.count <= 0 || isMilitiaStack(line)) {
       return sum
     }
     return sum + (isDefenseStack(line)
@@ -32,7 +37,7 @@ export function lostValue(lines: BattleStack[]): number {
 
 /** Raw attack of a stack, before modifiers: troop `attack_capacity × count`, defense `attack × count`. */
 function rawAttack(stack: BattleStack): number {
-  if (stack.count <= 0) {
+  if (stack.count <= 0 || isMilitiaStack(stack)) {
     return 0
   }
   return isDefenseStack(stack)
@@ -42,7 +47,7 @@ function rawAttack(stack: BattleStack): number {
 
 /** Owner of a defender stack: reinforcement stacks carry `player_id`, everything else (defenses included) is the host's. */
 function defenderOwner(stack: BattleStack, host_player_id: string): string {
-  return !isDefenseStack(stack) && stack.player_id ? stack.player_id : host_player_id
+  return isTroopStack(stack) && stack.player_id ? stack.player_id : host_player_id
 }
 
 /**

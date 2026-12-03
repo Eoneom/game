@@ -65,6 +65,8 @@ const response_mapper = ({
   territory_post,
   interception,
   rebase,
+  occupation,
+  occupation_sabotage,
 }: CommunicationGetReportQueryResponse): CommunicationGetReportDataResponse => {
   const report_response: CommunicationGetReportDataResponse = {
     id: report.id,
@@ -108,6 +110,8 @@ const response_mapper = ({
     ...(territory_post ? { territory_post } : {}),
     ...(interception ? { interception } : {}),
     ...(rebase ? { rebase } : {}),
+    ...(occupation ? { occupation } : {}),
+    ...(occupation_sabotage ? { occupation_sabotage } : {}),
   }
 
   return report_response

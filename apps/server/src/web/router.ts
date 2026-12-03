@@ -87,6 +87,15 @@ import {
   routeUpdateHandler,
 } from '#web/handler/route'
 import {
+  occupationGetHandler,
+  occupationHaulHandler,
+  occupationListHandler,
+  occupationPolicyHandler,
+  occupationRevoltHandler,
+  occupationStrategyHandler,
+  occupationWithdrawHandler,
+} from '#web/handler/occupation'
+import {
   terraformCityCancelHandler,
   terraformCityGetHandler,
   terraformCityStartHandler,
@@ -400,6 +409,15 @@ export const router = (): Router => {
   r.post('/route/:route_id/pause', authMiddleware, routePauseHandler)
   r.post('/route/:route_id/resume', authMiddleware, routeResumeHandler)
   r.delete('/route/:route_id', authMiddleware, routeDeleteHandler)
+
+  // Slice 070: occupations.
+  r.get('/occupation', authMiddleware, occupationListHandler)
+  r.get('/occupation/:occupation_id', authMiddleware, occupationGetHandler)
+  r.post('/occupation/:occupation_id/policy', authMiddleware, occupationPolicyHandler)
+  r.post('/occupation/:occupation_id/strategy', authMiddleware, occupationStrategyHandler)
+  r.post('/occupation/:occupation_id/haul', authMiddleware, occupationHaulHandler)
+  r.post('/occupation/:occupation_id/withdraw', authMiddleware, occupationWithdrawHandler)
+  r.post('/occupation/:occupation_id/revolt', authMiddleware, occupationRevoltHandler)
 
   // Slice 060: terraforming.
   r.get('/city/:city_id/terraform', authMiddleware, terraformCityGetHandler)

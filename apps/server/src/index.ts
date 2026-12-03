@@ -32,6 +32,7 @@ import { WorldEventError } from '#core/world-event/error'
 import { nextGuildFadeAt } from '#app/command/guild/schedule'
 import { ensureTerritoryBuilt } from '#app/command/territory/ensure-built'
 import { ensureFieldPosts } from '#app/command/troop/post/ensure'
+import { ensureMilitiaFull } from '#app/command/occupation/ensure-militia'
 
 (async () => {
   const repository = Factory.getRepository()
@@ -129,6 +130,10 @@ import { ensureFieldPosts } from '#app/command/troop/post/ensure'
   }
   await Factory.getWorldEventService().reloadModifiers()
   await jobQueue.ensureWorldEventTickScheduled({ execute_at: now() })
+
+  // Slice 070: the militia starts full once (data step), then the occupation sweep.
+  await ensureMilitiaFull({ at: now() })
+  await jobQueue.ensureOccupationTickScheduled({ execute_at: now() })
 
   // Slice 056: guild board sweep now, boost fade at the next 04:00 Europe/Paris.
   await jobQueue.ensureGuildTickScheduled({ execute_at: now() })

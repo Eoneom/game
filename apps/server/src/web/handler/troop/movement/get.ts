@@ -55,6 +55,7 @@ const response_mapper = ({
     battle_id,
     route_id: movement.route_id,
     combat_strategy: movement.combat_strategy,
+    ...(movement.attack_mode ? { attack_mode: movement.attack_mode } : {}),
     origin: {
       x: movement.origin.x,
       y: movement.origin.y

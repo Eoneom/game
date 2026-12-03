@@ -107,11 +107,21 @@ export type RaidCandidate = {
   loot: Resource
 }
 
-/** The defender's stacks the AI knows: the spy report's troops and defenses (none known = an empty cell). */
+/**
+ * The defender's stacks the AI knows: the spy report's troops and defenses (none known = an empty cell), and the
+ * militia (slice 070): the one the spy saw, or the full one for an older report.
+ */
 function knownDefenderStacks(target: AiKnownSettlement): BattleStack[] {
   const troops = target.intel?.troops ?? []
   const defenses = target.kind === 'city' ? target.intel?.defenses ?? [] : []
+  const militia = target.intel?.militia ?? target.full_militia ?? 0
   return [
+    ...(militia > 0
+      ? [ {
+        kind: 'militia' as const,
+        count: militia,
+      } ]
+      : []),
     ...troops.filter(troop => troop.count > 0),
     ...defenses.filter(defense => defense.count > 0).map(defense => ({
       kind: 'defense' as const,

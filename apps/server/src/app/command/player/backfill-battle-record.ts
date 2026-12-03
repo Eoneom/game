@@ -46,7 +46,7 @@ function backfillDeltas(battle: BattleEntity, loot: Resource | undefined): Battl
       state_json,
     },
     attacker_wins,
-    captured: attacker_wins && battle.target_kind === BattleTargetKind.CITY,
+    occupied: attacker_wins && battle.target_kind === BattleTargetKind.CITY,
     destroyed_defender_stacks: attacker_wins ? state_json.defender_stacks : [],
     loot: loot ?? NO_LOOT,
   })

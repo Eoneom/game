@@ -622,3 +622,7 @@ Reveal powers go through `revealCells`; surfacing sites stay public on every cel
 ## Halte, redirection et interception (slice 068)
 
 Concealed attacks cannot be intercepted but are caught by ambushes; a redirected attack keeps `concealed`; city-scoped relic speed does not apply to a leg leaving a field cell. See [`068`](../068-halt-and-interception/spec.md).
+
+## Occupation, milice et révolte (slice 070)
+
+The theft roll happens at the occupation start. Copies in an occupied place have their effects and study suspended until the occupation ends. See [`070`](../070-occupation/spec.md).

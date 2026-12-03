@@ -30,8 +30,6 @@ export type DockState = {
   technology_levels: Partial<Record<TechnologyCode, number>>
   /** Units owned, every role, stationed, moving or reinforcing. */
   units_owned: number
-  /** Defenses owned (captured cities bring theirs). */
-  defenses_owned: number
   movements_in_progress: number
   /** A world event is announced or active now. */
   world_event_now: boolean
@@ -56,7 +54,6 @@ export const EMPTY_DOCK_STATE: DockState = {
   building_levels: {},
   technology_levels: {},
   units_owned: 0,
-  defenses_owned: 0,
   movements_in_progress: 0,
   world_event_now: false,
   world_event_ended: false,
@@ -122,12 +119,11 @@ const DOCK_CONDITIONS: Record<Exclude<DockEntryCode, 'city' | 'buildings' | 'obj
       'technologies',
       'buildings',
       'guide',
-      'counts',
     ],
+    // Slice 070: no « captured city » trigger any more (cities are occupied, never taken).
     holds: state => technology(state, TechnologyCode.ARCHITECTURE) >= CITY_WALL_ARCHITECTURE_LEVEL
       || guideReached(state.guide, 'guide_wall')
-      || building(state, BuildingCode.CITY_WALL) >= 1
-      || state.defenses_owned > 0,
+      || building(state, BuildingCode.CITY_WALL) >= 1,
   },
   movements: {
     sources: [

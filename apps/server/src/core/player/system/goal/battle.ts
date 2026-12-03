@@ -25,7 +25,7 @@ import type { TroopCode } from '#core/troop/constant/code'
 export function pickAttackerStrategyForDefender(defender_stacks: BattleStack[]): CombatStrategy {
   const class_counts = new Map<CombatTroopClass, number>()
   for (const stack of defender_stacks) {
-    if (stack.count <= 0 || isDefenseStack(stack) || combatRoleFor(stack.code) !== CombatRole.COMBAT) {
+    if (stack.count <= 0 || !isTroopStack(stack) || combatRoleFor(stack.code) !== CombatRole.COMBAT) {
       continue
     }
     const combat_class = combatTroopClassFor(stack.code)

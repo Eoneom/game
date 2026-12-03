@@ -239,7 +239,7 @@ export const ACHIEVEMENT_COPY: Record<AchievementCode, AchievementCopy> = {
   conqueror: { name: 'Conquérant', measure: 'attaques gagnées' },
   bulwark: { name: 'Inébranlable', measure: 'défenses tenues' },
   scourge: { name: 'Fléau', measure: 'unités ennemies détruites' },
-  city_taker: { name: 'Preneur de villes', measure: 'villes conquises' },
+  city_taker: { name: 'Occupant', measure: 'occupations' },
   shadow: { name: 'Ombre', measure: 'missions d\'espionnage réussies' },
   brother_in_arms: { name: 'Frère d\'armes', measure: 'renforts arrivés chez vos alliés' },
   ash_watcher: { name: 'Veilleur des cendres', measure: 'vagues de la horde repoussées' },
@@ -248,6 +248,7 @@ export const ACHIEVEMENT_COPY: Record<AchievementCode, AchievementCopy> = {
   guide_complete: { name: 'Diplômé des ruines', measure: 'Guide terminé' },
   craftsman: { name: 'Homme de métier', measure: 'commandes de guilde livrées' },
   ambusher: { name: 'Embusqué', measure: 'rencontres gagnées en campagne' },
+  liberator: { name: 'Libérateur', measure: 'libérations' },
 }
 
 export const ACHIEVEMENT_TIER_LABELS: Record<AchievementTier, string> = {

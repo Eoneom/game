@@ -60,33 +60,6 @@ export async function releaseExchangeOrder({
   return closed
 }
 
-/**
- * City capture (slice 024): the captured city's open orders are cancelled and their escrow goes to the city stock,
- * now the new owner's. Runs inside the battle outcome transaction; the order rows are locked so a concurrent
- * match cannot fill them meanwhile.
- */
-export async function cancelCityExchangeOrders({
-  city_id,
-  closed_at,
-}: {
-  city_id: string
-  closed_at: number
-}): Promise<ExchangeMarket[]> {
-  const repository = Factory.getRepository()
-  const orders = await repository.exchange.listOpenByCityForUpdate(city_id)
-  for (const order of orders) {
-    await releaseExchangeOrder({
-      order,
-      status: ExchangeOrderStatus.CANCELLED,
-      closed_at
-    })
-  }
-  return orders.map(order => ({
-    faction_code: order.faction_code,
-    resource: order.resource
-  }))
-}
-
 /** Slice 052 counters of one fill, in its transaction: a fill for each party, the water the seller receives. */
 export async function countExchangeFill({
   seller_player_id,

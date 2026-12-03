@@ -1,3 +1,4 @@
+import type { AttackMode } from '@server-core/occupation/constant'
 import { TroopCode } from '@server-core/troop/constant/code'
 import { MovementAction } from '@server-core/troop/constant/movement-action'
 import { MovementKind } from '@server-core/troop/constant/movement-kind'
@@ -17,6 +18,8 @@ export interface TroopGetMovementDataResponse extends MovementLegFields {
   kind: MovementKind
   /** Attack strategy; `null` for every other action. */
   combat_strategy: CombatStrategy | null
+  /** Slice 070: « Piller » or « Occuper » for an attack on a settlement; `null` otherwise (and for older attacks). */
+  attack_mode?: AttackMode | null
   /** Set while an arrived attack movement is in battle; `arrive_at` is then the battle start. */
   battle_id: string | null
   /** The resource route of a trip or of its carriers' return trip (slice 061). */

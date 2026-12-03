@@ -6,6 +6,8 @@ import {
   BattleStack,
   CombatModifiers,
   isDefenseStack,
+  isMilitiaStack,
+  isTroopStack,
   NEUTRAL_COMBAT_MODIFIERS,
   stackModifiers,
 } from '#core/combat/type/battle-stack'
@@ -46,11 +48,18 @@ import {
 import { TroopCode } from '#core/troop/constant/code'
 import { DefenseService } from '#core/defense/service'
 import { CombatRole } from '#core/troop/constant/combat-role'
+import {
+  MILITIA_ATTACK,
+  MILITIA_LIFE,
+} from '#core/occupation/constant'
 
 /** Losses are kept per stack owner: reinforcement lines carry their `player_id` (slice 033). */
 function lineKey(line: BattleCasualtyLine): string {
   if (isDefenseStack(line)) {
     return `defense:${line.code}`
+  }
+  if (isMilitiaStack(line)) {
+    return 'militia'
   }
   return line.player_id ? `troop:${line.code}:${line.player_id}` : `troop:${line.code}`
 }
@@ -170,7 +179,7 @@ function computePools({
   const class_attack = new Map<CombatTroopClass, number>()
 
   for (const stack of stacks) {
-    if (stack.count <= 0 || isDefenseStack(stack)) {
+    if (stack.count <= 0 || !isTroopStack(stack)) {
       continue
     }
     const role = combatRoleFor(stack.code)
@@ -221,6 +230,14 @@ function computePools({
   // The defender's ground (slice 055 §7): troops only, city defenses are built for their ground.
   if (modifiers.terrain !== undefined && modifiers.terrain !== 1) {
     life_pool = Math.floor(life_pool * modifiers.terrain)
+  }
+
+  // The militia (slice 070 §1.2): no class, strategy, Arsenal or faction bonus; the place's terrain and fortification.
+  const militia = stacks.reduce((sum, stack) => sum + (isMilitiaStack(stack) ? Math.max(0, stack.count) : 0), 0)
+  if (militia > 0) {
+    const fortification = modifiers.fortification ?? 1
+    attack_pool += militia * MILITIA_ATTACK * fortification
+    life_pool += Math.floor(militia * MILITIA_LIFE * fortification * (modifiers.terrain ?? 1))
   }
 
   const defense = addDefensePools({
@@ -380,6 +397,10 @@ function casualtySortKey({
   siege: boolean
 }): number {
   const tiers = siege ? SIEGE_TIER : NORMAL_TIER
+  if (isMilitiaStack(stack)) {
+    // Targeted like a combat troop line, after the troops of the same priority (slice 070 §1.2).
+    return tiers.combat * 1_000_000 + 200_000
+  }
   if (isDefenseStack(stack)) {
     // Minefields and holo decoys are never casualty candidates (filtered out in `applyLosses`).
     const tier = tiers[DEFENSE_TIER_GROUP[stack.code as Exclude<DefenseCode, UntargetableDefenseCode>]]
@@ -394,6 +415,12 @@ function casualtySortKey({
 }
 
 function toLossLine(stack: BattleStack, count: number): BattleCasualtyLine {
+  if (isMilitiaStack(stack)) {
+    return {
+      kind: 'militia',
+      count,
+    }
+  }
   if (isDefenseStack(stack)) {
     return {
       kind: 'defense',

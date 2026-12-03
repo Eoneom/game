@@ -273,7 +273,6 @@ export class ExchangeWorld {
       findOrder: async order_id => this.orders.get(order_id) ?? null,
       findOrderForUpdate: async order_id => this.orders.get(order_id) ?? null,
       countOpenByCity: async city_id => openOrders().filter(order => order.city_id === city_id).length,
-      listOpenByCityForUpdate: async city_id => openOrders().filter(order => order.city_id === city_id),
       listOpenByPlayer: async player_id => openOrders().filter(order => order.player_id === player_id),
       listClosedByPlayer: async ({
         player_id, limit

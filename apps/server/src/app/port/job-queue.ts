@@ -300,6 +300,10 @@ export interface JobQueue {
   /** End of a city project or an outpost work (slice 060). */
   scheduleTerraformJob(args: TerraformJobData & { execute_at: number }): Promise<string | null>
 
+  /** Occupation sweep (slice 070, queue `occupation.tick`), every 10 game minutes, self-rescheduling; ensured at boot. */
+  scheduleOccupationTick(args: { execute_at: number }): Promise<string | null>
+  ensureOccupationTickScheduled(args: { execute_at: number }): Promise<string | null>
+
   /** Guild board sweep (slice 056, queue `guild.tick`), self-rescheduling; ensured at boot. */
   scheduleGuildTick(args: { execute_at: number }): Promise<string | null>
   ensureGuildTickScheduled(args: { execute_at: number }): Promise<string | null>

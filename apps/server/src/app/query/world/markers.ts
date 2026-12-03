@@ -8,8 +8,10 @@ import {
   DescribedSettlements,
   describeSettlements,
   filterSettlementsForViewer,
+  markOccupations,
 } from '#app/query/world/settlements'
 import { MAX_MARKER_VIEWPORT_SIDE } from '#core/world/constant/size'
+import { now } from '#shared/time'
 
 type WorldMarkersQueryRequest = WorldBounds & {
   player_id: string
@@ -50,12 +52,18 @@ export class WorldMarkersQuery extends GenericQuery<WorldMarkersQueryRequest, De
       bounds,
     })
 
-    return describeSettlements({
+    const described = await describeSettlements({
       repository: this.repository,
       viewer_id: player_id,
       cities,
       outposts,
       sightings,
+    })
+    // Slice 070: occupier and répit of the live markers.
+    return markOccupations({
+      repository: this.repository,
+      described,
+      at: now(),
     })
   }
 }

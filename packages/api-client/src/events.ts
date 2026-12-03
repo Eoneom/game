@@ -335,3 +335,37 @@ export type WorldTerritoryUpdatedEventPayload = {
   min_y: number
   max_y: number
 }
+
+/** Slice 070: who and where, in every occupation event. */
+export type OccupationEventSummary = {
+  id: string
+  location: { kind: 'city' | 'outpost', id: string, name: string | null }
+  coordinates: { x: number, y: number }
+  owner_player_id: string
+  occupier_player_id: string
+}
+
+/** A radio line of an occupation (slice 070 §9). */
+export type OccupationAlert = 'resistance_high' | 'coverage_low' | 'revolt' | 'liberation' | 'tribute_full' | 'troops_waiting'
+
+/** `occupation:started` (slice 070): owner, occupier and their alliances. */
+export type OccupationStartedEventPayload = {
+  occupation: OccupationEventSummary
+  report_id: string | null
+}
+
+/** `occupation:updated` (slice 070): resistance, coverage or tribute changed, or a radio alert for this player. */
+export type OccupationUpdatedEventPayload = {
+  occupation: OccupationEventSummary
+  resistance: number
+  coverage: number | null
+  tribute: { plastic: number, mushroom: number, plasma: number, water: number }
+  alert: OccupationAlert | null
+}
+
+/** `occupation:ended` (slice 070): owner, occupier and their alliances. */
+export type OccupationEndedEventPayload = {
+  occupation: OccupationEventSummary
+  reason: import('@server-core/occupation/constant').OccupationEndReason
+  report_id: string | null
+}

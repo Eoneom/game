@@ -510,3 +510,7 @@ Wreckage amounts are drawn with resource icons (`ResourceList`) instead of « �
 ## Halte, redirection et interception (slice 068)
 
 Field encounters leave wreckage: the cargo a winning post cannot carry stays on the cell (water is lost); the post side keeps its loot and haul in its cargo, with no return trip. See [`068`](../068-halt-and-interception/spec.md).
+
+## Occupation, milice et révolte (slice 070)
+
+Raid win: the haul rides home with the survivors. Occupy win: the haul goes into the occupation's tribute stock. See [`070`](../070-occupation/spec.md).

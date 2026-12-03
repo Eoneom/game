@@ -136,23 +136,34 @@ describe('IntelService', () => {
       .map(([ field ]) => field)
       .sort()
 
-    it('reveals city troops, then defenses and strategy, then resources, then buildings and technologies', () => {
-      assert.deepStrictEqual(scope(1, BattleTargetKind.CITY), [ 'troops' ])
+    // Slice 070: the militia and the owner's hidden units of a place show from the first tier.
+    it('reveals city troops, militia and hidden units, then defenses and strategy, then resources, then buildings and technologies', () => {
+      assert.deepStrictEqual(scope(1, BattleTargetKind.CITY), [
+        'hidden_troops',
+        'militia',
+        'troops',
+      ])
       assert.deepStrictEqual(scope(2, BattleTargetKind.CITY), [
         'default_strategy',
         'defenses',
-        'troops' 
+        'hidden_troops',
+        'militia',
+        'troops',
       ])
       assert.deepStrictEqual(scope(3, BattleTargetKind.CITY), [
         'default_strategy',
         'defenses',
+        'hidden_troops',
+        'militia',
         'resources',
-        'troops' 
+        'troops',
       ])
       assert.deepStrictEqual(scope(4, BattleTargetKind.CITY), [
         'buildings',
         'default_strategy',
         'defenses',
+        'hidden_troops',
+        'militia',
         'resources',
         'technologies',
         'troops',
@@ -160,22 +171,32 @@ describe('IntelService', () => {
       assert.deepStrictEqual(scope(7, BattleTargetKind.CITY), scope(4, BattleTargetKind.CITY))
     })
 
-    it('reveals outpost troops, then strategy, then resources, then outpost type', () => {
-      assert.deepStrictEqual(scope(1, BattleTargetKind.OUTPOST), [ 'troops' ])
+    it('reveals outpost troops, militia and hidden units, then strategy, then resources, then outpost type', () => {
+      assert.deepStrictEqual(scope(1, BattleTargetKind.OUTPOST), [
+        'hidden_troops',
+        'militia',
+        'troops',
+      ])
       assert.deepStrictEqual(scope(2, BattleTargetKind.OUTPOST), [
         'default_strategy',
-        'troops' 
+        'hidden_troops',
+        'militia',
+        'troops',
       ])
       assert.deepStrictEqual(scope(3, BattleTargetKind.OUTPOST), [
         'default_strategy',
+        'hidden_troops',
+        'militia',
         'resources',
-        'troops' 
+        'troops',
       ])
       assert.deepStrictEqual(scope(4, BattleTargetKind.OUTPOST), [
         'default_strategy',
+        'hidden_troops',
+        'militia',
         'outpost_type',
         'resources',
-        'troops' 
+        'troops',
       ])
     })
 

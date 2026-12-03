@@ -80,14 +80,13 @@ describe('dock reveal (slice 066)', () => {
     expect(revealed('troops', { units_owned: 1 })).toBe(true)
   })
 
-  it('Défense once the Enceinte is buildable, at guide_wall, with an Enceinte or with captured defenses', () => {
+  it('Défense once the Enceinte is buildable, at guide_wall or with an Enceinte, never from owned defenses alone', () => {
     expect(CITY_WALL_ARCHITECTURE_LEVEL).toBe(2)
     expect(revealed('defense')).toBe(false)
     expect(revealed('defense', { technology_levels: { [TechnologyCode.ARCHITECTURE]: 1 } })).toBe(false)
     expect(revealed('defense', { technology_levels: { [TechnologyCode.ARCHITECTURE]: 2 } })).toBe(true)
     expect(revealed('defense', { guide: guideAt('guide_wall') })).toBe(true)
     expect(revealed('defense', { building_levels: { [BuildingCode.CITY_WALL]: 1 } })).toBe(true)
-    expect(revealed('defense', { defenses_owned: 3 })).toBe(true)
   })
 
   it('Déplacements with a unit or a movement in progress', () => {

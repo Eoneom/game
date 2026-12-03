@@ -106,18 +106,6 @@ export class PostgresExchangeRepository implements ExchangeRepository {
     return Number(result.count)
   }
 
-  async listOpenByCityForUpdate(city_id: string): Promise<ExchangeOrderEntity[]> {
-    const rows = await this.db
-      .selectFrom('exchange_order')
-      .selectAll()
-      .where('city_id', '=', city_id)
-      .where('status', '=', ExchangeOrderStatus.OPEN)
-      .orderBy('created_at', 'asc')
-      .forUpdate()
-      .execute()
-    return rows.map(row => this.buildOrder(row))
-  }
-
   async listOpenByPlayer(player_id: string): Promise<ExchangeOrderEntity[]> {
     const rows = await this.db
       .selectFrom('exchange_order')

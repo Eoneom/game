@@ -15,6 +15,13 @@ export interface WorldMarkersRequest {
 /** Owner seen from the viewer, first match wins: mine > ally (same alliance) > system > faction (same faction) > enemy. */
 export type WorldMarkerRelation = 'mine' | 'ally' | 'faction' | 'enemy' | 'system'
 
+/** Slice 070: the occupier of a live marker and their relation to the viewer (the ring and flag colour). */
+export interface WorldMarkerOccupation {
+  occupier_id: string
+  occupier_name: string
+  relation: WorldMarkerRelation
+}
+
 export interface WorldMarkerCity {
   id: string
   name: string
@@ -30,6 +37,10 @@ export interface WorldMarkerCity {
   /** Bucket of the city's total building levels: 1 (0–19), 2 (20–49), 3 (50–79), 4 (≥ 80). */
   size: 1 | 2 | 3 | 4
   coordinates: Coordinates
+  /** Slice 070: set while occupied (live markers only). */
+  occupation?: WorldMarkerOccupation
+  /** Slice 070 §7: end of the répit, while it lasts (live markers only). */
+  occupation_immune_until?: number
 }
 
 export interface WorldMarkerOutpost {
@@ -45,6 +56,8 @@ export interface WorldMarkerOutpost {
   stale: boolean
   type: OutpostType
   coordinates: Coordinates
+  occupation?: WorldMarkerOccupation
+  occupation_immune_until?: number
 }
 
 /**

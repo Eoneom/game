@@ -294,7 +294,7 @@ describe('PlayerProfileQuery (slice 054)', () => {
         units_destroyed: 4812,
         units_lost: 2095,
         loot_taken: 99,
-        cities_captured: 3,
+        occupations: 3,
         biggest_battle_id: 'battle-big',
         biggest_battle_value: 2_140_999,
       },
@@ -310,7 +310,7 @@ describe('PlayerProfileQuery (slice 054)', () => {
     })
 
     expect(profile.battle_record).not.toHaveProperty('loot_taken')
-    expect(profile.battle_record).not.toHaveProperty('cities_captured')
+    expect(profile.battle_record).not.toHaveProperty('occupations')
     expect(profile.battle_record.biggest_battle).toEqual({
       battle_id: 'battle-big',
       finished_at: 2_000,

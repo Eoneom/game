@@ -1,4 +1,4 @@
-import { CombatStrategy, MovementAction, STANCES, Stance, TroopCode, WORLD_SIZE } from '@eoneom/api-client'
+import { ATTACK_MODES, AttackMode, CombatStrategy, MovementAction, STANCES, Stance, TroopCode, WORLD_SIZE } from '@eoneom/api-client'
 
 import { pickSearchValue } from '#helpers/search'
 
@@ -45,6 +45,8 @@ export interface MovementSendState {
   troops: TroopSelection
   cargo: MovementSendCargo
   strategy?: CombatStrategy
+  /** « Piller » or « Occuper » toward a city or a permanent outpost (slice 070); « Piller » when absent. */
+  mode?: AttackMode
   /** Expedition default if the site event times out (slice 049); « Prudence » when absent. */
   stance?: Stance
   /** « Modifier » (slice 068 §5): the movement redirected; its troops and cargo are locked. */
@@ -67,6 +69,7 @@ export interface MovementSendSearch {
   plasma?: number
   water?: number
   strategy?: CombatStrategy
+  mode?: AttackMode
   stance?: Stance
   redirect?: string
   post?: string
@@ -136,6 +139,7 @@ export const parseMovementSendSearch = (raw: Record<string, unknown>): MovementS
       water: toAmount(raw.water),
     },
     strategy: pickSearchValue(Object.values(CombatStrategy), raw.strategy),
+    mode: pickSearchValue(ATTACK_MODES, raw.mode),
     stance: pickSearchValue(STANCES, raw.stance),
     redirect: toId(raw.redirect),
     post: toId(raw.post),
@@ -158,6 +162,7 @@ export const serializeMovementSendState = (state: MovementSendState): MovementSe
     if (state.cargo[key] > 0) search[key] = state.cargo[key]
   }
   if (state.strategy) search.strategy = state.strategy
+  if (state.mode) search.mode = state.mode
   if (state.stance) search.stance = state.stance
   if (state.redirect) search.redirect = state.redirect
   if (state.post) search.post = state.post

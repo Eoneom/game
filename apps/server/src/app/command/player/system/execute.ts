@@ -12,6 +12,12 @@ import { createTroopMovement } from '#app/command/troop/movement/create'
 import { redirectTroopMovement } from '#app/command/troop/movement/control'
 import { returnFromPost } from '#app/command/troop/post/actions'
 import {
+  haulTribute,
+  launchRevolt,
+  setOccupationPolicy,
+  withdrawOccupation,
+} from '#app/command/occupation/actions'
+import {
   nextSystemCityNameForPrefix,
   SYSTEM_CITY_NAME_PREFIX,
   SYSTEM_EMPIRE_BOOTSTRAP_ORDER,
@@ -194,6 +200,45 @@ export async function executeSystemStep({
       arrive_at: result.arrive_at,
     }
   }
+  case 'occupation_policy':
+    await setOccupationPolicy({
+      player_id,
+      occupation_id: step.occupation_id,
+      policy: step.policy,
+    })
+    return {
+      occupation_id: step.occupation_id,
+      policy: step.policy,
+    }
+  case 'occupation_haul': {
+    const { movement_id } = await haulTribute({
+      player_id,
+      occupation_id: step.occupation_id,
+      troops: step.troops,
+      destination: step.destination,
+    })
+    return {
+      occupation_id: step.occupation_id,
+      movement_id,
+    }
+  }
+  case 'occupation_withdraw':
+    await withdrawOccupation({
+      player_id,
+      occupation_id: step.occupation_id,
+    })
+    return { occupation_id: step.occupation_id }
+  case 'revolt': {
+    const result = await launchRevolt({
+      player_id,
+      occupation_id: step.occupation_id,
+      combat_strategy: step.strategy,
+    })
+    return {
+      occupation_id: step.occupation_id,
+      ...result,
+    }
+  }
   case 'post_return': {
     const { movement_id } = await returnFromPost({
       player_id,
@@ -219,6 +264,7 @@ export async function executeSystemStep({
       move_troops: step.troops,
       ...('resources' in step ? { resources: step.resources } : {}),
       ...(step.kind === 'attack' ? { combat_strategy: step.strategy } : {}),
+      ...(step.kind === 'attack' && step.attack_mode ? { attack_mode: step.attack_mode } : {}),
     })
     return {
       movement_id,

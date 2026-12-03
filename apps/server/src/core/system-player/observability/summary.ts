@@ -27,6 +27,10 @@ const CATEGORY_LABEL: Record<SystemTickCategory, string> = {
   ambush: 'Embuscade',
   redirect: 'Mouvement modifié',
   post_return: 'Retour depuis le terrain',
+  occupation_policy: 'Politique d\'occupation',
+  occupation_haul: 'Tribut rapatrié',
+  occupation_withdraw: 'Occupation levée',
+  revolt: 'Révolte',
 }
 
 function formatCoordinates(payload: Record<string, unknown>): string | null {

@@ -211,20 +211,6 @@ export class PostgresTerritoryRepository implements TerritoryRepository {
     }
   }
 
-  async reassignLocation({
-    location_kind,
-    location_id,
-    player_id,
-  }: { location_kind: TerritoryLocationKind, location_id: string, player_id: string }): Promise<number> {
-    const result = await this.db
-      .updateTable('territory_cell')
-      .set({ player_id })
-      .where('location_kind', '=', location_kind)
-      .where('location_id', '=', location_id)
-      .executeTakeFirst()
-    return Number(result.numUpdatedRows)
-  }
-
   async countByPlayer(player_id: string): Promise<number> {
     const row = await this.db
       .selectFrom('territory_cell')

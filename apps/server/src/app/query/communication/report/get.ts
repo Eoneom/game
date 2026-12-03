@@ -29,6 +29,10 @@ import type {
   ReportTerritoryPostMetadata,
 } from '#core/territory/type'
 import type { ReportInterceptionMetadata } from '#core/troop/interception/constant'
+import type {
+  ReportOccupationMetadata,
+  ReportOccupationSabotageMetadata,
+} from '#core/occupation/report'
 
 export interface CommunicationGetReportQueryRequest {
   player_id: string
@@ -70,6 +74,10 @@ export interface CommunicationGetReportQueryResponse {
   territory_post?: ReportTerritoryPostMetadata
   /** `interception` report: why the interception failed, where, and whose movement it was (slice 068 §10). */
   interception?: ReportInterceptionMetadata & { target_owner_name: string | null }
+  /** `occupation` report: a start, an end or a policy change, with both sides' `[TAG] Name` (slice 070). */
+  occupation?: ReportOccupationMetadata & { owner_name: string, occupier_name: string }
+  /** `occupation_sabotage` report: the losses of the last 6 h and the resistance trend (slice 070). */
+  occupation_sabotage?: ReportOccupationSabotageMetadata & { owner_name: string, occupier_name: string }
   /** `rebase` report: why the troops came back (slice 065); old reports read as `outpost_limit`. */
   rebase?: { reason: RebaseReason, claimant: { id: string, name: string, alliance_tag: string | null } | null }
 }
@@ -111,6 +119,37 @@ export class CommunicationGetReportQuery extends GenericQuery<CommunicationGetRe
           territory_post: post.metadata,
         }
         : result
+    }
+    if (report.type === ReportType.OCCUPATION || report.type === ReportType.OCCUPATION_SABOTAGE) {
+      const metadata = report.type === ReportType.OCCUPATION
+        ? await this.repository.occupation.getReport(report.id)
+        : await this.repository.occupation.getSabotageReport(report.id)
+      if (!metadata) {
+        return result
+      }
+      const names = await getPlayerDisplayNames([
+        metadata.owner_player_id,
+        metadata.occupier_player_id,
+      ])
+      const named = {
+        owner_name: names.get(metadata.owner_player_id) ?? '',
+        occupier_name: names.get(metadata.occupier_player_id) ?? '',
+      }
+      return report.type === ReportType.OCCUPATION
+        ? {
+          ...result,
+          occupation: {
+            ...(metadata as ReportOccupationMetadata),
+            ...named,
+          },
+        }
+        : {
+          ...result,
+          occupation_sabotage: {
+            ...(metadata as ReportOccupationSabotageMetadata),
+            ...named,
+          },
+        }
     }
     if (report.type === ReportType.INTERCEPTION) {
       const interception = await this.repository.report.getInterceptionByReportId(report.id)

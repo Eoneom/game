@@ -357,3 +357,7 @@ System players ignore the fog (`ai-state.ts` reads `map_knowledge` for its own e
 ## Halte, redirection et interception (slice 068)
 
 AI policy of 068 §12.1: an `intercept` reaction in « React to attacks » (hold → intercept → reinforce → evacuate → accept, with the persona margin and a defense floor), an `ambush` goal (one post per AI on a recent attacker's approach route, hourly), `redirect` home of a losing attack or of an army needed for defense, and `post_return` of leftover posts; new step kinds, snapshot fields (incoming paths, own posts, own attacks in flight), memory (`approach_routes`, `intercept_attempts`, `last_ambush_check_at`) and persona weights. AI movements can be intercepted and ambushed, AI against AI included; hordes are excluded both ways. See [`068`](../068-halt-and-interception/spec.md).
+
+## Occupation, milice et révolte (slice 070)
+
+AI players raid cities (« Piller »); Alpha may occupy above 1.5 × the required garrison with carriers, reinforces, hauls the tribute and lifts a failing occupation; an AI owner revolts above 1.2 × the garrison and liberates its places (070 §8). See [`070`](../070-occupation/spec.md).

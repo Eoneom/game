@@ -16,7 +16,8 @@ import { simulateCombat } from '#command/combat/simulate'
 import {
   BattleStack,
   CombatModifiers,
-  isDefenseStack
+  isDefenseStack,
+  isMilitiaStack,
 } from '#core/combat/type/battle-stack'
 import {
   parseCityPlasma,
@@ -130,15 +131,43 @@ function parseCombatModifiers(raw: unknown): { ok: true; modifiers: CombatModifi
 }
 
 function toWireStacks(stacks: BattleStack[]): AdminCombatSimulatorResultStackWire[] {
-  return stacks.map(s => isDefenseStack(s)
-    ? {
-      defense_code: s.code,
-      count: s.count,
+  return stacks.map((s): AdminCombatSimulatorResultStackWire => {
+    if (isMilitiaStack(s)) {
+      return {
+        militia: true,
+        count: s.count,
+      }
     }
-    : {
-      troop_code: s.code,
-      count: s.count,
-    })
+    return isDefenseStack(s)
+      ? {
+        defense_code: s.code,
+        count: s.count,
+      }
+      : {
+        troop_code: s.code,
+        count: s.count,
+      }
+  })
+}
+
+/** Militia units of one side (slice 070): a non-negative integer, omitted = none. */
+function parseMilitia(raw: unknown): { ok: true, stacks: BattleStack[] } | { ok: false } {
+  if (raw === undefined || raw === null) {
+    return {
+      ok: true,
+      stacks: [],
+    }
+  }
+  if (typeof raw !== 'number' || !Number.isInteger(raw) || raw < 0) {
+    return { ok: false }
+  }
+  return {
+    ok: true,
+    stacks: raw > 0 ? [ {
+      kind: 'militia',
+      count: raw,
+    } ] : [],
+  }
 }
 
 function winnerWire(winner: BattleWinner | null): AdminCombatSimulatorDataResponse['winner'] {
@@ -217,6 +246,15 @@ export const adminCombatSimulatorPostHandler = async (
     })
   }
 
+  const defender_militia = parseMilitia(req.body.defender_militia)
+  const attacker_militia = parseMilitia(req.body.attacker_militia)
+  if (!defender_militia.ok || !attacker_militia.ok) {
+    return res.status(400).json({
+      status: 'nok',
+      error_code: RequestError.COUNT_NOT_FOUND,
+    })
+  }
+
   // Battle cell terrain (slice 055 §7): the defender's troop multiplier; omitted = neutral.
   const terrain = req.body.terrain
   if (terrain !== undefined && terrain !== null && !(typeof terrain === 'string' && isTerrain(terrain))) {
@@ -229,10 +267,14 @@ export const adminCombatSimulatorPostHandler = async (
 
   try {
     const result = simulateCombat({
-      attacker_stacks: attacker_parsed.stacks,
+      attacker_stacks: [
+        ...attacker_parsed.stacks,
+        ...attacker_militia.stacks,
+      ],
       defender_stacks: [
         ...defender_parsed.stacks,
         ...defender_defenses_parsed.stacks,
+        ...defender_militia.stacks,
       ],
       attacker_strategy: attacker_strategy_parsed.strategy,
       defender_strategy: defender_strategy_parsed.strategy,

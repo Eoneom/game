@@ -10,6 +10,8 @@ export interface TargetIntel {
   estimated: { attack: number, life: number }
   /** Relics the report listed (tier ≥ 3 on a city, slice 050); absent when none. */
   relic_count?: number
+  /** The militia the report saw (slice 070); absent on older reports and field stacks. */
+  militia?: number
 }
 
 /** Summary of the latest successful spy report on a cell, with its strength estimate (slice 044). */
@@ -25,6 +27,7 @@ export const toTargetIntel = (entry: SpyIntelEntry): TargetIntel => {
       attack: estimate.attack,
       life: estimate.life
     },
-    ...(entry.metadata.relics && entry.metadata.relics.length > 0 ? { relic_count: entry.metadata.relics.length } : {})
+    ...(entry.metadata.relics && entry.metadata.relics.length > 0 ? { relic_count: entry.metadata.relics.length } : {}),
+    ...(entry.metadata.militia !== undefined ? { militia: entry.metadata.militia } : {}),
   }
 }

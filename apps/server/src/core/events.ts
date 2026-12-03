@@ -94,4 +94,10 @@ export enum AppEvent {
   MovementIncomingWithdrawn = 'movement:incoming-withdrawn',
   /** Slice 068: another player's post appeared on the player's territory (stationing alert, whatever the Détection). */
   TerritoryPost = 'territory:post',
+  /** Slice 070: an occupation started (owner, occupier and their alliances). */
+  OccupationStarted = 'occupation:started',
+  /** Slice 070: resistance, coverage or tribute of an occupation changed, or a radio alert (owner and occupier). */
+  OccupationUpdated = 'occupation:updated',
+  /** Slice 070: an occupation ended (owner, occupier and their alliances). */
+  OccupationEnded = 'occupation:ended',
 }

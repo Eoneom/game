@@ -323,7 +323,7 @@ describe('terraforming (slice 060)', () => {
       expect(view.project).toBeNull()
     })
 
-    it('cancels the project of a captured city, without refund, and tells the former owner', async () => {
+    it('keeps the project of a city through a lost battle: settlements never change hands (slice 070)', async () => {
       const {
         city, cell 
       } = setup(1)
@@ -340,16 +340,11 @@ describe('terraforming (slice 060)', () => {
           id: city.id,
         },
         defender_player_id: player_id,
-        captured: true,
         defender_held: false,
         at: Date.now(),
       })
-      expect(world.projects.size).toBe(0)
+      expect(world.projects.size).toBe(1)
       expect(world.stockOf(cell.id).plasma).toBe(plasma)
-      expect(world.lastTerraformReport(player_id)).toMatchObject({
-        event: 'cancelled',
-        reason: 'captured',
-      })
     })
   })
 
@@ -665,7 +660,6 @@ describe('terraforming (slice 060)', () => {
           id: outpost.id,
         },
         defender_player_id: player_id,
-        captured: false,
         defender_held: false,
         at: battle_at,
       })
@@ -698,15 +692,11 @@ describe('terraforming (slice 060)', () => {
           id: outpost.id,
         },
         defender_player_id: player_id,
-        captured: true,
         defender_held: false,
         at: battle_at,
       })
-      expect(world.workOf(outpost.id)).toBeNull()
-      expect(world.lastTerraformReport(player_id)).toMatchObject({
-        event: 'cancelled',
-        reason: 'captured',
-      })
+      // Slice 070: another lost battle pauses it again; nothing is cancelled.
+      expect(world.workOf(outpost.id)).toMatchObject({ status: 'paused' })
     })
 
     it('raises both types to the cap independently and keeps the improvements with the cell', async () => {

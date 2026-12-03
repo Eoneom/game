@@ -24,7 +24,6 @@ export type DockEntryRow = {
 
 /** Small counts the dock conditions read, in one round trip. */
 export type DockCounts = {
-  defenses_owned: number
   movements_in_progress: number
   reports: number
   letters_received: number

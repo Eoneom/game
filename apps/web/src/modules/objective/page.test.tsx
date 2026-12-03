@@ -227,7 +227,7 @@ describe('ObjectivesPage (slice 052)', () => {
     }
     renderPage('achievements')
     const cards = screen.getAllByRole('listitem')
-    expect(cards).toHaveLength(28)
+    expect(cards).toHaveLength(29)
     const archivist = cards.find(card => card.textContent?.startsWith('Archiviste'))
     expect(archivist).toHaveTextContent('Visible par vous seul')
     expect(archivist).toHaveTextContent('Pas encore obtenu')
@@ -238,6 +238,8 @@ describe('ObjectivesPage (slice 052)', () => {
     const landholder = cards.find(card => card.textContent?.startsWith('Seigneur des terres'))
     expect(landholder).toBeDefined()
     expect(landholder).not.toHaveTextContent('Visible par vous seul')
+    // Slice 070: « Libérateur », public.
+    expect(cards.find(card => card.textContent?.startsWith('Libérateur'))).toBeDefined()
 
     const select = screen.getByLabelText(/Titre affiché/)
     expect(within(select).getAllByRole('option').map(option => option.textContent)).toEqual([ 'aucun', 'Bâtisseur' ])

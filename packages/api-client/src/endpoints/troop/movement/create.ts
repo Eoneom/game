@@ -5,6 +5,7 @@ import { GenericResponse } from '../../../response'
 import { Coordinates } from '../../shared/coordinates'
 import { Resource } from '../../shared/resource'
 import type { Stance } from '@server-core/expedition/constant/stance'
+import type { AttackMode } from '@server-core/occupation/constant'
 
 export interface TroopMovementCreateRequest {
   /** A city, an outpost or one of the player's field posts (slice 068: the whole stack replaces the post's slot). */
@@ -15,6 +16,8 @@ export interface TroopMovementCreateRequest {
   /** The movement an `intercept` hunts (slice 068). */
   target_movement_id?: string
   combat_strategy?: CombatStrategy
+  /** Slice 070: « Piller » ('raid', the default) or « Occuper » toward a city or a permanent outpost. */
+  attack_mode?: AttackMode
   troops: {
     code: TroopCode
     count: number

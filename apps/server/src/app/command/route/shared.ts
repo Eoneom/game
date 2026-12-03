@@ -1,4 +1,5 @@
 import { Factory } from '#adapter/factory'
+import { OccupationError } from '#core/occupation/error'
 import { AppService } from '#app/service'
 import { CityError } from '#core/city/error'
 import { AppEvent } from '#core/events'
@@ -272,6 +273,10 @@ export async function validateRouteDefinition({
   const origin = await resolveRouteEndpoint(input.origin)
   if (!origin || origin.owner_player_id !== player_id || !origin.permanent) {
     throw new Error(RouteError.INVALID_ORIGIN)
+  }
+  // Slice 070: no route leaves an occupied place (v1).
+  if (await Factory.getOccupationPort().openOnCell(origin.cell_id)) {
+    throw new Error(OccupationError.ROUTE_BLOCKED)
   }
   const destination = await resolveRouteEndpoint(input.destination)
   if (!destination || !destination.permanent) {

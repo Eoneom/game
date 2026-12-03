@@ -1,3 +1,5 @@
+import type { MilitiaView } from '@server-core/city/militia'
+import type { OccupationView } from '@server-core/occupation/view'
 import { GenericResponse } from '../../response'
 import { Coordinates } from '../shared/coordinates'
 import { OutpostType } from '@server-core/outpost/constant/type'
@@ -8,6 +10,10 @@ export interface OutpostGetRequest {
 }
 
 export interface OutpostGetDataResponse {
+  /** Slice 070: the militia (current, full, full again at), the open occupation as the viewer sees it, the répit. */
+  militia?: MilitiaView
+  occupation?: OccupationView | null
+  occupation_immune_until?: number | null
   id: string
   coordinates: Coordinates
   type: OutpostType

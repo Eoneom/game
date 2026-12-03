@@ -11,6 +11,7 @@ import {
   OutpostGetResponse
 } from '@eoneom/api-client/src/endpoints/outpost/get'
 import { getPlayerIdFromContext } from '#web/helpers'
+import { Factory } from '#adapter/factory'
 import {
   OutpostGetQuery,
   OutpostGetQueryResponse
@@ -35,7 +36,19 @@ export const outpostGetHandler = async (
       outpost_id,
       player_id
     })
-    const response = response_mapper(result)
+    // Slice 070: the militia, the occupation and the répit.
+    const occupation = await Factory.getOccupationPort().placeView({
+      place: {
+        kind: 'outpost',
+        id: outpost_id,
+      },
+      viewer_id: player_id,
+      at: Date.now(),
+    })
+    const response = {
+      ...response_mapper(result),
+      ...occupation,
+    }
 
     return res.json({
       status: 'ok',

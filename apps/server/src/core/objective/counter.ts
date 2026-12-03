@@ -41,6 +41,8 @@ export const STORED_COUNTER_CODES = [
   'territory_peak',
   // Slice 068: field encounters won as the post side (interception or ambush).
   'field_encounters_won',
+  // Slice 070: revolts and liberation attacks won as the owner or a helper.
+  'liberations',
 ] as const
 
 export type StoredCounterCode = typeof STORED_COUNTER_CODES[number]
@@ -55,7 +57,7 @@ export const BATTLE_COUNTER_CODES = [
   'units_destroyed',
   'units_lost',
   'loot_taken',
-  'cities_captured',
+  'occupations',
   'battles_fought',
 ] as const
 
@@ -81,7 +83,7 @@ type BattleRecordCounterValues = {
   units_destroyed: number
   units_lost: number
   loot_taken: number
-  cities_captured: number
+  occupations: number
 }
 
 /** Value of a battle counter in a battle record; `battles_fought` = attacks won + lost + drawn + defenses held + lost. */

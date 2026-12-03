@@ -6,8 +6,11 @@ import { BaseEntity, BaseEntityProps } from '#core/type/base/entity'
 
 export type BattleStatus = 'in_progress' | 'finished'
 
-/** What the battle is (slice 068 §8.1): a 024 attack, or a field encounter of a post with a movement. */
-export type BattleContext = 'attack' | 'interception' | 'ambush'
+/**
+ * What the battle is (slice 068 §8.1): a 024 attack, or a field encounter of a post with a movement; slice 070: a revolt
+ * of an occupied place, or a liberation attack fought as one.
+ */
+export type BattleContext = 'attack' | 'interception' | 'ambush' | 'revolt' | 'liberation'
 
 type BattleEntityProps = BaseEntityProps & {
   movement_id: string

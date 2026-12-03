@@ -35,6 +35,10 @@ export type SpyIntel = {
   buildings?: { code: BuildingCode; level: number }[]
   technologies?: { code: TechnologyCode; level: number }[]
   outpost_type?: OutpostType
+  /** Slice 070: the place's current militia (a city or a permanent outpost). */
+  militia?: number
+  /** Slice 070: the owner's combat units hidden in an occupied place (not part of the garrison). */
+  hidden_troops?: { code: TroopCode; count: number }[]
 }
 
 /** `spy` report metadata (spy owner). */

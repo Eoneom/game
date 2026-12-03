@@ -1,3 +1,4 @@
+import { aiAttackMode } from '#core/player/system/goal/occupation'
 import { BuildingCode } from '#core/building/constant/code'
 import { DefenseCode } from '#core/defense/constant/code'
 import { defense_characteristics } from '#core/defense/constant/characteristic'
@@ -1843,7 +1844,6 @@ function attackGoal(ctx: Ctx, code: AiGoalCode.RAID | AiGoalCode.STRIKE_BACK): A
   const attackers = new Set(state.memory.attackers
     .filter(attacker => state.now - attacker.last_at < gameHoursMs(24 * 7))
     .map(attacker => attacker.player_id))
-  const captured_by = new Set(state.memory.attackers.filter(attacker => attacker.captured).map(attacker => attacker.player_id))
   const strike_back = code === AiGoalCode.STRIKE_BACK
   if (strike_back && attackers.size === 0) {
     return plan(code, ctx, {
@@ -1864,7 +1864,6 @@ function attackGoal(ctx: Ctx, code: AiGoalCode.RAID | AiGoalCode.STRIKE_BACK): A
     })
   }
   const recent_raids = state.memory.raids.filter(raid => state.now - raid.at < gameHoursMs(state.profile.raid_cooldown_hours))
-  const can_capture_city = state.profile.may_capture && state.cities.length < state.pacing.cities
   const targets = state.settlements.filter(target => {
     if (target.faction_code === state.player.faction_code || target.distance > SYSTEM_RAID_MAX_DISTANCE) {
       return false
@@ -1879,10 +1878,7 @@ function attackGoal(ctx: Ctx, code: AiGoalCode.RAID | AiGoalCode.STRIKE_BACK): A
     if (ash_night && !target.is_human) {
       return false
     }
-    // A won city battle takes the city (024): only Alpha's conquest, or a strike back at a captor.
-    if (target.kind === 'city' && !(can_capture_city || (strike_back && captured_by.has(target.player_id) && state.profile.may_capture))) {
-      return false
-    }
+    // Slice 070: a won city battle no longer takes the city; every AI raids cities (« Piller »).
     return isFairTarget({
       target,
       own_score: state.own_score,
@@ -1947,6 +1943,13 @@ function attackGoal(ctx: Ctx, code: AiGoalCode.RAID | AiGoalCode.STRIKE_BACK): A
         troops,
         strategy: best.candidate.strategy,
         target_player_id: best.candidate.target.player_id,
+        attack_mode: aiAttackMode({
+          may_occupy: state.profile.may_occupy,
+          target_kind: best.candidate.target.kind,
+          full_militia: best.candidate.target.full_militia ?? 0,
+          army: best.army,
+          carriers,
+        }),
       },
       queue: { kind: 'movement' },
       uses_troops: {

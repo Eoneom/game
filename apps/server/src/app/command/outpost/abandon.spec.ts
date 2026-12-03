@@ -193,7 +193,7 @@ describe('abandonOutpost (slice 058)', () => {
     ])
     assert.deepStrictEqual(deleted_outposts, [ 'outpost' ])
     assert.strictEqual(scheduled[0].movement_id, created_movements[0].id)
-    assert.strictEqual(route_hook.mock.calls[0][0].captured.id, 'outpost')
+    assert.strictEqual(route_hook.mock.calls[0][0].lost.id, 'outpost')
     assert.strictEqual(emit.mock.calls[0][0], AppEvent.OutpostDeleted)
     assert.strictEqual(result.movement_id, created_movements[0].id)
   })

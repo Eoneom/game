@@ -385,7 +385,7 @@ Slice 064, specified at the same time, hides settlements on cells the viewer has
 ## Assumptions (confirm on review)
 
 1. **Manhattan** discs (25 / 5 cells), the same distance as the revealed areas of expeditions and relics. Paths are 8-neighbour, but no disc uses that distance.
-2. **Claim time** decides overlaps: seat of a city or permanent outpost first, then the oldest claim; a camp made permanent claims from the moment of the change; a capture keeps the claim.
+2. **Claim time** decides overlaps: seat of a city or permanent outpost first, then the oldest claim; a camp made permanent claims from the moment of the change (settlements never change hands since [`070`](../070-occupation/spec.md)).
 3. A `base` arriving on land claimed meanwhile **turns back** with a `rebase` report naming the claimant.
 4. A camp whose cell was claimed by another player after it was set up can be neither made permanent nor settled into a city; the camp itself stays.
 5. Alerts fire **when the movement enters** the territory.
@@ -433,3 +433,7 @@ Tested on a copy of the local database (`createdb -T eoneom`), first migrated to
 ## Halte, redirection et interception (slice 068)
 
 Entry times and the current cell use `MovementTimeline`; passages are scheduled again on a redirected path; posts of any stance may stand on foreign territory (not on settlements); a redirected `base` checks the ban. New alert kind, the **stationing alert**: a foreign post appearing on the owner's land, or land newly claimed under it, gives a `territory_post` report, a `territory:post` event and a radio ALERTE with « Voir sur la carte », whatever the owner's Détection, allies and system owners excluded, grouped per post owner like passages. See [`068`](../068-halt-and-interception/spec.md).
+
+## Occupation, milice et révolte (slice 070)
+
+Territory never changes hands; « a capture keeps it » is removed. See [`070`](../070-occupation/spec.md).

@@ -27,6 +27,9 @@ import { planSystemPlayerSteps } from '#core/player/system/planner'
 import type { SystemPlayerTickAttempt } from '#core/system-player/observability/attempt'
 import type { SystemTickCategory } from '#core/player/system/tick-category'
 import { now } from '#shared/time'
+import { decideOccupationSteps } from '#core/player/system/goal/occupation'
+import { rosterFor } from '#core/player/system/goal/roster'
+import type { AiState } from '#core/player/system/goal/type'
 
 export type SystemPlayerTickCommittedAction = {
   category: SystemTickCategory
@@ -75,6 +78,16 @@ export async function runSystemPlayerTick({
     })
     if (!state) {
       break
+    }
+    if (round === 0) {
+      // Slice 070 §8: the occupations (as occupier and as owner) before the goals.
+      await runOccupationSteps({
+        player_id,
+        state,
+        at,
+        committed_actions,
+        attempts,
+      })
     }
     const {
       plans, deficits, blocking 
@@ -150,6 +163,70 @@ export async function runSystemPlayerTick({
     attempts,
   }
 }
+
+/** Slice 070 §8: what the AI does about its occupations, through the same commands as a player. */
+async function runOccupationSteps({
+  player_id,
+  state,
+  at,
+  committed_actions,
+  attempts,
+}: {
+  player_id: string
+  state: AiState
+  at: number
+  committed_actions: SystemPlayerTickCommittedAction[]
+  attempts: SystemPlayerTickAttempt[]
+}): Promise<void> {
+  const occupations = await Factory.getOccupationPort().viewsFor({
+    player_id,
+    at,
+  })
+  if (occupations.length === 0) {
+    return
+  }
+  const steps = decideOccupationSteps({
+    occupations,
+    cities: state.cities,
+    movements: state.movements,
+    roster: rosterFor(state.player.faction_code),
+    now: at,
+  })
+  for (const { step, label } of steps) {
+    try {
+      const payload = await executeSystemStep({
+        player_id,
+        step,
+      })
+      committed_actions.push({
+        category: step.kind,
+        goal: OCCUPATION_GOAL,
+        payload: {
+          ...payload,
+          goal: OCCUPATION_GOAL,
+          label,
+        },
+      })
+      attempts.push({
+        category: step.kind,
+        result: 'success',
+        goal: OCCUPATION_GOAL,
+      })
+    } catch (err) {
+      if (!isDomainError(err)) {
+        throw err
+      }
+      attempts.push({
+        category: step.kind,
+        result: 'skipped',
+        goal: OCCUPATION_GOAL,
+        reason: err.message,
+      })
+    }
+  }
+}
+
+const OCCUPATION_GOAL = 'occupation'
 
 export async function tickSystemPlayers({ tick_index }: { tick_index: number }): Promise<void> {
   const repository = Factory.getRepository()

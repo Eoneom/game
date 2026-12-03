@@ -42,7 +42,9 @@ export const DefenseDetails: React.FC<Props> = ({ cityId, defense }) => {
   }
   const fits = count >= 1 && count <= maxCount
   const canStart = !ongoing && fits && isRequirementMet && hasEnoughResources({ city: city ?? null, cost })
-  const canBuild = ongoing ? canEnqueue && fits : canStart
+  // Slice 070 §3.3: an occupied city builds no defense and its queue is frozen until the occupation ends.
+  const occupied = Boolean(city?.occupation)
+  const canBuild = !occupied && (ongoing ? canEnqueue && fits : canStart)
 
   return <>
     <LayoutDetailsContent>
@@ -87,6 +89,9 @@ export const DefenseDetails: React.FC<Props> = ({ cityId, defense }) => {
           {ongoing ? 'Ajouter à la file' : 'Construire'}
         </Button>
       </div>
+      {occupied ? (
+        <p className="m-0 text-meta text-danger" role="status">Ville occupée : construction des défenses bloquée et file gelée jusqu&apos;à la fin de l&apos;occupation.</p>
+      ) : null}
       {maxCount === 0 ? (
         <p className="m-0 text-meta text-amber-dim">Capacité de l&apos;enceinte atteinte : améliorez l&apos;enceinte.</p>
       ) : null}

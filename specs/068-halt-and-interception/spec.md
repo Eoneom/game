@@ -727,3 +727,6 @@ On implementation, add a « Halte, redirection et interception (slice 068) » se
 - A warning before a post expires (as 064).
 - Rewinding: a halt never sends troops back along their path beyond the free-cell rule of §3.2.
 
+## Occupation, milice et révolte (slice 070)
+
+Combat units heading to an occupied own place halt at the door as a `halt` post; tribute convoys are ordinary convoys for interception and ambush; « Reprendre » toward a place that became occupied re-validates as a liberation. See [`070`](../070-occupation/spec.md).

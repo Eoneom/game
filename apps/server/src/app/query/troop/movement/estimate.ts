@@ -27,6 +27,9 @@ import {
 import { loadMovementTimeline } from '#app/command/troop/movement/timeline'
 import { REDIRECT_REGROUP_MS } from '#core/troop/post/constant'
 import { TroopError } from '#core/troop/error'
+import { resolveAttackTarget } from '#app/command/troop/movement/attack-target'
+import { BattleTargetKind } from '#core/combat/value/battle-target-kind'
+import type { OccupationRefusal } from '#core/occupation/constant'
 
 export interface TroopMovementEstimateQueryRequest {
   origin: Coordinates
@@ -77,6 +80,22 @@ export interface TroopMovementEstimateQueryResponse {
   intercept_error: 'too_slow' | null
   /** Seconds of regrouping before a redirected movement sets off (included in `duration`); 0 otherwise. */
   regroup: number
+  /**
+   * Slice 070, an `attack` toward a city or a permanent outpost: « Piller » / « Occuper » is offered, « Occuper » may be
+   * refused (the répit), and an attack on an occupied place of the player or an ally is a liberation. `null` otherwise.
+   */
+  attack_target?: AttackTargetPreview | null
+}
+
+interface AttackTargetPreview {
+  /** The target is a settlement: the wizard offers the two modes. */
+  settlement: boolean
+  occupation_allowed: boolean
+  occupation_refusal: OccupationRefusal | null
+  /** The place is occupied: the attack fights its garrison. */
+  occupied: boolean
+  /** The place is the player's or an ally's, occupied: the attack is a liberation, no mode. */
+  liberation: boolean
 }
 
 export class TroopMovementEstimateQuery extends GenericQuery<TroopMovementEstimateQueryRequest, TroopMovementEstimateQueryResponse> {
@@ -228,6 +247,13 @@ export class TroopMovementEstimateQuery extends GenericQuery<TroopMovementEstima
         : null,
       intercept_error: null,
       regroup: regroup_ms / 1000,
+      attack_target: action === MovementAction.ATTACK
+        ? await this.attackPreview({
+          player_id,
+          destination,
+          at,
+        })
+        : null,
       site,
       crosses_foreign_territory,
       distance,
@@ -249,6 +275,42 @@ export class TroopMovementEstimateQuery extends GenericQuery<TroopMovementEstima
         carrier_capacity_multiplier: logistics.transport_capacity,
         relic_speed_multiplier,
       },
+    }
+  }
+
+  /** What an attack on `destination` would do (slice 070 §2.1); `null` when there is no valid target. */
+  private async attackPreview({
+    player_id,
+    destination,
+    at,
+  }: {
+    player_id: string
+    destination: Coordinates
+    at: number
+  }): Promise<AttackTargetPreview | null> {
+    try {
+      const attacker = await this.repository.player.get(player_id)
+      const target = await resolveAttackTarget({
+        attacker_player_id: player_id,
+        attacker_faction_code: attacker.faction_code,
+        destination,
+      })
+      const liberation = target.occupation?.role === 'liberation'
+      const immune = target.settlement && !target.occupation && target.target_id
+        ? await Factory.getOccupationPort().isImmune({
+          kind: target.target_kind === BattleTargetKind.CITY ? 'city' : 'outpost',
+          id: target.target_id,
+        }, at)
+        : false
+      return {
+        settlement: target.settlement && !liberation,
+        occupation_allowed: target.settlement && !liberation && !immune,
+        occupation_refusal: immune ? 'immune' : null,
+        occupied: target.occupation !== null,
+        liberation,
+      }
+    } catch {
+      return null
     }
   }
 

@@ -38,6 +38,12 @@ import { ContactReportDetails, ReportMapSection } from '#communication/report/ma
 import { TerritoryPassageReportDetails } from '#territory/report-details'
 import { TerritoryPostReportDetails } from '#territory/post-report-details'
 import { InterceptionReportDetails } from '#communication/report/interception-details'
+import {
+  OccupationReportDetails,
+  OccupationSabotageReportDetails,
+  battleOccupationLines,
+  militiaLossLine,
+} from '#communication/report/occupation-details'
 import { rebaseReasonLine } from '#territory/format'
 import { artImageProps } from '#ui/art-image'
 import { ExchangeResourceLabels, ExchangeSideLabels } from '#exchange/translations'
@@ -114,6 +120,14 @@ export const ReportDetails: React.FC<Props> = ({ report }) => {
 
   if (report.type === ReportType.INTERCEPTION && report.interception) {
     return <InterceptionReportDetails interception={report.interception} />
+  }
+
+  if (report.type === ReportType.OCCUPATION && report.occupation) {
+    return <OccupationReportDetails occupation={report.occupation} />
+  }
+
+  if (report.type === ReportType.OCCUPATION_SABOTAGE && report.occupation_sabotage) {
+    return <OccupationSabotageReportDetails sabotage={report.occupation_sabotage} />
   }
 
   if (report.type === ReportType.CONTACT && report.contact) {
@@ -247,6 +261,8 @@ export const ReportDetails: React.FC<Props> = ({ report }) => {
     const has_barbed_wire = battle.round_summaries.some(row => (row.barbed_wire_reduction ?? 0) > 0)
     const regrowth = battle.perspective === 'defender' ? regrowthLines(battle.outcome.regrown_defenses) : []
     const confederation_lines = confederationDefenseLines(battle.round_summaries)
+    const occupation_lines = battleOccupationLines(battle.outcome.occupation, Date.now())
+    const militia_line = militiaLossLine(battle.casualties_defender)
     return (
       <LayoutDetailsContent>
         <h1>{battleReportTitle({ context: battle.context, perspective: battle.perspective, cell: report.destination }) ?? ReportTypeLabels[report.type]}</h1>
@@ -344,6 +360,8 @@ export const ReportDetails: React.FC<Props> = ({ report }) => {
         {battle.outcome.wreckage && <BattleWreckageSection wreckage={battle.outcome.wreckage} report={report} />}
         <ul className="mt-4 text-body text-amber-dim">
           {battle.outcome.occupied && <li>Occupation réussie</li>}
+          {militia_line && <li>{militia_line}</li>}
+          {occupation_lines.map(line => <li key={line}>{line}</li>)}
           {battle.outcome.loot_applied && <li>{battle.outcome.world_event ? 'Butin emporté par la horde' : 'Butin prélevé'}</li>}
           {battle.outcome.destroyed_temp_outpost && <li>Avant-poste temporaire détruit</li>}
           {battle.outcome.attacker_retreated && <li>Retraite de l&apos;attaquant</li>}

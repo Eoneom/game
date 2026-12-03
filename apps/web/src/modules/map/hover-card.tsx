@@ -17,6 +17,7 @@ import { improvementLine } from '#terraform/format'
 import { ResourceIcon, type ResourceKey } from '#ui/resource/resources'
 import { FOG_COPY, seenLabel } from '#map/fog'
 import { type TerritoryOwnerLike, territoryLine } from '#territory/format'
+import { immunityText } from '#occupation/format'
 
 /** The resource icon in front of a coefficient (the group carries the names). */
 const CoefficientIcon: React.FC<{ resource: ResourceKey }> = ({ resource }) => (
@@ -77,6 +78,10 @@ export const MapHoverCard: React.FC<Props> = ({ target, anchor, stage, terrain, 
         <p className="m-0 font-mono tabular-nums">{coordinates}</p>
         {marker.marker.seen_at !== null && (
           <p className="m-0 text-amber-dim">{marker.kind === 'city' ? 'Ville' : 'Avant-poste'} {seenLabel(marker.marker.seen_at, now)}</p>
+        )}
+        {marker.marker.occupation && <p className="m-0 text-danger">Occupée par {marker.marker.occupation.occupier_name}</p>}
+        {!marker.marker.occupation && marker.marker.occupation_immune_until && marker.marker.occupation_immune_until > now && (
+          <p className="m-0 text-terminal">{immunityText(marker.marker.occupation_immune_until)}</p>
         )}
         {territoryLine(territory) && <p className="m-0 text-amber-dim">{territoryLine(territory)}</p>}
         {intel !== undefined && (

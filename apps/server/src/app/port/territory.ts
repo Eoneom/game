@@ -29,8 +29,6 @@ export interface TerritoryPort {
    * radius are recomputed in the caller's transaction; the broadcast and passage reschedule follow the commit.
    */
   onSettlementChanged(args: { cell: TerritoryCellRef, kind: TerritoryLocationKind, at: number }): Promise<void>
-  /** A city or permanent outpost changed hands (024): its rows go to the new owner, nothing else moves. */
-  onCaptured(args: { kind: TerritoryLocationKind, location_id: string, player_id: string, cell: TerritoryCellRef, at: number }): Promise<void>
   /** An `attack` or `spy` movement was created: passage jobs for the territories its path crosses (§4). */
   onHostileMovementCreated(args: { movement: MovementEntity, at: number }): Promise<void>
   /**

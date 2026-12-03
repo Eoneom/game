@@ -139,7 +139,6 @@ export class PostgresOnboardingRepository implements OnboardingRepository {
   }: { player_id: string, since: number, at: number }): Promise<DockCounts> {
     const result = await sql<Record<keyof DockCounts, string | number | null>>`
       SELECT
-        (SELECT coalesce(sum(count), 0) FROM defense WHERE player_id = ${player_id}) AS defenses_owned,
         (SELECT count(*) FROM movement WHERE player_id = ${player_id}) AS movements_in_progress,
         (SELECT count(*) FROM report WHERE player_id = ${player_id}) AS reports,
         (SELECT count(*) FROM mail WHERE recipient_id = ${player_id} AND delivered) AS letters_received,
@@ -151,7 +150,6 @@ export class PostgresOnboardingRepository implements OnboardingRepository {
     `.execute(this.db)
     const row = result.rows[0]
     return {
-      defenses_owned: toNumber(row?.defenses_owned),
       movements_in_progress: toNumber(row?.movements_in_progress),
       reports: toNumber(row?.reports),
       letters_received: toNumber(row?.letters_received),

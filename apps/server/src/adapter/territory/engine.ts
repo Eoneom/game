@@ -6,7 +6,6 @@ import {
 } from '#app/port/territory'
 import {
   recomputeTerritory,
-  transferTerritory,
 } from '#app/command/territory/recompute'
 import { scheduleTerritoryPassages } from '#app/command/territory/passage'
 import { TerritoryError } from '#core/territory/error'
@@ -89,17 +88,6 @@ export class EngineTerritoryPort implements TerritoryPort {
       seat: cell.coordinates,
       radius: territoryRadius(kind),
       at,
-    })
-  }
-
-  async onCaptured({
-    cell: ref,
-    ...args
-  }: { kind: TerritoryLocationKind, location_id: string, player_id: string, cell: TerritoryCellRef, at: number }): Promise<void> {
-    const cell = await resolveCell(ref)
-    await transferTerritory({
-      ...args,
-      seat: cell.coordinates,
     })
   }
 

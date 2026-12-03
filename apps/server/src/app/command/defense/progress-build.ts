@@ -2,6 +2,7 @@ import { Factory } from '#adapter/factory'
 import { nextTroopRecruitProgressAt } from '#app/scheduling/troop-recruit'
 import { runCommand } from '#command/run'
 import { processDefenseBuildQueue } from '#app/command/defense/start-build'
+import { freezeDefenseBuildIfOccupied } from '#app/command/occupation/end'
 import { BuildingCode } from '#core/building/constant/code'
 import { DefenseCode } from '#core/defense/constant/code'
 import { AppEvent } from '#core/events'
@@ -48,6 +49,19 @@ export async function progressDefenseBuild({
     }
 
     const progress_time = now()
+    // Slice 070: the batch of an occupied city is frozen until the liberation.
+    if (await freezeDefenseBuildIfOccupied({
+      player_id,
+      city_id,
+      defense_code,
+      remaining_count,
+      finish_at,
+      started_at,
+      last_progress,
+      at: progress_time,
+    })) {
+      return { built_count: 0 }
+    }
     const progressed = TroopService.progressRecruitment({
       count: 0,
       recruitment: {

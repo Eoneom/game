@@ -19,6 +19,7 @@ import { AdminEndpoint } from './endpoints/admin'
 import { WorldEventEndpoint } from './endpoints/world-event'
 import { GuildEndpoint } from './endpoints/guild'
 import { ResourceRouteEndpoint } from './endpoints/route'
+import { OccupationEndpoint } from './endpoints/occupation'
 import { TerraformEndpoint } from './endpoints/terraform'
 import { BugReportEndpoint } from './endpoints/bug-report'
 import { OnboardingEndpoint } from './endpoints/onboarding'
@@ -176,6 +177,47 @@ export { RelicError } from '@server-core/relic/error'
 export { WorldEventError } from '@server-core/world-event/error'
 export { GuildError } from '@server-core/guild/error'
 export { RouteError } from '@server-core/route/error'
+export { OccupationError } from '@server-core/occupation/error'
+export {
+  ATTACK_MODES,
+  DEFAULT_ATTACK_MODE,
+  DEFAULT_OCCUPATION_POLICY,
+  MILITIA_ATTACK,
+  MILITIA_LIFE,
+  MILITIA_MIN,
+  MILITIA_OUTPOST,
+  MILITIA_POINTS_PER_UNIT,
+  MILITIA_RECOVERY_MS,
+  OCCUPATION_IMMUNITY_MS,
+  OCCUPATION_POLICIES,
+  OCCUPATION_POLICY_RULES,
+  OCCUPIED_RECRUIT_COST_MULTIPLIER,
+  RESISTANCE_ALERT_LEVEL,
+  RESISTANCE_MAX,
+  REVOLT_COOLDOWN_MS,
+  TRIBUTE_CAP_HOURS,
+  isAttackMode,
+  isOccupationPolicy,
+} from '@server-core/occupation/constant'
+export type {
+  AttackMode,
+  OccupationEndReason,
+  OccupationLocationKind,
+  OccupationPolicy,
+  OccupationRefusal,
+  TributeStock,
+} from '@server-core/occupation/constant'
+export type {
+  OccupationView,
+  OccupationViewerRole,
+  PlaceOccupationView,
+} from '@server-core/occupation/view'
+export type {
+  ReportOccupationEvent,
+  ReportOccupationMetadata,
+  ReportOccupationSabotageMetadata,
+} from '@server-core/occupation/report'
+export type { MilitiaView } from '@server-core/city/militia'
 export {
   ROUTE_INTERVAL_MAX_MS,
   ROUTE_INTERVAL_MIN_MS,
@@ -329,6 +371,7 @@ export class Client {
   public worldEvent: WorldEventEndpoint
   public guild: GuildEndpoint
   public route: ResourceRouteEndpoint
+  public occupation: OccupationEndpoint
   public terraform: TerraformEndpoint
   public bugReport: BugReportEndpoint
   public onboarding: OnboardingEndpoint
@@ -357,6 +400,7 @@ export class Client {
     this.worldEvent = new WorldEventEndpoint({ fetcher: this.fetcher })
     this.guild = new GuildEndpoint({ fetcher: this.fetcher })
     this.route = new ResourceRouteEndpoint({ fetcher: this.fetcher })
+    this.occupation = new OccupationEndpoint({ fetcher: this.fetcher })
     this.terraform = new TerraformEndpoint({ fetcher: this.fetcher })
     this.bugReport = new BugReportEndpoint({ fetcher: this.fetcher })
     this.onboarding = new OnboardingEndpoint({ fetcher: this.fetcher })

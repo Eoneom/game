@@ -182,3 +182,7 @@ Battle achievements and tasks read slice 054's battle record (`BattleRecordPort`
 ## Halte, redirection et interception (slice 068)
 
 Field encounters credit military value with the post side as attacker and the movement as defender. See [`068`](../068-halt-and-interception/spec.md).
+
+## Occupation, milice et révolte (slice 070)
+
+The militia is excluded from military value. The « destroyed with the capture » credit is removed: no settlement is captured any more. See [`070`](../070-occupation/spec.md).

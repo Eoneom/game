@@ -85,6 +85,9 @@
       "#territory/*": [
         "./src/modules/territory/*"
       ],
+      "#occupation/*": [
+        "./src/modules/occupation/*"
+      ],
       "#outpost/*": [
         "./src/modules/outpost/*"
       ],

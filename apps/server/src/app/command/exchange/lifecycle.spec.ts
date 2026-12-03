@@ -2,11 +2,9 @@ import assert from 'assert'
 import { cancelExchangeOrder } from '#app/command/exchange/cancel'
 import { expireExchangeOrders } from '#app/command/exchange/expire'
 import { placeExchangeOrder } from '#app/command/exchange/place'
-import { cancelCityExchangeOrders } from '#app/command/exchange/shared'
 import { EXCHANGE_ORDER_EXPIRE_INTERVAL_MS } from '#app/scheduling/intervals'
 import { ExchangeWorld } from '#app/test-support/exchange-world'
 import { spyObjectiveRecorder } from '#app/test-support/objective-recorder'
-import { CityEntity } from '#core/city/entity'
 import { AppEvent } from '#core/events'
 import { EXCHANGE_ORDER_LIFETIME_MS } from '#core/exchange/constant/limits'
 import { ExchangeOrderEntity } from '#core/exchange/entity'
@@ -216,32 +214,6 @@ describe('exchange order lifecycle (slice 035)', () => {
       expect(world.reservedCount(order_id)).toBe(0)
       expect(world.order(fresh_id).status).toBe(ExchangeOrderStatus.OPEN)
       expect(world.scheduleExchangeOrderExpire).toHaveBeenCalledWith({ execute_at: placed_at + 1 + EXCHANGE_ORDER_EXPIRE_INTERVAL_MS })
-    })
-  })
-
-  describe('city capture', () => {
-    it('cancels the captured city\'s open orders and gives their escrow to the city stock', async () => {
-      const {
-        city, order_id
-      } = await placeSell()
-      const conqueror = world.addPlayer()
-      world.cities.set(city.id, CityEntity.create({
-        ...city,
-        player_id: conqueror.id
-      }))
-
-      const markets = await cancelCityExchangeOrders({
-        city_id: city.id,
-        closed_at: 5
-      })
-
-      expect(world.order(order_id)).toMatchObject({
-        status: ExchangeOrderStatus.CANCELLED,
-        closed_at: 5
-      })
-      expect(world.stockOf(city).plastic).toBe(1000)
-      expect(world.reservedCount(order_id)).toBe(0)
-      expect(markets).toEqual([ expect.objectContaining({ resource: ExchangeResource.PLASTIC }) ])
     })
   })
 })

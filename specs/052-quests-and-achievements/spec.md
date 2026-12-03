@@ -754,3 +754,7 @@ Counter `territory_peak` (the player's territory size, only ever raised, camps a
 ## Halte, redirection et interception (slice 068)
 
 Counter `field_encounters_won` (encounters won as the post side) and public achievement `ambusher` « Embusqué » (5 / 25 / 100). See [`068`](../068-halt-and-interception/spec.md).
+
+## Occupation, milice et révolte (slice 070)
+
+`city_taker` becomes « Occupant » (counter `occupations`, renamed from `cities_captured` with its values kept); « Libérateur » is added. See [`070`](../070-occupation/spec.md).

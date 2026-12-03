@@ -51,7 +51,8 @@ export class WreckageService {
     }
     for (const line of lines) {
       let count = line.count
-      if (count <= 0) {
+      // The militia costs nothing and leaves no wreckage (slice 070).
+      if (count <= 0 || line.kind === 'militia') {
         continue
       }
       if (isDefenseStack(line)) {

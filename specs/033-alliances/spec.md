@@ -323,3 +323,7 @@ Members share their maps and vision on read (union of bitmaps and vision sources
 ## Halte, redirection et interception (slice 068)
 
 A halted recall at its host is stationed there again (`joined: 'host'`). See [`068`](../068-halt-and-interception/spec.md).
+
+## Occupation, milice et révolte (slice 070)
+
+Reinforcements may join an ally's occupation garrison (a `reinforce` toward the occupied place). Reinforcement non-combat survivors go home after a lost place. Allies of the owner may liberate an occupied place. See [`070`](../070-occupation/spec.md).

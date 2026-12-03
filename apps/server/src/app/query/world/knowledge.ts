@@ -7,6 +7,7 @@ import { WorldCellCache } from '#app/query/world/world-cells'
 import { RelicModifiers } from '#core/relic/modifiers'
 import { TechnologyCode } from '#core/technology/constant/code'
 import {
+  OCCUPATION_VISION_RADIUS,
   settlementVisionRadius,
   type VisionSource,
 } from '#core/world/fog/constant'
@@ -124,9 +125,18 @@ async function listVisionSources(player_ids: string[]): Promise<VisionSource[]> 
       owner_player_id: post.player_id,
     }
   }))
+  // Slice 070 §3.4: an occupation garrison sees radius 1 around the place it holds.
+  const occupation_sources = (await Factory.getOccupationPort().openByOccupiers(player_ids)).map((occupation): VisionSource => ({
+    kind: 'occupation',
+    x: occupation.coordinates.x,
+    y: occupation.coordinates.y,
+    radius: OCCUPATION_VISION_RADIUS,
+    owner_player_id: occupation.occupier_player_id,
+  }))
   return [
     ...per_player.flat(),
     ...post_sources,
+    ...occupation_sources,
   ]
 }
 

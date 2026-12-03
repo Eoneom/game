@@ -16,6 +16,7 @@ import type { ObjectiveKind } from '#core/objective/type'
 import type { AchievementTier } from '#core/objective/constant/achievement'
 import { AppLogger } from '#app/port/logger'
 import type { InterceptionOutcome } from '#core/troop/interception/constant'
+import type { OccupationEndReason } from '#core/occupation/constant'
 
 export type CityResourcesGatheredPayload = {
   city_id: string
@@ -479,6 +480,38 @@ type WorldRoadsUpdatedPayload = {
   road_revision: number
 }
 
+/** Slice 070: who and where, in every occupation event. */
+type OccupationSummaryPayload = {
+  id: string
+  location: { kind: 'city' | 'outpost', id: string, name: string | null }
+  coordinates: { x: number, y: number }
+  owner_player_id: string
+  occupier_player_id: string
+}
+
+type OccupationStartedPayload = {
+  player_id: string
+  occupation: OccupationSummaryPayload
+  report_id: string | null
+}
+
+type OccupationUpdatedPayload = {
+  player_id: string
+  occupation: OccupationSummaryPayload
+  resistance: number
+  coverage: number | null
+  tribute: { plastic: number, mushroom: number, plasma: number, water: number }
+  /** A radio line for this player (§9), or null for a plain refresh. */
+  alert: 'resistance_high' | 'coverage_low' | 'revolt' | 'liberation' | 'tribute_full' | 'troops_waiting' | null
+}
+
+type OccupationEndedPayload = {
+  player_id: string
+  occupation: OccupationSummaryPayload
+  reason: OccupationEndReason
+  report_id: string | null
+}
+
 export type AppEventMap = {
   [AppEvent.GuildBoostChanged]: GuildBoostChangedPayload
   [AppEvent.GuildJobUpdated]: GuildJobUpdatedPayload
@@ -495,6 +528,9 @@ export type AppEventMap = {
   [AppEvent.InterceptionUpdated]: InterceptionUpdatedPayload
   [AppEvent.MovementIncomingWithdrawn]: MovementIncomingWithdrawnPayload
   [AppEvent.WorldTerritoryUpdated]: WorldTerritoryUpdatedPayload
+  [AppEvent.OccupationStarted]: OccupationStartedPayload
+  [AppEvent.OccupationUpdated]: OccupationUpdatedPayload
+  [AppEvent.OccupationEnded]: OccupationEndedPayload
   [AppEvent.RouteUpdated]: RouteUpdatedPayload
   [AppEvent.RouteDelivered]: RouteDeliveredPayload
   [AppEvent.TerraformStarted]: TerraformPayload

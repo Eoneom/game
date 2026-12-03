@@ -12,6 +12,7 @@ import {
 } from '#app/command/troop/movement/support-target'
 import { isFreeForPost } from '#app/command/troop/post/cell'
 import { CombatError } from '#core/combat/error'
+import { BattleTargetKind } from '#core/combat/value/battle-target-kind'
 import type { CombatStrategy } from '#core/combat/value/combat-strategy'
 import type { Stance } from '#core/expedition/constant/stance'
 import { exchange_lot_size } from '#core/exchange/constant/lot'
@@ -34,6 +35,63 @@ import { WorldEventError } from '#core/world-event/error'
 import { WreckageError } from '#core/wreckage/error'
 import type { Resource } from '#shared/resource'
 import { now } from '#shared/time'
+import {
+  type AttackMode,
+  DEFAULT_ATTACK_MODE,
+  isAttackMode,
+} from '#core/occupation/constant'
+import { OccupationError } from '#core/occupation/error'
+
+/**
+ * Slice 070 §2.1: the attack mode of an attack. A city or a permanent outpost takes « Piller » (default) or « Occuper »;
+ * « Occuper » toward a place in its répit is refused (`occupation:immune`). A liberation has no mode (its order is
+ * « Libérer »), nor has a field stack or a camp.
+ */
+export async function resolveAttackMode({
+  target,
+  requested,
+  at,
+}: {
+  target: ResolvedAttackTarget
+  requested: AttackMode | null | undefined
+  at: number
+}): Promise<AttackMode | null> {
+  if (!target.settlement || target.occupation?.role === 'liberation' || !target.target_id) {
+    return null
+  }
+  const mode = isAttackMode(requested) ? requested : DEFAULT_ATTACK_MODE
+  if (mode === 'occupy' && !target.occupation && await Factory.getOccupationPort().isImmune({
+    kind: target.target_kind === BattleTargetKind.CITY ? 'city' : 'outpost',
+    id: target.target_id,
+  }, at)) {
+    throw new Error(OccupationError.IMMUNE)
+  }
+  return mode
+}
+
+/** An open occupation on the cell held by the player or one of their allies (a reinforce target, slice 070 §3.2). */
+async function isOwnOccupation({
+  player_id,
+  destination,
+}: { player_id: string, destination: Coordinates }): Promise<boolean> {
+  const repository = Factory.getRepository()
+  const cell = await repository.cell.getCell({ coordinates: destination })
+  const occupation = await Factory.getOccupationPort().openOnCell(cell.id)
+  if (!occupation || occupation.owner_player_id === player_id) {
+    return false
+  }
+  if (occupation.occupier_player_id === player_id) {
+    return true
+  }
+  const [
+    membership,
+    occupier_membership,
+  ] = await Promise.all([
+    repository.alliance.findMembership(player_id),
+    repository.alliance.findMembership(occupation.occupier_player_id),
+  ])
+  return Boolean(membership && occupier_membership && membership.alliance_id === occupier_membership.alliance_id)
+}
 
 /** Where the order comes from (slice 068 §5.2): a new movement, a redirection, or a departure from a post. */
 export type OrderContext = 'create' | 'redirect' | 'post'
@@ -41,6 +99,8 @@ export type OrderContext = 'create' | 'redirect' | 'post'
 export interface ValidatedOrder {
   destination_known: boolean
   attack_target: ResolvedAttackTarget | null
+  /** Slice 070: the attack mode of an attack on a city or a permanent outpost; `null` otherwise and for a liberation. */
+  attack_mode: AttackMode | null
   expedition_site: Site | null
   /** Faction logistics bonus (slice 039): carrier capacity, non-combat speed. */
   logistics: { transport_capacity: number, non_combat_speed: number }
@@ -80,6 +140,7 @@ export async function validateMovementOrder({
   resources,
   combat_strategy,
   terraform_work_id,
+  attack_mode: requested_attack_mode = null,
   context,
 }: {
   player_id: string
@@ -91,6 +152,8 @@ export async function validateMovementOrder({
   combat_strategy?: CombatStrategy | null
   site_stance?: Stance
   terraform_work_id?: string
+  /** Slice 070: « Piller » (default) or « Occuper ». */
+  attack_mode?: AttackMode | null
   context: OrderContext
 }): Promise<ValidatedOrder> {
   const repository = Factory.getRepository()
@@ -115,6 +178,7 @@ export async function validateMovementOrder({
   }
 
   let attack_target: ResolvedAttackTarget | null = null
+  let attack_mode: AttackMode | null = null
 
   if (action === MovementAction.ATTACK) {
     if (!combat_strategy) {
@@ -126,6 +190,11 @@ export async function validateMovementOrder({
       attacker_player_id: player_id,
       attacker_faction_code: attacker.faction_code,
       destination,
+    })
+    attack_mode = await resolveAttackMode({
+      target: attack_target,
+      requested: requested_attack_mode,
+      at: now(),
     })
   }
 
@@ -162,11 +231,22 @@ export async function validateMovementOrder({
   }
 
   if (action === MovementAction.REINFORCE) {
-    await resolveReinforceTarget({
+    // Slice 070: the occupier and their allies reinforce an occupation garrison.
+    // Carriers may come too: they haul the tribute (§4.2).
+    if (await isOwnOccupation({
       player_id,
       destination,
-    })
-    TroopService.assertReinforcementArmy({ move_troops })
+    })) {
+      if (!move_troops.some(troop => troop.count > 0)) {
+        throw new Error(TroopError.NOT_ENOUGH_TROOPS)
+      }
+    } else {
+      await resolveReinforceTarget({
+        player_id,
+        destination,
+      })
+      TroopService.assertReinforcementArmy({ move_troops })
+    }
   }
 
   if (action === MovementAction.SUPPORT) {
@@ -266,6 +346,7 @@ export async function validateMovementOrder({
   return {
     destination_known,
     attack_target,
+    attack_mode,
     expedition_site,
     logistics,
   }

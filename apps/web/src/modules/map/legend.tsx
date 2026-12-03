@@ -7,6 +7,7 @@ import { Feature, type WorldMarkerRelation } from '@eoneom/api-client'
 import { TERRAIN_BIN_BOUNDS, TERRAIN_METRIC_LABELS, TERRAIN_RAMPS, terrainBinLabel } from '#map/overlays'
 import { MapLayers } from '#map/search'
 import { EVENT_POINT_COLOR, MIST_COLOR, STORM_COLOR } from '#map/layers/events'
+import { IMMUNITY_SHIELD_COLOR } from '#map/layers/markers'
 
 const SEEN_KEY = 'eoneom.map.legend-seen'
 
@@ -105,6 +106,23 @@ export const MapLegend: React.FC<Props> = ({ layers }) => {
         ))}
       </ul>
       <p className="m-0 mt-1 text-caption text-label">Taille : niveau total des bâtiments. ◆ avant-poste, ◇ camp temporaire. Estompé, contour pointillé : vu autrefois.</p>
+      <h3 className="m-0 mt-3 text-meta font-semibold text-label">Occupation</h3>
+      <ul className="m-0 list-none space-y-1 p-0">
+        <li className="flex items-center gap-2">
+          <svg aria-hidden width="16" height="16" viewBox="0 0 16 16" className="shrink-0" data-legend="occupation">
+            <circle cx="7" cy="9" r="5.5" fill="none" stroke={RELATION_STYLES.enemy.fill} strokeWidth="2" />
+            <line x1="11" y1="8" x2="11" y2="1" stroke={RELATION_STYLES.enemy.stroke} strokeWidth="1.2" />
+            <path d="M11 1 L15 2.8 L11 4.6 Z" fill={RELATION_STYLES.enemy.fill} />
+          </svg>
+          Occupée : anneau et fanion aux couleurs de l&apos;occupant
+        </li>
+        <li className="flex items-center gap-2">
+          <svg aria-hidden width="16" height="16" viewBox="0 0 16 16" className="shrink-0" data-legend="immunity">
+            <path d="M3 2 H13 V8 Q13 13 8 15 Q3 13 3 8 Z" fill={IMMUNITY_SHIELD_COLOR} stroke="#1f3d1c" strokeWidth="1" />
+          </svg>
+          En répit : aucune occupation pendant 24 h, pillages permis
+        </li>
+      </ul>
       <h3 className="m-0 mt-3 text-meta font-semibold text-label">Brouillard</h3>
       <ul className="m-0 list-none space-y-1 p-0">
         <li className="flex items-center gap-2"><Swatch color={UNKNOWN_COLOR} />{FOG_COPY.state.unknown} : jamais vu</li>

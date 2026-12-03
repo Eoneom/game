@@ -139,6 +139,13 @@ export async function finishTerraformProject({
     if (!project || project.finish_at > at) {
       return
     }
+    // Slice 070: an occupied city's project waits; the end of the occupation moves its finish and reschedules it.
+    if (await Factory.getOccupationPort().openAt({
+      kind: 'city',
+      id: project.city_id,
+    })) {
+      return
+    }
     const city = await repository.city.get(project.city_id)
     const resource = TerraformService.trackResource(project.track)
     const run = await applyTerraformRun({

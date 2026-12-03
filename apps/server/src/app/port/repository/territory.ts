@@ -45,8 +45,6 @@ export interface TerritoryRepository {
   replaceCells(args: { cells: Coordinates[], rows: TerritoryCell[] }): Promise<void>
   /** Replaces the whole table. */
   replaceAll(rows: TerritoryCell[]): Promise<void>
-  /** A capture: the rows of that settlement go to the new owner, nothing else moves. */
-  reassignLocation(args: { location_kind: TerritoryCell['location_kind'], location_id: string, player_id: string }): Promise<number>
   countByPlayer(player_id: string): Promise<number>
   countByPlayers(player_ids: string[]): Promise<Map<string, number>>
   /** The boot build ran (`data_backfill` key `territory`). */

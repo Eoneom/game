@@ -513,3 +513,7 @@ Territory follows settlement visibility: a claimed cell shows on the map, in `/w
 ## Halte, redirection et interception (slice 068)
 
 `reconnaissance` is generalized into `field_post` (kinds `reconnaissance` and `halt`, stances `hold`, `ambush`, `intercept`); `post:use-actions` is removed and the reconnaissance routes live under `/troop/post/*`; the « Reconnaissance » tab becomes « Sur le terrain »; `visibleStretches` uses `MovementTimeline`; sighted stacks carry `stance`, ambushes hidden below Détection 3 except on the viewer's or an ally's territory (Ombre-only posts still hidden below Détection 5); halts are vision sources (radius 1 with a scout, else 0). See [`068`](../068-halt-and-interception/spec.md).
+
+## Occupation, milice et révolte (slice 070)
+
+An occupation garrison sees with radius 1; the place's disc is mapped for the occupier at the start. See [`070`](../070-occupation/spec.md).

@@ -4,6 +4,9 @@ export const BATTLE_RECORD_BACKFILL_KEY = 'battle_record'
 /** Key of the boot step that turns existing human field stacks into halt posts (slice 068 §14). */
 export const FIELD_POSTS_BACKFILL_KEY = 'field_posts'
 
+/** Key of the boot step that writes every settlement's militia full (slice 070 §13). */
+export const MILITIA_BACKFILL_KEY = 'militia'
+
 /** Progress of a resumable data backfill (slice 054, `data_backfill`). */
 export type DataBackfillState = {
   key: string

@@ -627,7 +627,7 @@ async function resolveFieldBattle({
   const deltas = await recordBattleStats({
     battle,
     attacker_wins,
-    captured: false,
+    occupied: false,
     loot,
   })
   await notifyBattleObjectives(deltas)

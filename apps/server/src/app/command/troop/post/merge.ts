@@ -45,7 +45,7 @@ interface FieldPlacement {
 }
 
 /** Writes `incoming` troops into the player's stationary troops of the cell, and deletes the rows merged away. */
-async function mergeIntoCell({
+export async function mergeIntoCell({
   player_id,
   cell_id,
   incoming,
@@ -318,6 +318,14 @@ export async function settleFieldStack({
     repository.outpost.searchByCell({ cell_id: cell.id }),
   ])
   if (city?.isOwnedBy(player_id) || outpost?.isOwnedBy(player_id)) {
+    return
+  }
+  // Slice 070: an occupation garrison stays in the place it holds (an attack from it retreats into it).
+  const departure = await Factory.getOccupationPort().departureRole({
+    player_id,
+    cell_id: cell.id,
+  })
+  if (departure === 'occupier' || departure === 'garrison_ally') {
     return
   }
   const stack = (await repository.troop.listInCell({

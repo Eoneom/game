@@ -58,6 +58,7 @@ vi.mock('#outpost/hooks', () => ({
 vi.mock('#troop/hooks', () => ({ useListIncomingMovements: () => ({ data: [ { id: 'i1', arrive_at: NOW + 60_000, world_event_id: null, target: { id: 'c1' } } ] }) }))
 vi.mock('#movement/post/hooks', () => ({ usePosts: () => ({ data: [] }) }))
 vi.mock('#movement/post/navigation', () => ({ useStartAdvance: () => () => undefined }))
+vi.mock('#occupation/hooks', () => ({ useOccupations: () => ({ data: [] }) }))
 vi.mock('#world-event/hooks', async importOriginal => ({
   ...await importOriginal<typeof import('#world-event/hooks')>(),
   useWorldEvents: () => ({ data: { current: [], recent: [] } }),

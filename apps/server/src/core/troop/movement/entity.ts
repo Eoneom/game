@@ -6,6 +6,7 @@ import type { Stance } from '#core/expedition/constant/stance'
 import { Resource } from '#shared/resource'
 import { Coordinates } from '#core/world/value/coordinates'
 import type { MovementControlBlocker } from '#core/troop/movement/control'
+import type { AttackMode } from '#core/occupation/constant'
 
 type MovementEntityProps = BaseEntity & {
   player_id: string
@@ -42,6 +43,8 @@ type MovementEntityProps = BaseEntity & {
   leg_start_cost?: number
   /** Slice 068 §6: the hostile movement an `intercept` waits for. No foreign key: the target may vanish. */
   target_movement_id?: string | null
+  /** Slice 070: « Piller » or « Occuper » for an attack on a city or a permanent outpost; null otherwise (and before 070). */
+  attack_mode?: AttackMode | null
 }
 
 export type { MovementControlBlocker } from '#core/troop/movement/control'
@@ -67,6 +70,7 @@ export class MovementEntity extends BaseEntity {
   readonly leg_started_at: number | null
   readonly leg_start_cost: number
   readonly target_movement_id: string | null
+  readonly attack_mode: AttackMode | null
 
   private constructor({
     id,
@@ -95,6 +99,7 @@ export class MovementEntity extends BaseEntity {
     leg_started_at = null,
     leg_start_cost = 0,
     target_movement_id = null,
+    attack_mode = null,
   }: MovementEntityProps) {
     super({ id })
 
@@ -118,6 +123,7 @@ export class MovementEntity extends BaseEntity {
     this.leg_started_at = leg_started_at
     this.leg_start_cost = leg_start_cost
     this.target_movement_id = target_movement_id
+    this.attack_mode = attack_mode
   }
 
   static create(props: MovementEntityProps): MovementEntity {

@@ -3,6 +3,8 @@ import type { MockInstance } from 'vitest'
 import { Factory } from '#adapter/factory'
 import { applyBattleOutcomes } from '#app/command/combat/apply-battle-outcomes'
 import { createBattleReports } from '#app/command/communication/report/create-battle'
+import { afterSettlementBattle } from '#app/command/occupation/battle'
+import type { AttackMode } from '#core/occupation/constant'
 import { Repository } from '#app/port/repository/generic'
 import {
   testCityCell, testResourceStock
@@ -14,7 +16,6 @@ import { BattleWinner } from '#core/combat/value/battle-winner'
 import { CombatStrategy } from '#core/combat/value/combat-strategy'
 import { TroopCode } from '#core/troop/constant/code'
 import { TroopEntity } from '#core/troop/entity'
-import { TroopService } from '#core/troop/service'
 import { FactionCode } from '#core/faction/constant/code'
 import { PlayerEntity } from '#core/player/entity'
 import { ResourceStockEntity } from '#core/resources/resource-stock/entity'
@@ -28,6 +29,8 @@ import { testWreckageRepositories } from '#app/test-support/wreckage'
 import { testBattleRecordRepository } from '#app/test-support/battle-record'
 import { MovementAction } from '#core/troop/constant/movement-action'
 import { OutpostType } from '#core/outpost/constant/type'
+
+vi.mock('#app/command/occupation/battle', () => ({ afterSettlementBattle: vi.fn().mockResolvedValue({}) }))
 
 vi.mock('#app/command/communication/report/create-battle', () => ({
   createBattleReports: vi.fn().mockResolvedValue({
@@ -52,6 +55,7 @@ describe('applyBattleOutcomes loot', () => {
   let cancelTroopRecruitProgress: MockInstance
   let cityUpdateOne: MockInstance
   let troopUpdateOne: MockInstance
+  let troopDelete: MockInstance
   let troopCreate: MockInstance
   let movementCreate: MockInstance
   let scheduleTroopMovementFinish: MockInstance
@@ -68,6 +72,8 @@ describe('applyBattleOutcomes loot', () => {
     cumulative_defender_losses = [],
     // A faction without logistics bonus by default (slice 039).
     attacker_faction_code = FactionCode.THE_SYMBIOSIS,
+    attack_mode = null,
+    cell_troops = [],
   }: {
     stock: ResourceStockEntity
     transporters: number
@@ -77,6 +83,8 @@ describe('applyBattleOutcomes loot', () => {
     outpost_type?: OutpostType
     defender_stacks?: BattleStack[]
     cumulative_defender_losses?: BattleCasualtyLine[]
+    attack_mode?: AttackMode | null
+    cell_troops?: TroopEntity[]
   }): void {
     const city = CityEntity.initCity({
       name: 'defender city',
@@ -132,6 +140,7 @@ describe('applyBattleOutcomes loot', () => {
     cancelTroopRecruitProgress = vi.fn().mockResolvedValue(undefined)
     cityUpdateOne = vi.fn().mockResolvedValue(undefined)
     troopUpdateOne = vi.fn().mockResolvedValue(undefined)
+    troopDelete = vi.fn().mockResolvedValue(undefined)
     troopCreate = vi.fn().mockResolvedValue(undefined)
     movementCreate = vi.fn().mockResolvedValue(undefined)
     scheduleTroopMovementFinish = vi.fn().mockResolvedValue('job-id')
@@ -167,15 +176,16 @@ describe('applyBattleOutcomes loot', () => {
             x: 1,
             y: 1
           },
+          attack_mode,
         }),
         delete: vi.fn().mockResolvedValue(undefined),
         create: movementCreate,
       },
       cell: { getCell: vi.fn().mockImplementation(async ({ coordinates }: { coordinates: { x: number } }) => coordinates.x === 0 ? origin_cell : destination_cell) },
       troop: {
-        listAllInCell: vi.fn().mockResolvedValue([]),
+        listAllInCell: vi.fn().mockResolvedValue(cell_troops),
         listByMovement: vi.fn().mockResolvedValue([]),
-        delete: vi.fn().mockResolvedValue(undefined),
+        delete: troopDelete,
         updateOne: troopUpdateOne,
         create: troopCreate,
       },
@@ -222,6 +232,7 @@ describe('applyBattleOutcomes loot', () => {
 
   beforeEach(() => {
     vi.mocked(createBattleReports).mockClear()
+    vi.mocked(afterSettlementBattle).mockClear()
   })
 
   afterEach(() => {
@@ -325,6 +336,7 @@ describe('applyBattleOutcomes loot', () => {
   it('hauls 10 % more with Confederation carriers (slice 039)', async () => {
     const lootWith = async (attacker_faction_code: FactionCode) => {
       vi.mocked(createBattleReports).mockClear()
+    vi.mocked(afterSettlementBattle).mockClear()
       setup({
         stock: testResourceStock({
           cell_id: destination_cell.id,
@@ -420,8 +432,15 @@ describe('applyBattleOutcomes loot', () => {
     assert.ok(stationed.includes(TroopCode.LIGHT_TRANSPORTER))
   })
 
-  describe('captures take no loot (slice 048)', () => {
-    it('leaves the whole stock of a captured city to the new owner, shelter not read', async () => {
+  describe('settlements (slice 070)', () => {
+    const empty = () => testResourceStock({
+      cell_id: destination_cell.id,
+      plastic: 0,
+      mushroom: 0,
+      plasma: 0,
+    })
+
+    it('« Occuper » takes no loot from a city, reads no shelter and keeps every survivor on the cell', async () => {
       setup({
         stock: testResourceStock({
           cell_id: destination_cell.id,
@@ -433,6 +452,7 @@ describe('applyBattleOutcomes loot', () => {
         transporters: 1,
         shelter_level: 1,
         target_kind: BattleTargetKind.CITY,
+        attack_mode: 'occupy',
       })
 
       await applyBattleOutcomes({
@@ -444,7 +464,6 @@ describe('applyBattleOutcomes loot', () => {
       const {
         loot,
         outcome,
-        sheltered,
       } = vi.mocked(createBattleReports).mock.calls[0][0]
       assert.deepStrictEqual(loot, {
         plastic: 0,
@@ -454,19 +473,38 @@ describe('applyBattleOutcomes loot', () => {
       })
       assert.strictEqual(outcome.loot_applied, false)
       assert.strictEqual(outcome.occupied, true)
-      assert.deepStrictEqual(sheltered, {
-        plastic: 0,
-        mushroom: 0,
-        plasma: 0,
-        water: 0,
-      })
       expect(buildingGetLevel).not.toHaveBeenCalled()
-      // No battle wreckage here: the stock is never written, and no carrier leaves.
       expect(stockUpdateOne).not.toHaveBeenCalled()
       expect(movementCreate).not.toHaveBeenCalled()
+      const written: TroopEntity[] = troopUpdateOne.mock.calls.map(call => call[0])
+      const stayed = written.filter(troop => troop.player_id === attacker_player_id && troop.cell_id === destination_cell.id)
+      assert.deepStrictEqual(stayed.map(troop => [
+        troop.code,
+        troop.count,
+        troop.movement_id,
+      ]).sort(), [
+        [
+          TroopCode.LEGIONNAIRE,
+          10,
+          null,
+        ],
+        [
+          TroopCode.LIGHT_TRANSPORTER,
+          1,
+          null,
+        ],
+      ])
+      expect(afterSettlementBattle).toHaveBeenCalledWith(expect.objectContaining({
+        settlement: {
+          kind: 'city',
+          id: city_id,
+        },
+        mode: 'occupy',
+        attacker_wins: true,
+      }))
     })
 
-    it('leaves the whole stock of a captured permanent outpost to the new owner', async () => {
+    it('« Occuper » a permanent outpost takes no loot either', async () => {
       setup({
         stock: testResourceStock({
           cell_id: destination_cell.id,
@@ -477,6 +515,7 @@ describe('applyBattleOutcomes loot', () => {
         transporters: 1,
         target_kind: BattleTargetKind.OUTPOST,
         outpost_type: OutpostType.PERMANENT,
+        attack_mode: 'occupy',
       })
 
       await applyBattleOutcomes({
@@ -491,25 +530,81 @@ describe('applyBattleOutcomes loot', () => {
       } = vi.mocked(createBattleReports).mock.calls[0][0]
       assert.strictEqual(loot.plastic, 0)
       assert.strictEqual(outcome.loot_applied, false)
+      assert.strictEqual(outcome.occupied, true)
       expect(stockUpdateOne).not.toHaveBeenCalled()
     })
 
-    it('tells terraforming that a permanent outpost was captured (slice 060)', async () => {
+    it('« Piller » a city loots past the shelter and sends every survivor home, combat troops included', async () => {
+      setup({
+        stock: testResourceStock({
+          cell_id: destination_cell.id,
+          plastic: 3000,
+          mushroom: 0,
+          plasma: 0,
+        }),
+        transporters: 1,
+        target_kind: BattleTargetKind.CITY,
+        attack_mode: 'raid',
+      })
+
+      await applyBattleOutcomes({
+        battle_id: 'battle-id',
+        winner: BattleWinner.ATTACKER,
+        finished_at: 5_000,
+      })
+
+      const {
+        loot,
+        outcome,
+      } = vi.mocked(createBattleReports).mock.calls[0][0]
+      assert.ok(loot.plastic > 0)
+      assert.strictEqual(outcome.loot_applied, true)
+      assert.strictEqual(outcome.occupied, false)
+      assert.strictEqual(outcome.occupation?.survivors_home, true)
+      expect(buildingGetLevel).toHaveBeenCalled()
+      assert.strictEqual(movementCreate.mock.calls.length, 1)
+      assert.strictEqual(movementCreate.mock.calls[0][0].resources.plastic, loot.plastic)
+      const on_trip: TroopEntity[] = [
+        ...troopUpdateOne.mock.calls,
+        ...troopCreate.mock.calls,
+      ].map(call => call[0]).filter((troop: TroopEntity) => troop.movement_id !== null)
+      assert.deepStrictEqual(on_trip.map(troop => troop.code).sort(), [
+        TroopCode.LEGIONNAIRE,
+        TroopCode.LIGHT_TRANSPORTER,
+      ].sort())
+    })
+
+    it('an attack sent before slice 070 carries no mode and raids', async () => {
+      setup({
+        stock: empty(),
+        transporters: 0,
+        target_kind: BattleTargetKind.CITY,
+        attack_mode: null,
+      })
+
+      await applyBattleOutcomes({
+        battle_id: 'battle-id',
+        winner: BattleWinner.ATTACKER,
+        finished_at: 5_000,
+      })
+
+      const { outcome } = vi.mocked(createBattleReports).mock.calls[0][0]
+      assert.strictEqual(outcome.occupied, false)
+      assert.strictEqual(outcome.occupation?.mode, 'raid')
+    })
+
+    it('tells terraforming that a permanent outpost lost a battle (slice 060)', async () => {
       const onSettlementBattle = vi.fn().mockResolvedValue(undefined)
       Factory.setTerraformPort({
         cellImprovement: async () => null,
         onSettlementBattle,
       })
       setup({
-        stock: testResourceStock({
-          cell_id: destination_cell.id,
-          plastic: 0,
-          mushroom: 0,
-          plasma: 0,
-        }),
+        stock: empty(),
         transporters: 1,
         target_kind: BattleTargetKind.OUTPOST,
         outpost_type: OutpostType.PERMANENT,
+        attack_mode: 'occupy',
       })
 
       await applyBattleOutcomes({
@@ -520,7 +615,6 @@ describe('applyBattleOutcomes loot', () => {
 
       expect(onSettlementBattle).toHaveBeenCalledWith(expect.objectContaining({
         target: expect.objectContaining({ kind: 'outpost' }),
-        captured: true,
         defender_held: false,
         at: 5_000,
       }))
@@ -562,113 +656,94 @@ describe('applyBattleOutcomes loot', () => {
       expect(buildingGetLevel).not.toHaveBeenCalled()
       assert.strictEqual(movementCreate.mock.calls[0][0].resources.plastic, 1500)
     })
-  })
 
-  it('clears the waiting recruitment queue and cancels the running batch of a captured city', async () => {
-    setup({
-      stock: testResourceStock({
+    it('deletes nothing with a lost city: no recruitment queue, no defense row, no exchange order', async () => {
+      setup({
+        stock: empty(),
+        transporters: 0,
+        target_kind: BattleTargetKind.CITY,
+        attack_mode: 'occupy',
+        defender_stacks: [
+          {
+            kind: 'defense',
+            code: DefenseCode.RAMPART,
+            count: 4,
+          },
+        ],
+      })
+
+      await applyBattleOutcomes({
+        battle_id: 'battle-id',
+        winner: BattleWinner.ATTACKER,
+        finished_at: 5_000,
+      })
+
+      expect(queueDeleteByCity).not.toHaveBeenCalled()
+      expect(cancelTroopRecruitProgress).not.toHaveBeenCalled()
+      expect(defenseDeleteByCity).not.toHaveBeenCalled()
+      expect(defenseQueueDeleteByCity).not.toHaveBeenCalled()
+      expect(cancelDefenseBuildProgress).not.toHaveBeenCalled()
+      expect(defenseRemoveCount).not.toHaveBeenCalled()
+      expect(exchangeListOpenByCity).not.toHaveBeenCalled()
+      expect(cityUpdateOne).not.toHaveBeenCalled()
+    })
+
+    it('keeps the defender\'s non-combat survivors and rewrites only the rows that fought, in place', async () => {
+      const civilians = TroopEntity.create({
+        id: 'defender-carriers',
+        player_id: defender_player_id,
+        code: TroopCode.LIGHT_TRANSPORTER,
+        count: 3,
         cell_id: destination_cell.id,
-        plastic: 0,
-        mushroom: 0,
-        plasma: 0,
-      }),
-      transporters: 0,
-      target_kind: BattleTargetKind.CITY,
-    })
-
-    await applyBattleOutcomes({
-      battle_id: 'battle-id',
-      winner: BattleWinner.ATTACKER,
-      finished_at: 5_000,
-    })
-
-    expect(queueDeleteByCity).toHaveBeenCalledWith({ city_id })
-    expect(cancelTroopRecruitProgress).toHaveBeenCalledWith({ city_id })
-  })
-
-  it('gives the new owner a row for every code of its roster in a captured city, survivors keep their count', async () => {
-    setup({
-      stock: testResourceStock({
+        movement_id: null,
+        ongoing_recruitment: null,
+      })
+      const legion = TroopEntity.create({
+        id: 'defender-legion',
+        player_id: defender_player_id,
+        code: TroopCode.LEGIONNAIRE,
+        count: 4,
         cell_id: destination_cell.id,
-        plastic: 0,
-        mushroom: 0,
-        plasma: 0,
-      }),
-      transporters: 2,
-      target_kind: BattleTargetKind.CITY,
-      attacker_faction_code: FactionCode.THE_CONFEDERATION,
-    })
+        movement_id: null,
+        ongoing_recruitment: null,
+      })
+      setup({
+        stock: empty(),
+        transporters: 0,
+        target_kind: BattleTargetKind.CITY,
+        attack_mode: 'occupy',
+        cell_troops: [
+          civilians,
+          legion,
+        ],
+        defender_stacks: [
+          {
+            code: TroopCode.LIGHT_TRANSPORTER,
+            count: 3,
+          },
+        ],
+        cumulative_defender_losses: [
+          {
+            code: TroopCode.LEGIONNAIRE,
+            count: 4,
+          },
+        ],
+      })
 
-    await applyBattleOutcomes({
-      battle_id: 'battle-id',
-      winner: BattleWinner.ATTACKER,
-      finished_at: 5_000,
-    })
+      await applyBattleOutcomes({
+        battle_id: 'battle-id',
+        winner: BattleWinner.ATTACKER,
+        finished_at: 5_000,
+      })
 
-    const written: TroopEntity[] = troopUpdateOne.mock.calls.map(call => call[0])
-    const in_city = written.filter(troop => troop.player_id === attacker_player_id && troop.cell_id === destination_cell.id)
-    const roster = TroopService.rosterFor(FactionCode.THE_CONFEDERATION)
-    assert.deepStrictEqual(in_city.map(troop => troop.code).sort(), [ ...roster ].sort())
-    for (const troop of in_city) {
-      const survived = troop.code === TroopCode.LEGIONNAIRE ? 10 : troop.code === TroopCode.LIGHT_TRANSPORTER ? 2 : 0
-      assert.strictEqual(troop.count, survived, troop.code)
-      assert.strictEqual(troop.movement_id, null)
-    }
-  })
-
-  it('adds no roster rows when the attacker does not capture', async () => {
-    setup({
-      stock: testResourceStock({
-        cell_id: destination_cell.id,
-        plastic: 0,
-        mushroom: 0,
-        plasma: 0,
-      }),
-      transporters: 0,
-      target_kind: BattleTargetKind.FIELD,
+      const written: TroopEntity[] = troopUpdateOne.mock.calls.map(call => call[0])
+      // The owner's row keeps its id at zero (a recruitment may point at it); the carriers are untouched.
+      const legion_after = written.find(troop => troop.id === 'defender-legion')
+      assert.strictEqual(legion_after?.count, 0)
+      assert.ok(!written.some(troop => troop.id === 'defender-carriers'))
+      expect(troopDelete).not.toHaveBeenCalledWith('defender-legion')
+      expect(troopDelete).not.toHaveBeenCalledWith('defender-carriers')
     })
-
-    await applyBattleOutcomes({
-      battle_id: 'battle-id',
-      winner: BattleWinner.ATTACKER,
-      finished_at: 5_000,
-    })
-
-    const written: TroopEntity[] = troopUpdateOne.mock.calls.map(call => call[0])
-    assert.deepStrictEqual(written.map(troop => troop.code), [ TroopCode.LEGIONNAIRE ])
-    expect(cancelTroopRecruitProgress).not.toHaveBeenCalled()
-  })
-
-  it('cancels the open exchange orders of a captured city only (slice 035)', async () => {
-    const empty = () => testResourceStock({
-      cell_id: destination_cell.id,
-      plastic: 0,
-      mushroom: 0,
-      plasma: 0,
-    })
-    setup({
-      stock: empty(),
-      transporters: 0,
-      target_kind: BattleTargetKind.CITY,
-    })
-    await applyBattleOutcomes({
-      battle_id: 'battle-id',
-      winner: BattleWinner.ATTACKER,
-      finished_at: 5_000,
-    })
-    expect(exchangeListOpenByCity).toHaveBeenCalledWith(city_id)
-
-    setup({
-      stock: empty(),
-      transporters: 0,
-      target_kind: BattleTargetKind.CITY,
-    })
-    await applyBattleOutcomes({
-      battle_id: 'battle-id',
-      winner: BattleWinner.DEFENDER,
-      finished_at: 5_000,
-    })
-    expect(exchangeListOpenByCity).not.toHaveBeenCalled()
   })
 
   describe('city defenses', () => {
@@ -679,7 +754,7 @@ describe('applyBattleOutcomes loot', () => {
       plasma: 0,
     })
 
-    it('deletes every defense, the fortification queue and batch before the capture on attacker win', async () => {
+    it('removes only the defenses lost on an attacker win: unarmed survivors stay (slice 070)', async () => {
       setup({
         stock: empty_stock(),
         transporters: 0,
@@ -688,8 +763,15 @@ describe('applyBattleOutcomes loot', () => {
           {
             kind: 'defense',
             code: DefenseCode.RAMPART,
-            count: 4 
-          } 
+            count: 4,
+          },
+        ],
+        cumulative_defender_losses: [
+          {
+            kind: 'defense',
+            code: DefenseCode.TURRET,
+            count: 2,
+          },
         ],
       })
 
@@ -699,11 +781,15 @@ describe('applyBattleOutcomes loot', () => {
         finished_at: 5_000,
       })
 
-      expect(defenseDeleteByCity).toHaveBeenCalledWith({ city_id })
-      expect(defenseQueueDeleteByCity).toHaveBeenCalledWith({ city_id })
-      expect(cancelDefenseBuildProgress).toHaveBeenCalledWith({ city_id })
-      expect(defenseDeleteByCity.mock.invocationCallOrder[0]).toBeLessThan(cityUpdateOne.mock.invocationCallOrder[0])
-      expect(defenseRemoveCount).not.toHaveBeenCalled()
+      expect(defenseDeleteByCity).not.toHaveBeenCalled()
+      expect(defenseQueueDeleteByCity).not.toHaveBeenCalled()
+      expect(cancelDefenseBuildProgress).not.toHaveBeenCalled()
+      expect(defenseRemoveCount).toHaveBeenCalledTimes(1)
+      expect(defenseRemoveCount).toHaveBeenCalledWith({
+        city_id,
+        code: DefenseCode.TURRET,
+        count: 2,
+      })
     })
 
     it('keeps surviving defenses on a draw and removes only the lost units', async () => {
@@ -711,6 +797,17 @@ describe('applyBattleOutcomes loot', () => {
         stock: empty_stock(),
         transporters: 0,
         target_kind: BattleTargetKind.CITY,
+        cell_troops: [
+          TroopEntity.create({
+            id: 'defender-machines',
+            player_id: defender_player_id,
+            code: TroopCode.WAR_MACHINE,
+            count: 3,
+            cell_id: destination_cell.id,
+            movement_id: null,
+            ongoing_recruitment: null,
+          }),
+        ],
         defender_stacks: [
           {
             code: TroopCode.WAR_MACHINE,
@@ -866,8 +963,12 @@ describe('applyBattleOutcomes loot', () => {
           finished_at: 5_000,
         })
 
-        expect(defenseDeleteByCity).toHaveBeenCalledWith({ city_id })
-        expect(defenseRemoveCount).not.toHaveBeenCalled()
+        expect(defenseDeleteByCity).not.toHaveBeenCalled()
+        expect(defenseRemoveCount).toHaveBeenCalledWith({
+          city_id,
+          code: DefenseCode.MYCELIUM_WALL,
+          count: 10,
+        })
         expect(vi.mocked(createBattleReports).mock.calls[0][0].regrown_defenses).toEqual([])
       })
     })

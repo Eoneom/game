@@ -61,6 +61,7 @@ export const troopEstimateMovementHandler = async (
       interception,
       intercept_error,
       regroup,
+      attack_target,
     } = await new TroopMovementEstimateQuery().run({
       origin,
       ...(destination ? { destination } : {}),
@@ -97,6 +98,7 @@ export const troopEstimateMovementHandler = async (
         interception,
         intercept_error,
         regroup,
+        ...(attack_target ? { attack_target } : {}),
       }
     }
 

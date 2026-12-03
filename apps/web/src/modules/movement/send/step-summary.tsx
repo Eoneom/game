@@ -74,6 +74,10 @@ interface Props {
   onSend: () => void
   /** « Modifier l'ordre » for a redirection (slice 068 §15). */
   sendLabel?: string
+  /** Slice 070: « Piller », « Occuper » or « Libérer » for an attack on a settlement; `null` otherwise. */
+  attackModeLabel?: string | null
+  /** Slice 070: the target's militia as the latest spy report saw it. */
+  knownMilitia?: number | null
 }
 
 const Line: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
@@ -101,6 +105,8 @@ export const MovementSendStepSummary: React.FC<Props> = ({
   sending,
   onSend,
   sendLabel = 'Envoyer',
+  attackModeLabel = null,
+  knownMilitia = null,
 }) => {
   const tooSlow = action === MovementAction.INTERCEPT && estimate?.intercept_error === 'too_slow'
   const now = useNow()
@@ -134,6 +140,12 @@ export const MovementSendStepSummary: React.FC<Props> = ({
           Recette estimée : <ResourceAmount resource="water" amount={caravanRevenue} className="text-amber" />
           <span className="block text-meta text-label">Vente non garantie si d'autres arrivent avant vous : premier arrivé, premier servi.</span>
         </p>
+      )}
+      {attackModeLabel && (
+        <p className="m-0 text-body text-amber-dim">Mode : <span className="text-amber">{attackModeLabel}</span></p>
+      )}
+      {knownMilitia !== null && (
+        <p className="m-0 text-body text-amber-dim">Milice (dernier rapport) : <span className="font-mono tabular-nums text-amber">{knownMilitia}</span></p>
       )}
       {isCombatOrder(action) && (
         <p className="m-0 text-body text-amber-dim">Stratégie : <span className="text-amber">{CombatStrategyLabels[strategy]}</span></p>

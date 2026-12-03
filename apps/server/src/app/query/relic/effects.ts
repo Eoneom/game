@@ -16,7 +16,10 @@ export async function loadActiveRelicEffects({
 }): Promise<ActiveRelicEffect[]> {
   const repository = Factory.getRepository()
   const content = Factory.getRelicContent()
-  const copies = (await repository.relic.listByPlayer({ player_id })).filter(copy => RelicService.isActive(copy) && copy.city_id)
+  // Slice 070: copies held in an occupied city have their effects suspended until the liberation.
+  const occupied = new Set(await Factory.getOccupationPort().occupiedCityIds(player_id))
+  const copies = (await repository.relic.listByPlayer({ player_id }))
+    .filter(copy => RelicService.isActive(copy) && copy.city_id && !occupied.has(copy.city_id))
   const live = await repository.relic.listLiveEffects({
     player_id,
     at,

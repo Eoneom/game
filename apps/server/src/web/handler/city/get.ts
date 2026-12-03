@@ -37,7 +37,19 @@ export const cityGetHandler = async (
       city_id
     })
 
-    const response = response_mapper(result)
+    // Slice 070: the militia, the occupation and the répit.
+    const occupation = await Factory.getOccupationPort().placeView({
+      place: {
+        kind: 'city',
+        id: city_id,
+      },
+      viewer_id: player_id,
+      at: Date.now(),
+    })
+    const response = {
+      ...response_mapper(result),
+      ...occupation,
+    }
 
     return res.json({
       status: 'ok',

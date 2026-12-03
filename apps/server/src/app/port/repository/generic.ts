@@ -45,6 +45,7 @@ import { TerraformRepository } from '#app/port/repository/terraform'
 import { BugReportRepository } from '#app/port/repository/bug-report'
 import { OnboardingRepository } from '#app/port/repository/onboarding'
 import { TerritoryRepository } from '#app/port/repository/territory'
+import { OccupationRepository } from '#app/port/repository/occupation'
 
 export interface GenericRepository<Entity extends BaseEntity> {
   create(entity: Entity | Omit<Entity, 'id'>): Promise<string>
@@ -110,4 +111,6 @@ export interface Repository {
   onboarding: OnboardingRepository
   /** Claimed cells, passage reports and rebase reasons (slice 065). */
   territory: TerritoryRepository
+  /** Slice 070: occupations, their reports, the militia and the répit of settlements. */
+  occupation: OccupationRepository
 }

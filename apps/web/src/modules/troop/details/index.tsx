@@ -1,4 +1,6 @@
 import React, { useState } from 'react'
+import { CombatRole, OCCUPIED_RECRUIT_COST_MULTIPLIER } from '@eoneom/api-client'
+import { troop_characteristics } from '@server-core/troop/constant/characteristic'
 
 import { TroopTranslations } from '#troop/translations'
 import { troopImageSrc } from '#troop/image'
@@ -24,9 +26,11 @@ const TroopDetailsAction: React.FC<{ cityId: string, troop: Troop }> = ({ cityId
   const [count, setCount] = useState(1)
 
   const numberCount = Number.isNaN(count) ? 1 : count
-  const plasticCost = numberCount * troop.cost.plastic
-  const mushroomCost = numberCount * troop.cost.mushroom
-  const plasmaCost = numberCount * troop.cost.plasma
+  // Slice 070 §3.3: combat units cost double in an occupied city; they stay hidden from the occupier.
+  const multiplier = city?.occupation && troop_characteristics[troop.code].combat_role === CombatRole.COMBAT ? OCCUPIED_RECRUIT_COST_MULTIPLIER : 1
+  const plasticCost = numberCount * troop.cost.plastic * multiplier
+  const mushroomCost = numberCount * troop.cost.mushroom * multiplier
+  const plasmaCost = numberCount * troop.cost.plasma * multiplier
 
   const { isRequirementMet } = useRequirement({ cityId, requirement: troop.requirement })
 
@@ -55,6 +59,9 @@ const TroopDetailsAction: React.FC<{ cityId: string, troop: Troop }> = ({ cityId
         plasma={plasmaCost}
         duration={numberCount * troop.cost.duration}
       />
+      {multiplier > 1 ? (
+        <p className="m-0 text-meta text-amber-dim">Ville occupée : coût doublé pour les unités de combat. Elles restent cachées à l&apos;occupant, sauf espionnage.</p>
+      ) : null}
       <TroopDetailsRecruit
         cityId={cityId}
         troop={troop}

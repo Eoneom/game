@@ -51,6 +51,8 @@ import type { TerritoryPort } from '#app/port/territory'
 import { EngineTerritoryPort } from '#adapter/territory/engine'
 import type { FieldPort } from '#app/port/field'
 import { EngineFieldPort } from '#adapter/field/engine'
+import type { OccupationPort } from '#app/port/occupation'
+import { EngineOccupationPort } from '#adapter/occupation/engine'
 import { EngineTerraformPort } from '#adapter/terraform/engine'
 import {
   RELIC_CONTENT,
@@ -86,6 +88,7 @@ export class Factory {
   private static fog: FogPort
   private static territory: TerritoryPort
   private static field: FieldPort
+  private static occupation: OccupationPort
 
   static getRepository(): Repository {
     if (!this.repository) {
@@ -323,6 +326,19 @@ export class Factory {
 
   static setFieldPort(port: FieldPort): void {
     this.field = port
+  }
+
+  /** Militia, répit, owner restrictions, tribute and arrivals of occupations (slice 070); tests bind a neutral one. */
+  static getOccupationPort(): OccupationPort {
+    if (!this.occupation) {
+      this.occupation = new EngineOccupationPort()
+    }
+
+    return this.occupation
+  }
+
+  static setOccupationPort(port: OccupationPort): void {
+    this.occupation = port
   }
 
   /** « Résurgence » surfacing sites for world events (slice 050 → 053). */

@@ -32,7 +32,7 @@ describe('AI personalities (slice 058 §8)', () => {
       AiGoalCode.ARMY,
     ])
     assert.strictEqual(profile.city_target_offset, 0)
-    assert.strictEqual(profile.may_capture, true)
+    assert.strictEqual(profile.may_occupy, true)
     assert.strictEqual(profile.joins_ash_night, false)
     assert.strictEqual(profile.defense_base_ratio, 0.5)
   })
@@ -56,7 +56,7 @@ describe('AI personalities (slice 058 §8)', () => {
       AiGoalCode.CORE_ECONOMY,
     ])
     assert.strictEqual(profile.city_target_offset, -1)
-    assert.strictEqual(profile.may_capture, false)
+    assert.strictEqual(profile.may_occupy, false)
     assert.strictEqual(profile.joins_ash_night, true)
     assert.strictEqual(profile.defense_base_ratio, 0.25)
     assert.strictEqual(profile.human_target_score_bonus, 500)

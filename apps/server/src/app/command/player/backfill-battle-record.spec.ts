@@ -164,7 +164,7 @@ describe('battle record backfill (slice 054)', () => {
     expect(applied[0][0]).toMatchObject({
       player_id: 'attacker',
       attacks_won: BATTLE_RECORD_BACKFILL_PAGE_SIZE,
-      cities_captured: BATTLE_RECORD_BACKFILL_PAGE_SIZE
+      occupations: BATTLE_RECORD_BACKFILL_PAGE_SIZE
     })
     expect(applied[1][0]).toMatchObject({
       player_id: 'attacker',
@@ -260,7 +260,7 @@ describe('battle record backfill (slice 054)', () => {
       player_id: 'attacker',
       loot_taken: 34,
       // Field wins capture no city.
-      cities_captured: 0,
+      occupations: 0,
     })
   })
 
@@ -286,7 +286,7 @@ describe('battle record backfill (slice 054)', () => {
 
     expect(draw_applied[0][0]).toMatchObject({
       attacks_drawn: 1,
-      cities_captured: 0
+      occupations: 0
     })
     expect(draw_applied[0][1]).toMatchObject({
       player_id: 'host',

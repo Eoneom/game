@@ -456,6 +456,8 @@ describe('CityDashboard', () => {
       'Recrutement',
       'Fortification',
       'Défense',
+      // Slice 070.
+      'Milice',
       'Bourse',
       'Mouvements',
     ])

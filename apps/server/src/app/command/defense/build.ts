@@ -10,6 +10,7 @@ import { DefenseBuildQueueEntity } from '#core/defense/build-queue-entity'
 import { DefenseCode } from '#core/defense/constant/code'
 import { DefenseError } from '#core/defense/error'
 import { DefenseService } from '#core/defense/service'
+import { OccupationError } from '#core/occupation/error'
 import { id } from '#shared/identification'
 import { now } from '#shared/time'
 
@@ -44,6 +45,13 @@ export async function buildDefense({
     ])
     if (!city.isOwnedBy(player_id)) {
       throw new Error(CityError.NOT_OWNER)
+    }
+    // Slice 070: no new defense in an occupied city.
+    if (await Factory.getOccupationPort().openAt({
+      kind: 'city',
+      id: city_id,
+    })) {
+      throw new Error(OccupationError.DEFENSES_BLOCKED)
     }
     DefenseService.assertInRoster({
       faction_code: player.faction_code,

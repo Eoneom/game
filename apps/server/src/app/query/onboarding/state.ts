@@ -99,7 +99,6 @@ export async function loadDockState({
     state.guide = guidePosition(guide_rows)
   }
   if (counts) {
-    state.defenses_owned = counts.defenses_owned
     state.movements_in_progress = counts.movements_in_progress
     state.reports = counts.reports
     state.letters_received = counts.letters_received

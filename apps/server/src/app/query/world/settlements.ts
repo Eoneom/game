@@ -1,3 +1,4 @@
+import { Factory } from '#adapter/factory'
 import {
   isInViewOf,
   isKnownTo,
@@ -33,6 +34,16 @@ interface SettlementOwner {
   seen_at: number | null
   /** A snapshot from the sightings: the situation may have changed. */
   stale: boolean
+  /** Slice 070: who occupies the place (live markers only), with their relation to the viewer. */
+  occupation?: SettlementOccupationMark | null
+  /** Slice 070 §7: end of the répit (no « Occuper » until then); live markers only. */
+  occupation_immune_until?: number | null
+}
+
+interface SettlementOccupationMark {
+  occupier_id: string
+  occupier_name: string
+  relation: MarkerRelation
 }
 
 export type CityMarker = SettlementOwner & {
@@ -235,5 +246,72 @@ export const filterSettlementsForViewer = async ({
     cities: live_cities,
     outposts: live_outposts,
     sightings: sightings.filter(sighting => !live_cells.has(cellKey(sighting.coordinates))),
+  }
+}
+
+/**
+ * The occupier and the répit of the live markers (slice 070 §11): one port read for the viewport, then the occupiers'
+ * names and their relation to the viewer. Snapshots keep neither: what was seen then is all they show.
+ */
+export const markOccupations = async ({
+  repository,
+  described,
+  at,
+}: {
+  repository: Repository
+  described: DescribedSettlements
+  at: number
+}): Promise<DescribedSettlements> => {
+  const places = [
+    ...described.cities.filter(city => city.seen_at === null).map(city => ({ kind: 'city' as const, id: city.id })),
+    ...described.outposts.filter(outpost => outpost.seen_at === null && outpost.type === OutpostType.PERMANENT)
+      .map(outpost => ({ kind: 'outpost' as const, id: outpost.id })),
+  ]
+  const marks = await Factory.getOccupationPort().mapMarks({ places, at })
+  if (marks.length === 0) {
+    return described
+  }
+  const occupier_ids = [ ...new Set(marks.flatMap(mark => mark.occupier_player_id ? [ mark.occupier_player_id ] : [])) ]
+  const [
+    players,
+    tags,
+  ] = occupier_ids.length > 0
+    ? await Promise.all([
+      repository.player.listByIds(occupier_ids),
+      repository.alliance.listTagsByPlayerIds(occupier_ids),
+    ])
+    : [ [], [] ]
+  const player_by_id = new Map(players.map(player => [ player.id, player ]))
+  const alliance_by_id = new Map(tags.map(entry => [ entry.player_id, entry.alliance_id ]))
+  const mark_by_key = new Map(marks.map(mark => [ `${mark.kind}:${mark.id}`, mark ]))
+  const occupationOf = (occupier_id: string | null): SettlementOccupationMark | null => {
+    const occupier = occupier_id ? player_by_id.get(occupier_id) : undefined
+    if (!occupier_id || !occupier) {
+      return null
+    }
+    return {
+      occupier_id,
+      occupier_name: occupier.name,
+      relation: WorldMarkerService.getRelation({
+        viewer: described.viewer,
+        owner: {
+          player_id: occupier_id,
+          faction_code: occupier.faction_code,
+          alliance_id: alliance_by_id.get(occupier_id) ?? null,
+          system_controlled: occupier.system_controlled,
+        },
+      }),
+    }
+  }
+  const withMark = <T extends { id: string }>(kind: 'city' | 'outpost', marker: T): T => {
+    const mark = mark_by_key.get(`${kind}:${marker.id}`)
+    return mark
+      ? { ...marker, occupation: occupationOf(mark.occupier_player_id), occupation_immune_until: mark.immune_until }
+      : marker
+  }
+  return {
+    ...described,
+    cities: described.cities.map(city => withMark('city', city)),
+    outposts: described.outposts.map(outpost => withMark('outpost', outpost)),
   }
 }

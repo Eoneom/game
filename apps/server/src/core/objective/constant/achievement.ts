@@ -43,6 +43,8 @@ export const ACHIEVEMENT_CODES = [
   'landholder',
   // Slice 068: « Embusqué », field encounters won as the post side.
   'ambusher',
+  // Slice 070: « Libérateur », revolts and liberation attacks won as owner or helper.
+  'liberator',
 ] as const
 
 export type AchievementCode = typeof ACHIEVEMENT_CODES[number]
@@ -162,8 +164,9 @@ export const ACHIEVEMENTS: Record<AchievementCode, AchievementDefinition> = {
     thresholds: tiers(1000, 25_000, 250_000),
     visibility: 'public',
   },
+  // Slice 070: « Occupant » (the code stays for the achievements already earned).
   city_taker: {
-    measure: counter('cities_captured'),
+    measure: counter('occupations'),
     thresholds: tiers(1, 5, 20),
     visibility: 'public',
   },
@@ -210,6 +213,11 @@ export const ACHIEVEMENTS: Record<AchievementCode, AchievementDefinition> = {
   ambusher: {
     measure: counter('field_encounters_won'),
     thresholds: tiers(5, 25, 100),
+    visibility: 'public',
+  },
+  liberator: {
+    measure: counter('liberations'),
+    thresholds: tiers(1, 5, 20),
     visibility: 'public',
   },
 }

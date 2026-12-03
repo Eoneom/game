@@ -11,6 +11,7 @@ import { NeutralTerraformPort } from '#adapter/terraform/neutral'
 import { NeutralFogPort } from '#adapter/fog/neutral'
 import { NeutralTerritoryPort } from '#adapter/territory/neutral'
 import { NeutralFieldPort } from '#adapter/field/neutral'
+import { NeutralOccupationPort } from '#adapter/occupation/neutral'
 import type { Kysely } from 'kysely'
 
 function createFakeDatabase(): Kysely<DB> {
@@ -52,4 +53,6 @@ beforeEach(() => {
   Factory.setTerritoryPort(new NeutralTerritoryPort())
   // Slice 068: no encounter, no post from battles unless a spec binds the engine.
   Factory.setFieldPort(new NeutralFieldPort())
+  // Slice 070: no militia, no occupation unless a spec binds the engine.
+  Factory.setOccupationPort(new NeutralOccupationPort())
 })

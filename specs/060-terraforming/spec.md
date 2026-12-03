@@ -231,3 +231,7 @@ Tier costs are `ResourceList`s against the stock (« manque N » when short); ef
 ## Fog and reconnaissance (slice 064)
 
 Improvements are shown on known cells only (same rule, new word). See [`064`](../064-fog-and-reconnaissance/spec.md).
+
+## Occupation, milice et révolte (slice 070)
+
+A lost battle no longer cancels a terraforming project; an occupation pauses it. See [`070`](../070-occupation/spec.md).

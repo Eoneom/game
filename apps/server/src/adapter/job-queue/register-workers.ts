@@ -92,6 +92,11 @@ import {
   runGuildTick,
 } from '#app/command/guild/schedule'
 import {
+  OCCUPATION_TICK_QUEUE,
+  type OccupationTickJobData,
+} from '#adapter/job-queue/occupation/jobs'
+import { runOccupationTick } from '#app/command/occupation/tick'
+import {
   ROUTE_CHECK_QUEUE,
   type RouteCheckJobData,
 } from '#adapter/job-queue/route/check'
@@ -623,6 +628,17 @@ export const registerJobWorkers = async (jobQueue: JobQueue = Factory.getJobQueu
           wave: job.data.wave,
           at: Math.max(Date.now(), job.startAfter.getTime()),
         })
+      }
+    }
+  )
+
+  // Slice 070: occupation sweep (resistance, sabotage, automatic revolts); reschedules itself.
+  await queue.work<OccupationTickJobData, void, { includeMetadata: true }>(
+    OCCUPATION_TICK_QUEUE,
+    { includeMetadata: true },
+    async (jobs) => {
+      for (const job of jobs) {
+        await runOccupationTick({ at: Math.max(Date.now(), job.startAfter.getTime()) })
       }
     }
   )

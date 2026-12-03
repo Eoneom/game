@@ -219,7 +219,6 @@ export class EngineFogPort implements FogPort {
     destination,
     destination_cell_id,
     target_kind,
-    captured,
     destroyed_outpost,
     at,
   }: {
@@ -229,7 +228,6 @@ export class EngineFogPort implements FogPort {
     destination: Coordinates
     destination_cell_id: string
     target_kind: BattleTargetKind
-    captured: 'city' | 'outpost' | null
     destroyed_outpost: boolean
     at: number
   }): Promise<void> {
@@ -246,20 +244,8 @@ export class EngineFogPort implements FogPort {
         })
       }
     }
-    if (captured) {
-      await this.onSettlementChanged({
-        coordinates: destination,
-        at,
-        gained: {
-          player_id: attacker_player_id,
-          kind: captured,
-        },
-        lost: {
-          player_id: defender_player_id,
-          kind: captured,
-        },
-      })
-    } else if (destroyed_outpost) {
+    // Settlements never change hands (slice 070): an occupation maps its disc when it starts.
+    if (destroyed_outpost) {
       await this.onSettlementChanged({
         coordinates: destination,
         at,

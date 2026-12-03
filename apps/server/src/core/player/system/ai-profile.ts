@@ -23,8 +23,8 @@ export type SystemAiProfile = {
   army_pacing_ratio: number
   /** Share of each city's defense capacity filled without threats (§5). */
   defense_base_ratio: number
-  /** Attempts conquest when a target city would make a good site (§6). */
-  may_capture: boolean
+  /** Occupies a city when the army is at least 1.5 × its required power, with carriers (slice 070 §8). */
+  may_occupy: boolean
   /** Target bonus on players of a playable faction (025). */
   human_target_score_bonus: number
   /** Sends its army along the « Nuit des cendres » waves (053). */
@@ -74,7 +74,7 @@ const SINGULARITY_DEFAULT_PROFILE: SystemAiProfile = {
   building_pacing_ratio: 0.9,
   army_pacing_ratio: 1,
   defense_base_ratio: 0.5,
-  may_capture: true,
+  may_occupy: true,
   human_target_score_bonus: 0,
   joins_ash_night: false,
   raid_cooldown_hours: 12,
@@ -110,7 +110,7 @@ const ASH_LITURGY_AGGRESSIVE_PROFILE: SystemAiProfile = {
   building_pacing_ratio: 0.7,
   army_pacing_ratio: 1.2,
   defense_base_ratio: 0.25,
-  may_capture: false,
+  may_occupy: false,
   human_target_score_bonus: 500,
   joins_ash_night: true,
   raid_cooldown_hours: 4,

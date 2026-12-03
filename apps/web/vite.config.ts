@@ -59,6 +59,7 @@ export default defineConfig({
       '#route': path.resolve(webSrc, 'modules/route'),
       '#terraform': path.resolve(webSrc, 'modules/terraform'),
       '#territory': path.resolve(webSrc, 'modules/territory'),
+      '#occupation': path.resolve(webSrc, 'modules/occupation'),
       '#outpost': path.resolve(webSrc, 'modules/outpost'),
       '#player': path.resolve(webSrc, 'modules/player'),
       '#ranking': path.resolve(webSrc, 'modules/ranking'),

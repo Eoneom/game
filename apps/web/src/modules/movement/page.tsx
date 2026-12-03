@@ -42,6 +42,8 @@ import { RouteDetails } from '#route/details'
 import { RouteForm, parseRouteEndpointKey } from '#route/form'
 import { usePosts } from '#movement/post/hooks'
 import { PostList } from '#movement/post/list'
+import { useOccupations } from '#occupation/hooks'
+import { OccupationList } from '#occupation/occupation-card'
 
 const AnyLink = Link as React.ComponentType<{
   to: string
@@ -121,6 +123,12 @@ const TabEmptyState: React.FC<{
           <p className="m-0">Aucune route. Une route envoie un transport tout seul, toutes les X heures ou quand un seuil est atteint.</p>
         </EmptyState>
       )
+    case 'occupations':
+      return (
+        <EmptyState>
+          <p className="m-0">Aucune occupation. Une attaque « Occuper » victorieuse sur une ville ou un avant-poste permanent y installe votre garnison, qui prélève un tribut.</p>
+        </EmptyState>
+      )
   }
 }
 
@@ -141,6 +149,7 @@ export const MovementPage: React.FC<MovementPageProps> = ({ cityId, outpostId, s
   const { data: incoming = [] } = useListIncomingMovements({ refetchInterval: LIST_REFETCH_MS })
   const { data: capacity } = useMovementCapacity()
   const { data: posts = [] } = usePosts()
+  const { data: occupations = [] } = useOccupations()
   const { data: technologyList } = useListTechnologies()
   const detectionLevel = technologyList?.technologies.find(technology => technology.code === TechnologyCode.DETECTION)?.level ?? 0
   const incomingId = detailIdOf(search.detail, 'incoming') ?? search.incoming
@@ -178,6 +187,7 @@ export const MovementPage: React.FC<MovementPageProps> = ({ cityId, outpostId, s
     convois: ownRows('convois').length,
     terrain: posts.length,
     routes: routes.length,
+    occupations: occupations.length,
   }
   const limitReached = Boolean(capacity && capacity.used >= capacity.limit)
 
@@ -209,7 +219,7 @@ export const MovementPage: React.FC<MovementPageProps> = ({ cityId, outpostId, s
           : <LayoutDetailsEmpty>Sélectionnez un mouvement pour voir son détail.</LayoutDetailsEmpty>
   const detailTitle = routeForm ? (editedRoute ? 'Modifier la route' : 'Nouvelle route') : selectedRoute ? 'Route' : 'Mouvement'
 
-  const tabRows = tab === 'entrants' ? incoming : tab === 'routes' ? routes : tab === 'terrain' ? posts : ownRows(tab)
+  const tabRows = tab === 'entrants' ? incoming : tab === 'routes' ? routes : tab === 'terrain' ? posts : tab === 'occupations' ? occupations : ownRows(tab)
 
   return (
     <LayoutPage details={details} detail={{ title: detailTitle, open: Boolean(search.detail) && (routeForm || Boolean(selectedRoute)) }}>
@@ -257,6 +267,8 @@ export const MovementPage: React.FC<MovementPageProps> = ({ cityId, outpostId, s
             />
           ) : tab === 'terrain' ? (
             <PostList posts={posts} now={now} />
+          ) : tab === 'occupations' ? (
+            <OccupationList occupations={occupations} />
           ) : tab === 'entrants' ? (
             <IncomingMovementTable
               movements={incoming}

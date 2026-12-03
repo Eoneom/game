@@ -34,4 +34,8 @@ export enum ReportType {
   TERRITORY_POST = 'territory_post',
   /** An interception that failed: target lost, too late, cell taken, target never came (slice 068 §6.5). */
   INTERCEPTION = 'interception',
+  /** An occupation started, ended or changed its policy (slice 070), for the owner and the occupier. */
+  OCCUPATION = 'occupation',
+  /** The garrison's sabotage losses of the last 6 h (slice 070), for the occupier and the owner. */
+  OCCUPATION_SABOTAGE = 'occupation_sabotage',
 }

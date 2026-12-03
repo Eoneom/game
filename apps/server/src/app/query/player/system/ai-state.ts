@@ -691,7 +691,13 @@ export async function collectAiState({
   }).global
   const army_power = armyPower(all_troops)
 
-  const settlements: AiKnownSettlement[] = foreign.map(entry => {
+  // Slice 070: the full militia of each known settlement (from public development), for raids and « Occuper ».
+  const occupation_port = Factory.getOccupationPort()
+  const full_militia = await Promise.all(foreign.map(entry => occupation_port.fullMilitiaFor({
+    kind: entry.kind,
+    id: entry.id,
+  })))
+  const settlements: AiKnownSettlement[] = foreign.map((entry, index) => {
     const owner = owners.find(candidate => candidate.id === entry.player_id)
     const report = spy_intel.find(intel => intel.coordinates.x === entry.coordinates.x && intel.coordinates.y === entry.coordinates.y)
     const intel: AiSpyIntel | null = report
@@ -701,6 +707,7 @@ export async function collectAiState({
         defenses: report.metadata.defenses ?? null,
         resources: report.metadata.resources ?? null,
         shelter_hidden: null,
+        militia: report.metadata.militia ?? null,
       }
       : null
     const is_human = !(owner?.system_controlled ?? true)
@@ -716,6 +723,7 @@ export async function collectAiState({
       owner_score: is_human ? ranking.scores.get(entry.player_id) ?? 0 : own_score,
       owner_created_at: is_human ? ranking.created_at.get(entry.player_id) ?? null : null,
       intel,
+      full_militia: full_militia[index] ?? 0,
     }
   })
 

@@ -139,7 +139,7 @@ export async function abandonOutpost({
     await Factory.getResourceRoutePort().onSettlementBattle({
       cell_id: cell.id,
       defender_player_id: player_id,
-      captured: {
+      lost: {
         kind: 'outpost',
         id: outpost.id,
       },

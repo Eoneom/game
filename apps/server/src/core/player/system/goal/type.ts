@@ -1,3 +1,7 @@
+import type {
+  AttackMode,
+  OccupationPolicy,
+} from '#core/occupation/constant'
 import type { BuildingCode } from '#core/building/constant/code'
 import type { DefenseCode } from '#core/defense/constant/code'
 import type { ExchangeResource } from '#core/exchange/value/resource'
@@ -185,6 +189,8 @@ export type AiSpyIntel = {
   defenses: { code: DefenseCode, count: number }[] | null
   resources: Resource | null
   shelter_hidden: Resource | null
+  /** Slice 070: the militia the spy saw; `null` for older reports. */
+  militia?: number | null
 }
 
 /** A settlement of another player the AI knows (explored cell or announced). */
@@ -204,6 +210,8 @@ export type AiKnownSettlement = {
   owner_created_at: number | null
   /** Garrison seen on the cell now (the AI reads it only through a spy report, see `intel`). */
   intel: AiSpyIntel | null
+  /** Slice 070: the full militia of a city (public development) or a permanent outpost; 0 for a camp. */
+  full_militia?: number
 }
 
 export type AiWreckage = {
@@ -340,6 +348,8 @@ export type AiStep =
     troops: AiMoveTroops
     strategy: CombatStrategy
     target_player_id: string
+    /** Slice 070: « Piller » or « Occuper » toward a settlement; raid when omitted. */
+    attack_mode?: AttackMode
   }
   | { kind: 'collect', origin: Coordinates, destination: Coordinates, troops: AiMoveTroops }
   | { kind: 'order', city_id: string, side: ExchangeSide, resource: ExchangeResource, lots: number, price: number }
@@ -353,6 +363,11 @@ export type AiStep =
   | { kind: 'redirect', movement_id: string, destination: Coordinates, action: 'base' }
   /** Slice 068 §12.1: a leftover `hold` post goes home (« Rentrer »). */
   | { kind: 'post_return', post_id: string }
+  /** Slice 070 §8: the occupier's tribute policy, haul and withdrawal; the owner's revolt. */
+  | { kind: 'occupation_policy', occupation_id: string, policy: OccupationPolicy }
+  | { kind: 'occupation_haul', occupation_id: string, troops: AiMoveTroops, destination: Coordinates }
+  | { kind: 'occupation_withdraw', occupation_id: string }
+  | { kind: 'revolt', occupation_id: string, strategy: CombatStrategy }
 
 export type AiStepKind = AiStep['kind']
 

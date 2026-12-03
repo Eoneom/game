@@ -61,8 +61,11 @@ type StackEditorProps = {
   onChange: (stacks: CombatSimulatorStackRow[]) => void
 }
 
-const lossVisual = (loss: AdminCombatSimulatorResultStackWire): { key: string, src: string, name: string } =>
-  'defense_code' in loss
+/** Militia lines (slice 070) have no art: the name alone. */
+const lossVisual = (loss: AdminCombatSimulatorResultStackWire): { key: string, src: string | null, name: string } =>
+  'militia' in loss
+    ? { key: 'militia', src: null, name: 'Milice' }
+    : 'defense_code' in loss
     ? {
       key: loss.defense_code,
       src: defenseImageSrc(loss.defense_code),
@@ -94,13 +97,15 @@ const TroopLossList: React.FC<{
         const visual = lossVisual(loss)
         return (
           <li key={visual.key} className="flex items-center gap-1">
-            <img
-              {...artImageProps(visual.src, 24)}
-              alt={visual.name}
-              className="h-6 w-6 shrink-0 rounded-sm border border-rust/50 object-cover"
-              loading="lazy"
-              decoding="async"
-            />
+            {visual.src ? (
+              <img
+                {...artImageProps(visual.src, 24)}
+                alt={visual.name}
+                className="h-6 w-6 shrink-0 rounded-sm border border-rust/50 object-cover"
+                loading="lazy"
+                decoding="async"
+              />
+            ) : null}
             <span className="text-caption leading-tight">
               {compact ? (
                 <span className="text-amber-dim">×{loss.count}</span>

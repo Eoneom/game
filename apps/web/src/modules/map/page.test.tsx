@@ -331,6 +331,9 @@ describe('MapPage (slices 044, 057)', () => {
     const legend = screen.getByRole('region', { name: 'Légende' })
     expect(within(legend).getByText('Territoire ennemi')).toBeInTheDocument()
     expect(within(legend).getByText('Votre territoire')).toBeInTheDocument()
+    // Slice 070: the occupation ring and the répit shield.
+    expect(within(legend).getByText(/Occupée : anneau et fanion/)).toBeInTheDocument()
+    expect(within(legend).getByText(/En répit : aucune occupation pendant 24 h/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Calques/ }))
     const toggle = screen.getByRole('checkbox', { name: 'Territoires' })
     expect(toggle).toBeChecked()

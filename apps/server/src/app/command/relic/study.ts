@@ -151,6 +151,13 @@ export async function finishRelicStudy({
     if (!study || study.finishes_at > at + 1000) {
       return
     }
+    // Slice 070: a study in an occupied city pauses; the end of the occupation moves its finish and reschedules it.
+    if (await Factory.getOccupationPort().openAt({
+      kind: 'city',
+      id: study.city_id,
+    })) {
+      return
+    }
     await repository.relic.deleteStudy(study.id)
     const copy = await repository.relic.getForUpdate(study.copy_id)
     if (!copy || copy.player_id !== study.player_id || copy.city_id !== study.city_id || copy.state !== 'held') {

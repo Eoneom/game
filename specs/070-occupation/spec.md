@@ -1,6 +1,6 @@
 # Slice 070 — Occupation, milice et révolte
 
-**Status**: Planned.
+**Status**: Implemented on `main` (slice 070): migration `00043_occupation` (`occupation`, militia and répit columns on `city` / `outpost`, `movement.attack_mode`, `revolt` / `liberation` battle contexts, `report_occupation`, `report_occupation_sabotage`, `cities_captured` renamed `occupations`) and the boot step `ensureMilitiaFull`; the militia in every settlement battle; « Piller » / « Occuper »; occupations with tribute, resistance, sabotage, revolts and liberations; the répit; the AI policy of §8; the reports, events and radio of §9; the HTTP routes of §10; and the web UI of §11. The c271f4f2 capture roster code is gone (migration `00040` stays). See [Implementation notes](#implementation-notes).
 
 ## Summary
 
@@ -537,3 +537,36 @@ The owner confirmed every number and rule below on 2026-12-03, except the occupa
 10. A third faction may take over an occupation (no répit) or break it with a raid (répit).
 11. Default attack mode « **Piller** ».
 12. The militia credits no military value and is not counted in the battle record.
+
+## Implementation notes
+
+### What was built
+
+- **Domain**: `core/city/militia.ts` (full value from building points with the floor of 10, flat outposts, regrowth over 6 h, `MilitiaView`); the militia stack in `core/combat/combat-service.ts` (presence keeps the defender in the fight, terrain and fortification apply, no class, strategy, Arsenal or faction bonus); `core/occupation/` (constants of §12, errors of §10, entity, resistance growth and clamp, coverage, sabotage with floor, carry-over and largest stacks first, tribute share and cap, carrier loading, report metadata, the read view).
+- **Commands and jobs** (`app/command/occupation/`): `start` (after an « Occuper » win: garrison in place, relic theft roll, vision disc, reports, events), `battle` (`afterSettlementBattle`: start, takeover by a third faction, raid that breaks an occupation, garrison destroyed), `tick` (the `occupation.tick` queue every 10 min: resistance, sabotage, sabotage reports every 6 h, automatic revolt at 100), `revolt`, `liberate`, `arrival` (occupier side joins the garrison, owner combat units halt at the door), `tribute` (share at each gathering tick, energy untouched), `actions` (policy, strategy, haul, withdraw, revolt), `end` (every end: tribute back to the place, répit except `replaced`, reports, events), `ensure-militia`. `apply-battle-outcomes.ts` resolves settlements in place by mode (no capture, no deletion; a raid sends every survivor home with loot and haul). `start-recruit.ts` doubles the cost of combat units; the defense build and queue are frozen; terraforming and relic study are extended by the occupation length.
+- **Ports**: `OccupationPort` (`app/port/occupation.ts`) with `adapter/occupation/engine.ts` and a neutral binding for specs; `OccupationRepository` (`adapter/database/repository/occupation.ts`).
+- **HTTP and API client**: the routes of §10 (`client.occupation.*`); `attack_mode` on movement create and reads; `attack_target` on the estimate (`settlement`, `occupation_allowed`, `occupation_refusal`, `occupied`, `liberation`); `militia`, `occupation`, `occupation_immune_until` on city and outpost reads; militia and hidden units in spy reports and target intel; `occupation` and `occupation_immune_until` on live map markers; `occupation` / `occupation_sabotage` report details; the `occupation` block and `militia` loss lines of battle reports; events `occupation:started`, `occupation:updated`, `occupation:ended`.
+- **AI (§8)**: `core/player/system/goal/occupation.ts` (attack mode, occupier steps: withdraw, policy, haul, reinforce; owner steps: revolt, liberation, hidden recruitment), new step kinds in `execute.ts`, `full_militia` and spy militia in the AI state, `may_occupy` on the profiles (Alpha only).
+- **Objectives**: « Occupant » (counter `occupations`) and « Libérateur ».
+- **Web**: `modules/occupation/` (resistance gauge, « Milice » card, owner banner with « Se révolter », occupier card with the policy selector, « Renforcer », « Rapatrier le tribut » and « Lever l'occupation », hooks, ws listener with the radio lines of §9); « Piller » / « Occuper » / « Libérer » in the send wizard and the known militia in its summary; the « Occupations » tab of the movements page and section of the location switcher; the doubled cost note in recruitment and the locked defense panel; the map ring and pennant in the occupier's relation colour, the répit shield, « Occupée par … » / « En répit jusqu'à HH:MM » in the hover card and drawer, two legend entries; occupation and sabotage report details, revolt and liberation battle titles, militia and occupation lines in battle reports.
+
+### Migration and boot step
+
+- `00043_occupation`: on a scratch database migrated to `00042`, up 247 ms, down 223 ms, up again 248 ms. The `cities_captured` → `occupations` rename keeps its values. Down drops the new tables and columns, restores the battle context check and the counter name.
+- `ensureMilitiaFull` (`data_backfill` key `militia`): first run wrote 3 settlements in 37 ms; the second run is a no-op (2 ms).
+
+### Deviations
+
+- **Haul and withdrawal** travel as base return trips (`createTripHome`), not as transport movements; they stay ordinary convoys for interception. The web haul sends every carrier of the occupier in the garrison (no per-unit picker).
+- **Helpers of a liberation** fight without per-owner modifiers. A garrison winning against a third faction hauls nothing.
+- **Sabotage reports** give the resistance trend from the start of the period.
+- **Paused projects**: a city's terraforming project and relic study are extended by the occupation length rather than truly paused; the defense job is rescheduled on each tick while frozen.
+- **Recruitment**: cancelling a recruitment started while occupied refunds the doubled cost.
+- **Routes**: a route trip from an occupied origin is skipped with reason `carriers_away`.
+- **Vision**: the occupier's end snapshot uses the settlement radius.
+- **Hordes**: a horde beating a garrison ends the occupation as `garrison_destroyed`.
+- **AI**: hauls when the stock holds 6 h of the cap (not on a 6 h timer), returns to « Normale » at resistance ≤ 60, revolts and liberates with the « Équilibrée » strategy, and reads the full militia through the port.
+- **API**: the new city and outpost read fields are optional in the API types. The occupier's name in the owner's start radio is read with `GET /occupation/:id`. The occupation report does not link the start battle's report (it carries the battle id only).
+- **Alliances**: reinforcements are not sent home automatically when their owner leaves the occupier's alliance (`onTroopsLeft` is not wired to alliance changes).
+- **Map**: occupations and the répit are shown on live markers only (snapshots keep what was seen); inside a mist region the occupier's name is hidden like the owner's. The canvas draws the répit shield for as long as the last markers read says so; the hover card and drawer check the time.
+- **Web**: the send wizard gives the répit reason without its end time (the estimate carries no `immune_until`); the location switcher lists the player's own occupations and opens the « Occupations » tab; the defense lock shows in the defense details panel.

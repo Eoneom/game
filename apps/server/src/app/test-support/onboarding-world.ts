@@ -34,7 +34,6 @@ const player = (id: string, name: string, extra: Partial<OnboardingPlayer> = {})
 })
 
 const EMPTY_COUNTS: DockCounts = {
-  defenses_owned: 0,
   movements_in_progress: 0,
   reports: 0,
   letters_received: 0,

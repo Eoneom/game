@@ -14,7 +14,8 @@ import { MovementSendResources } from '#movement/send/resources'
 import { MovementCreateCombatStrategy } from '#movement/send/strategy'
 import { MovementSendCollectCapacity } from '#movement/send/collect-capacity'
 import { MovementSendStance } from '#movement/send/stance'
-import type { Stance } from '@eoneom/api-client'
+import type { AttackMode, Stance, TroopMovementEstimateDataResponse } from '@eoneom/api-client'
+import { MovementSendAttackMode } from '#movement/send/attack-mode'
 
 const TroopRoleLabels: Record<TroopRole, string> = {
   [TroopRole.COMBAT]: 'Combat',
@@ -53,6 +54,10 @@ interface Props {
   blockers: string[]
   /** « Modifier » (slice 068 §5): the movement's troops and cargo, shown but not editable. */
   locked?: boolean
+  /** Slice 070: what an attack on the destination allows (« Piller » / « Occuper », « Libérer »). */
+  attackTarget?: TroopMovementEstimateDataResponse['attack_target']
+  attackMode?: AttackMode
+  onAttackModeChange?: (mode: AttackMode) => void
 }
 
 /** Step 2 (slice 045): the action first (what the destination allows), then the troops it accepts. */
@@ -78,6 +83,9 @@ export const MovementSendStepOrder: React.FC<Props> = ({
   collect = null,
   blockers,
   locked = false,
+  attackTarget = null,
+  attackMode = 'raid',
+  onAttackModeChange,
 }) => {
   if (kind === 'friendly' && choices.length === 0) {
     return <p className="m-0 text-body text-danger">{NO_ACTION_ON_FRIENDLY}</p>
@@ -231,6 +239,10 @@ export const MovementSendStepOrder: React.FC<Props> = ({
 
       {action === MovementAction.COLLECT && collect && (
         <MovementSendCollectCapacity capacity={collect.capacity} knownTotal={collect.known_total} />
+      )}
+
+      {action === MovementAction.ATTACK && attackTarget && onAttackModeChange && (
+        <MovementSendAttackMode target={attackTarget} mode={attackMode} onChange={onAttackModeChange} />
       )}
 
       {isCombatOrder(action) && (

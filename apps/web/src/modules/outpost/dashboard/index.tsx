@@ -16,6 +16,8 @@ import { useListOutpostTroops } from '#troop/hooks'
 import { Button } from '#ui/button'
 import { ConfirmButton } from '#ui/confirm-button'
 import { OutpostTerraformCard } from '#terraform/outpost-card'
+import { MilitiaCard } from '#occupation/militia-card'
+import { PlaceOccupationStatus } from '#occupation/owner-banner'
 
 const OutpostStatusCard: React.FC<{ outpostId: string }> = ({ outpostId }) => {
   const query = useGetOutpost(outpostId)
@@ -118,10 +120,12 @@ export const OutpostDashboard: React.FC<{ outpostId: string }> = ({ outpostId })
 
       <div className={DASHBOARD_GRID_CLASS}>
         <IncomingAlert location={location} />
+        <PlaceOccupationStatus kind="outpost" occupation={outpost?.occupation} immune_until={outpost?.occupation_immune_until} />
         <ObjectivesStrip location={location} />
         <OutpostProductionCard outpostId={outpostId} />
         <OutpostStatusCard outpostId={outpostId} />
         <OutpostGarrisonCard outpostId={outpostId} />
+        {outpost?.type === OutpostType.PERMANENT ? <MilitiaCard militia={outpost.militia} loading={false} /> : null}
         <OutpostTerraformCard outpostId={outpostId} />
         <LocationMovementsCard
           origin={location}

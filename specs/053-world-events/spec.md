@@ -684,3 +684,7 @@ The owner found the square regions too artificial, the mist most of all. A regio
 ## Halte, redirection et interception (slice 068)
 
 Hordes are never intercepted nor ambushed and never intercept; misted movements cannot be targeted but are caught by ambushes; storm and mist multipliers apply to redirected legs and interceptor candidates; caravan movements may be halted, redirected and intercepted. See [`068`](../068-halt-and-interception/spec.md).
+
+## Occupation, milice et révolte (slice 070)
+
+Hordes fight the militia and never occupy; wave sizing counts the militia's power. See [`070`](../070-occupation/spec.md).

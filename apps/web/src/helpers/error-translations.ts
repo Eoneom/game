@@ -34,6 +34,7 @@ import {
   TerritoryError,
   BugReportError,
   OnboardingError,
+  OccupationError,
 } from '@eoneom/api-client'
 
 const FALLBACK_MESSAGE = 'Une erreur est survenue'
@@ -201,6 +202,15 @@ const ErrorTranslations: Record<string, string> = {
   [RouteError.INVALID_REFUSALS]: 'Liste de joueurs invalide',
   [TerritoryError.CELL_CLAIMED]: 'Cette case appartient au territoire d\'un autre joueur : impossible de s\'y établir.',
   [TerritoryError.PASSAGE_NOT_VISIBLE]: 'Ce mouvement a quitté votre territoire',
+  [OccupationError.IMMUNE]: 'Ce lieu est en répit après une libération : seul le pillage est possible',
+  [OccupationError.NOT_OCCUPIER]: 'Seul l’occupant peut donner cet ordre',
+  [OccupationError.NOT_OWNER]: 'Seul le propriétaire peut appeler à la révolte',
+  [OccupationError.REVOLT_COOLDOWN]: 'La population n’est pas prête : attendez la fin du délai entre deux révoltes',
+  [OccupationError.UNITS_CONFINED]: 'Vos unités de combat ne peuvent pas quitter un lieu occupé',
+  [OccupationError.DEFENSES_BLOCKED]: 'Aucune défense ne peut être construite dans une ville occupée',
+  [OccupationError.NOT_FOUND]: 'Occupation introuvable ou terminée',
+  [OccupationError.INVALID_HAUL]: 'Rapatriement impossible : des transporteurs de la garnison, vers une de vos villes ou un de vos avant-postes permanents, et un tribut à emporter',
+  [OccupationError.ROUTE_BLOCKED]: 'Aucune route ne peut partir d’un lieu occupé',
 
   [TerraformError.INVALID_TRACK]: 'Chantier inconnu',
   [TerraformError.INVALID_TIER]: 'Taille de chantier inconnue',

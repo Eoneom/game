@@ -387,18 +387,6 @@ export class TerritoryWorld {
             { ...row },
           ]))
         }),
-        reassignLocation: vi.fn(async ({
-          location_kind, location_id, player_id,
-        }: { location_kind: TerritoryCell['location_kind'], location_id: string, player_id: string }) => {
-          let moved = 0
-          for (const row of this.territory.values()) {
-            if (row.location_kind === location_kind && row.location_id === location_id) {
-              row.player_id = player_id
-              moved++
-            }
-          }
-          return moved
-        }),
         countByPlayer: vi.fn(async (player_id: string) => count(player_id)),
         countByPlayers: vi.fn(async (player_ids: string[]) => new Map(player_ids.map(player_id => [
           player_id,

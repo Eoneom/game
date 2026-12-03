@@ -112,6 +112,8 @@ export class IntelService {
       buildings: is_city && tier >= 4,
       technologies: is_city && tier >= 4,
       outpost_type: is_outpost && tier >= 4,
+      militia: is_location && tier >= 1,
+      hidden_troops: is_location && tier >= 1,
     }
   }
 

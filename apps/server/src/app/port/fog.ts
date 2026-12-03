@@ -91,9 +91,9 @@ export interface FogPort {
   onSettlementChanged(args: {
     coordinates: Coordinates
     at: number
-    /** The new owner of a city or outpost (founded, created or captured): maps its disc. */
+    /** The new owner of a city or outpost (founded or created; an occupier gains its disc, slice 070): maps its disc. */
     gained?: { player_id: string, kind: 'city' | 'outpost' } | null
-    /** The former owner (captured, abandoned, destroyed): snapshot of what their vision showed. */
+    /** The former owner (abandoned, destroyed; an occupier when the occupation ends): snapshot of what their vision showed. */
     lost?: { player_id: string, kind: 'city' | 'outpost' } | null
   }): Promise<void>
   /** Détection reached a new level: outposts' widened ring when it is 4. */
@@ -108,8 +108,6 @@ export interface FogPort {
     destination: Coordinates
     destination_cell_id: string
     target_kind: BattleTargetKind
-    /** A city or permanent outpost changed hands. */
-    captured: 'city' | 'outpost' | null
     /** The defender's temporary outpost was destroyed. */
     destroyed_outpost: boolean
     at: number

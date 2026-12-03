@@ -385,7 +385,7 @@ The cell a city or permanent outpost stands on. It always belongs to that settle
 _Avoid_: centre, capital, home cell
 
 **Claim time** (`claimed_since`):
-When a city or permanent outpost started claiming: its founding, or the moment a camp was made permanent; a capture keeps it. The oldest claim keeps a cell covered by several settlements. Null for a temporary camp.
+When a city or permanent outpost started claiming: its founding, or the moment a camp was made permanent. Settlements never change hands (Occupation). The oldest claim keeps a cell covered by several settlements. Null for a temporary camp.
 _Avoid_: founding date (a camp made permanent claims later than it was set up)
 
 **Passage** (FR « passage »):
@@ -443,3 +443,54 @@ _Avoid_: skirmish, clash, Premier contact (that is the first sighting of a settl
 **Stationing alert** (FR « alerte de stationnement »):
 The report, WebSocket event and ALERTE radio message a Territory owner gets when another Player's Field post appears on their land, whatever their Détection. Never for allies or System-controlled owners.
 _Avoid_: Passage alert (that is for movements crossing the land), intrusion warning
+
+**Occupation** (FR « occupation »):
+A hostile army holding a city or a permanent outpost after a won « Occuper » attack. The place keeps its Owner; nothing changes hands.
+_Avoid_: capture, prise, conquête, annexion, vassal
+
+**Occupier** (FR « occupant »):
+The Player whose garrison holds an occupied place.
+
+**Owner** (FR « propriétaire »):
+The Player who owns the place, occupied or not. Never changes.
+
+**Occupation garrison** (FR « garnison d'occupation »):
+The Occupier's troops stationed on the occupied place, with their allies' reinforcements. Its last combat unit leaving ends the Occupation.
+
+**Attack mode** (FR « mode d'attaque »):
+« Piller » (the default) or « Occuper », chosen when attacking a city or a permanent outpost. A raid win sends every survivor home with the loot; an occupy win starts an Occupation.
+
+**Milice** (FR « milice »):
+A settlement's civil defense: militia units derived from its Development (a flat number for a permanent outpost), fighting in every defense of the place and regrowing over 6 h. It is not a troop: it never moves, costs nothing and cannot be recruited.
+_Avoid_: garde civile
+
+**Development** (FR « développement »):
+A city's building points (034), from which its full Milice is derived.
+
+**Tribute** (FR « tribut »):
+The share of an occupied place's production set aside for the Occupier, held as a tribute stock (capped at 24 h) until carriers of the garrison haul it away.
+
+**Tribute policy** (FR « politique de tribut »):
+« Légère », « Normale » or « Lourde »: the share taken, and how fast it angers the population.
+
+**Résistance** (FR « résistance »):
+The gauge, 0 to 100, of an occupied population's hostility. At 100 the Révolte starts by itself.
+_Avoid_: loyauté, moral
+
+**Required garrison** (FR « garnison requise »):
+The garrison power that keeps the Résistance from rising faster: the full Milice's power. Coverage is the garrison's power over it.
+
+**Sabotage** (FR « sabotage »):
+The hourly combat-unit losses the Résistance inflicts on an Occupation garrison; carriers are spared.
+
+**Révolte** (FR « révolte »):
+The battle between the insurgents (boosted Milice and hidden units) and the Occupation garrison, launched by the Owner or by a full gauge.
+
+**Libération** (FR « libération »):
+An attack by the Owner, their allies or another Player of their faction on an Occupation garrison, fought as a Révolte with outside help; also the end of an Occupation that frees the place.
+
+**Répit** (FR « répit »):
+The 24 h after an Occupation ends during which the place cannot be occupied. Raids stay allowed.
+_Avoid_: siège (not a mechanic)
+
+The 024 field-cell « occupy » outcome (attacker survivors staying on a field cell) is not an Occupation: it is a Field post (068).

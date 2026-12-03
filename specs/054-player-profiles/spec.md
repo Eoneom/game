@@ -480,3 +480,7 @@ Profiles add `territory_cells`: « Territoire : N cases » in the identity block
 ## Halte, redirection et interception (slice 068)
 
 Field encounters count in the battle record, the post side as attacker and the movement as defender. See [`068`](../068-halt-and-interception/spec.md).
+
+## Occupation, milice et révolte (slice 070)
+
+The battle record's `captured` becomes `occupied`; revolts and liberations are battles; sabotage losses count as units lost. See [`070`](../070-occupation/spec.md).

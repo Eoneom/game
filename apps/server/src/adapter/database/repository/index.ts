@@ -95,6 +95,8 @@ import { OnboardingRepository } from '#app/port/repository/onboarding'
 import { PostgresOnboardingRepository } from '#adapter/database/repository/onboarding'
 import { TerritoryRepository } from '#app/port/repository/territory'
 import { PostgresTerritoryRepository } from '#adapter/database/repository/territory'
+import { OccupationRepository } from '#app/port/repository/occupation'
+import { PostgresOccupationRepository } from '#adapter/database/repository/occupation'
 import {
   Kysely,
   sql
@@ -147,6 +149,7 @@ export class PostgresRepository implements Repository {
   bug_report: BugReportRepository
   onboarding: OnboardingRepository
   territory: TerritoryRepository
+  occupation: OccupationRepository
 
   private db: Kysely<DB>
 
@@ -201,6 +204,7 @@ export class PostgresRepository implements Repository {
     this.bug_report = new PostgresBugReportRepository()
     this.onboarding = new PostgresOnboardingRepository()
     this.territory = new PostgresTerritoryRepository()
+    this.occupation = new PostgresOccupationRepository()
   }
 
   async connect(): Promise<void> {

@@ -1,4 +1,6 @@
 import { Factory } from '#adapter/factory'
+import { combatRoleFor } from '#core/combat/troop-combat'
+import { CombatRole } from '#core/troop/constant/combat-role'
 import { AppService } from '#app/service'
 import {
   ResolvedAttackTarget,
@@ -444,6 +446,21 @@ async function collectSpyIntel({
     }
     if (scope.outpost_type) {
       intel.outpost_type = outpost.type
+    }
+  }
+
+  // Slice 070: the militia, and in an occupied place the owner's hidden combat units (only a spy reveals them).
+  if (scope.militia && target.settlement && target.target_id) {
+    const place = {
+      kind: target.target_kind === BattleTargetKind.CITY ? 'city' as const : 'outpost' as const,
+      id: target.target_id,
+    }
+    intel.militia = await Factory.getOccupationPort().militiaFor(place, Date.now())
+    if (scope.hidden_troops && target.occupation) {
+      const cell_troops = await repository.troop.listAllInCell({ cell_id: target.destination_cell_id })
+      intel.hidden_troops = stacksToBattleStacks(cell_troops.filter(troop => troop.player_id === target.occupation?.owner_player_id
+        && troop.movement_id === null
+        && combatRoleFor(troop.code) === CombatRole.COMBAT))
     }
   }
 

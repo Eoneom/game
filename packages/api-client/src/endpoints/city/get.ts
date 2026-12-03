@@ -1,12 +1,18 @@
 import { GenericResponse } from '../../response'
 import { Coordinates } from '../shared/coordinates'
 import { CombatStrategy } from '@server-core/combat/value/combat-strategy'
+import type { MilitiaView } from '@server-core/city/militia'
+import type { OccupationView } from '@server-core/occupation/view'
 
 export interface CityGetRequest {
   city_id: string
 }
 
 export interface CityGetDataResponse {
+  /** Slice 070: the militia (current, full, full again at), the open occupation as the viewer sees it, the répit. */
+  militia?: MilitiaView
+  occupation?: OccupationView | null
+  occupation_immune_until?: number | null
   id: string
   name: string
   /** Strategy the garrison uses when defending (balanced when never set). */

@@ -160,6 +160,11 @@ import {
   scheduleGuildTick,
 } from '#adapter/job-queue/guild/jobs'
 import {
+  OCCUPATION_TICK_QUEUE,
+  ensureOccupationTickScheduled,
+  scheduleOccupationTick,
+} from '#adapter/job-queue/occupation/jobs'
+import {
   ROUTE_CHECK_QUEUE,
   ensureRouteCheckScheduled,
   getPendingRouteCheck,
@@ -225,6 +230,7 @@ export class JobQueue implements JobQueuePort {
     await this.ctx.boss.createQueue(WORLD_EVENT_HORDE_WAVE_QUEUE, { policy: 'stately' })
     await this.ctx.boss.createQueue(GUILD_TICK_QUEUE, { policy: 'stately' })
     await this.ctx.boss.createQueue(GUILD_BOOST_FADE_QUEUE, { policy: 'stately' })
+    await this.ctx.boss.createQueue(OCCUPATION_TICK_QUEUE, { policy: 'stately' })
     await this.ctx.boss.createQueue(ROUTE_CHECK_QUEUE, { policy: 'stately' })
     await this.ctx.boss.createQueue(SESSION_PURGE_QUEUE, { policy: 'stately' })
     for (const queue of Object.values(RELIC_JOB_QUEUES)) {
@@ -495,6 +501,14 @@ export class JobQueue implements JobQueuePort {
 
   async scheduleTerraformJob(args: TerraformJobData & { execute_at: number }): Promise<string | null> {
     return scheduleTerraformJob(this.ctx, args)
+  }
+
+  async scheduleOccupationTick(args: { execute_at: number }): Promise<string | null> {
+    return scheduleOccupationTick(this.ctx, args)
+  }
+
+  async ensureOccupationTickScheduled(args: { execute_at: number }): Promise<string | null> {
+    return ensureOccupationTickScheduled(this.ctx, args)
   }
 
   async scheduleGuildTick(args: { execute_at: number }): Promise<string | null> {

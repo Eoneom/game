@@ -745,6 +745,25 @@ export function setupWebSocketServer(
     type: AppEvent.InterceptionUpdated,
     ...payload,
   }))
+  // Slice 070: occupations.
+  eventBus.on(AppEvent.OccupationStarted, ({
+    player_id, ...payload
+  }) => sendToPlayer(player_id, {
+    type: AppEvent.OccupationStarted,
+    ...payload,
+  }))
+  eventBus.on(AppEvent.OccupationUpdated, ({
+    player_id, ...payload
+  }) => sendToPlayer(player_id, {
+    type: AppEvent.OccupationUpdated,
+    ...payload,
+  }))
+  eventBus.on(AppEvent.OccupationEnded, ({
+    player_id, ...payload
+  }) => sendToPlayer(player_id, {
+    type: AppEvent.OccupationEnded,
+    ...payload,
+  }))
   eventBus.on(AppEvent.MovementIncomingWithdrawn, ({
     player_id, movement_id
   }) => sendToPlayer(player_id, {

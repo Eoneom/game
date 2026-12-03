@@ -13,6 +13,12 @@ import { DefenseCode } from '#core/defense/constant/code'
 import { FactionCode } from '#core/faction/constant/code'
 import { Wreckage } from '#core/wreckage/type'
 import { Resource } from '#shared/resource'
+import type { BattleContext } from '#core/combat/entity/battle'
+import type {
+  AttackMode,
+  OccupationEndReason,
+  OccupationRefusal,
+} from '#core/occupation/constant'
 
 /** Wreckage block of a battle report (slice 048), per perspective; absent on older reports. */
 export type ReportBattleWreckage = {
@@ -42,6 +48,26 @@ export type ReportBattleOutcome = {
   relics?: ReportBattleRelic[]
   /** Horde battle of a world event (slice 053): « Nuit des cendres — vague k/n ». */
   world_event?: { id: string, wave: number, wave_count: number, label: string }
+  /** Slice 070: what the battle did to an occupation, and the attack mode. */
+  occupation?: ReportBattleOccupation
+}
+
+/** Slice 070: the occupation block of a battle report. */
+export type ReportBattleOccupation = {
+  /** The attack mode of an attack on a city or a permanent outpost; `null` for a revolt or a liberation. */
+  mode: AttackMode | null
+  /** An « Occuper » attack that resolved as a raid, and why (the place was in its répit). */
+  raid_reason?: OccupationRefusal
+  occupation_id?: string
+  /** An occupation started (or passed on to the attacker). */
+  started?: boolean
+  /** How an occupation ended with this battle. */
+  ended?: OccupationEndReason
+  /** Every attacker survivor went home (a raid win). */
+  survivors_home?: boolean
+  /** Revolt: the resistance after the battle, and the next revolt allowed from. */
+  resistance_after?: number
+  cooldown_until?: number | null
 }
 
 /** The field encounter block of a battle report (slice 068 §10). */
@@ -83,8 +109,8 @@ export type ReportBattleMetadata = {
   defender_modifiers?: CombatModifiers
   /** Terrain of the battle cell (slice 055), read from `battle.state_json`; absent on older battles. */
   terrain?: { id: Terrain, defense_multiplier: number }
-  /** Slice 068: `attack` (024) or a field encounter; absent on older reports (= `attack`). */
-  context?: 'attack' | 'interception' | 'ambush'
+  /** Slice 068: `attack` (024) or a field encounter; slice 070: a revolt or a liberation. Absent on older reports (= `attack`). */
+  context?: BattleContext
   /** Slice 068: the encounter block of a field battle. */
   encounter?: ReportBattleEncounter
 }

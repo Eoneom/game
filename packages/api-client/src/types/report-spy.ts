@@ -43,6 +43,10 @@ export type ReportSpyMetadata = {
   relics?: { code: string; name: string }[]
   /** Success on a terraformed city or outpost cell: bonus per resource (slice 060). */
   improvement?: { plastic: number; mushroom: number; water: number; solar: number }
+  /** Slice 070: the place's militia at arrival (a city or a permanent outpost). */
+  militia?: number
+  /** Slice 070: the owner's combat units hidden in an occupied place. */
+  hidden_troops?: { code: TroopCode; count: number }[]
 }
 
 /** `spy_detected` report (target owner). */

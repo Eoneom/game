@@ -326,3 +326,7 @@ The refusal of system players in `placeExchangeOrder` is removed: Alpha and Harr
 ## UI consistency (slice 067)
 
 Prices, lot sizes, lots and escrow are shown with resource icons (`ExchangePrice`, `ExchangeLotSize`, `ExchangeLots`, `ResourceList`); `aria-label`s and radio text keep words (`formatResources`); the price and lot steppers are `IconButton`s with a visible tooltip.
+
+## Occupation, milice et révolte (slice 070)
+
+Exchange orders are no longer cancelled by a lost battle: the place keeps its owner. See [`070`](../070-occupation/spec.md).

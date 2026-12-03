@@ -229,3 +229,7 @@ Each reconnaissance holds one movement slot (`getMovementCapacity` returns `used
 ## Halte, redirection et interception (slice 068)
 
 Every field post holds a movement slot: a halt hands the movement's slot to its post, a redirection keeps it, and « dont N sur le terrain » shows the posts in the counter. See [`068`](../068-halt-and-interception/spec.md).
+
+## Occupation, milice et révolte (slice 070)
+
+Recruitment queues survive a lost battle. In an occupied city, combat units cost double, stay hidden from the occupier (spying reveals them) and are confined to the place. See [`070`](../070-occupation/spec.md).

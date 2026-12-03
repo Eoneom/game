@@ -27,10 +27,11 @@ export interface ResourceRoutePort {
   /** The carriers of a route trip are home (base finish). */
   onTripHome(args: { movement: MovementEntity, arrived_at: number }): Promise<void>
   /**
-   * After a battle on a cell (outcomes written): carriers lost at a route origin leave their routes; a captured city or
-   * outpost deletes the routes leaving it and pauses the routes toward it.
+   * After a battle on a cell (outcomes written): carriers lost at a route origin leave their routes. A settlement that
+   * is gone (`lost`: an abandoned outpost; settlements never change hands since slice 070) deletes the routes leaving
+   * it and pauses the routes toward it.
    */
-  onSettlementBattle(args: { cell_id: string, defender_player_id: string, captured: RouteEndpoint | null, at: number }): Promise<void>
+  onSettlementBattle(args: { cell_id: string, defender_player_id: string, lost?: RouteEndpoint | null, at: number }): Promise<void>
   /** Slice 068: a route trip halted or redirected by its owner leaves its route with these carriers. */
   onTripDiverted(args: { movement: MovementEntity, carriers: TroopCount[], at: number }): Promise<void>
   /** Slice 068: carriers of a route trip died in a field battle; `wiped` when none is left. */

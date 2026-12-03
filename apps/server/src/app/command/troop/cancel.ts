@@ -61,7 +61,21 @@ export async function cancelTroop({
       stock,
       player_id
     })
-    const updated_stock = stock.refund({ resource: troop_costs.resource })
+    // Slice 070: a batch started in an occupied city paid twice for its combat units.
+    const multiplier = await Factory.getOccupationPort().recruitCostMultiplier({
+      city_id,
+      troop_code: troop.code,
+    })
+    const updated_stock = stock.refund({
+      resource: multiplier === 1
+        ? troop_costs.resource
+        : {
+          plastic: troop_costs.resource.plastic * multiplier,
+          mushroom: troop_costs.resource.mushroom * multiplier,
+          plasma: troop_costs.resource.plasma * multiplier,
+          water: troop_costs.resource.water * multiplier,
+        },
+    })
 
     await Promise.all([
       repository.troop.updateOne(TroopEntity.create({

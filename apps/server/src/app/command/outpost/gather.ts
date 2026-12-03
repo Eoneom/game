@@ -43,7 +43,7 @@ export async function outpostGather({
     })
 
     const {
-      stock: updated_stock,
+      stock: gathered_stock,
       updated
     } = stock.gather({
       gather_at_time,
@@ -54,6 +54,25 @@ export async function outpostGather({
     if (!updated) {
       return
     }
+
+    // Slice 070 §4.1: the policy share of what an occupied place produced goes to the tribute stock.
+    const tribute = await Factory.getOccupationPort().collectTribute({
+      place: {
+        kind: 'outpost',
+        id: outpost_id,
+      },
+      produced: {
+        plastic: Math.max(0, gathered_stock.plastic - stock.plastic),
+        mushroom: Math.max(0, gathered_stock.mushroom - stock.mushroom),
+        plasma: Math.max(0, gathered_stock.plasma - stock.plasma),
+        water: Math.max(0, gathered_stock.water - stock.water),
+      },
+      earnings_per_second,
+      at: gather_at_time,
+    })
+    const updated_stock = tribute.plastic + tribute.mushroom + tribute.plasma + tribute.water > 0
+      ? gathered_stock.purchase({ resource: tribute })
+      : gathered_stock
 
     await repository.resource_stock.updateOne(updated_stock)
 

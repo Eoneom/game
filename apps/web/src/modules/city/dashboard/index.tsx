@@ -16,6 +16,8 @@ import { RecruitmentQueueCard } from '#city/dashboard/recruitment-card'
 import { ResearchQueueCard } from '#city/dashboard/research-card'
 import { RelicDashboardCard } from '#relic/dashboard-card'
 import { TerraformDashboardCard } from '#terraform/dashboard-card'
+import { MilitiaCard } from '#occupation/militia-card'
+import { PlaceOccupationStatus } from '#occupation/owner-banner'
 
 /**
  * City home `/city/$cityId/base/` (slice 042): one card per concern, each with its own query, loading and error
@@ -51,6 +53,7 @@ export const CityDashboard: React.FC<{ cityId: string }> = ({ cityId }) => {
 
       <div className={DASHBOARD_GRID_CLASS}>
         <IncomingAlert location={location} />
+        <PlaceOccupationStatus kind="city" occupation={city?.occupation} immune_until={city?.occupation_immune_until} />
         <ObjectivesStrip location={location} />
         <CityProductionCard cityId={cityId} />
         <EnergyCard cityId={cityId} />
@@ -59,6 +62,7 @@ export const CityDashboard: React.FC<{ cityId: string }> = ({ cityId }) => {
         <RecruitmentQueueCard cityId={cityId} />
         <FortificationQueueCard cityId={cityId} />
         <DefenseCapacityCard cityId={cityId} />
+        <MilitiaCard militia={city?.militia} loading={!city} />
         <ExchangeOrdersCard cityId={cityId} />
         <RelicDashboardCard cityId={cityId} />
         <TerraformDashboardCard cityId={cityId} />

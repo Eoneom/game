@@ -5,6 +5,7 @@ import { Coordinates } from '../../shared/coordinates'
 import { Resource } from '../../shared/resource'
 import type { Stance } from '@server-core/expedition/constant/stance'
 import type { SiteKind } from '@server-core/site/constant/type'
+import type { OccupationRefusal } from '@server-core/occupation/constant'
 
 export interface TroopMovementEstimateRequest {
   /** For a redirection preview (`movement_id`), ignored: the movement's current cell is used. */
@@ -66,6 +67,17 @@ export interface TroopMovementEstimateDataResponse {
   intercept_error: 'too_slow' | null
   /** Seconds of regrouping included in `duration` (redirection preview); 0 otherwise. */
   regroup: number
+  /**
+   * Slice 070, an `attack` toward a city or a permanent outpost: the wizard offers « Piller » / « Occuper »;
+   * « Occuper » is disabled during the répit; an occupied place of the player or an ally is a liberation (no mode).
+   */
+  attack_target?: {
+    settlement: boolean
+    occupation_allowed: boolean
+    occupation_refusal: OccupationRefusal | null
+    occupied: boolean
+    liberation: boolean
+  } | null
 }
 
 export type TroopMovementEstimateResponse = GenericResponse<TroopMovementEstimateDataResponse>

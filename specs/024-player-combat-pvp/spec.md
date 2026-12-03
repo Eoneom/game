@@ -581,3 +581,7 @@ A captured city or outpost hands its territory to the new owner, claim time unch
 ## Halte, redirection et interception (slice 068)
 
 The decision « no manual intercept from other cells » is **replaced**: field encounters (interception, ambush) put the post side as attacker, terrain on the post side, against the movement's strategy or `balanced`; survivors continue after a 5 min delay, a movement wiped out loses its cargo to the post (100 % up to free capacity, the rest as wreckage). `BattleTargetKind.MOVEMENT`, `battle.context` and `battle.post_id`, with the unique index on `battle.movement_id` kept for `attack` battles only. Occupation survivors on a field cell become a halt post; an attack sent from a post retreats to it. See [`068`](../068-halt-and-interception/spec.md).
+
+## Occupation, milice et révolte (slice 070)
+
+The outcomes matrix rows for cities and permanent outposts are replaced by 070 §2.2: an attack on a settlement carries an attack mode (« Piller » by default, or « Occuper »). Nothing changes hands any more. A raid win loots, hauls and sends every survivor home; an occupy win starts an occupation and keeps the defender's non-combat units and unarmed defenses. Civilians no longer die with a lost place. Every settlement fights with its militia. See [`070`](../070-occupation/spec.md).

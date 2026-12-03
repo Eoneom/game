@@ -215,3 +215,7 @@ Endpoints are `RouteEndpointLabel`s (ally owner as `PlayerLink`, city name, coor
 ## Halte, redirection et interception (slice 068)
 
 A halted or redirected trip leaves its route (pause `convoy_diverted`, carriers removed); losses on the way remove carriers at once; a trip wiped out pauses the route. The « Losses on the way » follow-up is resolved; « Lost convoy with a battle report » is half resolved: the battle now exists, but the pause does not yet carry its `report_id`. See [`068`](../068-halt-and-interception/spec.md).
+
+## Occupation, milice et révolte (slice 070)
+
+Routes no longer change hands; no route trip may start from an occupied place. See [`070`](../070-occupation/spec.md).

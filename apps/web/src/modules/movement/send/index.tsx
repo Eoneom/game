@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import classNames from 'classnames'
-import { CombatStrategy, Coordinates, MovementAction, OutpostType, TechnologyCode } from '@eoneom/api-client'
+import { AttackMode, CombatStrategy, Coordinates, MovementAction, OutpostType, TechnologyCode } from '@eoneom/api-client'
 
 import { Button } from '#ui/button'
 import { LayoutPage } from '#ui/layout/page'
@@ -48,6 +48,8 @@ import { MovementSendStepSummary } from '#movement/send/step-summary'
 import { MovementSendRecapPanel } from '#movement/send/recap-panel'
 import { useWorldWreckage, wreckageAt, wreckageTotal } from '#map/wreckage'
 import { formatReportAge } from '#map/overlays'
+import { useCellIntel } from '#map/hooks'
+import { ATTACK_MODE_LABELS } from '#movement/send/attack-mode'
 
 interface MovementSendWizardProps {
   origin: MovementOrigin
@@ -214,6 +216,12 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
       empty_transport_allowed: Boolean(redirected) || kind === 'friendly' || kind === 'allied_city',
     })
   const strategy = state.strategy ?? CombatStrategy.BALANCED
+  // Slice 070: « Piller » / « Occuper » toward a settlement; « Occuper » falls back to « Piller » when refused.
+  const attackTarget = action === MovementAction.ATTACK ? estimate?.attack_target ?? null : null
+  const attackMode: AttackMode = state.mode === 'occupy' && attackTarget?.occupation_allowed ? 'occupy' : 'raid'
+  const sendsMode = Boolean(attackTarget?.settlement && !attackTarget.liberation)
+  const attackModeLabel = attackTarget?.liberation ? 'Libérer' : sendsMode ? ATTACK_MODE_LABELS[attackMode] : null
+  const targetIntel = useCellIntel(action === MovementAction.ATTACK && destination ? destination : null)
   // A redirection keeps its slot (slice 068 §5.1).
   const limitReached = !redirected && Boolean(capacity && capacity.used >= capacity.limit)
 
@@ -292,6 +300,7 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
       troops,
       resources: carriesCargo ? cargo : undefined,
       combat_strategy: isCombatOrder(action) ? strategy : undefined,
+      ...(sendsMode ? { attack_mode: attackMode } : {}),
       site_stance: action === MovementAction.EXPLORE && site ? stance : undefined,
     }, {
       onSuccess: data => {
@@ -412,6 +421,9 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
             : null}
           blockers={blockers}
           locked={Boolean(redirected)}
+          attackTarget={redirected ? null : attackTarget}
+          attackMode={attackMode}
+          onAttackModeChange={next => update({ mode: next })}
         />
       )}
 
@@ -453,6 +465,8 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
           sending={createMovement.isPending || redirectMovement.isPending}
           onSend={send}
           sendLabel={redirected ? 'Modifier l\'ordre' : 'Envoyer'}
+          attackModeLabel={redirected ? null : attackModeLabel}
+          knownMilitia={targetIntel.data?.militia ?? null}
         />
       )}
 

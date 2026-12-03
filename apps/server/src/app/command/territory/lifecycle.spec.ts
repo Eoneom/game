@@ -208,30 +208,10 @@ describe('territory lifecycle (slice 065)', () => {
       expect(world.snapshot()).toHaveLength(0)
       expect(world.counters.get('p1')?.territory_peak).toBe(25)
     })
-
-    it('hands the rows of a captured city to the new owner with the claim time unchanged', async () => {
-      await foundCity('c1', 'p1', at(10, 10), 1000)
-      await permanentOutpost('o1', 'p1', at(14, 10), 2000)
-
-      await port().onCaptured({
-        kind: 'city',
-        location_id: 'c1',
-        player_id: 'p2',
-        cell: { coordinates: at(10, 10) },
-        at: 3000,
-      })
-
-      const city_rows = world.snapshot().filter(row => row.location_id === 'c1')
-      expect(city_rows).toHaveLength(25)
-      expect(city_rows.every(row => row.player_id === 'p2' && row.claimed_at === 1000)).toBe(true)
-      // The outpost stays with its owner.
-      expect(world.rowAt(at(14, 10))?.player_id).toBe('p1')
-      expect(world.counters.get('p2')?.territory_peak).toBe(25)
-    })
   })
 
   describe('rebuild', () => {
-    it('equals the result of incremental changes on a sequence of foundings, permanents, abandons and captures', async () => {
+    it('equals the result of incremental changes on a sequence of foundings, permanents and abandons', async () => {
       vi.useFakeTimers({ toFake: [ 'Date' ] })
       vi.setSystemTime(10_000)
       await foundCity('c1', 'p1', at(10, 10), 1000)
@@ -248,14 +228,6 @@ describe('territory lifecycle (slice 065)', () => {
         cell: { coordinates: at(12, 13) },
         kind: 'outpost',
         at: 4000,
-      })
-      world.cities = world.cities.map(city => city.id === 'c2' ? Object.assign(Object.create(Object.getPrototypeOf(city)), city, { player_id: 'p1' }) : city)
-      await port().onCaptured({
-        kind: 'city',
-        location_id: 'c2',
-        player_id: 'p1',
-        cell: { coordinates: at(15, 11) },
-        at: 5000,
       })
       const incremental = world.snapshot()
 

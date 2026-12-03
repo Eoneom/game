@@ -110,7 +110,7 @@ describe('objective conditions (slice 052)', () => {
       units_destroyed: 40,
       units_lost: 3,
       loot_taken: 0,
-      cities_captured: 0,
+      occupations: 0,
     })).toEqual([
       {
         counter: 'attacks_won',

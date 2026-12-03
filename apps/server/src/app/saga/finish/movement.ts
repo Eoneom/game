@@ -33,6 +33,16 @@ export const sagaFinishOneMovement = async ({
 
     let is_outpost_created = false
 
+    // Slice 070: an occupied place takes the occupier's troops into its garrison and halts the owner's combat units at
+    // the door.
+    if (await Factory.getOccupationPort().onMovementArrival({
+      movement_id,
+      at: arrived_at,
+    })) {
+      Factory.getEventBus().emit(AppEvent.TroopMovementFinished, { player_id })
+      return
+    }
+
     switch (action) {
     case MovementAction.EXPLORE:
       await sagaFinishExplore({

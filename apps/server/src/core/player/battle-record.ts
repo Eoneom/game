@@ -1,7 +1,7 @@
 import { BattleEntity } from '#core/combat/entity/battle'
 import {
   BattleStack,
-  isDefenseStack,
+  isMilitiaStack,
   isTroopStack
 } from '#core/combat/type/battle-stack'
 import { combatRoleFor } from '#core/combat/troop-combat'
@@ -22,7 +22,7 @@ export type BattleRecordCounters = {
   defenses_held: number
   defenses_lost: number
   /** Stored for slice 052, never shown on the profile. */
-  cities_captured: number
+  occupations: number
   units_destroyed: number
   units_lost: number
   /** Resources looted and delivered; stored for slice 052, never shown on the profile. */
@@ -48,7 +48,7 @@ export const EMPTY_BATTLE_RECORD: BattleRecordCounts = {
   attacks_drawn: 0,
   defenses_held: 0,
   defenses_lost: 0,
-  cities_captured: 0,
+  occupations: 0,
   units_destroyed: 0,
   units_lost: 0,
   loot_taken: 0,
@@ -62,16 +62,17 @@ const COUNTER_KEYS = [
   'attacks_drawn',
   'defenses_held',
   'defenses_lost',
-  'cities_captured',
+  'occupations',
   'units_destroyed',
   'units_lost',
   'loot_taken',
 ] as const satisfies readonly (keyof BattleRecordCounters)[]
 
-const unitCount = (lines: BattleStack[]): number => lines.reduce((sum, line) => sum + Math.max(0, line.count), 0)
+/** Units of the lines; the militia is never counted in the battle record (slice 070 §1.4). */
+const unitCount = (lines: BattleStack[]): number => lines.reduce((sum, line) => sum + (isMilitiaStack(line) ? 0 : Math.max(0, line.count)), 0)
 
 /** Owner of a defender-side line: reinforcement troop stacks carry `player_id`, the rest is the host's. */
-const defenderLineOwner = (line: BattleStack, host_player_id: string): string => !isDefenseStack(line) && line.player_id ? line.player_id : host_player_id
+const defenderLineOwner = (line: BattleStack, host_player_id: string): string => isTroopStack(line) && line.player_id ? line.player_id : host_player_id
 
 /**
  * The attacker won the battle: `winner = attacker` and at least one surviving `combat`-role troop (the test
@@ -140,19 +141,20 @@ function reinforcementOwners(battle: Pick<BattleRecordBattle, 'defender_player_i
  *   anything else is a draw for the attacker and a defense held for the defenders.
  * - Units are counted on the military credit's loss lines (slice 034). The defender side shares the attacker's
  *   losses by raw attack (`splitDefenderCredit`): floored shares for reinforcements, the remainder for the host.
- * - `destroyed_defender_stacks`: the defender stacks destroyed with a capture (empty without a capture).
+ * - `destroyed_defender_stacks`: the defender stacks destroyed with the defeat of a field stack or a camp (empty for
+ *   a city or a permanent outpost, whose survivors stay, slice 070).
  */
 export function battleRecordDeltas({
   battle,
   attacker_wins,
-  captured,
+  occupied,
   destroyed_defender_stacks,
   loot,
 }: {
   battle: BattleRecordBattle
   attacker_wins: boolean
-  /** The battle captured a city. */
-  captured: boolean
+  /** The battle started an occupation (slice 070). */
+  occupied: boolean
   destroyed_defender_stacks: BattleStack[]
   /** Loot taken and delivered to the attacker. */
   loot: Resource
@@ -181,7 +183,7 @@ export function battleRecordDeltas({
     attacks_won: attacker_wins ? 1 : 0,
     attacks_lost: attacker_lost ? 1 : 0,
     attacks_drawn: !attacker_wins && !attacker_lost ? 1 : 0,
-    cities_captured: captured ? 1 : 0,
+    occupations: occupied ? 1 : 0,
     units_destroyed: unitCount(state_json.cumulative_defender_losses) + unitCount(destroyed_defender_stacks),
     units_lost: unitCount(state_json.cumulative_attacker_losses),
     loot_taken: Math.max(0, loot.plastic) + Math.max(0, loot.mushroom) + Math.max(0, loot.plasma) + Math.max(0, loot.water),

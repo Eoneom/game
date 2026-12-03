@@ -149,8 +149,8 @@ export async function checkResourceRoute({
       return WAITING
     }
 
-    // Carriers home and idle: not while the origin is being attacked.
-    if (await repository.resource_route.hasBattleInProgress(origin.cell_id)) {
+    // Carriers home and idle: not while the origin is being attacked, nor while it is occupied (slice 070).
+    if (await repository.resource_route.hasBattleInProgress(origin.cell_id) || await Factory.getOccupationPort().openOnCell(origin.cell_id)) {
       return skip(route, 'carriers_away', at)
     }
     // Carriers lost in battle leave the route; none left pauses it (§3).

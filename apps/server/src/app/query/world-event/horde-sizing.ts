@@ -63,10 +63,16 @@ export async function sizeHordeFor({
     && troop.movement_id === null
     && troop.count > 0)
   const defense_stacks = defenses.filter(defense => defense.count > 0)
+  // Slice 070: the militia fights the horde and counts in its size.
+  const militia = await Factory.getOccupationPort().militiaFor({
+    kind: 'city',
+    id: city.id,
+  }, Date.now())
   const city_power = cityPower({
     stationed,
     reinforcements,
     defenses: defense_stacks,
+    militia,
     empire_troops: toStacks(empire),
     city_count,
   })
@@ -109,6 +115,12 @@ export async function sizeHordeFor({
       code: defense.code,
       count: defense.count,
     })),
+    ...(militia > 0
+      ? [ {
+        kind: 'militia' as const,
+        count: militia,
+      } ]
+      : []),
   ]
   return {
     city_power,

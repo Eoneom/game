@@ -40,9 +40,12 @@ export const UNKNOWN_TERRAIN_INDEX = 255
 /** Inconnu (never seen), Cartographié (seen once), En vue (inside the current vision). */
 export type CellState = 'unknown' | 'mapped' | 'in_view'
 
-export type VisionSourceKind = 'city' | 'outpost' | 'reconnaissance'
+export type VisionSourceKind = 'city' | 'outpost' | 'reconnaissance' | 'occupation'
 
-/** A disc of En vue cells around a city, an outpost or a reconnaissance of the viewer or an ally. */
+/** Vision radius of an occupation garrison around the place it holds (slice 070 §3.4). */
+export const OCCUPATION_VISION_RADIUS = 1
+
+/** A disc of En vue cells around a city, an outpost, a reconnaissance or an occupation of the viewer or an ally. */
 export interface VisionSource {
   kind: VisionSourceKind
   x: number
