@@ -18,7 +18,7 @@ This slice replaces capture with **occupation**, and gives every settlement a mi
    - **Sabotage** kills part of the garrison every hour, so the occupier must keep reinforcing.
    - The owner can launch a **revolt** at any moment: the militia, boosted by the resistance, plus the combat units the owner recruited in secret, against the garrison.
    - A full gauge starts the revolt by itself.
-   - The owner's faction can also **liberate** the place by attacking the garrison from outside.
+   - The owner, **their allies** and any player of their faction can also **liberate** the place by attacking the garrison from outside.
 5. **Milice**: every city has a civil defense proportional to its **development** (building points), and every permanent outpost has a small one. It fights in every defense of the place, holds the position like an armed defense, and regrows after losses. Ten units can no longer walk into a developed city: a raid or an occupation needs a real army.
 6. **Répit**: a liberated place cannot be occupied again for 24 h. It can still be raided.
 
@@ -52,7 +52,7 @@ This slice replaces capture with **occupation**, and gives every settlement a mi
 
 ## Decisions (locked)
 
-Owner decisions (2026-12-03): the original request (« owner ») and the design questions (« owner, design »). Rows marked « spec » are choices this spec makes where the owner left things open; their numbers are listed again under [Assumptions](#assumptions-confirm-on-review).
+Owner decisions (2026-12-03): the original request (« owner »), the design questions (« owner, design ») and the review of this spec (« owner, review »). Rows marked « spec » are choices this spec made where the owner left things open; the owner confirmed them on review with their numbers, listed under [Numbers confirmed on review](#numbers-confirmed-on-review).
 
 | Topic | Decision |
 | --- | --- |
@@ -67,8 +67,8 @@ Owner decisions (2026-12-03): the original request (« owner ») and the design 
 | Duration (owner, design) | **No maximum duration** (resistance and sabotage make a long occupation expensive). After a liberation the place enjoys a **24 h répit**: no occupation, raids allowed. |
 | Development (spec) | A city's development is its **building points**, 034's measure (`RankingService.points(Σ buildingValue)`), so the militia follows what the city cost to build, not a raw sum of levels. |
 | Occupation policies (spec) | The occupier picks a **tribute policy**: « Légère » 15 %, « Normale » 25 % (default), « Lourde » 40 %. A heavier tribute makes the resistance grow faster. |
-| Liberation (spec) | Any player of the **owner's faction**, the owner included, may attack the garrison. The attack triggers a revolt in the same battle: the arriving army fights alongside the militia and the hidden units. |
-| Occupation limit (spec) | A player may hold at most **as many occupations as they own cities**. |
+| Liberation (owner, review) | The owner, **their allies** (alliance members) and any other player of the owner's faction may attack the garrison. The attack triggers a revolt in the same battle: the arriving army fights alongside the militia and the hidden units. |
+| Occupation limit (owner, review) | **None**: a player may hold any number of occupations. Every garrison must be reinforced against sabotage anyway, so the attrition is what bounds how many a player can hold. |
 
 ## Vocabulary (to add to `CONTEXT.md` on implementation)
 
@@ -87,7 +87,7 @@ Owner decisions (2026-12-03): the original request (« owner ») and the design 
 | **Required garrison** (*garnison requise*) | The garrison power that keeps the resistance from rising faster: the militia's full power. |
 | **Sabotage** | The hourly losses resistance inflicts on an occupation garrison. |
 | **Révolte** | The battle between the insurgents (militia, hidden units) and the garrison, launched by the owner or by a full gauge. |
-| **Libération** | An attack by the owner's faction on an occupation garrison, fought as a revolt with outside help; also the end of an occupation that frees the place. |
+| **Libération** | An attack by the owner, their allies or another player of their faction on an occupation garrison, fought as a revolt with outside help; also the end of an occupation that frees the place. |
 | **Répit** | The 24 h after a liberation during which the place cannot be occupied. |
 
 *Avoid*:
@@ -148,7 +148,6 @@ It never moves, costs nothing, is never looted, and has no upkeep. It is not in 
 | Error | Case |
 | --- | --- |
 | `occupation:immune` | The target is in its répit ([§7](#7-répit)). |
-| `occupation:limit-reached` | The sender already holds as many occupations as they own cities. |
 | `occupation:no-combat-unit` | Already required by 024 for any attack. |
 
 If the condition appears while the attack travels, an « Occuper » attack that wins **resolves as a raid** and the report says why (« Occupation impossible : la ville est en répit »).
@@ -201,7 +200,7 @@ When an « Occuper » attack wins:
 - **Coverage**: `c = garrison_power / required_power`.
 - The occupier sends troops in with `reinforce` (own garrison) or any movement whose destination is the occupied place. They join the garrison on arrival.
 - Garrison troops may leave with **any order from the cell**: the occupied place is an origin for the occupier, like a post (068).
-- An occupation holds **no movement slot**; the occupation limit bounds it.
+- An occupation holds **no movement slot**, and a player may hold any number of occupations.
 - When the garrison has **no combat unit left** (departures, sabotage), the occupation ends at once (`abandoned`). Its remaining carriers go home and the tribute stock returns to the place ([§6](#6-end-of-an-occupation)).
 
 ### 3.3 The owner during the occupation
@@ -214,7 +213,7 @@ The owner keeps the place and plays it normally, with these exceptions:
 | Recruitment | **Combat units cost twice the resources** (same duration). They stay on the cell, **hidden** from the occupier, and **cannot leave** (`occupation:units-confined`). They fight in the next revolt or liberation. Non-combat units: normal cost, may leave. |
 | Defenses | No new batch or queue row (`occupation:defenses-blocked`). The frozen queue resumes after the liberation. Existing defenses are inactive: they do not fight for the garrison, nor in a revolt. |
 | Buildings, research, exchange, routes | Unchanged. Exchange convoys and route trips leave and arrive normally (non-combat units). |
-| Arrivals | Non-combat movements of the owner and their allies arrive normally. **Combat units** heading to the occupied place (return trips, transfers, alliance reinforcements) **halt on the last cell before it** as a 068 `halt` post (with their cargo) and raise a radio line « Ville occupée : vos troupes attendent aux portes ». From there the owner may « Libérer ». |
+| Arrivals | Non-combat movements of the owner and their allies arrive normally. **Combat units** heading to the occupied place (return trips, transfers, alliance reinforcements) **halt on the last cell before it** as a 068 `halt` post (with their cargo) and raise a radio line « Ville occupée : vos troupes attendent aux portes ». From there the owner, or the ally whose troops they are, may « Libérer ». |
 | Relics | Copies held in the occupied place have their effects **suspended** until the liberation (050); a running study pauses. |
 | Territory (065) | Unchanged: the owner keeps the claim and its alerts; the occupier claims nothing. |
 
@@ -319,14 +318,14 @@ Both players get a battle report (`context: 'revolt'`).
 
 ### 5.4 Liberation
 
-Any player of the **owner's faction** (the owner, alliance members, faction mates) may send an `attack` to the occupied place. No attack mode is needed: its order is « Libérer ».
+The owner, **their allies** (alliance members) and any other player of the owner's faction may send an `attack` to the occupied place. No attack mode is needed: its order is « Libérer ».
 - On arrival, the battle is a **revolt**: the arriving army joins the insurgents with its own strategy, and the cooldown does not apply.
 - A win liberates the place, a draw sends the arriving army back (retreat), and a loss applies the outcomes above to the insurgents.
 - Every participant gets the battle report.
 
 A player of a **third faction** (hostile to both) may attack an occupied place too.
 - The militia stays out of it, so the battle is the third party against the garrison only.
-- Win with « Occuper »: the occupation **passes** to the winner. The resistance is kept, the old tribute stock returns to the place, and the limit applies (otherwise the attack resolves as a raid).
+- Win with « Occuper »: the occupation **passes** to the winner. The resistance is kept, and the old tribute stock returns to the place.
 - Win with « Piller »: the winner loots the place's stock, and the old occupation ends as `garrison_destroyed`, which frees the place (répit).
 
 Same-faction players of the occupier cannot attack the occupied place (`combat:same-faction-attack`): it is their ally's garrison. They may reinforce it if they are in the occupier's alliance.
@@ -405,7 +404,6 @@ Changes to existing routes:
 
 Errors:
 - `occupation:immune`;
-- `occupation:limit-reached`;
 - `occupation:not-occupier`;
 - `occupation:not-owner`;
 - `occupation:revolt-cooldown`;
@@ -417,7 +415,7 @@ Errors:
 
 | Place | What |
 | --- | --- |
-| Send wizard (045) | Order step for a city or permanent outpost target: « Piller » / « Occuper » with one line each, the répit and limit reasons, and « Libérer » shown as the order when the target is an occupied place of the sender's faction. The summary shows the target's militia when a spy report knows it. |
+| Send wizard (045) | Order step for a city or permanent outpost target: « Piller » / « Occuper » with one line each, the répit reason, and « Libérer » shown as the order when the target is an occupied place of the sender's faction. The summary shows the target's militia when a spy report knows it. |
 | City dashboard | « Milice » card: current / full, time to full. When occupied, a banner « Ville occupée par … depuis … », a resistance gauge with its growth per hour, garrison power next to insurgent power, hidden units, and « Se révolter » (`ConfirmButton`, cooldown shown). The recruitment panel shows the doubled cost; the defense panel is locked with the reason. |
 | Occupations (occupier) | A section in the location switcher and an « Occupations » tab in the movements page. Each occupation shows the resistance gauge with trend, coverage, the sabotage forecast per hour, the tribute stock against its cap, the policy selector, and the actions « Renforcer », « Rapatrier le tribut » and « Lever l'occupation ». |
 | Map (044) | An occupied place gets a ring and flag in the occupier's relation colour, and « Occupée par … » in the hover card and drawer. A place in répit gets a small shield marker. The legend gains both entries. |
@@ -442,7 +440,6 @@ Errors:
 | `TRIBUTE_CAP_HOURS` | 24 |
 | `OCCUPATION_IMMUNITY_MS` | 24 h |
 | Recruitment during occupation | × 2 resources, combat units only |
-| Occupation limit | number of cities owned |
 
 All tunable with the admin combat simulator.
 
@@ -471,12 +468,12 @@ Migration `000NN_occupation`, the next free number at implementation (after 068'
 | Area | Cases |
 | --- | --- |
 | Militia (core) | Full value from points with the floor, outposts flat; regrowth over 6 h; development growth raises the full value; presence keeps the defender in the fight; terrain and fortification apply, faction bonus does not; excluded from military value and battle record values. |
-| Outcomes | Raid win loots, hauls and sends every survivor home; occupy win starts an occupation, keeps non-combat defender units and unarmed defenses, deletes nothing; « Occuper » refused for répit and limit at send, falls back to raid at arrival; camps and field stacks unchanged; the 2026-12-03 case (10 combat units against a 50-militia city) is a defender win. |
+| Outcomes | Raid win loots, hauls and sends every survivor home; occupy win starts an occupation, keeps non-combat defender units and unarmed defenses, deletes nothing; « Occuper » refused during the répit at send, falls back to raid at arrival; camps and field stacks unchanged; the 2026-12-03 case (10 combat units against a 50-militia city) is a defender win. |
 | Occupation | Garrison power, required power and coverage; reinforcement joins; departure of the last combat unit ends it; occupier's allies count; no movement slot. |
 | Owner rules | Doubled cost for combat units only; hidden units invisible to the occupier but revealed by spying; confined units; defenses blocked and queue frozen; combat arrivals halt at the door as 068 posts; relic effects suspended; terraforming paused; territory unchanged. |
 | Tribute | Share per policy at each tick, energy untouched; cap at 24 h; haul with garrison carriers only; convoy interceptable; return to stock on every end. |
 | Resistance | Growth for each policy and coverage, clamped; sabotage rate with its floor and carry-over, carriers spared, largest stacks first; automatic revolt at 100. |
-| Revolt | Insurgent side composition (militia × boost, hidden units); no terrain or fortification; win, draw and loss effects; cooldown; liberation attack joins the insurgents and ignores the cooldown; third-faction takeover and raid. |
+| Revolt | Insurgent side composition (militia × boost, hidden units); no terrain or fortification; win, draw and loss effects; cooldown; liberation attacks by the owner, an ally and a faction mate join the insurgents and ignore the cooldown; third-faction takeover and raid. |
 | Répit | Set on every end but `replaced`; blocks occupation, allows raids. |
 | AI | Alpha occupies only above 1.5 × requirement, reinforces, hauls, lifts; AI owner revolts above 1.2 ×; Harrow raids cities; hordes fight militia and never occupy. |
 | Migration | Up / down; boot data step fills militia once; counter rename keeps values. |
@@ -524,14 +521,16 @@ Migration `000NN_occupation`, the next free number at implementation (after 068'
 | API client | `endpoints/occupation/*`, movement, city, outpost and report types, events |
 | Web | `modules/occupation/*` (panel, gauge, actions, ws-listener), `movement/send/*` (mode), city dashboard militia card and banner, map layer and legend, report details |
 
-## Assumptions (confirm on review)
+## Numbers confirmed on review
+
+The owner confirmed every number and rule below on 2026-12-03, except the occupation limit, which they removed (point 6).
 
 1. Militia unit worth a basic combat unit (attack 10, life 14), floor **10** per city, flat **10** per permanent outpost, regrowing in **6 h**.
 2. Tribute policies **15 / 25 / 40 %**, with resistance bases **+1 / +2 / +4** per hour, default « Normale ».
 3. Resistance starts at **10**. The shortfall adds up to **+10/h**, and a garrison up to twice the requirement takes off up to **1.5/h**.
 4. Sabotage **`max(0.5 %, resistance × 4 % / 100)`** of combat units per hour. Carriers are spared, so there is always some attrition.
 5. A revolt multiplies the militia by **(1 + resistance / 100)**, with no terrain or fortification. A failed revolt: **−40**, a draw: **−20**, cooldown **12 h**.
-6. Occupation limit = **number of cities owned**. An occupation holds no movement slot.
+6. **No occupation limit** (owner, review): players must reinforce their garrisons anyway. An occupation holds no movement slot.
 7. Tribute stock capped at **24 h** of tribute. What is left returns to the place, up to its warehouses.
 8. The owner's combat units recruited during an occupation are **confined** to the place, and the owner's armies arriving home **halt at the door** (068 post).
 9. Relic effects and study are **suspended** in an occupied place; the theft roll happens at the start.
