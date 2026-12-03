@@ -94,7 +94,7 @@ export const MapToolbar: React.FC<Props> = ({
             />
           ))}
           <button type="button" className={buttonClass} aria-label="Zoom avant" disabled={zoom <= MIN_ZOOM_LEVEL} onClick={() => onZoom(zoom - 1)}>+</button>
-          <span className="ml-2 font-mono tabular-nums text-label" aria-label={`${rows} lignes sur ${columns} colonnes`}>{rows}×{columns}</span>
+          <span className="ml-2 font-mono tabular-nums text-label"><span aria-hidden>{rows}×{columns}</span><span className="sr-only">{rows} lignes sur {columns} colonnes</span></span>
         </div>
 
         <form className="flex flex-wrap items-center gap-2" onSubmit={submit} aria-label="Aller à des coordonnées" noValidate>

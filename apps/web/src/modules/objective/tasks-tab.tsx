@@ -30,7 +30,7 @@ const TaskCard: React.FC<{
   return (
     <li className={classNames(
       'surface-panel flex flex-col gap-2 p-3',
-      task.status === 'claimed' && 'opacity-70'
+      task.status === 'claimed' && 'opacity-80'
     )}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">

@@ -42,6 +42,9 @@ const ObjectiveStats: React.FC = () => {
       <section className={sectionClass}>
         <h3 className={headingClass}>Guide : bloqués à l'étape n</h3>
         <table className="w-full border-collapse">
+          <thead className="sr-only">
+            <tr><th scope="col">Étape</th><th scope="col">Joueurs</th></tr>
+          </thead>
           <tbody>
             {data.guide_funnel.map(entry => (
               <tr key={entry.code}>
@@ -55,6 +58,9 @@ const ObjectiveStats: React.FC = () => {
       <section className={sectionClass}>
         <h3 className={headingClass}>Tâches (7 jours)</h3>
         <table className="w-full border-collapse">
+          <thead className="sr-only">
+            <tr><th scope="col">Tâche</th><th scope="col">Réalisées / attribuées</th></tr>
+          </thead>
           <tbody>
             {data.task_completion.map(entry => (
               <tr key={entry.code}>
@@ -70,6 +76,9 @@ const ObjectiveStats: React.FC = () => {
       <section className={sectionClass}>
         <h3 className={headingClass}>Succès par palier</h3>
         <table className="w-full border-collapse">
+          <thead className="sr-only">
+            <tr><th scope="col">Succès</th><th scope="col">Joueurs</th></tr>
+          </thead>
           <tbody>
             {data.achievement_holders.map(entry => (
               <tr key={`${entry.code}-${entry.tier}`}>
@@ -172,6 +181,9 @@ export const AdminObjectivesPage: React.FC = () => {
 
           <h4 className="m-0 text-body font-semibold text-amber">Objectifs</h4>
           <table className="w-full border-collapse">
+            <thead className="sr-only">
+              <tr><th scope="col">Type</th><th scope="col">Code</th><th scope="col">État</th><th scope="col">Progression</th><th scope="col">Attribué le</th></tr>
+            </thead>
             <tbody>
               {player.data.objectives.map(row => (
                 <tr key={row.id}>

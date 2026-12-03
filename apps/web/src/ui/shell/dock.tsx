@@ -80,7 +80,7 @@ const DockButton: React.FC<DockButtonProps> = ({ entry, to, label, current, badg
             aria-hidden
             className={classNames(
               'absolute -right-1.5 -top-1.5 z-10 min-w-5 rounded-sm px-1 text-center font-mono text-caption leading-5',
-              shownBadge.alarm ? 'bg-danger-deep text-ink ring-1 ring-danger' : 'bg-copper/90 text-chrome'
+              shownBadge.alarm ? 'bg-danger-deep text-ink ring-1 ring-danger' : 'bg-copper text-plate'
             )}
           >
             {shownBadge.count > 99 ? '99+' : shownBadge.count}

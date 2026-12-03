@@ -110,7 +110,7 @@ const HordeSection: React.FC<{ event: WorldEventView, origin: MovementOrigin | n
                     <td>{city.next_wave_power ? city.next_wave_power.toLocaleString('fr-FR') : '—'}</td>
                     <td className="space-x-1">
                       {city.waves.map(wave => wave.result === null ? (
-                        <span key={wave.wave} className="text-muted" aria-label={`Vague ${wave.wave} à venir`}>·</span>
+                        <span key={wave.wave} role="img" className="text-muted" aria-label={`Vague ${wave.wave} à venir`}>·</span>
                       ) : wave.report_id ? (
                         <button
                           key={wave.wave}
@@ -122,7 +122,7 @@ const HordeSection: React.FC<{ event: WorldEventView, origin: MovementOrigin | n
                           {WAVE_GLYPH[wave.result as 'held' | 'lost']}
                         </button>
                       ) : (
-                        <span key={wave.wave} className="text-label" aria-label={`Vague ${wave.wave} en approche`}>{WAVE_GLYPH[wave.result]}</span>
+                        <span key={wave.wave} role="img" className="text-label" aria-label={`Vague ${wave.wave} en approche`}>{WAVE_GLYPH[wave.result]}</span>
                       ))}
                     </td>
                   </tr>

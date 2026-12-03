@@ -4,6 +4,7 @@ import classNames from 'classnames'
 
 import { SendableAction } from '#movement/send/search'
 import { TERRAIN_LABELS } from '#map/relief'
+import { useDialogFocus } from '#ui/dialog-focus'
 
 /** What the client knows about a cell when the player clicks it (slice 044). */
 export interface MapCellContext {
@@ -232,9 +233,32 @@ export const MapCellMenu: React.FC<MapCellMenuProps> = ({
     }
   })
 
+  // Focus goes back to the map (or whatever opened the menu) when it closes; Escape closes it. Declared before the
+  // first-item focus below, so it records the opener and not that item.
+  const onFocusKeyDown = useDialogFocus(ref, {
+    onEscape: onClose,
+    returnFocusTo: () => document.querySelector<HTMLElement>('.map-stage'),
+  })
+
   useEffect(() => {
     ref.current?.querySelector<HTMLButtonElement>('button:not([disabled])')?.focus()
   }, [ coordinates.x, coordinates.y ])
+
+  /** Menu keys (WAI-ARIA menu pattern): ↑/↓ move between the enabled items and wrap, Home/End jump, Tab leaves and closes. */
+  const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    const items = Array.from(ref.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not([disabled])') ?? [])
+    const index = items.indexOf(document.activeElement as HTMLButtonElement)
+    const move = (next: number) => {
+      event.preventDefault()
+      items[(next + items.length) % items.length]?.focus()
+    }
+    if (event.key === 'ArrowDown') move(index + 1)
+    else if (event.key === 'ArrowUp') move(index < 0 ? items.length - 1 : index - 1)
+    else if (event.key === 'Home') move(0)
+    else if (event.key === 'End') move(items.length - 1)
+    else if (event.key === 'Tab') onClose()
+    else onFocusKeyDown(event)
+  }
 
   useEffect(() => {
     const onPointerDown = (event: PointerEvent) => {
@@ -257,12 +281,7 @@ export const MapCellMenu: React.FC<MapCellMenuProps> = ({
       aria-label={`Actions sur la case (${coordinates.x}, ${coordinates.y})`}
       className="map-cell-menu absolute z-20 w-60 surface-panel border-edge p-1 shadow-lg"
       style={{ left, top }}
-      onKeyDown={event => {
-        if (event.key === 'Escape') {
-          event.stopPropagation()
-          onClose()
-        }
-      }}
+      onKeyDown={onKeyDown}
     >
       <p className="m-0 px-3 pb-1 pt-1.5 text-meta text-label">{title}</p>
       {actions.map(action => (

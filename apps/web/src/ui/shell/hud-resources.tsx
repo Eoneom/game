@@ -43,6 +43,15 @@ interface StockCounterProps {
   onToggle: () => void
 }
 
+/** Warning triangle in front of a full store's amount. */
+const FullMark: React.FC = () => (
+  <svg viewBox="0 0 12 12" width="12" height="12" className="mr-1 inline-block align-[-1px]" data-full-mark aria-hidden>
+    <path d="M6 1 11 11H1L6 1Z" fill="currentColor" />
+    <path d="M6 5v3" stroke="var(--color-plate)" strokeWidth="1.4" strokeLinecap="round" />
+    <circle cx="6" cy="9.6" r="0.75" fill="var(--color-plate)" />
+  </svg>
+)
+
 const counterClass = 'hud-counter relative flex cursor-pointer items-center gap-2 rounded-sm border px-2 py-0.5 text-left transition-colors'
 
 /**
@@ -78,6 +87,8 @@ const StockCounter: React.FC<StockCounterProps> = ({ name, icon, value, perSecon
       <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center text-label">{icon}</span>
       <span className="flex flex-col leading-none">
         <span aria-hidden className={classNames('font-mono text-body font-medium tabular-nums', full ? 'text-danger' : 'text-amber')}>
+          {/* Shape cue next to the red (accessibility pass): a full store is not told by colour alone. */}
+          {full ? <FullMark /> : null}
           {transformDecimals(Math.floor(value))}
           {limited ? (
             <span className="ml-0.5 text-caption font-normal text-label" data-capacity>/ {formatCompactAmount(capacity)}</span>

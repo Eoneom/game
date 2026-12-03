@@ -29,7 +29,7 @@ export const IncomingMovementRow: React.FC<Props> = ({ movement, now, selected, 
       }
     }}
     className={classNames(
-      'h-8 cursor-pointer border-t border-rust/30 outline-none transition hover:bg-chrome/60 focus-visible:bg-chrome/80',
+      'h-8 cursor-pointer border-t border-rust/30 transition hover:bg-chrome/60 focus-visible:bg-chrome/80 focus-visible:-outline-offset-2',
       selected ? 'bg-chrome text-amber' : 'text-amber-dim'
     )}
   >

@@ -1,8 +1,8 @@
 import React, { useState } from 'react'
 
-import { PRIVATE_SITE_OUTLINE, RELATION_ORDER, RELATION_STYLES, SITE_COLOR, WRECKAGE_COLOR, movementLegend } from '#map/helper'
+import { PRIVATE_SITE_OUTLINE, RELATION_ORDER, RELATION_STYLES, SITE_COLOR, WRECKAGE_COLOR, movementLegend, relationGlyph } from '#map/helper'
 import { FEATURE_LABELS, TERRAIN_LABELS, TERRAIN_LEGEND, terrainColor } from '#map/relief'
-import { Feature } from '@eoneom/api-client'
+import { Feature, type WorldMarkerRelation } from '@eoneom/api-client'
 import { TERRAIN_BIN_BOUNDS, TERRAIN_METRIC_LABELS, TERRAIN_RAMPS, terrainBinLabel } from '#map/overlays'
 import { MapLayers } from '#map/search'
 import { EVENT_POINT_COLOR, MIST_COLOR, STORM_COLOR } from '#map/layers/events'
@@ -27,6 +27,21 @@ const Swatch: React.FC<{ color: string; round?: boolean }> = ({ color, round }) 
     style={{ background: color }}
   />
 )
+
+/** Relation marker with its glyph, as drawn on the map (accessibility pass: not colour alone). */
+const RelationSwatch: React.FC<{ relation: WorldMarkerRelation }> = ({ relation }) => {
+  const style = RELATION_STYLES[relation]
+  const glyph = relationGlyph(relation, 8, 8, 3.6)
+  return (
+    <svg aria-hidden width="16" height="16" viewBox="0 0 16 16" className="shrink-0" data-relation-glyph={relation}>
+      <circle cx="8" cy="8" r="7" fill={style.fill} stroke={style.stroke} strokeWidth="1.5" />
+      {glyph.lines.map(([ x1, y1, x2, y2 ], index) => (
+        <line key={index} x1={x1} y1={y1} x2={x2} y2={y2} stroke={style.stroke} strokeWidth="1.8" strokeLinecap="round" />
+      ))}
+      {glyph.dot !== null ? <circle cx="8" cy="8" r={glyph.dot} fill={style.stroke} /> : null}
+    </svg>
+  )
+}
 
 /** Lines and marks of the terrain layer (slice 055). */
 const FEATURE_LEGEND: { feature: Feature; color: string; dash?: string; mark?: boolean }[] = [
@@ -69,7 +84,7 @@ export const MapLegend: React.FC<Props> = ({ layers }) => {
       <ul className="m-0 list-none space-y-1 p-0">
         {RELATION_ORDER.map(relation => (
           <li key={relation} className="flex items-center gap-2">
-            <Swatch color={RELATION_STYLES[relation].fill} round />
+            <RelationSwatch relation={relation} />
             {RELATION_STYLES[relation].label}
           </li>
         ))}

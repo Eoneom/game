@@ -253,7 +253,7 @@ Findings:
 | --- | --- | --- | --- | --- |
 | `--color-ink` | — | **#efe1bd** | 11.74 / 10.52 / 8.67 | New. Main reading text; `body` default (replaces `text-amber-dim` as the default). |
 | `--color-label` | #e0c878 | **#cdb994** | 7.95 / 7.13 / 5.88 (4.67 on copper/30) | Desaturated khaki: labels read as labels, distinct from amber values, AA on every surface. |
-| `--color-muted` | — | **#b3a07a** | 5.97 / 5.35 / 4.41 | New. **Placeholders only**, on `chrome` / `chrome-2` (fields are on `chrome`). Not allowed on `chrome-3`. |
+| `--color-muted` | — | **#b3a07a** → **#b6a37d** | 6.18 / 5.55 / 4.57 | New. Placeholders and secondary notes. Lifted to #b6a37d by the [accessibility pass](#accessibility) so it also holds 4.5 : 1 on `chrome-3` (it had spread to secondary text). |
 | `--color-edge` | — | **#9a7656** | 3.70 / 3.32 / — | New. Borders of inputs, selects, data table frames and the focus-visible fallback; ≥ 3 : 1 non-text contrast. Decorative panel borders keep `rust/40–70`. |
 | `--color-amber`, `amber-dim`, `terminal`, `danger`, `danger-deep`, `plastic`, `mushroom`, `chrome*`, `rust`, `copper` | | unchanged | see table above | `copper` stays for fills and borders (primary button), **never for text**. |
 
@@ -378,6 +378,46 @@ A later palette edit that breaks AA fails the test suite.
 - **Colour roles**: only `body`, mail bodies and inherited text moved to `text-ink`; table cells and list row names that set `text-amber` / `text-amber-dim` explicitly keep them until their screens are reworked (042–046).
 - **Density**: dense-table first columns, numeric right alignment and row heights of the spacing table are left to the screen slices.
 
+## Accessibility
+
+WCAG 2.2 AA pass over `apps/web` (December 2026), checked from the code and from automated tests in jsdom only. These rules apply to every new screen.
+
+### Rules
+
+- **Text colours are solid tokens.** No translucent text utility (`text-amber/70`, `placeholder:text-label/60`, `hover:text-x/NN`): contrast is only proven for the tokens. `disabled:` styles are exempt (inactive controls, WCAG 1.4.3).
+- **Dimmed content stays at `opacity-80` or more** (every text token keeps 4.5 : 1 on `chrome` / `chrome-2`). Lower opacity only on pictures, decorative layers, drag ghosts and disabled controls; a disabled choice dims its label, never the reason shown under it.
+- **Text on tints**: `ink`, `amber`, `label`, `danger` on `danger-deep` at 30–70 % over `chrome-2`; count badges are `text-plate` on solid `copper` (`text-chrome` on `copper/90` was 4.03 : 1).
+- **Non-text 3 : 1**: the amber focus outline on every surface, `edge` for input and textarea borders (never `rust/NN`), progress and HUD gauge fills on their tracks, map marker fills on the dark map and their glyphs on the fill.
+- **Focus is always visible**: no `outline-none` / `outline-hidden` / `outline-0`; the global `:focus-visible` amber outline stays. Focusable table rows use `focus-visible:-outline-offset-2` so the outline is not clipped.
+- **Dialogs and popups** use `useDialogFocus` (`ui/dialog-focus.ts`): focus returns to the opener on close (or to the map when the opener is gone), Escape closes, modal dialogs trap Tab. Bug report (modal, trapped), expedition dialog (focus on open, Escape), relic confirmation, cell menu. The cell menu follows the menu pattern: ↑/↓ wrap over enabled items, Home/End, Tab leaves and closes.
+- **Panels**: a screen opened from the dock (or on load) moves focus to its title, since the world sits before the panels in the tab order; closing it (×, Escape) gives focus back to the dock entry. The send wizard focuses its current step when it opens and on every step change. Shell tab order: skip link « Aller au contenu », HUD, dock, world (map toolbar, map, legend, minimap), main panel, detail panel, radio messages, chat.
+- **Clickable rows are buttons** (report and mail lists) or focusable rows with Enter (movements, routes). No `onClick` on a bare `li` / `div`.
+- **Not colour alone**: map markers carry a relation glyph (• yours, + alliance, − same faction, × enemy, □ system, from radius 7 px; drawn in the legend too); a full store shows a warning triangle next to the red amount; a cost the city cannot pay is underlined (dotted) and says « insuffisant » to screen readers; unread reports and letters say « non lu »; an unusable troop shows its restriction in text, not only in a hover title.
+- **Motion**: every looping animation class (`full-blink`, `terminal-flicker`) and the one-shot ones (`radio-message`, `dock-glow`) stop under `prefers-reduced-motion`; Tailwind `animate-pulse` always comes with `motion-reduce:animate-none`. `full-blink` now pulses the tinted background (`danger-deep` 40 → 70 %) instead of fading the text. Nothing flashes more than three times in a second.
+- **Semantics**: report sections are `h2.details-section` (styled like the old small h3) so headings never skip a level; progress bars are named (`aria-labelledby` the summary); no `aria-label` on a generic `span` / `div` / `p` without a role; every input has a label (the outpost « Nom de la ville » field had none).
+
+### Keyboard path to the map
+
+The Konva canvas is one focusable `role="application"` element: arrows pan, + / − zoom, **Enter or Space opens the cell menu** on the selected cell (else the centre cell), Escape closes the menu, then the drawer, then the selection. A cell is reached by « Aller à » (X / Y fields of the map toolbar, then Tab to the map and Enter), by « Mes emplacements » (HUD location switcher, which recentres on the chosen city or outpost), by the coordinate links of reports, movements and alliance pages, and by the « Liste des cibles » drawer (target layer). The hover card is mouse-only; its content is in the cell drawer (« Détails »).
+
+### Tests
+
+| Test | What it guards |
+| --- | --- |
+| `ui/palette-contrast.test.ts` | Extended: `muted` on `chrome-3`; text at `opacity-80`; text on `danger-deep` 30 / 40 / 60 / 70 %; requirement « actuel N »; dock badges; « Recharger »; chat author faction colours; non-text 3 : 1 (focus outline, input border, progress and gauge fills, marker fills and glyphs). |
+| `ui/a11y-guard.test.ts` | Source scan: no translucent text utility, no content opacity under 80 (allow-list for pictures and decorative layers), no removed outline, looping Tailwind animations paired with `motion-reduce`; `index.css`: every looping animation class is off under reduced motion, no animation above three flashes a second, `full-blink` never animates opacity. |
+| `ui/a11y.test.tsx` | `axe-core` (dev dependency of `@eoneom/web`) on HUD, dock, catalogue grid, queue panel with sortable rows, send wizard order step, report list and battle report, cell menu and bug report dialog; `color-contrast` (no layout in jsdom, covered by the palette test) and `region` (components rendered outside the shell) are off. Keyboard tests: bug report trap, Escape and focus return; cell menu arrows and focus return; dock → panel focus and back; report rows as buttons; full-store mark. |
+
+### Left out, on purpose
+
+- **Map keyboard navigation cell by cell**: the canvas draws hundreds of cells; arrows pan the view instead, and the paths above reach any cell. No roving focus over Konva shapes.
+- **Marker contrast on light terrain**: fills are checked on the dark map; on pale terrain the dark marker stroke and the label halo carry the edge.
+- **Headings of the main panel**: the panel title stays a styled span; each screen keeps its own h1 (several h1 on the page with the map's hidden one). Restructuring every screen is a separate pass.
+- **Disabled menu items**: cell-menu actions that cannot run stay `disabled` (skipped by ↑/↓) with their reason as visible text, rather than focusable `aria-disabled` items.
+- **Chat author menu and achievement popover**: no arrow-key navigation or focus return yet (the chat menu got valid `role="none"` items).
+- **Admin console**: only the obvious fixes (table headers, row `aria-current`); it is operator-only.
+- **Real browser check**: no screen reader or browser run was made (jsdom only); the visual effect of the colour changes was checked in the built CSS only.
+
 ## Evidence index
 
 | Area | Paths |
@@ -388,5 +428,6 @@ A later palette edit that breaks AA fails the test suite.
 | Screens | `apps/web/src/modules/{city,outpost,building,technology,troop,defense,requirement,cost,movement,communication,alliance,ranking,exchange,admin}/**` (size migration) |
 | Map | `apps/web/src/modules/map/markers.tsx` (labels 12 / 14), `modules/map/legend-overlay.tsx` (already 12) |
 | Auth | `apps/web/src/modules/auth/screen.tsx`, `login-form.tsx`, `signup-form.tsx` |
-| Guard tests | `apps/web/src/ui/typography-guard.test.ts`, `apps/web/src/ui/palette-contrast.test.ts`, `apps/web/src/ui/typography-tokens.test.tsx` |
+| Guard tests | `apps/web/src/ui/typography-guard.test.ts`, `apps/web/src/ui/palette-contrast.test.ts`, `apps/web/src/ui/typography-tokens.test.tsx`, `apps/web/src/ui/a11y-guard.test.ts`, `apps/web/src/ui/a11y.test.tsx` |
+| Accessibility | `apps/web/src/ui/dialog-focus.ts`, `ui/shell/panel.tsx`, `ui/shell/hud-resources.tsx`, `modules/map/{page,cell-menu,canvas,helper,legend}.tsx`, `modules/map/layers/markers.tsx`, `modules/communication/{bug-report/form,report/list,mail/list}.tsx`, `modules/movement/send/{index,step-order}.tsx` |
 | Assets | `apps/web/public/ui/` (`tex-scanline.png`, `tex-ember.png`, `tex-grit.png` deleted) |

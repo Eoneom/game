@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import classNames from 'classnames'
 import { CombatStrategy, Coordinates, MovementAction, OutpostType, TechnologyCode } from '@eoneom/api-client'
 
@@ -196,6 +196,13 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
     }
   }, [ state.step, step ])
 
+  // Keyboard and screen reader users land on the current step when the wizard opens and on every step change: the
+  // « Suivant » or « Retour » button they pressed may be gone.
+  const currentStepRef = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    currentStepRef.current?.focus({ preventScroll: true })
+  }, [ step ])
+
   const [ player_id, setPlayerId ] = useState<string | null>(null)
   const [ recentTargets, setRecentTargets ] = useState<RecentTarget[]>([])
   useEffect(() => {
@@ -275,6 +282,8 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
                 </button>
               ) : (
                 <span
+                  ref={current ? currentStepRef : undefined}
+                  tabIndex={current ? -1 : undefined}
                   aria-current={current ? 'step' : undefined}
                   className={classNames(
                     'inline-block rounded-sm border px-3 py-1 text-caption uppercase tracking-wider',

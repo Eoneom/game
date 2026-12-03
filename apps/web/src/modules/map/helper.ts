@@ -19,6 +19,43 @@ export const RELATION_STYLES: Record<WorldMarkerRelation, RelationStyle> = {
 
 export const RELATION_ORDER: WorldMarkerRelation[] = [ 'mine', 'ally', 'faction', 'enemy', 'system' ]
 
+/** Glyph drawn inside a settlement marker (accessibility pass, WCAG 1.4.1): the relation is not told by colour alone. */
+export const RELATION_GLYPH_NAMES: Record<WorldMarkerRelation, string> = {
+  mine: 'point',
+  ally: 'plus',
+  faction: 'trait',
+  enemy: 'croix',
+  system: 'carré',
+}
+
+/** Markers smaller than this radius (px) carry no glyph: the dots of the far zoom levels. */
+export const RELATION_GLYPH_MIN_RADIUS = 7
+
+export interface RelationGlyph {
+  /** Segments [x1, y1, x2, y2] to stroke. */
+  lines: [ number, number, number, number ][]
+  /** Radius of a filled dot at the centre, or null. */
+  dot: number | null
+}
+
+/** Geometry of the relation glyph centred on (x, y), half-size `s` (shared by the map canvas and the legend). */
+export const relationGlyph = (relation: WorldMarkerRelation, x: number, y: number, s: number): RelationGlyph => {
+  switch (relation) {
+  case 'mine':
+    return { lines: [], dot: s * 0.6 }
+  case 'ally':
+    return { lines: [ [ x - s, y, x + s, y ], [ x, y - s, x, y + s ] ], dot: null }
+  case 'faction':
+    return { lines: [ [ x - s, y, x + s, y ] ], dot: null }
+  case 'enemy':
+    return { lines: [ [ x - s, y - s, x + s, y + s ], [ x - s, y + s, x + s, y - s ] ], dot: null }
+  case 'system': {
+    const h = s * 0.75
+    return { lines: [ [ x - h, y - h, x + h, y - h ], [ x + h, y - h, x + h, y + h ], [ x + h, y + h, x - h, y + h ], [ x - h, y + h, x - h, y - h ] ], dot: null }
+  }
+  }
+}
+
 /** Short relation names for the hover card and the drawer. */
 export const RELATION_NAMES: Record<WorldMarkerRelation, string> = {
   mine: 'Vous',

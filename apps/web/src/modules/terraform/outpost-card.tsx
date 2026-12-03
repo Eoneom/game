@@ -51,7 +51,7 @@ const WorkBlock: React.FC<{ data: TerraformOutpostData }> = ({ data }) => {
   const label = `${OutpostTerraformTypeLabels[work.type]} · ${TerraformOutpostTierLabels[work.tier]}`
 
   return (
-    <div className="space-y-2" aria-label="Aménagement en cours">
+    <div role="group" className="space-y-2" aria-label="Aménagement en cours">
       <p className="m-0 text-meta text-label">{TerraformWorkStatusLabels[work.status]}</p>
       {work.status === 'paused' ? (
         <>

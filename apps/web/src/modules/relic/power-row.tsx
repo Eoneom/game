@@ -73,7 +73,7 @@ export const RelicPowerRow: React.FC<{
   const costLabel = formatRelicCost(cost)
 
   return (
-    <li className={classNames('space-y-1 border-t border-rust/30 pt-2', greyed && 'opacity-50')}>
+    <li className={classNames('space-y-1 border-t border-rust/30 pt-2', greyed && 'opacity-80')}>
       <p className="m-0 flex flex-wrap items-baseline gap-2">
         <span className="w-16 shrink-0 text-meta uppercase tracking-wide text-label">{power.revealed ? RelicPowerKindLabels[power.kind] : '???'}</span>
         <span className="text-body text-ink">{power.revealed ? power.name : RelicUnknownPowerLabels[power.kind]}</span>

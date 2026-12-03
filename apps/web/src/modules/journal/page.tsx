@@ -128,7 +128,7 @@ const ArcPage: React.FC<{ arc: Arc, relicsTab: boolean, onRead: (fragment: strin
                 onClick={() => onRead(row.fragment.id)}
                 className="flex w-full cursor-pointer items-center gap-2 rounded-sm border border-rust/40 px-3 py-2 text-left hover:border-amber"
               >
-                {row.fragment.unread && <span aria-label="non lu" className="h-2 w-2 shrink-0 rounded-full bg-amber" />}
+                {row.fragment.unread && <span role="img" aria-label="non lu" className="h-2 w-2 shrink-0 rounded-full bg-amber" />}
                 <span className="flex-1 text-body text-ink">{row.fragment.title}</span>
                 <span className="text-meta text-label">{formatDate(row.fragment.acquired_at)}</span>
               </button>

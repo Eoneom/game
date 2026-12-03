@@ -231,7 +231,7 @@ export const AdminBugReportsPage: React.FC<{
                       <tr
                         key={report.id}
                         onClick={() => onNavigate({ status, page, report: report.id })}
-                        aria-selected={search.report === report.id}
+                        aria-current={search.report === report.id ? 'true' : undefined}
                         className={classNames('cursor-pointer hover:bg-chrome/60', search.report === report.id && 'bg-chrome')}
                       >
                         <td className={cellClass}>{report.player?.name ?? '—'}</td>

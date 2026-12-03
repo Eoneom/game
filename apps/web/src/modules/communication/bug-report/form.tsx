@@ -8,6 +8,7 @@ import {
 
 import { translateError } from '#helpers/error-translations'
 import { Button } from '#ui/button'
+import { useDialogFocus } from '#ui/dialog-focus'
 import { radioInfo } from '#ui/radio/store'
 import { collectBugReportContext } from '#communication/bug-report/context'
 import { clearBugReportDraft, useBugReportDraft } from '#communication/bug-report/draft'
@@ -24,6 +25,9 @@ export const BugReportForm: React.FC<{ onClose: () => void }> = ({ onClose }) =>
   const [ context ] = useState<BugReportClientContext>(() => collectBugReportContext())
   const [ showContext, setShowContext ] = useState(false)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const dialogRef = useRef<HTMLElement>(null)
+  // Modal: Tab stays inside, Escape closes, focus goes back to the HUD button.
+  const onDialogKeyDown = useDialogFocus(dialogRef, { onEscape: onClose, trap: true })
   const titleId = useId()
   const send = useSendBugReport({
     onSuccess: () => {
@@ -59,13 +63,8 @@ export const BugReportForm: React.FC<{ onClose: () => void }> = ({ onClose }) =>
         aria-modal="true"
         aria-labelledby={titleId}
         className="surface-panel w-full max-w-xl space-y-3 border-edge p-4"
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') {
-            event.preventDefault()
-            event.stopPropagation()
-            onClose()
-          }
-        }}
+        ref={dialogRef}
+        onKeyDown={onDialogKeyDown}
       >
         <header className="flex items-center justify-between gap-2">
           <h1 id={titleId} className="m-0 text-heading text-amber">Signaler un bug</h1>
@@ -89,7 +88,7 @@ export const BugReportForm: React.FC<{ onClose: () => void }> = ({ onClose }) =>
               rows={6}
               required
               placeholder="Ce que vous faisiez, ce que vous attendiez, ce qui s'est passé"
-              className="block w-full resize-y rounded-sm border border-rust/50 bg-chrome p-2 text-body text-ink placeholder:text-label focus:border-amber focus:outline-none"
+              className="block w-full resize-y rounded-sm border border-edge bg-chrome p-2 text-body text-ink placeholder:text-label focus:border-amber"
             />
             <span className="flex justify-between text-caption text-label">
               <span>{tooShort ? `${BUG_REPORT_DESCRIPTION_MIN_LENGTH} caractères au moins` : ' '}</span>

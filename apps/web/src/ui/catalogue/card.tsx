@@ -53,13 +53,15 @@ const CostChip: React.FC<{
   short: boolean
 }> = ({ icon, value, label, short }) => (
   <span
-    className={classNames('inline-flex items-center gap-0.5 font-mono', short ? 'text-danger' : 'text-ink')}
+    className={classNames('inline-flex items-center gap-0.5 font-mono', short ? 'text-danger underline decoration-dotted decoration-2 underline-offset-4' : 'text-ink')}
     title={`${label} : ${value.toLocaleString('fr-FR')}${short ? ' (insuffisant)' : ''}`}
     data-short={short || undefined}
   >
     <span className="inline-flex text-label [&_svg]:h-4 [&_svg]:w-4" aria-hidden>{icon}</span>
     <span className="sr-only">{label}</span>
     {transformDecimals(value)}
+    {/* Not by red alone (accessibility pass): dotted underline, and words for screen readers. */}
+    {short ? <span className="sr-only"> (insuffisant)</span> : null}
   </span>
 )
 

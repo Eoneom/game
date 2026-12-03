@@ -100,7 +100,7 @@ const HudIncoming: React.FC<{ now: number }> = ({ now }) => {
 
 /** Server time (Paris) and the countdown to the daily reset at 04:00. */
 const HudClock: React.FC<{ now: number }> = ({ now }) => (
-  <div className="flex shrink-0 flex-col items-end leading-tight" aria-label="Horloge du serveur">
+  <div role="group" className="flex shrink-0 flex-col items-end leading-tight" aria-label="Horloge du serveur">
     <span className="font-mono text-heading tabular-nums text-amber" title="Heure du serveur (Paris)">{formatParisTime(now)}</span>
     <span className="font-mono text-caption tabular-nums text-label" title="Remise à zéro quotidienne à 04:00 (Paris)">
       reset {formatResetCountdown(nextDailyResetAt(now) - now)}

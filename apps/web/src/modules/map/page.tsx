@@ -339,6 +339,12 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
     } else if (event.key === '-' || event.key === '_') {
       event.preventDefault()
       navigateView(zoomTo)(zoom + 1)
+    } else if (event.key === 'Enter' || event.key === ' ') {
+      // Keyboard path to the cell menu: the selected cell (« Aller à », search, an alliance link), else the centre.
+      event.preventDefault()
+      const target = selected ?? { x: Math.round(view.center.x), y: Math.round(view.center.y) }
+      setSelected(target)
+      setMenuOpen(true)
     } else if (event.key === 'Escape') {
       // Handled here: the shell's Escape (detail, then main panel) skips prevented events (slice 057).
       if (menuOpen || drawer || selected) event.preventDefault()

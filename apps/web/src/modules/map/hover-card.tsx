@@ -85,7 +85,7 @@ export const MapHoverCard: React.FC<Props> = ({ target, anchor, stage, terrain, 
         {terrain && terrainDescription(terrain) && <p className="m-0">{terrainDescription(terrain)}</p>}
         {explored
           ? (
-            <p className="m-0 font-mono tabular-nums" aria-label="Coefficients : plastique, champignon, eau, solaire">
+            <p role="group" className="m-0 font-mono tabular-nums" aria-label="Coefficients : plastique, champignon, eau, solaire">
               ▣ {formatCoefficient(explored.plastic)} · ◍ {formatCoefficient(explored.mushroom)} · ≋ {formatCoefficient(explored.water)} · ☼ {formatCoefficient(explored.solar)}
             </p>
           )

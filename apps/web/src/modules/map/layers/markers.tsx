@@ -3,7 +3,7 @@ import type Konva from 'konva'
 import { Group, Shape } from 'react-konva'
 
 import { allianceDisplayName } from '#alliance/translations'
-import { CURRENT_LOCATION_RING, LABEL_FONT, RELATION_STYLES } from '#map/helper'
+import { CURRENT_LOCATION_RING, LABEL_FONT, RELATION_GLYPH_MIN_RADIUS, RELATION_STYLES, relationGlyph } from '#map/helper'
 import { ScreenMarker } from '#map/markers'
 
 interface Props {
@@ -14,7 +14,8 @@ interface Props {
 
 /**
  * Settlement markers in one shape (slice 044): cities as filled circles sized by their level bucket, permanent
- * outposts as diamonds, temporary ones as hollow diamonds, an amber ring on the current location.
+ * outposts as diamonds, temporary ones as hollow diamonds, an amber ring on the current location. A glyph inside tells
+ * the relation without colour (accessibility pass): point (yours), plus (alliance), bar (faction), cross (enemy), square (system).
  */
 export const MarkersLayer: React.FC<Props> = ({ markers, showLabels }) => (
   <Group listening={false}>
@@ -23,6 +24,8 @@ export const MarkersLayer: React.FC<Props> = ({ markers, showLabels }) => (
       perfectDrawEnabled={false}
       sceneFunc={(context: Konva.Context) => {
         const ctx = context._context
+        // Relation glyphs (plus, cross, bar, dot, square), batched by colour: one stroke and one fill per colour.
+        const glyphs = new Map<string, { lines: number[][], dots: number[][] }>()
         for (const marker of markers) {
           const style = RELATION_STYLES[marker.relation]
           const { x, y } = marker.center
@@ -48,6 +51,14 @@ export const MarkersLayer: React.FC<Props> = ({ markers, showLabels }) => (
             ctx.lineWidth = 2
             ctx.stroke()
           }
+          if (r >= RELATION_GLYPH_MIN_RADIUS) {
+            const color = marker.kind === 'outpost' && marker.hollow ? style.fill : style.stroke
+            const glyph = relationGlyph(marker.relation, x, y, r * (marker.kind === 'city' ? 0.45 : 0.35))
+            const batch = glyphs.get(color) ?? { lines: [], dots: [] }
+            batch.lines.push(...glyph.lines)
+            if (glyph.dot !== null) batch.dots.push([ x, y, glyph.dot ])
+            glyphs.set(color, batch)
+          }
           if (marker.current) {
             ctx.beginPath()
             ctx.arc(x, y, r + 5, 0, Math.PI * 2)
@@ -56,6 +67,29 @@ export const MarkersLayer: React.FC<Props> = ({ markers, showLabels }) => (
             ctx.stroke()
           }
         }
+        ctx.lineCap = 'round'
+        for (const [ color, batch ] of glyphs) {
+          if (batch.lines.length) {
+            ctx.beginPath()
+            for (const [ x1, y1, x2, y2 ] of batch.lines) {
+              ctx.moveTo(x1, y1)
+              ctx.lineTo(x2, y2)
+            }
+            ctx.strokeStyle = color
+            ctx.lineWidth = 2
+            ctx.stroke()
+          }
+          if (batch.dots.length) {
+            ctx.beginPath()
+            for (const [ x, y, radius ] of batch.dots) {
+              ctx.moveTo(x + radius, y)
+              ctx.arc(x, y, radius, 0, Math.PI * 2)
+            }
+            ctx.fillStyle = color
+            ctx.fill()
+          }
+        }
+        ctx.lineCap = 'butt'
         if (!showLabels) return
         ctx.font = LABEL_FONT
         ctx.textAlign = 'center'

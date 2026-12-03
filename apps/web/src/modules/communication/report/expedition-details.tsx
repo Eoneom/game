@@ -145,11 +145,11 @@ export const ExpeditionOutcome: React.FC<{ expedition: ReportExpeditionMetadata;
 export const ExpeditionReportDetails: React.FC<{ report: Report; expedition: ReportExpeditionMetadata }> = ({ report, expedition }) => (
   <LayoutDetailsContent>
     <h1>{ReportTypeLabels[report.type]}{expedition.site ? ` — ${expedition.site.name}` : ''}</h1>
-    <h3>
+    <h2 className="details-section">
       {expedition.site
         ? [ at(expedition.site.coordinates), dangerLabel(expedition.site.tier) ].filter(Boolean).join(' · ')
         : `Case ${at(report.destination)}`}
-    </h3>
+    </h2>
     {expedition.event && (
       <div className="details-block space-y-1">
         <p className="m-0 text-heading text-amber">{expedition.event.title}</p>

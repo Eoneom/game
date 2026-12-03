@@ -80,7 +80,7 @@ export const BattleWreckageSection: React.FC<{ wreckage: ReportBattleWreckage; r
   const lines = battleWreckageLines(wreckage, report.destination)
   return (
     <section aria-label="Épaves" className="space-y-1">
-      <h3>Épaves</h3>
+      <h2 className="details-section">Épaves</h2>
       <p className="details-meta">{lines.created}</p>
       {lines.hauled && (
         <>
@@ -148,7 +148,7 @@ export const CollectReportDetails: React.FC<{ report: Report }> = ({ report }) =
       <p className="details-meta">{lines.collected}</p>
       <p className="details-meta">{lines.left}</p>
       <p className="details-meta">{lines.capacity}</p>
-      <h3>Collecteurs envoyés</h3>
+      <h2 className="details-section">Collecteurs envoyés</h2>
       <ul>
         {report.troops.map(troop => (
           <li key={troop.code} className="flex items-center gap-2">

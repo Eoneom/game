@@ -37,8 +37,8 @@
   --color-label: #cdb994;
   /* Main reading text; body default (040). */
   --color-ink: #efe1bd;
-  /* Placeholders only, on chrome / chrome-2 (040). */
-  --color-muted: #b3a07a;
+  /* Placeholders and secondary notes (040); lifted from #b3a07a so it also holds 4.5:1 on chrome-3 (accessibility pass). */
+  --color-muted: #b6a37d;
   /* Input, select and data table borders; focus fallback, >= 3:1 (040). */
   --color-edge: #9a7656;
   --color-danger: #ffb4a8;
@@ -136,9 +136,11 @@
   97% { opacity: 0.75; }
 }
 
+/* Full store (slice 057): the tinted background pulses, the text never fades (contrast stays >= 4.5:1, accessibility
+   pass). One cycle per 2.4 s, far below three flashes a second; stopped under reduced motion. */
 @keyframes full-blink {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.6; }
+  0%, 100% { background-color: rgb(122 24 24 / 0.4); }
+  50% { background-color: rgb(122 24 24 / 0.7); }
 }
 
 @keyframes dock-glow {

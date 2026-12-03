@@ -85,21 +85,30 @@ export const MailList: React.FC<Props> = ({
           <li
             key={mail.id}
             className={classNames(
-              'cursor-pointer rounded-sm border p-2 transition hover:border-amber/50',
+              'rounded-sm border transition hover:border-amber/50',
               selectedMailId === mail.id && 'border-amber/60',
               mail.was_read
                 ? 'border-rust/30 bg-chrome/40 text-amber-dim'
                 : 'neon-amber motion-safe-neon border-amber/40 bg-chrome text-amber'
             )}
-            onClick={() => onMailSelect(mail.id)}
           >
-            <div className="flex justify-between gap-2 text-meta">
-              <span className="uppercase tracking-wider text-label">
-                {box === 'inbox' ? `De ${mail.sender?.name ?? GAME_LETTER_SENDER_NAME}` : `À ${mail.recipient.name}`}
+            {/* A real button (accessibility pass): the clickable row was out of reach of the keyboard. */}
+            <button
+              type="button"
+              aria-current={selectedMailId === mail.id ? 'true' : undefined}
+              className="block w-full cursor-pointer p-2 text-left"
+              onClick={() => onMailSelect(mail.id)}
+            >
+              <span className="flex justify-between gap-2 text-meta">
+                <span className="uppercase tracking-wider text-label">
+                  {box === 'inbox' ? `De ${mail.sender?.name ?? GAME_LETTER_SENDER_NAME}` : `À ${mail.recipient.name}`}
+                  {/* Unread is told in words too, not only by the amber glow. */}
+                  {mail.was_read ? null : <span className="ml-2 font-semibold normal-case tracking-normal text-amber">· non lu</span>}
+                </span>
+                <time dateTime={new Date(mail.sent_at).toISOString()}>{formatDate(mail.sent_at)}</time>
               </span>
-              <time dateTime={new Date(mail.sent_at).toISOString()}>{formatDate(mail.sent_at)}</time>
-            </div>
-            <div className="mt-1 truncate text-body">{mail.subject}</div>
+              <span className="mt-1 block truncate text-body">{mail.subject}</span>
+            </button>
           </li>
         ))}
       </ul>

@@ -94,13 +94,14 @@ export const MovementSendStepOrder: React.FC<Props> = ({
                 title={choice.disabled_reason}
                 className={classNames(
                   'flex flex-col gap-1 rounded-sm border px-3 py-2 transition',
-                  disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer',
+                  disabled ? 'cursor-not-allowed' : 'cursor-pointer',
                   selected
                     ? 'border-amber bg-chrome text-amber'
                     : 'border-rust/50 text-amber-dim hover:border-rust hover:text-amber'
                 )}
               >
-                <span className="flex items-center gap-2 text-body">
+                {/* Only the unavailable order dims; its reason below stays at full contrast. */}
+                <span className={classNames('flex items-center gap-2 text-body', disabled && 'opacity-50')}>
                   <input
                     type="radio"
                     name="movement_send_action"
@@ -165,10 +166,14 @@ export const MovementSendStepOrder: React.FC<Props> = ({
                     <tr
                       key={troop.code}
                       title={restriction ?? undefined}
-                      className={classNames('border-t border-rust/30', restriction ? 'opacity-50' : count > 0 ? 'text-amber' : 'text-amber-dim')}
+                      className={classNames('border-t border-rust/30', restriction ? 'text-label' : count > 0 ? 'text-amber' : 'text-amber-dim')}
                     >
                       <td className="px-2 py-1"><EntityThumb src={troopImageSrc(troop.code)} alt="" size="sm" /></td>
-                      <td className="px-2 py-1 text-body">{name}</td>
+                      <td className="px-2 py-1 text-body">
+                        {name}
+                        {/* The reason was a hover title only: shown in text for keyboard, touch and screen reader users. */}
+                        {restriction ? <span className="block text-caption text-danger">{restriction}</span> : null}
+                      </td>
                       <td className="px-2 py-1">{TroopRoleLabels[troop_role[troop.code]]}</td>
                       <td className="px-2 py-1">
                         <span className="flex items-center justify-end gap-2">

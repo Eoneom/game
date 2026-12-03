@@ -89,24 +89,35 @@ export const ReportList: React.FC<Props> = ({
           <li
             key={report.id}
             className={classNames(
-              'cursor-pointer rounded-sm border p-2 transition hover:border-amber/50',
+              'rounded-sm border transition hover:border-amber/50',
               report.was_read
                 ? 'border-rust/30 bg-chrome/40 text-amber-dim'
                 : 'neon-amber motion-safe-neon border-amber/40 bg-chrome text-amber'
             )}
-            onClick={() => onReportSelect(report.id)}
           >
-            <div className="flex justify-between gap-2 text-meta">
-              <span className="uppercase tracking-wider text-label">{report.type}</span>
-              <time dateTime={new Date(report.recorded_at).toISOString()}>
-                {formatDate(report.recorded_at)}
-              </time>
-            </div>
-            <div className="mt-1 flex items-center gap-2 font-mono text-body">
-              <span>{formatCoordinates(report.origin)}</span>
-              <span aria-hidden>→</span>
-              <span>{formatCoordinates(report.destination)}</span>
-            </div>
+            {/* A real button (accessibility pass): the clickable row was out of reach of the keyboard. */}
+            <button
+              type="button"
+              className="block w-full cursor-pointer p-2 text-left"
+              onClick={() => onReportSelect(report.id)}
+            >
+              <span className="flex justify-between gap-2 text-meta">
+                <span className="uppercase tracking-wider text-label">
+                  {report.type}
+                  {/* Unread is told in words too, not only by the amber glow. */}
+                  {report.was_read ? null : <span className="ml-2 font-semibold normal-case tracking-normal text-amber">· non lu</span>}
+                </span>
+                <time dateTime={new Date(report.recorded_at).toISOString()}>
+                  {formatDate(report.recorded_at)}
+                </time>
+              </span>
+              <span className="mt-1 flex items-center gap-2 font-mono text-body">
+                <span>{formatCoordinates(report.origin)}</span>
+                <span aria-hidden>→</span>
+                <span className="sr-only">vers</span>
+                <span>{formatCoordinates(report.destination)}</span>
+              </span>
+            </button>
           </li>
         ))}
       </ul>

@@ -28,7 +28,7 @@ const SpyIntel: React.FC<{ spy: ReportSpyMetadata }> = ({ spy }) => (
   <>
     {spy.troops && (
       <>
-        <h3>Troupes sur place</h3>
+        <h2 className="details-section">Troupes sur place</h2>
         {spy.troops.length ? (
           <ul>
             {spy.troops.map(troop => (
@@ -43,7 +43,7 @@ const SpyIntel: React.FC<{ spy: ReportSpyMetadata }> = ({ spy }) => (
     )}
     {spy.defenses && (
       <>
-        <h3>Défenses</h3>
+        <h2 className="details-section">Défenses</h2>
         {spy.defenses.length ? (
           <ul>
             {spy.defenses.map(defense => (
@@ -69,7 +69,7 @@ const SpyIntel: React.FC<{ spy: ReportSpyMetadata }> = ({ spy }) => (
     )}
     {spy.buildings && (
       <>
-        <h3>Bâtiments</h3>
+        <h2 className="details-section">Bâtiments</h2>
         <ul>
           {spy.buildings.map(building => (
             <li key={building.code}>{BuildingTranslations[building.code].name} — niveau {building.level}</li>
@@ -79,7 +79,7 @@ const SpyIntel: React.FC<{ spy: ReportSpyMetadata }> = ({ spy }) => (
     )}
     {spy.technologies && (
       <>
-        <h3>Technologies</h3>
+        <h2 className="details-section">Technologies</h2>
         {spy.technologies.length ? (
           <ul>
             {spy.technologies.map(technology => (

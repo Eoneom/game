@@ -1,7 +1,8 @@
-import React from 'react'
+import React, { useEffect, useRef } from 'react'
 import type { Coordinates, RelicDataResponse } from '@eoneom/api-client'
 
 import { Button } from '#ui/button'
+import { useDialogFocus } from '#ui/dialog-focus'
 import { useActivateRelic } from '#relic/hooks'
 import { formatRelicCost } from '#relic/translations'
 import type { MapRelicPower } from '#map/cell-menu'
@@ -26,8 +27,14 @@ export const RelicUseConfirm: React.FC<{
   onClose: () => void
 }> = ({ power, coordinates, onClose }) => {
   const activate = useActivateRelic()
+  const ref = useRef<HTMLDivElement>(null)
+  // Escape cancels; focus starts on « Activer » and goes back to the map on close (the cell menu that opened it is gone).
+  const onKeyDown = useDialogFocus(ref, { onEscape: onClose, returnFocusTo: () => document.querySelector<HTMLElement>('.map-stage') })
+  useEffect(() => {
+    ref.current?.querySelector<HTMLButtonElement>('button')?.focus()
+  }, [])
   return (
-    <div role="dialog" aria-label="Utiliser une relique" className="absolute bottom-4 left-1/2 z-30 w-80 -translate-x-1/2 space-y-2 surface-panel border-edge p-3 shadow-lg">
+    <div ref={ref} onKeyDown={onKeyDown} role="dialog" aria-label="Utiliser une relique" className="absolute bottom-4 left-1/2 z-30 w-80 -translate-x-1/2 space-y-2 surface-panel border-edge p-3 shadow-lg">
       <p className="m-0 text-body text-ink">
         {power.relic_name} — <span className="text-amber">{power.name}</span> sur la case ({coordinates.x}, {coordinates.y}) ?
       </p>

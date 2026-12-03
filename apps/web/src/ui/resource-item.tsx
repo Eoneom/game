@@ -29,7 +29,11 @@ export const ResourceItem: React.FC<Props> = ({ className, icon, value }) => {
       >
         {icon}
       </span>
-      <span>{value}</span>
+      {/* Shortage is not told by red alone (accessibility pass): dotted underline and words for screen readers. */}
+      <span className={className === 'danger' ? 'underline decoration-dotted decoration-2 underline-offset-4' : undefined}>
+        {value}
+        {className === 'danger' ? <span className="sr-only"> (insuffisant)</span> : null}
+      </span>
     </div>
   )
 }

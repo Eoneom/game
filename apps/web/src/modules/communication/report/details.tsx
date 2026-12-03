@@ -106,10 +106,10 @@ export const ReportDetails: React.FC<Props> = ({ report }) => {
     return (
       <LayoutDetailsContent>
         <h1>{ReportTypeLabels[report.type]}</h1>
-        <h3>Source: {formatCoordinates(report.origin)}</h3>
-        <h3>Destination: {formatCoordinates(report.destination)}</h3>
+        <h2 className="details-section">Source: {formatCoordinates(report.origin)}</h2>
+        <h2 className="details-section">Destination: {formatCoordinates(report.destination)}</h2>
         {wreckage_line && <p className="details-meta">{wreckage_line}</p>}
-        <h3>Troupes</h3>
+        <h2 className="details-section">Troupes</h2>
         <ul>
           {report.troops.map(troop => <li key={troop.code}>{TroopTranslations[troop.code].name} {troop.count}</li>)}
         </ul>
@@ -143,7 +143,7 @@ export const ReportDetails: React.FC<Props> = ({ report }) => {
           </p>
         )}
         <p className="details-meta">Les convois de la bourse ne peuvent pas être interceptés.</p>
-        <h3>Transporteurs envoyés</h3>
+        <h2 className="details-section">Transporteurs envoyés</h2>
         <ul>
           {report.troops.map(troop => (
             <li key={troop.code} className="flex items-center gap-2">
@@ -198,7 +198,7 @@ export const ReportDetails: React.FC<Props> = ({ report }) => {
             garnison ; seul leur propriétaire peut les rappeler.
           </p>
         )}
-        <h3>Troupes stationnées</h3>
+        <h2 className="details-section">Troupes stationnées</h2>
         <ul>
           {report.troops.map(troop => (
             <li key={troop.code} className="flex items-center gap-2">
@@ -260,7 +260,7 @@ export const ReportDetails: React.FC<Props> = ({ report }) => {
         {battle.perspective === 'defender' && battle.sheltered && hasResources(battle.sheltered) && (
           <p className="details-meta">Protégé par l&apos;abri : {formatResources(battle.sheltered)}</p>
         )}
-        <h3>Pertes (votre camp)</h3>
+        <h2 className="details-section">Pertes (votre camp)</h2>
         <ul>
           {report.troops.map(troop => (
             <li key={troop.code} className="flex items-center gap-2">
@@ -275,11 +275,11 @@ export const ReportDetails: React.FC<Props> = ({ report }) => {
         </ul>
         {destroyed_defenses.length > 0 && (
           <>
-            <h3>
+            <h2 className="details-section">
               {battle.perspective === 'defender'
                 ? 'Défenses détruites'
                 : battle.perspective === 'reinforcement' ? 'Défenses alliées détruites' : 'Défenses ennemies détruites'}
-            </h3>
+            </h2>
             <ul>
               {destroyed_defenses.map(defense => (
                 <li key={defense.code} className="flex items-center gap-2">
@@ -294,7 +294,7 @@ export const ReportDetails: React.FC<Props> = ({ report }) => {
             </ul>
           </>
         )}
-        <h3>Tours ({battle.rounds_played})</h3>
+        <h2 className="details-section">Tours ({battle.rounds_played})</h2>
         <table className="w-full text-body">
           <thead>
             <tr>
@@ -337,8 +337,8 @@ export const ReportDetails: React.FC<Props> = ({ report }) => {
 
   return <LayoutDetailsContent>
     <h1>{ReportTypeLabels[report.type]}</h1>
-    <h3>Source: {formatCoordinates(report.origin)}</h3>
-    <h3>Destination: {formatCoordinates(report.destination)}</h3>
+    <h2 className="details-section">Source: {formatCoordinates(report.origin)}</h2>
+    <h2 className="details-section">Destination: {formatCoordinates(report.destination)}</h2>
     {hasResources(report.resources) && (
       <p className="details-meta">
         Ressources transportées : {formatResources(report.resources)}
@@ -349,7 +349,7 @@ export const ReportDetails: React.FC<Props> = ({ report }) => {
         Ressources restantes renvoyées à l&apos;origine : {formatResources(report.remaining_resources)}
       </p>
     )}
-    <h3>Troupes</h3>
+    <h2 className="details-section">Troupes</h2>
     <ul>
       {
         report.troops.map(troop => <li key={troop.code}>

@@ -104,22 +104,22 @@ const ChatMessageRow: React.FC<{
           role="menu"
           className="absolute left-12 z-30 m-0 mt-1 list-none rounded-sm border border-rust/60 bg-chrome p-1 text-meta shadow-lg"
         >
-          <li>
+          <li role="none">
             <button type="button" role="menuitem" className="block w-full px-2 py-1 text-left text-amber hover:bg-rust/30" onClick={onProfile}>
               Voir le profil
             </button>
           </li>
-          <li>
+          <li role="none">
             <button type="button" role="menuitem" className="block w-full px-2 py-1 text-left text-amber hover:bg-rust/30" onClick={onWrite}>
               Écrire
             </button>
           </li>
-          <li>
+          <li role="none">
             <button type="button" role="menuitem" className="block w-full px-2 py-1 text-left text-amber hover:bg-rust/30" onClick={onBlock}>
               Bloquer
             </button>
           </li>
-          <li>
+          <li role="none">
             <button type="button" role="menuitem" className="block w-full px-2 py-1 text-left text-amber hover:bg-rust/30" onClick={onReport}>
               Signaler
             </button>
@@ -372,7 +372,8 @@ export const ChatPanel: React.FC = () => {
                 value={draft}
                 onChange={event => setDraft(event.target.value)}
               />
-              <span className="font-mono text-caption text-label" aria-label="Caractères">
+              <span className="font-mono text-caption text-label">
+                <span className="sr-only">Caractères : </span>
                 {draft.length}/{CHAT_BODY_MAX_LENGTH}
               </span>
               <Button

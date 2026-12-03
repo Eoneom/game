@@ -182,6 +182,18 @@ const renderMap = (onSearchChange = vi.fn(), onDetailChange = vi.fn()) => {
 }
 
 describe('MapPage (slices 044, 057)', () => {
+  it('opens the cell menu from the keyboard: Enter on the map acts on the centre cell, Escape closes it (accessibility pass)', () => {
+    renderMap()
+    const map = screen.getByRole('application')
+    map.focus()
+    fireEvent.keyDown(map, { key: 'Enter' })
+    const menu = screen.getByRole('menu', { name: /Actions sur la case/ })
+    expect(within(menu).getAllByRole('menuitem')[0]).toHaveFocus()
+    fireEvent.keyDown(menu, { key: 'Escape' })
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(map).toHaveFocus()
+  })
+
   it('opens the cell menu on a system city and hands the attack to the send wizard in the detail panel', () => {
     const onDetailChange = vi.fn()
     renderMap(vi.fn(), onDetailChange)

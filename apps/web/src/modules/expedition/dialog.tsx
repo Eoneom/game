@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect, useRef } from 'react'
 import classNames from 'classnames'
 import { Link } from '@tanstack/react-router'
 import type { ExpeditionEventView, Stance } from '@eoneom/api-client'
@@ -6,6 +6,7 @@ import type { ExpeditionEventView, Stance } from '@eoneom/api-client'
 import { useNow } from '#hook/now'
 import { translateError } from '#helpers/error-translations'
 import { EntityThumb } from '#ui/entity-thumb'
+import { useDialogFocus } from '#ui/dialog-focus'
 import { TroopTranslations } from '#troop/translations'
 import { useGetReport } from '#communication/report/hooks'
 import { ExpeditionOutcome } from '#communication/report/expedition-details'
@@ -57,6 +58,12 @@ export const ExpeditionDialog: React.FC<{ siteEventId: string; onClose: () => vo
   const { data: view, error, isPending } = useExpeditionEvent(siteEventId)
   const choose = useChooseExpeditionChoice(siteEventId)
   const now = useNow()
+  const dialogRef = useRef<HTMLElement>(null)
+  // Escape closes (the shell leaves Escape inside a dialog alone); focus lands on the dialog and goes back on close.
+  const onKeyDown = useDialogFocus(dialogRef, { onEscape: onClose })
+  useEffect(() => {
+    dialogRef.current?.focus()
+  }, [])
 
   let body: React.ReactNode
   if (isPending) {
@@ -113,7 +120,7 @@ export const ExpeditionDialog: React.FC<{ siteEventId: string; onClose: () => vo
 
   return (
     <div className="flex flex-1 items-start justify-center p-4">
-      <section role="dialog" aria-modal="false" aria-labelledby="expedition-dialog-title" className="surface-panel w-full max-w-2xl space-y-4 border-edge p-4">
+      <section ref={dialogRef} tabIndex={-1} onKeyDown={onKeyDown} role="dialog" aria-modal="false" aria-labelledby="expedition-dialog-title" className="surface-panel w-full max-w-2xl space-y-4 border-edge p-4">
         <header className="flex items-center justify-between gap-2">
           <h1 id="expedition-dialog-title" className="m-0 text-heading text-amber">Expédition</h1>
           <button type="button" onClick={onClose} className="cursor-pointer rounded-sm border border-rust/50 px-2 py-1 text-meta text-amber-dim hover:text-amber">Fermer</button>

@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useId } from 'react'
 
 import { formatDurationMmSs } from '#helpers/transform'
 
@@ -15,13 +15,14 @@ export const CountdownProgress: React.FC<CountdownProgressProps> = ({
   remainingSeconds,
   doneLabel = 'Terminé'
 }) => {
+  const summaryId = useId()
   const timeLabel = formatDurationMmSs(remainingSeconds)
   const complete = remainingSeconds <= 0
   const fillPct = Math.min(100, Math.max(0, elapsedProgress * 100))
 
   return (
     <div className="countdown-progress space-y-1 rounded-sm border border-rust/40 bg-chrome/60 p-2">
-      <p className="countdown-progress__summary m-0 text-meta text-amber-dim">{summary}</p>
+      <p id={summaryId} className="countdown-progress__summary m-0 text-meta text-amber-dim">{summary}</p>
       {complete ? (
         <p className="countdown-progress__time m-0 text-body text-terminal" aria-live="polite">
           {doneLabel}
@@ -30,6 +31,7 @@ export const CountdownProgress: React.FC<CountdownProgressProps> = ({
         <>
           <div
             role="progressbar"
+            aria-labelledby={summaryId}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={Math.round(elapsedProgress * 100)}

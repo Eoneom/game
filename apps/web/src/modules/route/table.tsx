@@ -46,7 +46,7 @@ export const RouteTable: React.FC<Props> = ({ routes, now, selectedId, onSelect,
               }
             }}
             className={classNames(
-              'cursor-pointer border-t border-rust/30 outline-none transition hover:bg-chrome/60 focus-visible:bg-chrome/80',
+              'cursor-pointer border-t border-rust/30 transition hover:bg-chrome/60 focus-visible:bg-chrome/80 focus-visible:-outline-offset-2',
               selected ? 'bg-chrome text-amber' : 'text-amber-dim'
             )}
           >

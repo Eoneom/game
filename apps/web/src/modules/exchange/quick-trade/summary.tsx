@@ -33,7 +33,7 @@ export const QuickTradeSummary: React.FC<{
   const total = lots !== null && price !== null ? lots * price : null
 
   return (
-    <dl className={classNames('m-0', stale && 'opacity-60')} aria-live="polite" aria-busy={stale || undefined}>
+    <dl className={classNames('m-0', stale && 'opacity-80')} aria-live="polite" aria-busy={stale || undefined}>
       <Line label="Total">
         {total === null
           ? '—'

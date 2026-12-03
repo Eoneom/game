@@ -30,7 +30,7 @@ const RunningProject: React.FC<{ data: TerraformCityData }> = ({ data }) => {
   })
   if (!project) return null
   return (
-    <div className="space-y-2" aria-label="Chantier en cours">
+    <div role="group" className="space-y-2" aria-label="Chantier en cours">
       <CountdownProgress
         summary={(
           <span className="text-body text-amber">
