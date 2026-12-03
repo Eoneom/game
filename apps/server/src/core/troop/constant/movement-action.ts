@@ -22,4 +22,11 @@ export enum MovementAction {
    * improvement order only. The work starts on arrival and the carriers come home empty.
    */
   TERRAFORM = 'terraform',
+  /**
+   * « Intercepter » (slice 068): an army sent to wait on a cell of a visible hostile movement's path (the meeting
+   * cell, computed by the server) and fight it there. `movement.target_movement_id` names the target.
+   */
+  INTERCEPT = 'intercept',
+  /** « Embuscade » (slice 068): an army sent to a cell where it attacks every hostile movement crossing it. */
+  AMBUSH = 'ambush',
 }

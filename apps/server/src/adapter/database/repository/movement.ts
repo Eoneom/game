@@ -30,6 +30,40 @@ export class PostgresMovementRepository
     return this.findByIdOrThrow(id)
   }
 
+  async getByIdForUpdate(id: string): Promise<MovementEntity> {
+    const row = await this.db
+      .selectFrom('movement')
+      .selectAll()
+      .where('id', '=', id)
+      .forUpdate()
+      .executeTakeFirst()
+    if (!row) {
+      throw new Error(TroopError.MOVEMENT_NOT_FOUND)
+    }
+    return this.buildFromRow(row)
+  }
+
+  async listByTarget({ target_movement_id }: { target_movement_id: string }): Promise<MovementEntity[]> {
+    const rows = await this.db
+      .selectFrom('movement')
+      .selectAll()
+      .where('target_movement_id', '=', target_movement_id)
+      .execute()
+    return rows.map(row => this.buildFromRow(row))
+  }
+
+  async listInterceptionsAimedAt({ player_id }: { player_id: string }): Promise<MovementEntity[]> {
+    const rows = await this.db
+      .selectFrom('movement')
+      .innerJoin('movement as target', 'target.id', 'movement.target_movement_id')
+      .selectAll('movement')
+      .where('movement.action', '=', MovementAction.INTERCEPT)
+      .where('target.player_id', '=', player_id)
+      .where('movement.player_id', '!=', player_id)
+      .execute()
+    return rows.map(row => this.buildFromRow(row))
+  }
+
   async list({ player_id }: { player_id: string }): Promise<MovementEntity[]> {
     const rows = await this.db
       .selectFrom('movement')
@@ -131,6 +165,9 @@ export class PostgresMovementRepository
       world_event_id: row.world_event_id,
       path: row.path,
       route_id: row.route_id,
+      leg_started_at: fromTimestamp(row.leg_started_at),
+      leg_start_cost: Number(row.leg_start_cost ?? 0),
+      target_movement_id: row.target_movement_id,
     })
   }
 
@@ -159,6 +196,9 @@ export class PostgresMovementRepository
       world_event_id: entity.world_event_id,
       path: entity.path,
       route_id: entity.route_id,
+      leg_started_at: toTimestamp(entity.leg_started_at),
+      leg_start_cost: entity.leg_start_cost,
+      target_movement_id: entity.target_movement_id,
     }
   }
 }

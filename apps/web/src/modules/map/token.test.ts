@@ -21,6 +21,11 @@ const own = (overrides: Partial<MovementItem> = {}): MovementItem => ({
   troops: [],
   site: null,
   site_event: null,
+  leg_departure_at: overrides.departure_at ?? 1_000,
+  leg_start_index: 0,
+  paused_until: null,
+  target_movement_id: null,
+  controls: { can_halt: false, can_redirect: false, reason: null },
   ...overrides,
 })
 

@@ -62,6 +62,8 @@ const response_mapper = ({
   map,
   contact,
   territory_passage,
+  territory_post,
+  interception,
   rebase,
 }: CommunicationGetReportQueryResponse): CommunicationGetReportDataResponse => {
   const report_response: CommunicationGetReportDataResponse = {
@@ -103,6 +105,8 @@ const response_mapper = ({
     ...(map ? { map } : {}),
     ...(contact ? { contact } : {}),
     ...(territory_passage ? { territory_passage } : {}),
+    ...(territory_post ? { territory_post } : {}),
+    ...(interception ? { interception } : {}),
     ...(rebase ? { rebase } : {}),
   }
 

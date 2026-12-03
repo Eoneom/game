@@ -14,6 +14,8 @@ import type {
   RouteTripOutcome,
 } from '#core/route/type'
 import type { MovementEntity } from '#core/troop/movement/entity'
+import type { TroopCode } from '#core/troop/constant/code'
+import type { TroopCount } from '#core/troop/type'
 import { id } from '#shared/identification'
 
 /**
@@ -251,4 +253,103 @@ export async function onRouteOutpostSettled({
       id: city_id,
     },
   })
+}
+
+/** The route's carriers minus `removed`, per code. */
+const withoutCarriers = (assigned: { code: TroopCode, count: number }[], removed: TroopCount[]): { code: TroopCode, count: number }[] => assigned
+  .map(carrier => ({
+    code: carrier.code,
+    count: carrier.count - (removed.find(entry => entry.code === carrier.code)?.count ?? 0),
+  }))
+  .filter(carrier => carrier.count > 0)
+
+/**
+ * Slice 068 §3.1: a route trip (or its carriers' return) halted or redirected by its owner leaves its route: its
+ * carriers leave the assignment, `on_trip` is cleared (the 061 check never reads it as « Convoi perdu »), and an
+ * outbound trip pauses the route (« Convoi détourné »); a route left with no carrier pauses (« Plus de transporteurs »).
+ */
+export async function onRouteTripDiverted({
+  movement,
+  carriers,
+}: {
+  movement: MovementEntity
+  carriers: TroopCount[]
+}): Promise<void> {
+  if (!movement.route_id) {
+    return
+  }
+  const repository = Factory.getRepository()
+  const route = await repository.resource_route.findById(movement.route_id)
+  if (!route) {
+    return
+  }
+  const left = withoutCarriers(route.carriers, carriers)
+  await repository.resource_route.save({
+    ...route,
+    carriers: left,
+    on_trip: false,
+  })
+  if (left.length === 0) {
+    await pauseRoutes({
+      routes: [ route ],
+      reason: 'no_carriers',
+    })
+  } else if (!movement.is_return) {
+    await pauseRoutes({
+      routes: [ route ],
+      reason: 'convoy_diverted',
+    })
+  } else {
+    emitRouteUpdated({
+      player_id: route.player_id,
+      route_id: route.id,
+      event: 'updated',
+    })
+  }
+}
+
+/**
+ * Slice 068 §8.4: carriers of a route trip lost in a field battle leave the route at once; a trip wiped out pauses the
+ * route with `convoy_lost` (its battle report tells the story).
+ */
+export async function onRouteTripLosses({
+  movement,
+  lost,
+  wiped,
+}: {
+  movement: MovementEntity
+  lost: TroopCount[]
+  wiped: boolean
+}): Promise<void> {
+  if (!movement.route_id) {
+    return
+  }
+  const repository = Factory.getRepository()
+  const route = await repository.resource_route.findById(movement.route_id)
+  if (!route) {
+    return
+  }
+  const left = withoutCarriers(route.carriers, lost)
+  await repository.resource_route.save({
+    ...route,
+    carriers: wiped ? [] : left,
+    on_trip: wiped ? false : route.on_trip,
+  })
+  if (wiped) {
+    await pauseRoutes({
+      routes: [ route ],
+      reason: 'convoy_lost',
+    })
+  } else if (left.length === 0) {
+    await pauseRoutes({
+      routes: [ route ],
+      reason: 'no_carriers',
+    })
+  } else {
+    emitRouteUpdated({
+      player_id: route.player_id,
+      route_id: route.id,
+      event: 'updated',
+    })
+  }
 }

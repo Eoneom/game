@@ -5,7 +5,9 @@ import { CombatStrategy, MovementAction, TroopCode, TroopRole, troop_role } from
 import { EntityThumb } from '#ui/entity-thumb'
 import { TroopTranslations } from '#troop/translations'
 import { troopImageSrc } from '#troop/image'
-import { ActionChoice, DestinationKind, NO_ACTION_ON_FRIENDLY, troopRestriction } from '#movement/send/actions'
+import { ActionChoice, DestinationKind, NO_ACTION_ON_FRIENDLY, isCombatOrder, troopRestriction } from '#movement/send/actions'
+import { CargoIcons } from '#movement/cargo-icons'
+import { formatTroopLines } from '#movement/format'
 import { MovementSendCargo, SendableAction, TroopSelection } from '#movement/send/search'
 import { MovementSendTroopInput } from '#movement/send/troops/input'
 import { MovementSendResources } from '#movement/send/resources'
@@ -49,6 +51,8 @@ interface Props {
   /** « Récupérer » (slice 048): carriers' capacity in units against the wreckage last seen, `null` when unknown. */
   collect?: { capacity: number; known_total: number | null } | null
   blockers: string[]
+  /** « Modifier » (slice 068 §5): the movement's troops and cargo, shown but not editable. */
+  locked?: boolean
 }
 
 /** Step 2 (slice 045): the action first (what the destination allows), then the troops it accepts. */
@@ -73,6 +77,7 @@ export const MovementSendStepOrder: React.FC<Props> = ({
   onStanceChange,
   collect = null,
   blockers,
+  locked = false,
 }) => {
   if (kind === 'friendly' && choices.length === 0) {
     return <p className="m-0 text-body text-danger">{NO_ACTION_ON_FRIENDLY}</p>
@@ -123,7 +128,15 @@ export const MovementSendStepOrder: React.FC<Props> = ({
         </div>
       </fieldset>
 
-      {action && (
+      {action && locked && (
+        <section className="space-y-1" aria-label="Troupes">
+          <h3 className="m-0 field-label">Troupes et cargaison (inchangées)</h3>
+          <p className="m-0 text-body text-amber-dim">{formatTroopLines(troops) || '—'}</p>
+          <p className="m-0 text-body text-amber-dim">Cargaison : <CargoIcons resources={cargo} /></p>
+        </section>
+      )}
+
+      {action && !locked && (
         <section className="space-y-2" aria-label="Troupes">
           <div className="flex items-center justify-between gap-2">
             <h3 className="m-0 field-label">Troupes</h3>
@@ -205,7 +218,7 @@ export const MovementSendStepOrder: React.FC<Props> = ({
         </section>
       )}
 
-      {(action === MovementAction.TRANSPORT || action === MovementAction.CARAVAN) && (
+      {!locked && (action === MovementAction.TRANSPORT || action === MovementAction.CARAVAN) && (
         <MovementSendResources
           cargo={cargo}
           max={cargoMax}
@@ -220,7 +233,7 @@ export const MovementSendStepOrder: React.FC<Props> = ({
         <MovementSendCollectCapacity capacity={collect.capacity} knownTotal={collect.known_total} />
       )}
 
-      {action === MovementAction.ATTACK && (
+      {isCombatOrder(action) && (
         <MovementCreateCombatStrategy strategy={strategy} onChange={onStrategyChange} />
       )}
 

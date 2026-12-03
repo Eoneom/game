@@ -3,7 +3,7 @@ import { territoryKey } from '#app/port/territory'
 import { GenericQuery } from '#query/generic'
 import { isPassageCandidate } from '#app/command/territory/passage'
 import { TerritoryError } from '#core/territory/error'
-import { TerritoryService } from '#core/territory/service'
+import { loadMovementTimeline } from '#app/command/troop/movement/timeline'
 import { TroopError } from '#core/troop/error'
 import type { MovementEntity } from '#core/troop/movement/entity'
 import { decodePath } from '#core/world/path/encoding'
@@ -47,13 +47,7 @@ export class TerritoryPassagePositionQuery extends GenericQuery<TerritoryPassage
       throw new Error(TerritoryError.PASSAGE_NOT_VISIBLE)
     }
     const path = decodePath(movement.path)
-    const cumulative = await Factory.getRoutePort().cumulativeCosts(path)
-    const current = path[TerritoryService.indexAt({
-      started_at: movement.started_at,
-      arrive_at: movement.arrive_at,
-      cumulative,
-      at,
-    })]
+    const current = path[(await loadMovementTimeline(movement)).positionAt(at).index]
     if (!current || Factory.getWorldEventService().isMisted(current, at)) {
       throw new Error(TerritoryError.PASSAGE_NOT_VISIBLE)
     }

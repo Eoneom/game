@@ -20,10 +20,22 @@ import { now } from '#shared/time'
 import { scaleGameDurationMs } from '#shared/game-time-scale'
 import { FIELD_POST_LOCAL_EXPLORE_MS } from '#core/troop/post/constant'
 import { visibleTerritoryAt } from '#app/query/world/territory'
+import {
+  planInterception,
+  resolveInterceptTarget,
+} from '#app/command/troop/movement/intercept'
+import { loadMovementTimeline } from '#app/command/troop/movement/timeline'
+import { REDIRECT_REGROUP_MS } from '#core/troop/post/constant'
+import { TroopError } from '#core/troop/error'
 
 export interface TroopMovementEstimateQueryRequest {
   origin: Coordinates
-  destination: Coordinates
+  /** Not needed for an `intercept`: the meeting cell is computed (slice 068 §6.2). */
+  destination?: Coordinates
+  /** The target of an `intercept` (slice 068). */
+  target_movement_id?: string
+  /** A redirection preview (slice 068 §5): the origin becomes the movement's current cell, regrouping included. */
+  movement_id?: string
   troop_codes: TroopCode[]
   troops?: TroopCount[]
   player_id: string
@@ -60,6 +72,11 @@ export interface TroopMovementEstimateQueryResponse {
    * (slice 065). No owner is named.
    */
   crosses_foreign_territory: boolean
+  /** An `intercept`'s meeting (slice 068 §6.2); `null` when too slow or for another action. */
+  interception: { coordinates: Coordinates, meet_at: number, arrive_at: number, wait_ms: number } | null
+  intercept_error: 'too_slow' | null
+  /** Seconds of regrouping before a redirected movement sets off (included in `duration`); 0 otherwise. */
+  regroup: number
 }
 
 export class TroopMovementEstimateQuery extends GenericQuery<TroopMovementEstimateQueryRequest, TroopMovementEstimateQueryResponse> {
@@ -68,14 +85,52 @@ export class TroopMovementEstimateQuery extends GenericQuery<TroopMovementEstima
   }
 
   protected async get({
-    origin,
-    destination,
+    origin: requested_origin,
+    destination: requested_destination,
+    target_movement_id,
+    movement_id,
     troop_codes,
     troops = [],
     player_id,
     resources,
     action,
   }: TroopMovementEstimateQueryRequest): Promise<TroopMovementEstimateQueryResponse> {
+    const at = now()
+    let origin = requested_origin
+    let regroup_ms = 0
+    if (movement_id) {
+      // Redirection preview (slice 068 §5): from the last cell entered, after the regrouping.
+      const movement = await this.repository.movement.getById(movement_id)
+      if (!movement.isOwnedBy(player_id) || movement.arrive_at === null || movement.arrive_at <= at) {
+        throw new Error(TroopError.MOVEMENT_NOT_FOUND)
+      }
+      origin = (await loadMovementTimeline(movement)).positionAt(at).cell
+      regroup_ms = scaleGameDurationMs(REDIRECT_REGROUP_MS)
+    }
+    let meeting: { meet_at: number } | null = null
+    let destination = requested_destination
+    if (action === MovementAction.INTERCEPT) {
+      const target = await resolveInterceptTarget({
+        player_id,
+        target_movement_id,
+        at,
+      })
+      const planned = await planInterception({
+        player_id,
+        origin,
+        troop_codes,
+        target,
+        at: at + regroup_ms,
+      })
+      if (!planned) {
+        return this.tooSlow(origin)
+      }
+      meeting = planned.meeting
+      destination = planned.meeting.cell
+    }
+    if (!destination) {
+      throw new Error(TroopError.MOVEMENT_NOT_FOUND)
+    }
     await this.repository.cell.getCell({ coordinates: origin })
     const destination_cell = await this.repository.cell.getCell({ coordinates: destination })
 
@@ -157,7 +212,22 @@ export class TroopMovementEstimateQuery extends GenericQuery<TroopMovementEstima
     })
     const crosses_foreign_territory = [ ...territory.values() ].some(owner => owner.relation !== 'mine' && owner.relation !== 'ally')
 
+    const arrive_at = at + regroup_ms + duration
+    if (meeting && arrive_at >= meeting.meet_at) {
+      return this.tooSlow(origin)
+    }
+
     return {
+      interception: meeting
+        ? {
+          coordinates: destination,
+          meet_at: meeting.meet_at,
+          arrive_at,
+          wait_ms: meeting.meet_at - arrive_at,
+        }
+        : null,
+      intercept_error: null,
+      regroup: regroup_ms / 1000,
       site,
       crosses_foreign_territory,
       distance,
@@ -170,7 +240,7 @@ export class TroopMovementEstimateQuery extends GenericQuery<TroopMovementEstima
         road_steps: route.road_steps,
       },
       speed,
-      duration: duration / 1000,
+      duration: (regroup_ms + duration) / 1000,
       transport_capacity,
       destination_capacity_exceeded,
       modifiers: {
@@ -179,6 +249,36 @@ export class TroopMovementEstimateQuery extends GenericQuery<TroopMovementEstima
         carrier_capacity_multiplier: logistics.transport_capacity,
         relic_speed_multiplier,
       },
+    }
+  }
+
+  /** An `intercept` that cannot reach any cell of the target's path in time (slice 068 §6.2). */
+  private tooSlow(origin: Coordinates): TroopMovementEstimateQueryResponse {
+    return {
+      distance: 0,
+      path: [ [
+        origin.x,
+        origin.y,
+      ] ],
+      route: {
+        steps: 0,
+        road_steps: 0,
+      },
+      duration: 0,
+      speed: 0,
+      transport_capacity: 0,
+      destination_capacity_exceeded: false,
+      modifiers: {
+        propulsion_level: 0,
+        non_combat_speed_multiplier: 1,
+        carrier_capacity_multiplier: 1,
+        relic_speed_multiplier: 1,
+      },
+      site: null,
+      crosses_foreign_territory: false,
+      interception: null,
+      intercept_error: 'too_slow',
+      regroup: 0,
     }
   }
 

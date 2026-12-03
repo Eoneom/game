@@ -247,6 +247,7 @@ export const ACHIEVEMENT_COPY: Record<AchievementCode, AchievementCopy> = {
   assiduous: { name: 'Assidu', measure: 'tâches du jour récupérées' },
   guide_complete: { name: 'Diplômé des ruines', measure: 'Guide terminé' },
   craftsman: { name: 'Homme de métier', measure: 'commandes de guilde livrées' },
+  ambusher: { name: 'Embusqué', measure: 'rencontres gagnées en campagne' },
 }
 
 export const ACHIEVEMENT_TIER_LABELS: Record<AchievementTier, string> = {

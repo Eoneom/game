@@ -24,6 +24,7 @@ import type { MovementEntity } from '#core/troop/movement/entity'
 import { FieldPostService } from '#core/troop/post/service'
 import { TroopError } from '#core/troop/error'
 import { decodePath } from '#core/world/path/encoding'
+import { loadMovementTimeline } from '#app/command/troop/movement/timeline'
 import type { Coordinates } from '#core/world/value/coordinates'
 import { scaleGameDurationMs } from '#shared/game-time-scale'
 import { id } from '#shared/identification'
@@ -96,7 +97,7 @@ async function schedulePassagesFrom({
   if (humans.size === 0) {
     return 0
   }
-  const cumulative = await Factory.getRoutePort().cumulativeCosts(path)
+  const timeline = await loadMovementTimeline(movement)
   let scheduled = 0
   for (const [
     owner_player_id,
@@ -105,12 +106,7 @@ async function schedulePassagesFrom({
     if (!humans.has(owner_player_id)) {
       continue
     }
-    const entry_at = TerritoryService.timeAt({
-      started_at: movement.started_at,
-      arrive_at: movement.arrive_at,
-      cumulative,
-      index,
-    })
+    const entry_at = timeline.entryAt(index)
     await Factory.getJobQueue().scheduleTerritoryPassage({
       movement_id: movement.id,
       owner_player_id,
@@ -158,13 +154,7 @@ export async function rescheduleTerritoryPassages({
       continue
     }
     const path = decodePath(movement.path)
-    const cumulative = await Factory.getRoutePort().cumulativeCosts(path)
-    const current = TerritoryService.indexAt({
-      started_at: movement.started_at,
-      arrive_at: movement.arrive_at,
-      cumulative,
-      at,
-    })
+    const current = (await loadMovementTimeline(movement)).positionAt(at).index
     if (!path.slice(Math.max(1, current)).some(cell => changed.has(territoryKey(cell)))) {
       continue
     }
@@ -282,14 +272,14 @@ export async function sendTerritoryPassageAlert({
     if (indices.length === 0) {
       return null
     }
-    const cumulative = await Factory.getRoutePort().cumulativeCosts(path)
-    const first = indices[0]
-    const entry_at = TerritoryService.timeAt({
-      started_at: movement.started_at,
-      arrive_at: movement.arrive_at,
-      cumulative,
-      index: first,
-    })
+    const timeline = await loadMovementTimeline(movement)
+    const current = timeline.positionAt(at).index
+    // Cells behind the current one were left on an earlier leg (slice 068 redirection): only the rest counts.
+    const first = indices.find(index => index >= current)
+    if (first === undefined) {
+      return null
+    }
+    const entry_at = timeline.entryAt(first)
     if (entry_at > at) {
       // Cells changed hands: the first entry is later now.
       await Factory.getJobQueue().scheduleTerritoryPassage({

@@ -22,6 +22,8 @@ const DETAIL_KINDS = [
   'player',
   // Slice 061: a resource route (`<id>`), the new-route form (`new`, `new:<kind>:<id>`) or an edit (`edit:<id>`).
   'route',
+  // Slice 068: a foreign movement in view on the map (« Intercepter »).
+  'sighting',
 ] as const
 type DetailKind = typeof DETAIL_KINDS[number]
 

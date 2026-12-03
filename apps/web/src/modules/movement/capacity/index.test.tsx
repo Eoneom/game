@@ -16,9 +16,9 @@ describe('MovementCapacityReadout', () => {
     expect(screen.getByText(/Mouvements/)).toHaveClass('text-danger')
   })
 
-  it('says how many slots the reconnaissances hold (slice 064)', () => {
+  it('says how many slots the field posts hold (slices 064 / 068)', () => {
     render(<MovementCapacityReadout used={4} limit={7} posts={2} />)
 
-    expect(screen.getByText(/Mouvements/)).toHaveTextContent('Mouvements 4 / 7 dont 2 en reconnaissance')
+    expect(screen.getByText(/Mouvements/)).toHaveTextContent('Mouvements 4 / 7 dont 2 sur le terrain')
   })
 })

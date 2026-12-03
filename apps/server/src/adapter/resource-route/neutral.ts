@@ -19,6 +19,14 @@ export class NeutralResourceRoutePort implements ResourceRoutePort {
     return undefined
   }
 
+  async onTripDiverted(): Promise<void> {
+    return undefined
+  }
+
+  async onTripLosses(): Promise<void> {
+    return undefined
+  }
+
   async onAllianceSplit(): Promise<void> {
     return undefined
   }

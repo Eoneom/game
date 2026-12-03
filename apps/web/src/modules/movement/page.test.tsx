@@ -53,6 +53,11 @@ const movement = (overrides: Partial<MovementItem>): MovementItem => ({
   troops: [ { code: TroopCode.EXPLORER, count: 2 } ],
   site: null,
   site_event: null,
+  leg_departure_at: 0,
+  leg_start_index: 0,
+  paused_until: null,
+  target_movement_id: null,
+  controls: { can_halt: false, can_redirect: false, reason: null },
   ...overrides,
 })
 
@@ -60,6 +65,8 @@ const incoming: TroopIncomingMovement = {
   id: 'i1',
   target: { kind: 'city', id: 'c1', name: 'Alpha', coordinates: { x: 3, y: 4 } },
   arrive_at: NOW + 120_000,
+  kind: 'attack',
+  target_movement_id: null,
   attacker: { name: 'Brute', faction_code: FactionCode.THE_ASH_LITURGY },
 }
 

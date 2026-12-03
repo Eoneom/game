@@ -1,6 +1,7 @@
 import { DefenseCode, ReportBattleMetadata, ReportType, Terrain } from '@eoneom/api-client'
 import { TERRAIN_LABELS } from '#map/relief'
 import { DefenseTranslations } from '#defense/translations'
+import { formatCoordinates } from '#helpers/coordinates'
 
 export const ReportTypeLabels: Record<ReportType, string> = {
   [ReportType.EXPLORATION]: 'Exploration',
@@ -22,6 +23,42 @@ export const ReportTypeLabels: Record<ReportType, string> = {
   [ReportType.TERRAFORM]: 'Terraformation',
   [ReportType.CONTACT]: 'Premier contact',
   [ReportType.TERRITORY_PASSAGE]: 'Passage sur votre territoire',
+  [ReportType.TERRITORY_POST]: 'Troupes sur votre territoire',
+  [ReportType.INTERCEPTION]: 'Interception',
+}
+
+/**
+ * Field encounter titles (slice 068 §10): post side « Interception réussie en (x, y) » / « Embuscade en (x, y) »;
+ * movement side « Vos troupes ont été interceptées » / « … sont tombées dans une embuscade ». `null` for a 024 attack.
+ */
+export const battleReportTitle = ({
+  context,
+  perspective,
+  cell,
+}: {
+  context?: ReportBattleMetadata['context']
+  perspective: ReportBattleMetadata['perspective']
+  cell: { x: number, y: number }
+}): string | null => {
+  if (!context || context === 'attack') return null
+  const where = formatCoordinates(cell)
+  if (perspective === 'attacker') {
+    return context === 'interception' ? `Interception réussie en ${where}` : `Embuscade en ${where}`
+  }
+  return context === 'interception' ? 'Vos troupes ont été interceptées' : 'Vos troupes sont tombées dans une embuscade'
+}
+
+const MINUTE_MS = 60_000
+
+/** « Elles poursuivent leur route (retard 5 min) » / « Elles ont été anéanties », read from the movement's side. */
+export const encounterLine = (
+  perspective: ReportBattleMetadata['perspective'],
+  encounter: NonNullable<ReportBattleMetadata['encounter']>
+): string => {
+  const subject = perspective === 'attacker' ? 'Les troupes rencontrées' : 'Elles'
+  return encounter.movement_continued
+    ? `${subject} poursuivent leur route (retard ${Math.max(1, Math.round(encounter.delay_ms / MINUTE_MS))} min)`
+    : `${subject} ont été anéanties`
 }
 
 export type BattleResultKind = 'victory' | 'defeat' | 'draw'

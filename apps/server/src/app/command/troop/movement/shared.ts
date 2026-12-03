@@ -152,6 +152,11 @@ export async function createTripHome({
       execute_at: arrive_at,
     })
   }
+  // Slice 068: return trips cross ambushes too.
+  await Factory.getFieldPort().onMovementPlanned({
+    movement,
+    at: start_at,
+  })
 
   return {
     movement,

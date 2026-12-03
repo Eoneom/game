@@ -47,6 +47,10 @@ export interface GuildPort {
   /** Salvage and repatriation: the collected wreckage leaves for the requester's city instead of home. */
   onCollected(args: { player_id: string, movement: MovementEntity, troops: TroopEntity[], collected: Resource, arrived_at: number }): Promise<boolean>
   onStationed(args: { player_id: string, city_id: string, arrived_at: number }): Promise<void>
+  /** Slice 068: the movement carries a taken job's goods to its requester (it may not be halted nor redirected). */
+  isDelivery(args: { player_id: string, movement_id: string }): Promise<boolean>
+  /** Slice 068: that delivery was wiped out on the way: the job reopens and its taker is struck. */
+  onDeliveryLost(args: { player_id: string, movement_id: string, at: number }): Promise<void>
   onAttackFinished(args: { player_id: string, target_city_id: string | null, winner: BattleWinner, at: number }): Promise<void>
   onSpySucceeded(args: { player_id: string, target_cell_id: string, entry: SpyReportEntry, at: number }): Promise<void>
   onExpeditionResolved(args: { player_id: string, site_id: string, fragment_ids: string[], at: number }): Promise<void>

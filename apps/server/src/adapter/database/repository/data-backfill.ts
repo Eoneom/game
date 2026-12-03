@@ -59,6 +59,25 @@ export class PostgresDataBackfillRepository implements DataBackfillRepository {
       .execute()
   }
 
+  async markDone({
+    key,
+    at,
+  }: {
+    key: string
+    at: number
+  }): Promise<void> {
+    await this.db
+      .insertInto('data_backfill')
+      .values({
+        key,
+        cutoff_at: toTimestampRequired(at),
+        cursor: null,
+        done_at: toTimestampRequired(at),
+      })
+      .onConflict(oc => oc.column('key').doUpdateSet({ done_at: toTimestampRequired(at) }))
+      .execute()
+  }
+
   async finish({
     key,
     done_at,

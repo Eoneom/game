@@ -149,3 +149,32 @@ export const movementPolyline = ({
     cell.y,
   ])
 }
+
+/**
+ * Every cell of a polyline of turn points (the inverse of `pathWaypoints`): each segment is walked one step at a time
+ * toward its end (straight or diagonal runs; a pre-055 straight hop is walked diagonally first).
+ */
+export const waypointCells = (points: readonly Coordinates[]): Coordinates[] => {
+  if (points.length === 0) {
+    return []
+  }
+  const cells: Coordinates[] = [ {
+    x: points[0].x,
+    y: points[0].y,
+  } ]
+  for (let index = 1; index < points.length; index += 1) {
+    const target = points[index]
+    let {
+      x, y,
+    } = cells[cells.length - 1]
+    while (x !== target.x || y !== target.y) {
+      x += Math.sign(target.x - x)
+      y += Math.sign(target.y - y)
+      cells.push({
+        x,
+        y,
+      })
+    }
+  }
+  return cells
+}

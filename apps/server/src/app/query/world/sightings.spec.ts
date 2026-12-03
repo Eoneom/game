@@ -167,7 +167,7 @@ describe('WorldSightingsQuery (slice 064)', () => {
     })
   })
 
-  it('shows foreign stacks on En vue cells only, flagged when they hold a reconnaissance', async () => {
+  it('shows foreign stacks on En vue cells only, with the stance of their post (slice 068)', async () => {
     field_troops.push(
       {
         player_id: 'enemy',
@@ -207,7 +207,7 @@ describe('WorldSightingsQuery (slice 064)', () => {
           y: 5
         },
         relation: 'enemy',
-        reconnaissance: true,
+        stance: 'hold',
       })
     ])
   })

@@ -4,7 +4,9 @@ import type { FactionCode } from '@server-core/faction/constant/code'
 import type {
   RebaseReason,
   ReportTerritoryPassageMetadata,
+  ReportTerritoryPostMetadata,
 } from '@server-core/territory/type'
+import type { ReportInterceptionMetadata } from '@server-core/troop/interception/constant'
 import { ReportBattleMetadata } from '../../../types/report-battle'
 import {
   ReportSpyDetectedMetadata,
@@ -88,6 +90,10 @@ export interface CommunicationGetReportDataResponse {
   }
   /** `territory_passage` reports: the mover and one entry per passage (action, entry time), nothing else (slice 065). */
   territory_passage?: ReportTerritoryPassageMetadata
+  /** `territory_post` reports: the post owner and one line per post on the reader's land (slice 068 §4.4). */
+  territory_post?: ReportTerritoryPostMetadata
+  /** `interception` reports: why it failed and where (slice 068 §10); `target_owner_name` is `[TAG] Name`. */
+  interception?: ReportInterceptionMetadata & { target_owner_name: string | null }
   /** `rebase` reports: why the troops came back (slice 065); `claimant` for `territory_claimed`. */
   rebase?: { reason: RebaseReason, claimant: { id: string, name: string, alliance_tag: string | null } | null }
 }

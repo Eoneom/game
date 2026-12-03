@@ -76,6 +76,22 @@ export type SystemPlayerCitySiteMemory = SystemPlayerMemoryCoordinates & {
   reserved_at: number
 }
 
+/** The path of an attacker's latest incoming attack, seen from Détection 2 (slice 068 §12.1), kept 7 days. */
+export type SystemPlayerApproachRouteMemory = {
+  attacker_player_id: string
+  /** Encoded path (`encodePath`), origin to target. */
+  path: string
+  target: SystemPlayerMemoryCoordinates
+  at: number
+}
+
+/** An interception the AI evaluated or sent against one incoming attack (slice 068 §12.1). */
+export type SystemPlayerInterceptAttemptMemory = {
+  movement_id: string
+  at: number
+  sent: boolean
+}
+
 /** Cross-tick memory persisted per system-controlled player (`system_player_memory.memory_json`). */
 export type SystemPlayerMemory = {
   failed_base_cells: SystemPlayerMemoryCoordinates[]
@@ -103,6 +119,10 @@ export type SystemPlayerMemory = {
   raids: (SystemPlayerMemoryCoordinates & { at: number })[]
   /** Since when each resource has blocked the top goal (Bourse buys, slice 058 §4). */
   trade_blocked_since: Record<string, number>
+  /** Slice 068 §12.1: attackers' approach routes, interception attempts, last ambush evaluation. */
+  approach_routes: SystemPlayerApproachRouteMemory[]
+  intercept_attempts: SystemPlayerInterceptAttemptMemory[]
+  last_ambush_check_at: number | null
 }
 
 const SYSTEM_MEMORY_DECISION_LIMIT = 50
@@ -124,6 +144,9 @@ export const EMPTY_SYSTEM_PLAYER_MEMORY: SystemPlayerMemory = {
   spy_requests: [],
   raids: [],
   trade_blocked_since: {},
+  approach_routes: [],
+  intercept_attempts: [],
+  last_ambush_check_at: null,
 }
 
 function coordinatesKey(coords: SystemPlayerMemoryCoordinates): string {
@@ -237,5 +260,15 @@ export function parseSystemPlayerMemory(value: unknown): SystemPlayerMemory {
     raids: arrayOf(value.raids, (entry): entry is SystemPlayerMemoryCoordinates & { at: number } => isCoordinates(entry)
       && typeof (entry as Record<string, unknown>).at === 'number'),
     trade_blocked_since: numberRecord(value.trade_blocked_since),
+    approach_routes: arrayOf(value.approach_routes, (entry): entry is SystemPlayerApproachRouteMemory => isRecord(entry)
+      && typeof entry.attacker_player_id === 'string'
+      && typeof entry.path === 'string'
+      && isCoordinates(entry.target)
+      && typeof entry.at === 'number'),
+    intercept_attempts: arrayOf(value.intercept_attempts, (entry): entry is SystemPlayerInterceptAttemptMemory => isRecord(entry)
+      && typeof entry.movement_id === 'string'
+      && typeof entry.at === 'number'
+      && typeof entry.sent === 'boolean'),
+    last_ambush_check_at: typeof value.last_ambush_check_at === 'number' ? value.last_ambush_check_at : null,
   }
 }

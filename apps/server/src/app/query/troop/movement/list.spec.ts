@@ -203,6 +203,14 @@ describe('TroopMovementListQuery', () => {
         battle_id: 'battle-id',
         troops,
         expedition: null,
+        leg: expect.objectContaining({
+          leg_start_index: 0,
+          controls: {
+            can_halt: false,
+            can_redirect: false,
+            reason: 'in_battle',
+          },
+        }),
       },
     ])
   })
@@ -230,6 +238,16 @@ describe('TroopMovementListQuery', () => {
         battle_id: null,
         troops: [ troops[0] ],
         expedition: null,
+        leg: expect.objectContaining({
+          leg_start_index: 0,
+          paused_until: null,
+          target_movement_id: null,
+          controls: {
+            can_halt: true,
+            can_redirect: true,
+            reason: null,
+          },
+        }),
       }
     ])
     expect(repository.movement.list).toHaveBeenCalledWith({ player_id })

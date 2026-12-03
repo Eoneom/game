@@ -49,6 +49,8 @@ import type { FogPort } from '#app/port/fog'
 import { EngineFogPort } from '#adapter/fog/engine'
 import type { TerritoryPort } from '#app/port/territory'
 import { EngineTerritoryPort } from '#adapter/territory/engine'
+import type { FieldPort } from '#app/port/field'
+import { EngineFieldPort } from '#adapter/field/engine'
 import { EngineTerraformPort } from '#adapter/terraform/engine'
 import {
   RELIC_CONTENT,
@@ -83,6 +85,7 @@ export class Factory {
   private static terraform: TerraformPort
   private static fog: FogPort
   private static territory: TerritoryPort
+  private static field: FieldPort
 
   static getRepository(): Repository {
     if (!this.repository) {
@@ -307,6 +310,19 @@ export class Factory {
 
   static setTerritoryPort(port: TerritoryPort): void {
     this.territory = port
+  }
+
+  /** Encounters on planned paths and posts left by battles (slice 068); tests bind a neutral one. */
+  static getFieldPort(): FieldPort {
+    if (!this.field) {
+      this.field = new EngineFieldPort()
+    }
+
+    return this.field
+  }
+
+  static setFieldPort(port: FieldPort): void {
+    this.field = port
   }
 
   /** « Résurgence » surfacing sites for world events (slice 050 → 053). */

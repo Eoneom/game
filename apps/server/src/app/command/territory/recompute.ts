@@ -1,6 +1,7 @@
 import { Factory } from '#adapter/factory'
 import { territoryKey } from '#app/port/territory'
 import { rescheduleTerritoryPassages } from '#app/command/territory/passage'
+import { alertPostsOnClaimedCells } from '#app/command/territory/post-alert'
 import { AppEvent } from '#core/events'
 import {
   MAX_TERRITORY_RADIUS,
@@ -121,6 +122,12 @@ export async function recomputeTerritory({
   ]))
   const changed = cells.filter(cell => owner_before.get(territoryKey(cell)) !== owner_after.get(territoryKey(cell))?.player_id)
   await raiseTerritoryPeaks(rows.map(row => row.player_id))
+  // Slice 068 §4.4: posts already standing on newly claimed cells alert their new owner.
+  await alertPostsOnClaimedCells({
+    cells: changed.filter(cell => owner_after.has(territoryKey(cell))),
+    previous: owner_before,
+    at,
+  })
   afterTerritoryChange({
     bounds: squareAround(seat, radius),
     changed,

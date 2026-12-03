@@ -26,6 +26,9 @@ import type {
 import { OutpostType } from '#core/outpost/constant/type'
 import { RankingService } from '#core/ranking/service'
 import type { Resource } from '#shared/resource'
+import { encodePath } from '#core/world/path/encoding'
+import { AMBUSH_CADENCE_REASON } from '#core/player/system/goal/field'
+import { AiGoalCode } from '#core/player/system/goal/type'
 
 const keepSince = (record: Record<string, number>, ids: readonly string[], now: number): Record<string, number> => Object.fromEntries(ids.map(id => [
   id,
@@ -113,6 +116,28 @@ export function refreshMemoryBeforePlan({
     })
   }
 
+  // Slice 068 §12.1: each attacker's latest approach route seen from Détection 2, kept 7 days.
+  const approach_routes = [
+    ...state.incoming
+      .filter(attack => !attack.is_horde && attack.attacker_player_id && attack.path && attack.path.length >= 2)
+      .filter(attack => !memory.approach_routes.some(route => route.attacker_player_id === attack.attacker_player_id && route.at >= now - gameHoursMs(1)
+        && route.target.x === attack.coordinates.x && route.target.y === attack.coordinates.y))
+      .map(attack => ({
+        attacker_player_id: attack.attacker_player_id as string,
+        path: encodePath(attack.path as { x: number, y: number }[]),
+        target: {
+          x: attack.coordinates.x,
+          y: attack.coordinates.y,
+        },
+        at: now,
+      })),
+    ...memory.approach_routes,
+  ]
+    .filter(route => route.at >= threat_since)
+    .filter((route, index, all) => all.findIndex(other => other.attacker_player_id === route.attacker_player_id) === index)
+  const incoming_ids = new Set(state.incoming.map(attack => attack.id))
+  const intercept_attempts = memory.intercept_attempts.filter(attempt => incoming_ids.has(attempt.movement_id))
+
   const saturated = state.movement_used >= state.movement_limit - 1
   const spy_age = gameHoursMs(SYSTEM_SPY_REPORT_MAX_AGE_HOURS)
   const trade_blocked_since = Object.fromEntries([ ...blocking ].map(resource => [
@@ -147,6 +172,8 @@ export function refreshMemoryBeforePlan({
     raids: memory.raids.filter(raid => now - raid.at < gameHoursMs(24)),
     abandoned: memory.abandoned.filter(entry => now - entry.at < gameHoursMs(24 * SYSTEM_THREAT_MEMORY_DAYS)),
     trade_blocked_since,
+    approach_routes,
+    intercept_attempts,
   }
 }
 
@@ -170,8 +197,11 @@ export function recordTickInMemory({
   skipped: readonly { goal: string, label: string, reason: string }[]
   now: number
 }): SystemPlayerMemory {
+  const ambush = goals.find(goal => goal.code === AiGoalCode.AMBUSH)
   let next: SystemPlayerMemory = {
     ...memory,
+    // Slice 068 §12.1: the ambush goal looked at the map this tick (not skipped by its hourly cadence).
+    last_ambush_check_at: ambush && ambush.reason !== AMBUSH_CADENCE_REASON ? now : memory.last_ambush_check_at,
     goals: goals.map(goal => ({
       code: goal.code,
       priority: goal.priority,
@@ -220,6 +250,19 @@ export function recordTickInMemory({
             y: step.at.y,
             reason: step.reason,
             at: now,
+          },
+        ],
+      }
+    }
+    if (step.kind === 'intercept') {
+      next = {
+        ...next,
+        intercept_attempts: [
+          ...next.intercept_attempts.filter(attempt => attempt.movement_id !== step.target_movement_id || attempt.sent),
+          {
+            movement_id: step.target_movement_id,
+            at: now,
+            sent: outcome.result === 'success',
           },
         ],
       }

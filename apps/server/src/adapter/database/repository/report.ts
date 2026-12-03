@@ -46,6 +46,7 @@ import {
   insertReportBattleRow,
 } from '#adapter/database/repository/report-battle'
 import { ReportBattleMetadata } from '#core/combat/type/report-battle-metadata'
+import type { ReportInterceptionMetadata } from '#core/troop/interception/constant'
 import { ReportPerspective } from '#core/combat/value/report-perspective'
 import { BattleTargetKind } from '#core/combat/value/battle-target-kind'
 import { BattleWinner } from '#core/combat/value/battle-winner'
@@ -347,7 +348,14 @@ export class PostgresReportRepository
       attacker_strategy: metadata.attacker_strategy,
       defender_strategy: metadata.defender_strategy,
       rounds_played: metadata.rounds_played,
-      outcome_json: metadata.outcome,
+      // Slice 068: the context and the encounter block ride in the outcome JSON (no column change).
+      outcome_json: metadata.context && metadata.context !== 'attack'
+        ? {
+          ...metadata.outcome,
+          context: metadata.context,
+          ...(metadata.encounter ? { encounter: metadata.encounter } : {}),
+        }
+        : metadata.outcome,
       casualties_attacker_json: metadata.casualties_attacker,
       casualties_defender_json: metadata.casualties_defender,
       round_summaries_json: metadata.round_summaries,
@@ -388,7 +396,14 @@ export class PostgresReportRepository
     if (!row) {
       return null
     }
+    const {
+      context,
+      encounter,
+      ...outcome
+    } = (row.outcome_json ?? {}) as ReportBattleMetadata['outcome'] & Pick<ReportBattleMetadata, 'context' | 'encounter'>
     return {
+      ...(context ? { context } : {}),
+      ...(encounter ? { encounter } : {}),
       battle_id: row.battle_id,
       movement_id: row.movement_id,
       perspective: row.perspective as ReportPerspective,
@@ -402,7 +417,7 @@ export class PostgresReportRepository
       attacker_strategy: row.attacker_strategy as CombatStrategy,
       defender_strategy: row.defender_strategy as CombatStrategy,
       rounds_played: row.rounds_played,
-      outcome: row.outcome_json as ReportBattleMetadata['outcome'],
+      outcome: outcome as ReportBattleMetadata['outcome'],
       casualties_attacker: row.casualties_attacker_json as ReportBattleMetadata['casualties_attacker'],
       casualties_defender: row.casualties_defender_json as ReportBattleMetadata['casualties_defender'],
       round_summaries: row.round_summaries_json as ReportBattleMetadata['round_summaries'],
@@ -688,6 +703,41 @@ export class PostgresReportRepository
         })
         .execute()
     })
+  }
+
+  async createInterceptionReport({
+    report,
+    metadata,
+  }: { report: ReportEntity, metadata: ReportInterceptionMetadata }): Promise<void> {
+    await withTransaction(async () => {
+      await this.create(report)
+      await this.db
+        .insertInto('report_interception')
+        .values({
+          report_id: report.id,
+          outcome: metadata.outcome,
+          target_owner_player_id: metadata.target_owner_player_id,
+          x: metadata.x,
+          y: metadata.y,
+        })
+        .execute()
+    })
+  }
+
+  async getInterceptionByReportId(report_id: string): Promise<ReportInterceptionMetadata | null> {
+    const row = await this.db
+      .selectFrom('report_interception')
+      .selectAll()
+      .where('report_id', '=', report_id)
+      .executeTakeFirst()
+    return row
+      ? {
+        outcome: row.outcome as ReportInterceptionMetadata['outcome'],
+        target_owner_player_id: row.target_owner_player_id,
+        x: row.x,
+        y: row.y,
+      }
+      : null
   }
 
   async getCaravanByReportId(report_id: string): Promise<ReportCaravanMetadata | null> {

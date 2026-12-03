@@ -16,13 +16,14 @@ import {
   troopRestriction,
 } from '#movement/send/actions'
 
-const { EXPLORE, BASE, TRANSPORT, ATTACK, SPY, REINFORCE, EXCHANGE, COLLECT, SUPPORT } = MovementAction
+const { EXPLORE, BASE, TRANSPORT, ATTACK, SPY, REINFORCE, EXCHANGE, COLLECT, SUPPORT, AMBUSH } = MovementAction
 
 describe('send wizard destination × action matrix (slice 045)', () => {
   it('offers exactly the actions of the spec table for each destination', () => {
     const expected: Record<DestinationKind, MovementAction[]> = {
       unknown: [ EXPLORE ],
-      empty: [ BASE, EXPLORE, ATTACK, SPY ],
+      // Slice 068: an ambush is set on an empty field cell.
+      empty: [ BASE, EXPLORE, ATTACK, SPY, AMBUSH ],
       own_city: [ BASE, TRANSPORT ],
       own_outpost: [ BASE, TRANSPORT ],
       // Slice 056: « Soutenir », guild deliveries and pickups, and hired reinforcements reach the faction's cities.
@@ -173,6 +174,7 @@ describe('send wizard: expeditions (slice 049)', () => {
       [ BASE, 'Établir un avant-poste', 'Impossible sur un site d\'intérêt' ],
       [ ATTACK, 'Attaquer', null ],
       [ SPY, 'Espionner', null ],
+      [ AMBUSH, 'Embuscade', null ],
     ])
     const visited = actionChoices({ kind: 'unknown', espionage_level: 0, site: { kind: 'public', visited_by_me: true } })
     expect(visited).toEqual([ expect.objectContaining({ action: EXPLORE, disabled_reason: 'Vous avez déjà fouillé ce site.' }) ])

@@ -93,6 +93,11 @@ export {
 } from '#adapter/job-queue/troop/field-post-expire'
 
 export {
+  FIELD_ENCOUNTER_QUEUE,
+  type FieldEncounterJobData,
+} from '#adapter/job-queue/troop/encounter'
+
+export {
   TERRITORY_PASSAGE_QUEUE,
   type TerritoryPassageJobData,
 } from '#adapter/job-queue/territory/passage'

@@ -8,7 +8,7 @@ interface ReadoutProps {
   posts?: number
 }
 
-const CAP_TOOLTIP = 'Mouvements sortants, retours et reconnaissances, contre la limite des centres de commandement. Les convois de bourse ne comptent pas.'
+const CAP_TOOLTIP = 'Mouvements sortants, retours et troupes sur le terrain, contre la limite des centres de commandement. Les convois de bourse ne comptent pas.'
 
 /** « Mouvements X / Y » meter: movements in flight against the command-center cap (slices 028, 045). */
 export const MovementCapacityReadout: React.FC<ReadoutProps> = ({ used, limit, posts = 0 }) => {
@@ -30,7 +30,7 @@ export const MovementCapacityReadout: React.FC<ReadoutProps> = ({ used, limit, p
         <span className={classNames('font-mono tabular-nums', full ? 'text-danger' : 'text-amber')}>
           {used} / {limit}
         </span>
-        {posts > 0 && <span className="text-label"> dont {posts} en reconnaissance</span>}
+        {posts > 0 && <span className="text-label"> dont {posts} sur le terrain</span>}
       </p>
       <div className="h-1.5 overflow-hidden rounded-sm bg-chrome" aria-hidden>
         <div

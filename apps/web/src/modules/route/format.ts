@@ -27,6 +27,7 @@ export const RoutePauseReasonLabels: Record<RoutePauseReason, string> = {
   destination_lost: 'Destination perdue',
   not_ally: 'Plus allié',
   refused: 'Refusée par le destinataire',
+  convoy_diverted: 'Convoi détourné',
 }
 
 /** Why a departure was skipped (§2). */

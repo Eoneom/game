@@ -613,3 +613,7 @@ The « Fog » row is replaced by three states: parchment on Inconnu cells, a 35 
 ## Territory (slice 065)
 
 « Territoires » layer, on by default (URL token `territory`): a 10 % fill below zoom 5 and 2 px borders in the relation colour, one shape in the scene layer, with a legend section. The hover card and cell drawer add « Votre territoire » / « Territoire de [TAG] Joueur »; the cell menu greys out camps and « Fonder une ville » on another player's land. New `GET /world/territory` (RLE rows and owners) and `territory` on `/world/cells`. See [`065`](../065-territory/spec.md).
+
+## Halte, redirection et interception (slice 068)
+
+Own movement tokens open the drawer with « Halte » and « Modifier »; foreign movement tokens are selectable and offer « Intercepter » (or the reason: ally, same faction, world movement); post markers by stance (reconnaissance, halt, ambush ring, interception target); « Embuscade » in the cell menu of known empty cells; a « Sur le terrain » legend section. See [`068`](../068-halt-and-interception/spec.md).

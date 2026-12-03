@@ -119,9 +119,9 @@ vi.mock('#world-event/hooks', async importOriginal => ({
   useWorldEvents: () => ({ data: { current: [], recent: [] } }),
 }))
 
-vi.mock('#movement/reconnaissance/hooks', () => ({
-  useReconnaissances: () => ({ data: data.posts }),
-  useAdvanceReconnaissance: () => ({ mutate: data.advance, isPending: false }),
+vi.mock('#movement/post/hooks', () => ({
+  usePosts: () => ({ data: data.posts }),
+  useAdvancePost: () => ({ mutate: data.advance, isPending: false }),
 }))
 
 vi.mock('#relic/hooks', () => ({
@@ -249,6 +249,7 @@ describe('MapPage (slices 044, 057)', () => {
     expect(screen.getAllByRole('menuitem').map(item => item.textContent)).toEqual([
       'Établir un avant-poste',
       'Fouiller la caseRévèle les épaves éventuelles',
+      'EmbuscadeAttaque toute troupe ennemie qui traverse la case',
       'Détails',
     ])
     fireEvent.click(screen.getByRole('menuitem', { name: 'Détails' }))

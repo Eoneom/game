@@ -238,7 +238,7 @@ export class MapWorld {
     return this.events.filter(event => event.name === name).map(event => event.payload)
   }
 
-  private storedMap(player_id: string): StoredMap {
+  protected storedMap(player_id: string): StoredMap {
     const row = this.maps.get(player_id)
     return {
       player_id,
@@ -249,7 +249,7 @@ export class MapWorld {
     }
   }
 
-  private cellById(cell_id: string): CellEntity {
+  protected cellById(cell_id: string): CellEntity {
     const cell = [ ...this.cells.values() ].find(candidate => candidate.id === cell_id)
     if (!cell) {
       throw new Error(`no cell ${cell_id}`)
@@ -257,7 +257,7 @@ export class MapWorld {
     return cell
   }
 
-  private membership(player_id: string): { alliance_id: string } | null {
+  protected membership(player_id: string): { alliance_id: string } | null {
     for (const [
       alliance_id,
       members,
@@ -269,7 +269,7 @@ export class MapWorld {
     return null
   }
 
-  private buildRepository(): Repository {
+  protected buildRepository(): Repository {
     const settlementsInBounds = <T extends { cell_id: string }>(rows: T[], bounds: { min_x: number, max_x: number, min_y: number, max_y: number }) => rows
       .map(row => ({
         row,

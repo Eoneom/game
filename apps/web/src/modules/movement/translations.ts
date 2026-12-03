@@ -12,6 +12,8 @@ export const MovementActionLabels: Record<MovementAction, string> = {
   [MovementAction.CARAVAN]: 'Vendre à la caravane',
   [MovementAction.SUPPORT]: 'Soutenir',
   [MovementAction.TERRAFORM]: 'Aménagement',
+  [MovementAction.INTERCEPT]: 'Intercepter',
+  [MovementAction.AMBUSH]: 'Embuscade',
 }
 
 export const CombatStrategyLabels: Record<CombatStrategy, string> = {

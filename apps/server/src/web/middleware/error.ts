@@ -22,6 +22,12 @@ const ERROR_HTTP_STATUS: Record<string, number> = {
 
 const errorHttpStatus = (error_code: string): number => ERROR_HTTP_STATUS[error_code] ?? 200
 
+/** A known domain error may carry a short string `detail` (slice 068: why a movement cannot be controlled). */
+const errorDetail = (err: unknown): string | null => {
+  const detail = (err as { detail?: unknown } | null)?.detail
+  return typeof detail === 'string' && /^[a-z_:-]{1,64}$/.test(detail) ? detail : null
+}
+
 /** body-parser errors carry a `type` (`entity.too.large`, `entity.parse.failed`). */
 const bodyParserErrorCode = (err: unknown): RequestError | null => {
   const type = (err as { type?: unknown } | null)?.type
@@ -43,6 +49,7 @@ export const createErrorMiddleware = (log: AppLogger) => {
   return (err: Error, req: Request, res: Response<ErrorResponse>, _next: NextFunction) => {
     const request_error = bodyParserErrorCode(err)
     let error_code: string
+    let detail: string | null = null
     if (request_error) {
       error_code = request_error
       log.warn('invalid request body', {
@@ -52,6 +59,7 @@ export const createErrorMiddleware = (log: AppLogger) => {
       })
     } else if (isKnownErrorCode(err?.message)) {
       error_code = err.message
+      detail = errorDetail(err)
       log.warn('domain error', {
         error_code,
         method: req.method,
@@ -69,9 +77,15 @@ export const createErrorMiddleware = (log: AppLogger) => {
     if (res.headersSent) {
       return
     }
-    return res.status(errorHttpStatus(error_code)).json({
-      status: 'nok',
-      error_code
-    })
+    return res.status(errorHttpStatus(error_code)).json(detail
+      ? {
+        status: 'nok',
+        error_code,
+        detail,
+      }
+      : {
+        status: 'nok',
+        error_code
+      })
   }
 }

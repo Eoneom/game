@@ -21,4 +21,9 @@ export interface RoutePort {
    * Spreads a movement's duration along its path for passage times.
    */
   cumulativeCosts(cells: Coordinates[]): Promise<number[]>
+  /**
+   * Path distance of every cell within `max_distance` of `origin`, keyed `x,y` (one bounded Dijkstra, the step rules
+   * of `plan`). Slice 068's meeting-cell search; cached per origin and bound.
+   */
+  reach(args: { origin: Coordinates, max_distance: number }): Promise<Map<string, number>>
 }

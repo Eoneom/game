@@ -77,6 +77,7 @@ const SITE_VISITED_REASON = 'Déjà fouillé'
 const SITE_BASE_REASON = 'Impossible sur un site d\'intérêt'
 const RELIC_USE_LABEL = 'Utiliser une relique ici'
 const ADVANCE_LABEL = 'Avancer vers…'
+const AMBUSH_CELL_HINT = 'Attaque toute troupe ennemie qui traverse la case'
 
 /** « Infranchissable (Mer) » (slice 055 §4). */
 export const impassableReason = (terrain: Terrain): string => `Infranchissable (${TERRAIN_LABELS[terrain]})`
@@ -127,6 +128,8 @@ export const mapCellActions = (context: MapCellContext): { actions: MapCellActio
       ),
       // Re-exploring a field cell searches it for wreckage (slice 048).
       send(MovementAction.EXPLORE, 'Fouiller la case', undefined, SEARCH_CELL_HINT),
+      // « Embuscade » (slice 068 §7.1): troops hidden on the cell attack every enemy movement crossing it.
+      send(MovementAction.AMBUSH, 'Embuscade', undefined, AMBUSH_CELL_HINT),
     ]
   } else if (settlement.relation === 'mine') {
     actions = [

@@ -10,6 +10,8 @@ import {
   guildAttackFinished,
   guildCollected,
   guildDefensesLost,
+  guildDeliveryLost,
+  guildIsDelivery,
   guildExpeditionResolved,
   guildExploreArrived,
   guildSpySucceeded,
@@ -197,6 +199,14 @@ export class EngineGuildPort implements GuildPort {
 
   async onStationed(args: { player_id: string, city_id: string, arrived_at: number }): Promise<void> {
     return guildStationed(args)
+  }
+
+  async isDelivery(args: { player_id: string, movement_id: string }): Promise<boolean> {
+    return guildIsDelivery(args)
+  }
+
+  async onDeliveryLost(args: { player_id: string, movement_id: string, at: number }): Promise<void> {
+    return guildDeliveryLost(args)
   }
 
   async onAttackFinished(args: { player_id: string, target_city_id: string | null, winner: BattleWinner, at: number }): Promise<void> {

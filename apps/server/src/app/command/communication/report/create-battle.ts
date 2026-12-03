@@ -2,7 +2,10 @@ import type { ReportBattleRelic } from '#core/relic/type'
 import { Factory } from '#adapter/factory'
 import { BattleOutcomeFlags } from '#app/command/combat/apply-battle-outcomes'
 import { BattleWreckageSettlement } from '#app/command/wreckage/battle'
-import { ReportBattleWreckage } from '#core/combat/type/report-battle-metadata'
+import type {
+  ReportBattleEncounter,
+  ReportBattleWreckage,
+} from '#core/combat/type/report-battle-metadata'
 import { NO_WRECKAGE } from '#core/wreckage/service'
 import { BattleEntity } from '#core/combat/entity/battle'
 import {
@@ -26,7 +29,7 @@ const NOTHING: Resource = {
   water: 0,
 }
 
-export type CreatedBattleReports = {
+type CreatedBattleReports = {
   attacker_report_id: string
   defender_report_id: string
   reinforcement_reports: { player_id: string; report_id: string }[]
@@ -108,6 +111,7 @@ export async function createBattleReports({
   wreckage,
   relics = [],
   horde,
+  encounter,
   finished_at,
 }: {
   battle: BattleEntity
@@ -124,6 +128,8 @@ export async function createBattleReports({
   relics?: ReportBattleRelic[]
   /** Horde battle (slice 053): no Harrow report, a « Nuit des cendres — vague k/n » tag, the loot shown to the host. */
   horde?: { id: string, wave: number, wave_count: number, label: string }
+  /** Slice 068 §10: the encounter block of a field battle (`battle.context` ≠ `attack`). */
+  encounter?: ReportBattleEncounter
   finished_at: number
 }): Promise<CreatedBattleReports> {
   const repository = Factory.getRepository()
@@ -150,6 +156,12 @@ export async function createBattleReports({
     casualties_attacker: battle.state_json.cumulative_attacker_losses,
     casualties_defender: battle.state_json.cumulative_defender_losses,
     round_summaries: battle.round_summaries,
+    ...(battle.context !== 'attack'
+      ? {
+        context: battle.context,
+        ...(encounter ? { encounter } : {}),
+      }
+      : {}),
   }
 
   const attacker_report = ReportEntity.create({

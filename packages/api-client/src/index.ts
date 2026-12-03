@@ -86,7 +86,7 @@ export { CombatStrategy } from '@server-core/combat/value/combat-strategy'
 export { CombatTroopClass } from '@server-core/combat/value/combat-troop-class'
 export { CombatRole } from '@server-core/troop/constant/combat-role'
 export { CombatError } from '@server-core/combat/error'
-export type { ReportBattleMetadata, ReportBattleWreckage } from './types/report-battle'
+export type { ReportBattleEncounter, ReportBattleMetadata, ReportBattleWreckage } from './types/report-battle'
 export type { ReportSpyMetadata, ReportSpyDetectedMetadata, ReportSpyTarget } from './types/report-spy'
 export type { ReportTradeMetadata, ReportTradeCity } from './types/report-trade'
 export type { ReportExpeditionMetadata, ReportExpeditionRound } from './types/report-expedition'
@@ -137,11 +137,31 @@ export type {
   PassageAction,
   RebaseReason,
   ReportTerritoryPassageMetadata,
+  ReportTerritoryPostMetadata,
   TerritoryPassage,
+  TerritoryPostEntry,
 } from '@server-core/territory/type'
 export type { ReportMap, ReportMapContact, ReportMapSite } from '@server-core/world/fog/report'
-export { FIELD_POST_MAX_STAY_MS } from '@server-core/troop/post/constant'
-export type { FieldPostKind, FieldPostStance } from '@server-core/troop/post/constant'
+export {
+  AMBUSH_SIGHTING_DETECTION,
+  FIELD_BATTLE_DELAY_MS,
+  FIELD_POST_LOCAL_EXPLORE_MS,
+  FIELD_POST_MAX_STAY_MS,
+  POST_SCOUT_VISION_RADIUS,
+  REDIRECT_REGROUP_MS,
+  TERRITORY_POST_GROUP_MAX,
+  TERRITORY_POST_GROUP_WINDOW_MS,
+} from '@server-core/troop/post/constant'
+export type { FieldPostKind, FieldPostResume, FieldPostStance } from '@server-core/troop/post/constant'
+export type { FieldPostKind as PostKind, FieldPostStance as PostStance } from '@server-core/troop/post/constant'
+export { FieldPostError as PostError } from '@server-core/troop/post/error'
+export { InterceptError } from '@server-core/troop/interception/error'
+export {
+  INTERCEPT_MAX_CANDIDATES,
+  INTERCEPT_MAX_DISTANCE,
+} from '@server-core/troop/interception/constant'
+export type { InterceptionOutcome, ReportInterceptionMetadata } from '@server-core/troop/interception/constant'
+export type { MovementControlBlocker } from '@server-core/troop/movement/control'
 export { WreckageError } from '@server-core/wreckage/error'
 export {
   WRECKAGE_LOCAL_COLLECT_SECONDS,

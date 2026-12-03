@@ -509,3 +509,7 @@ Terrain documents are kept in an LRU of 256 keyed by `seed:generator:roads:knowl
 ## Territory (slice 065)
 
 Territory follows settlement visibility: a claimed cell shows on the map, in `/world/cells` and in `crosses_foreign_territory` only when the viewer may see the settlement claiming it; the building ban is enforced server-side regardless. Exploration, expeditions and reconnaissances go to, cross and stay on foreign land. Territory gives no vision. See [`065`](../065-territory/spec.md).
+
+## Halte, redirection et interception (slice 068)
+
+`reconnaissance` is generalized into `field_post` (kinds `reconnaissance` and `halt`, stances `hold`, `ambush`, `intercept`); `post:use-actions` is removed and the reconnaissance routes live under `/troop/post/*`; the « Reconnaissance » tab becomes « Sur le terrain »; `visibleStretches` uses `MovementTimeline`; sighted stacks carry `stance`, ambushes hidden below Détection 3 except on the viewer's or an ally's territory (Ombre-only posts still hidden below Détection 5); halts are vision sources (radius 1 with a scout, else 0). See [`068`](../068-halt-and-interception/spec.md).

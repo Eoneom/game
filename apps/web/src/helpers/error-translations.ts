@@ -9,6 +9,8 @@ import {
   ExchangeError,
   FactionError,
   FieldPostError,
+  InterceptError,
+  type MovementControlBlocker,
   OutpostError,
   PlayerError,
   RequestError,
@@ -148,6 +150,8 @@ const ErrorTranslations: Record<string, string> = {
   [TroopError.NOT_OWNER]: 'Vous n\'êtes pas propriétaire de ces troupes',
   [TroopError.MOVEMENT_NOT_OWNER]: 'Vous n\'êtes pas propriétaire de ce mouvement',
   [TroopError.MOVEMENT_NOT_FOUND]: 'Mouvement introuvable',
+  [TroopError.MOVEMENT_CONTROL_NOT_ALLOWED]: 'Ce mouvement ne peut pas être modifié ni arrêté.',
+  [TroopError.MOVEMENT_REDIRECT_SAME_CELL]: 'Choisissez une autre case, ou faites halte ici.',
   [TroopError.MOVEMENT_ACTION_NOT_IMPLEMENTED]: 'Action de mouvement non disponible',
   [TroopError.TRANSPORT_CAPACITY_EXCEEDED]: 'Capacité de transport dépassée',
   [TroopError.TRANSPORT_RESOURCES_REQUIRED]: 'Des ressources sont requises pour ce transport',
@@ -321,10 +325,18 @@ const ErrorTranslations: Record<string, string> = {
   [WorldError.CELL_UNKNOWN]: 'Case inconnue : explorez-la d\'abord',
   [WorldError.INVALID_BOUNDS]: 'Limites de carte invalides',
 
-  [FieldPostError.NOT_FOUND]: 'Cette reconnaissance n\'existe plus',
-  [FieldPostError.SAME_CELL]: 'Vos éclaireurs sont déjà sur cette case',
-  [FieldPostError.USE_ACTIONS]: 'Ces troupes sont en reconnaissance : faites-les avancer ou rentrer',
+  [FieldPostError.NOT_FOUND]: 'Ce poste n\'existe plus.',
+  [FieldPostError.SAME_CELL]: 'Vos troupes sont déjà sur cette case',
   [FieldPostError.INVALID_HOME]: 'Choisissez une de vos villes ou un de vos avant-postes',
+  [FieldPostError.NO_RESUME]: 'Aucun ordre à reprendre.',
+  [FieldPostError.INTERCEPT_PENDING]: 'Ces troupes attendent une interception.',
+  [FieldPostError.CARGO_STRANDED]: 'Les transporteurs restants ne peuvent pas porter la cargaison.',
+  [FieldPostError.CELL_NOT_FREE]: 'Une autre armée ou un établissement occupe cette case.',
+
+  [InterceptError.TARGET_NOT_FOUND]: 'Ce mouvement n\'est plus visible.',
+  [InterceptError.TARGET_NOT_VISIBLE]: 'Ce mouvement n\'est plus visible.',
+  [InterceptError.TARGET_PROTECTED]: 'Ce mouvement ne peut pas être intercepté.',
+  [InterceptError.TOO_SLOW]: 'Interception impossible : trop lent.',
 
   [RequestError.CITY_ID_NOT_FOUND]: 'Paramètre manquant',
   [RequestError.BUILDING_CODE_NOT_FOUND]: 'Paramètre manquant',
@@ -367,6 +379,23 @@ const ErrorTranslations: Record<string, string> = {
 
 export const translateError = (code: string): string => {
   return ErrorTranslations[code] ?? FALLBACK_MESSAGE
+}
+
+/** Slice 068 §11: why « Halte » and « Modifier » are refused, appended to `movement:control-not-allowed`. */
+export const MovementControlReasonLabels: Record<MovementControlBlocker, string> = {
+  exchange: 'Convoi de bourse',
+  in_battle: 'Bataille en cours',
+  expedition_waiting: 'Expédition en attente de décision',
+  terraform: 'Convoi d\'aménagement',
+  guild_delivery: 'Livraison de guilde',
+  not_owner: 'Mouvement d\'un autre joueur',
+  system: 'Mouvement du monde',
+}
+
+/** `translateError` plus the server's `detail` when a label exists for it (« … (Bataille en cours) »). */
+export const translateErrorWithDetail = (code: string, detail?: string): string => {
+  const label = detail && detail in MovementControlReasonLabels ? MovementControlReasonLabels[detail as MovementControlBlocker] : undefined
+  return label ? `${translateError(code)} (${label})` : translateError(code)
 }
 
 /** The code has a French message (otherwise the player sees the generic « Une erreur est survenue »). */

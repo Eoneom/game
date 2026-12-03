@@ -5,7 +5,7 @@ import type { TroopIncomingMovement } from '@eoneom/api-client'
 import { formatArrivalClock } from '#movement/clock'
 import { formatTroopLines } from '#movement/format'
 import { formatIncomingUnitCount } from '#movement/incoming/translations'
-import { IncomingAttacker, IncomingTargetLabel } from '#movement/incoming/target-label'
+import { IncomingAttacker, IncomingInterceptionLabel, IncomingTargetLabel } from '#movement/incoming/target-label'
 import { WORLD_EVENT_COPY } from '#world-event/translations'
 import { ArrivalCountdown, cellClass } from '#movement/list/row'
 
@@ -33,7 +33,11 @@ export const IncomingMovementRow: React.FC<Props> = ({ movement, now, selected, 
       selected ? 'bg-chrome text-amber' : 'text-amber-dim'
     )}
   >
-    <td className={classNames(cellClass, 'text-body')}><IncomingTargetLabel target={movement.target} /></td>
+    <td className={classNames(cellClass, 'text-body')}>
+      {movement.kind === 'interception'
+        ? <IncomingInterceptionLabel target={movement.target} />
+        : <IncomingTargetLabel target={movement.target} />}
+    </td>
     <td className={cellClass}>
       {movement.world_event_id ? <span className="mr-1 font-semibold text-danger">{WORLD_EVENT_COPY.hordeTag(movement.horde_wave)}</span> : null}
       <IncomingAttacker attacker={movement.attacker} />

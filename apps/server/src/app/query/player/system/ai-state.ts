@@ -39,6 +39,7 @@ import type {
   AiMovement,
   AiOutpost,
   AiPacingReference,
+  AiPost,
   AiSpyIntel,
   AiState,
   AiTroops,
@@ -58,6 +59,9 @@ import {
 import { isWaterTerrain } from '#core/world/value/terrain'
 import type { Coordinates } from '#core/world/value/coordinates'
 import type { Resource } from '#shared/resource'
+import { loadMovementTimeline } from '#app/command/troop/movement/timeline'
+import { MovementAction } from '#core/troop/constant/movement-action'
+import { waypointCells } from '#core/world/path/encoding'
 import { TERRITORY_RADIUS } from '#core/territory/constant'
 import { TerritoryService } from '#core/territory/service'
 
@@ -372,7 +376,8 @@ export async function collectAiState({
   const movement_troops = movement_entities.length > 0
     ? await repository.troop.listByMovementIds({ movement_ids: movement_entities.map(movement => movement.id) })
     : []
-  const movements: AiMovement[] = movement_entities.map(movement => ({
+  // Slice 068 §12.1: the last cell entered, for the AI's own attacks only (redirect checks).
+  const movements: AiMovement[] = await Promise.all(movement_entities.map(async movement => ({
     id: movement.id,
     action: movement.action,
     origin: movement.origin,
@@ -380,7 +385,25 @@ export async function collectAiState({
     troops: troopMap(movement_troops.filter(troop => troop.movement_id === movement.id)),
     resources: movement.resources,
     is_return: movement.is_return,
-  }))
+    started_at: movement.started_at,
+    arrive_at: movement.arrive_at,
+    current: movement.action === MovementAction.ATTACK && !movement.is_return && movement.arrive_at !== null && movement.arrive_at > now
+      ? (await loadMovementTimeline(movement)).positionAt(now).cell
+      : null,
+    combat_strategy: movement.combat_strategy,
+  })))
+
+  // Slice 068: own field posts and their troops.
+  const post_entities = await repository.field_post.listByPlayers([ player_id ])
+  const posts: AiPost[] = await Promise.all(post_entities.map(async post => ({
+    id: post.id,
+    stance: post.stance,
+    coordinates: post.coordinates,
+    troops: troopMap((await repository.troop.listInCell({
+      cell_id: post.cell_id,
+      player_id,
+    })).filter(troop => troop.movement_id === null)),
+  })))
 
   // Cells within reach: path distance from the nearest city (055 paths), over the world kept in memory.
   const world = await WorldCellCache.get(repository)
@@ -706,7 +729,8 @@ export async function collectAiState({
       return null
     }
   }))
-  const incoming: AiIncomingAttack[] = incoming_views.map(view => ({
+  // Interceptions aimed at the AI's movements are not attacks on its places (slice 068).
+  const incoming: AiIncomingAttack[] = incoming_views.filter(view => view.kind !== 'interception').map(view => ({
     id: view.id,
     target_kind: view.target.kind === BattleTargetKind.CITY ? 'city' : view.target.kind === BattleTargetKind.OUTPOST ? 'outpost' : 'field',
     target_id: view.target.id,
@@ -718,6 +742,14 @@ export async function collectAiState({
     troops: view.troops ?? null,
     unit_count: view.unit_count ?? null,
     is_horde: view.world_event_id !== null,
+    // Every cell of the path, from Détection 2 (slice 068 §12.1).
+    path: view.path ? waypointCells(view.path.map(([
+      x,
+      y,
+    ]) => ({
+      x,
+      y,
+    }))) : null,
   }))
 
   const caravans = world_events
@@ -825,6 +857,7 @@ export async function collectAiState({
     cities,
     outposts,
     movements,
+    posts,
     technologies,
     projected_technologies,
     research_slots,

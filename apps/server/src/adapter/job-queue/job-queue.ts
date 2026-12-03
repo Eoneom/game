@@ -134,6 +134,10 @@ import {
   scheduleTerritoryPassage,
 } from '#adapter/job-queue/territory/passage'
 import {
+  FIELD_ENCOUNTER_QUEUE,
+  scheduleFieldEncounter,
+} from '#adapter/job-queue/troop/encounter'
+import {
   TERRAFORM_JOB_QUEUES,
   scheduleTerraformJob,
 } from '#adapter/job-queue/terraform/jobs'
@@ -215,6 +219,7 @@ export class JobQueue implements JobQueuePort {
     await this.ctx.boss.createQueue(SITE_EVENT_EXPIRE_QUEUE)
     await this.ctx.boss.createQueue(FIELD_POST_EXPIRE_QUEUE)
     await this.ctx.boss.createQueue(TERRITORY_PASSAGE_QUEUE, { policy: 'stately' })
+    await this.ctx.boss.createQueue(FIELD_ENCOUNTER_QUEUE, { policy: 'stately' })
     await this.ctx.boss.createQueue(WORLD_EVENT_TICK_QUEUE, { policy: 'stately' })
     await this.ctx.boss.createQueue(WORLD_EVENT_TRANSITION_QUEUE)
     await this.ctx.boss.createQueue(WORLD_EVENT_HORDE_WAVE_QUEUE, { policy: 'stately' })
@@ -478,6 +483,10 @@ export class JobQueue implements JobQueuePort {
 
   async scheduleTerritoryPassage(args: { movement_id: string, owner_player_id: string, execute_at: number }): Promise<string | null> {
     return scheduleTerritoryPassage(this.ctx, args)
+  }
+
+  async scheduleFieldEncounter(args: { movement_id: string, x: number, y: number, execute_at: number }): Promise<string | null> {
+    return scheduleFieldEncounter(this.ctx, args)
   }
 
   async scheduleRelicJob(args: RelicJobData & { execute_at: number }): Promise<string | null> {

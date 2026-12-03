@@ -26,6 +26,7 @@ import { wreckageKey } from '#map/wreckage'
 /** Slice 045: the send wizard with the URL store (props) and a local-state store (map drawer host). */
 
 const mutate = vi.fn()
+const redirectMutate = vi.fn()
 let estimate: TroopMovementEstimateDataResponse | undefined
 
 vi.mock('#auth/context', () => ({ useAuth: () => ({ token: null }) }))
@@ -35,6 +36,9 @@ vi.mock('@tanstack/react-router', () => ({
 }))
 vi.mock('#movement/api/estimate', () => ({
   useMovementEstimate: (input: unknown) => ({ data: input ? estimate : undefined, isFetching: false }),
+}))
+vi.mock('#movement/control/hooks', () => ({
+  useRedirectMovement: () => ({ mutate: redirectMutate, isPending: false }),
 }))
 vi.mock('#troop/hooks', async (importOriginal) => ({
   ...await importOriginal<typeof import('#troop/hooks')>(),
@@ -55,6 +59,9 @@ const baseEstimate: TroopMovementEstimateDataResponse = {
   crosses_foreign_territory: false,
   modifiers: { propulsion_level: 2, non_combat_speed_multiplier: 1, carrier_capacity_multiplier: 1 },
   site: null,
+  interception: null,
+  intercept_error: null,
+  regroup: 0,
 }
 
 const troopEntry = (code: TroopCode, count: number, exchange_reserved = 0) => ({
@@ -369,5 +376,132 @@ describe('MovementSendWizard (slice 045)', () => {
       expect(screen.getByText('Épaves vues il y a 2 h : la quantité a pu changer.')).toBeInTheDocument()
       expect(screen.getByText('5min 0s')).toBeInTheDocument()
     })
+  })
+})
+
+describe('MovementSendWizard: halt and interception (slice 068)', () => {
+  const FIELD = { x: 20, y: 20 }
+
+  beforeEach(() => {
+    queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    estimate = baseEstimate
+    mutate.mockReset()
+    redirectMutate.mockReset()
+    store = {}
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => store[key] ?? null,
+      setItem: (key: string, value: string) => { store[key] = value },
+    })
+    seed({ capacity: { used: 5, limit: 5 } })
+    queryClient.setQueryData([ ...destinationKeys.info(FIELD), null ], { kind: 'empty' } satisfies DestinationInfo)
+  })
+
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('redirects a movement from its current cell with its troops and cargo locked, slot kept', async () => {
+    queryClient.setQueryData(troopKeys.movement('m1'), {
+      action: MovementAction.TRANSPORT,
+      kind: 'outgoing',
+      combat_strategy: null,
+      battle_id: null,
+      route_id: null,
+      origin: { x: 12, y: 7 },
+      destination: { x: 30, y: 30 },
+      departure_at: 0,
+      arrive_at: 10_000,
+      resources: { plastic: 0, mushroom: 0, plasma: 0, water: 0 },
+      troops: [ { code: TroopCode.LEGIONNAIRE, count: 8 } ],
+      site: null,
+      site_event: null,
+      current: { coordinates: { x: 13, y: 8 }, index: 1 },
+      leg_departure_at: 0,
+      leg_start_index: 0,
+      paused_until: null,
+      target_movement_id: null,
+      controls: { can_halt: true, can_redirect: true, reason: null },
+    })
+    estimate = { ...baseEstimate, regroup: 30 }
+    render(wrap(
+      <MovementSendWizard
+        origin={{ kind: 'city', id: 'c1' }}
+        state={parseMovementSendSearch({ step: 'recap', ...ENEMY, action: MovementAction.ATTACK, redirect: 'm1' })}
+        onStateChange={vi.fn()}
+        onSent={vi.fn()}
+        onCancel={vi.fn()}
+      />
+    ))
+
+    expect(screen.getByRole('heading', { name: 'Modifier l\'ordre' })).toBeInTheDocument()
+    expect(screen.getByText(/^Nouvel ordre : Attaquer .* depuis Position actuelle \(13, 8\)$/)).toBeInTheDocument()
+    expect(screen.getByText('30 s')).toBeInTheDocument()
+    // The movement cap does not apply: a redirection keeps its slot.
+    expect(screen.queryByText(/Limite de mouvements simultanés atteinte/)).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Modifier l\'ordre' }))
+    expect(redirectMutate).toHaveBeenCalledWith(expect.objectContaining({
+      movement_id: 'm1',
+      destination: ENEMY,
+      action: MovementAction.ATTACK,
+    }), expect.anything())
+    expect(mutate).not.toHaveBeenCalled()
+  })
+
+  it('intercepts without a destination step, showing the meeting', async () => {
+    seed()
+    estimate = {
+      ...baseEstimate,
+      interception: { coordinates: { x: 16, y: 9 }, meet_at: NOW + 600_000, arrive_at: NOW + 300_000, wait_ms: 300_000 },
+    }
+    render(wrap(
+      <MovementSendWizard
+        origin={{ kind: 'city', id: 'c1' }}
+        state={parseMovementSendSearch({ step: 'recap', action: MovementAction.INTERCEPT, target: 'm-9', troops: `${TroopCode.LEGIONNAIRE}:5` })}
+        onStateChange={vi.fn()}
+        onSent={vi.fn()}
+        onCancel={vi.fn()}
+      />
+    ))
+
+    expect(screen.getByRole('heading', { name: 'Intercepter' })).toBeInTheDocument()
+    expect(screen.getByTestId('interception-line')).toHaveTextContent(/^Rencontre en \(16, 9\) à .* \(attente 5 min\)$/)
+    await userEvent.click(screen.getByRole('button', { name: 'Envoyer' }))
+    expect(mutate).toHaveBeenCalledWith(expect.objectContaining({
+      action: MovementAction.INTERCEPT,
+      origin: { x: 12, y: 7 },
+      target_movement_id: 'm-9',
+      troops: [ { code: TroopCode.LEGIONNAIRE, count: 5 } ],
+    }), expect.anything())
+    expect(mutate.mock.calls[0][0]).not.toHaveProperty('destination')
+  })
+
+  it('refuses an interception too slow to arrive in time', () => {
+    seed()
+    estimate = { ...baseEstimate, intercept_error: 'too_slow' }
+    render(wrap(
+      <MovementSendWizard
+        origin={{ kind: 'city', id: 'c1' }}
+        state={parseMovementSendSearch({ step: 'recap', action: MovementAction.INTERCEPT, target: 'm-9', troops: `${TroopCode.LEGIONNAIRE}:5` })}
+        onStateChange={vi.fn()}
+        onSent={vi.fn()}
+        onCancel={vi.fn()}
+      />
+    ))
+
+    expect(screen.getByText('Interception impossible : trop lent')).toHaveAttribute('role', 'status')
+    expect(screen.getByRole('button', { name: 'Envoyer' })).toBeDisabled()
+  })
+
+  it('summarises an ambush on an empty cell', () => {
+    seed()
+    render(wrap(
+      <MovementSendWizard
+        origin={{ kind: 'city', id: 'c1' }}
+        state={parseMovementSendSearch({ step: 'recap', ...FIELD, action: MovementAction.AMBUSH, troops: `${TroopCode.LEGIONNAIRE}:5` })}
+        onStateChange={vi.fn()}
+        onSent={vi.fn()}
+        onCancel={vi.fn()}
+      />
+    ))
+
+    expect(screen.getByText(/Vos troupes attaqueront toute troupe ennemie qui traversera cette case/)).toBeInTheDocument()
   })
 })

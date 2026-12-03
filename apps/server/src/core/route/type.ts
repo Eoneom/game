@@ -33,6 +33,8 @@ export type RoutePauseReason =
   | 'destination_lost'
   | 'not_ally'
   | 'refused'
+  /** Slice 068: a trip halted or redirected by its owner left the route (« Convoi détourné »). */
+  | 'convoy_diverted'
 
 /** Why a check did not send a trip (§2); a skip never pauses the route. */
 export type RouteSkipReason =

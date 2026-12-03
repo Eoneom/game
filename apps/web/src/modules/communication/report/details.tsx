@@ -17,6 +17,8 @@ import {
   formatShieldReduction,
   regrowthLines,
   ReportTypeLabels,
+  battleReportTitle,
+  encounterLine,
 } from '#communication/report/translations'
 import { DefenseTranslations } from '#defense/translations'
 import { defenseImageSrc } from '#defense/image'
@@ -34,6 +36,8 @@ import { GuildReportDetails } from '#communication/report/guild-details'
 import { TerraformReportDetails } from '#terraform/report-details'
 import { ContactReportDetails, ReportMapSection } from '#communication/report/map-details'
 import { TerritoryPassageReportDetails } from '#territory/report-details'
+import { TerritoryPostReportDetails } from '#territory/post-report-details'
+import { InterceptionReportDetails } from '#communication/report/interception-details'
 import { rebaseReasonLine } from '#territory/format'
 import { artImageProps } from '#ui/art-image'
 import { ExchangeResourceLabels, ExchangeSideLabels } from '#exchange/translations'
@@ -102,6 +106,14 @@ export const ReportDetails: React.FC<Props> = ({ report }) => {
 
   if (report.type === ReportType.TERRITORY_PASSAGE && report.territory_passage) {
     return <TerritoryPassageReportDetails passage={report.territory_passage} />
+  }
+
+  if (report.type === ReportType.TERRITORY_POST && report.territory_post) {
+    return <TerritoryPostReportDetails post={report.territory_post} />
+  }
+
+  if (report.type === ReportType.INTERCEPTION && report.interception) {
+    return <InterceptionReportDetails interception={report.interception} />
   }
 
   if (report.type === ReportType.CONTACT && report.contact) {
@@ -237,7 +249,8 @@ export const ReportDetails: React.FC<Props> = ({ report }) => {
     const confederation_lines = confederationDefenseLines(battle.round_summaries)
     return (
       <LayoutDetailsContent>
-        <h1>{ReportTypeLabels[report.type]}</h1>
+        <h1>{battleReportTitle({ context: battle.context, perspective: battle.perspective, cell: report.destination }) ?? ReportTypeLabels[report.type]}</h1>
+        {battle.encounter && <p className="details-meta">{encounterLine(battle.perspective, battle.encounter)}</p>}
         {battle.outcome.world_event && <p className="details-meta text-danger">{battle.outcome.world_event.label}</p>}
         <ReportRoute report={report} />
         {report.battle_players && (

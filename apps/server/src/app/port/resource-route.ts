@@ -5,6 +5,7 @@ import type {
   RouteTripOutcome,
 } from '#core/route/type'
 import type { MovementEntity } from '#core/troop/movement/entity'
+import type { TroopCount } from '#core/troop/type'
 
 /**
  * What earlier slices ask the resource routes (slice 061): the carriers reserved by routes (availability audit of
@@ -30,6 +31,10 @@ export interface ResourceRoutePort {
    * outpost deletes the routes leaving it and pauses the routes toward it.
    */
   onSettlementBattle(args: { cell_id: string, defender_player_id: string, captured: RouteEndpoint | null, at: number }): Promise<void>
+  /** Slice 068: a route trip halted or redirected by its owner leaves its route with these carriers. */
+  onTripDiverted(args: { movement: MovementEntity, carriers: TroopCount[], at: number }): Promise<void>
+  /** Slice 068: carriers of a route trip died in a field battle; `wiped` when none is left. */
+  onTripLosses(args: { movement: MovementEntity, lost: TroopCount[], wiped: boolean, at: number }): Promise<void>
   /** Players left an alliance (leave, kick, dissolve): routes between them and the others pause (« Plus allié »). */
   onAllianceSplit(args: { departed_ids: string[], remaining_ids: string[], at: number }): Promise<void>
   /** An outpost became a city on the same cell: its routes follow it. */

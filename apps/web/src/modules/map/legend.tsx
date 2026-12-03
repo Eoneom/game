@@ -112,6 +112,12 @@ export const MapLegend: React.FC<Props> = ({ layers }) => {
         <li className="flex items-center gap-2"><Swatch color={terrainColor(TERRAIN_LEGEND[4])} />{FOG_COPY.state.in_view} : autour de vos villes, avant-postes et éclaireurs</li>
         <li className="flex items-center gap-2"><span aria-hidden className="inline-block h-3.5 w-3.5 shrink-0 text-center leading-none">⚑</span>Troupes repérées ; œil : vos éclaireurs en reconnaissance</li>
       </ul>
+      <h3 className="m-0 mt-3 text-meta font-semibold text-label">Sur le terrain</h3>
+      <ul className="m-0 list-none space-y-1 p-0" aria-label="Halte · Embuscade · Interception">
+        <li className="flex items-center gap-2"><span aria-hidden className="inline-block h-3.5 w-3.5 shrink-0 text-center leading-none">⚐</span>Halte : vos troupes tiennent la case</li>
+        <li className="flex items-center gap-2"><span aria-hidden className="inline-block h-3.5 w-3.5 shrink-0 rounded-full border-2 border-dashed border-amber" />Embuscade : anneau pointillé</li>
+        <li className="flex items-center gap-2"><span aria-hidden className="inline-block h-3.5 w-3.5 shrink-0 text-center leading-none">⌖</span>Interception : vos troupes attendent leur cible</li>
+      </ul>
       <h3 className="m-0 mt-3 text-meta font-semibold text-label">Terrain</h3>
       <ul className="m-0 grid list-none grid-cols-2 gap-x-2 gap-y-1 p-0">
         {TERRAIN_LEGEND.map(terrain => (

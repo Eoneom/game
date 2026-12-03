@@ -93,6 +93,11 @@ const movement = (overrides: Partial<MovementItem>): MovementItem => ({
   troops: [ { code: TroopCode.EXPLORER, count: 2 } ],
   site: null,
   site_event: null,
+  leg_departure_at: 0,
+  leg_start_index: 0,
+  paused_until: null,
+  target_movement_id: null,
+  controls: { can_halt: false, can_redirect: false, reason: null },
   ...overrides,
 })
 
@@ -196,6 +201,8 @@ describe('OutpostDashboard', () => {
       id,
       target: { kind, id: targetId, name: null, coordinates: { x: 5, y: 6 } },
       arrive_at: NOW + 60_000,
+      kind: 'attack',
+      target_movement_id: null,
     })
     renderDashboard(outpost(), [ attack('i1', 'outpost', 'o1'), attack('i2', 'outpost', 'o2'), attack('i3', 'city', 'o1') ])
 

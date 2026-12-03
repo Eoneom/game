@@ -12,6 +12,8 @@ const MOVEMENT_CATEGORIES_WITH_TROOPS = new Set<SystemTickCategory>([
   'attack',
   'collect',
   'caravan',
+  'intercept',
+  'ambush',
 ])
 
 const RESOURCE_LABEL = {

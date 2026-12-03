@@ -10,6 +10,7 @@ import { formatTroopLines, formatUnitCount, totalUnits } from '#movement/format'
 import { LocationDirectory, LocationLabel } from '#movement/location-label'
 import { OwnMovementTab, rowOrderLabel } from '#movement/list/sort'
 import { Link } from '@tanstack/react-router'
+import { MovementControlButtons } from '#movement/control/buttons'
 
 const ACTION_GLYPHS: Record<MovementAction, string> = {
   [MovementAction.EXPLORE]: '◎',
@@ -23,6 +24,8 @@ const ACTION_GLYPHS: Record<MovementAction, string> = {
   [MovementAction.CARAVAN]: '◆',
   [MovementAction.SUPPORT]: '✚',
   [MovementAction.TERRAFORM]: '❦',
+  [MovementAction.INTERCEPT]: '⤧',
+  [MovementAction.AMBUSH]: '⌖',
 }
 
 export const cellClass = 'px-2 py-1.5 align-middle'
@@ -136,6 +139,11 @@ export const MovementRow: React.FC<Props> = ({ tab, movement, now, directory, ro
         <td className={cellClass}>{formatTroopLines(movement.troops) || '—'}</td>
       )}
       {arrival}
+      {tab !== 'convois' && (
+        <td className={cellClass}>
+          <MovementControlButtons movement={movement} directory={directory} compact />
+        </td>
+      )}
     </tr>
   )
 }

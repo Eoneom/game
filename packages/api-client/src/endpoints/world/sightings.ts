@@ -1,4 +1,5 @@
 import type { FactionCode } from '@server-core/faction/constant/code'
+import type { FieldPostStance } from '@server-core/troop/post/constant'
 import { GenericResponse } from '../../response'
 import { Coordinates } from '../shared/coordinates'
 
@@ -17,8 +18,11 @@ export interface WorldSightingStack {
   coordinates: Coordinates
   owner: WorldSightingOwner
   relation: WorldSightingRelation
-  /** A reconnaissance (field post holding scouts). */
-  reconnaissance: boolean
+  /**
+   * Slice 068 §4.2: `hold` or `intercept`; `ambush` only from effective Détection 3, or on the viewer's or an
+   * ally's territory (below that an ambush post is not listed at all).
+   */
+  stance: FieldPostStance
 }
 
 /** A run of path cells inside the viewer's vision, with when the movement enters and leaves it. */
@@ -30,6 +34,7 @@ export interface WorldSightingStretch {
 
 /** Another player's movement in flight, known only along its visible stretches. */
 export interface WorldSightingMovement {
+  /** Usable as `target_movement_id` of an `intercept` (slice 068). */
   id: string
   owner: WorldSightingOwner
   relation: WorldSightingRelation

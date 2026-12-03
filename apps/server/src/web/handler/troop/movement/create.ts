@@ -14,6 +14,7 @@ import {
 } from '@eoneom/api-client/src/endpoints/troop/movement/create'
 import { createTroopMovement } from '#app/command/troop/movement/create'
 import { isStance } from '#core/expedition/constant/stance'
+import { MovementAction } from '#core/troop/constant/movement-action'
 
 export const troopCreateMovementHandler = async (
   req: Request<TroopMovementCreateRequest>,
@@ -29,7 +30,7 @@ export const troopCreateMovementHandler = async (
   }
 
   const destination = req.body.destination
-  if (!destination) {
+  if (!destination && req.body.action !== MovementAction.INTERCEPT) {
     return res.status(400).json({
       status: 'nok',
       error_code: RequestError.DESTINATION_NOT_FOUND
@@ -56,12 +57,14 @@ export const troopCreateMovementHandler = async (
     const player_id = getPlayerIdFromContext(res)
     const {
       movement_id,
-      deleted_outpost_id
+      deleted_outpost_id,
+      meeting,
     } = await createTroopMovement({
       player_id,
       action,
       origin,
-      destination,
+      ...(destination ? { destination } : {}),
+      ...(typeof req.body.target_movement_id === 'string' ? { target_movement_id: req.body.target_movement_id } : {}),
       move_troops: troops,
       resources: getResourcesFromBody(req.body.resources),
       combat_strategy: req.body.combat_strategy,
@@ -71,7 +74,8 @@ export const troopCreateMovementHandler = async (
       status: 'ok',
       data: {
         movement_id,
-        deleted_outpost_id
+        deleted_outpost_id,
+        ...(meeting ? { meeting } : {}),
       }
     }
 

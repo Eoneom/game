@@ -6,12 +6,14 @@ import {
 } from '#adapter/database/repository/shared/time'
 import type {
   PassageReportEntry,
+  TerritoryPostReportEntry,
   TerritoryRepository,
 } from '#app/port/repository/territory'
 import { ReportType } from '#core/communication/value/report-type'
 import type {
   RebaseReason,
   ReportTerritoryPassageMetadata,
+  ReportTerritoryPostMetadata,
   TerritoryCell,
   TerritoryCellWithSeat,
   TerritoryClaimant,
@@ -70,6 +72,24 @@ const toPassageEntry = (row: PassageRow): PassageReportEntry => ({
   recorded_at: fromTimestampRequired(row.recorded_at),
   mover_player_id: row.mover_player_id,
   metadata: row.metadata_json as ReportTerritoryPassageMetadata,
+})
+
+type PostRow = {
+  report_id: string
+  player_id: string
+  was_read: boolean
+  recorded_at: Date | string
+  post_owner_player_id: string | null
+  metadata_json: unknown
+}
+
+const toPostEntry = (row: PostRow): TerritoryPostReportEntry => ({
+  report_id: row.report_id,
+  player_id: row.player_id,
+  was_read: row.was_read,
+  recorded_at: fromTimestampRequired(row.recorded_at),
+  post_owner_player_id: row.post_owner_player_id,
+  metadata: row.metadata_json as ReportTerritoryPostMetadata,
 })
 
 export class PostgresTerritoryRepository implements TerritoryRepository {
@@ -331,6 +351,70 @@ export class PostgresTerritoryRepository implements TerritoryRepository {
       .where(sql<boolean>`report_territory_passage.metadata_json -> 'passages' @> ${JSON.stringify([ { movement_id } ])}::jsonb`)
       .executeTakeFirst()
     return Boolean(row)
+  }
+
+  async savePostReport({
+    report_id,
+    post_owner_player_id,
+    metadata,
+  }: { report_id: string, post_owner_player_id: string, metadata: ReportTerritoryPostMetadata }): Promise<void> {
+    await this.db
+      .insertInto('report_territory_post')
+      .values({
+        report_id,
+        post_owner_player_id,
+        metadata_json: JSON.stringify(metadata),
+      })
+      .execute()
+  }
+
+  private selectPost() {
+    return this.db
+      .selectFrom('report_territory_post')
+      .innerJoin('report', 'report.id', 'report_territory_post.report_id')
+      .select([
+        'report_territory_post.report_id',
+        'report.player_id',
+        'report.was_read',
+        'report.recorded_at',
+        'report_territory_post.post_owner_player_id',
+        'report_territory_post.metadata_json',
+      ])
+  }
+
+  async findGroupablePostReport({
+    player_id,
+    post_owner_player_id,
+    since,
+  }: { player_id: string, post_owner_player_id: string, since: number }): Promise<TerritoryPostReportEntry | null> {
+    const row = await this.selectPost()
+      .where('report.player_id', '=', player_id)
+      .where('report.type', '=', ReportType.TERRITORY_POST)
+      .where('report.was_read', '=', false)
+      .where('report.recorded_at', '>=', toTimestampRequired(since))
+      .where('report_territory_post.post_owner_player_id', '=', post_owner_player_id)
+      .orderBy('report.recorded_at', 'desc')
+      .forUpdate()
+      .executeTakeFirst()
+    return row ? toPostEntry(row) : null
+  }
+
+  async updatePostReport({
+    report_id,
+    metadata,
+  }: { report_id: string, metadata: ReportTerritoryPostMetadata }): Promise<void> {
+    await this.db
+      .updateTable('report_territory_post')
+      .set({ metadata_json: JSON.stringify(metadata) })
+      .where('report_id', '=', report_id)
+      .execute()
+  }
+
+  async getPostReport(report_id: string): Promise<TerritoryPostReportEntry | null> {
+    const row = await this.selectPost()
+      .where('report_territory_post.report_id', '=', report_id)
+      .executeTakeFirst()
+    return row ? toPostEntry(row) : null
   }
 
   async saveRebaseReason({

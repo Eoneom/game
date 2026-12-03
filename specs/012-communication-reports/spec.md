@@ -114,3 +114,7 @@ Report coordinates are coordinates links (« (x, y) », centre the world and ope
 ## Territory (slice 065)
 
 New report type `territory_passage` « Passage sur votre territoire » (`report_territory_passage`: the mover and one entry per passage with its action and entry time, grouped per mover within 15 game minutes while unread, up to 20). A `rebase` report carries its reason (`report_rebase`: `territory_claimed` with the claimant; reports without a row read as the outpost cap). See [`065`](../065-territory/spec.md).
+
+## Halte, redirection et interception (slice 068)
+
+`battle` report metadata gains `context` (`attack`, `interception`, `ambush`) and an `encounter` block (movement order, continued or wiped, delay, cargo looted and wrecked); new report types `interception` (a missed interception: outcome, meeting cell, target owner) and `territory_post` (stationing alerts, grouped per post owner). See [`068`](../068-halt-and-interception/spec.md).

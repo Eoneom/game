@@ -1,5 +1,14 @@
 import { Fetcher } from '../../fetcher'
 import {
+  TroopMovementHaltRequest,
+  TroopMovementHaltResponse,
+  TroopMovementRedirectRequest,
+  TroopMovementRedirectResponse,
+} from './movement/control'
+import {
+  TroopPostAmbushRequest,
+  TroopPostAmbushResponse,
+  TroopPostResumeRequest,
   TroopPostAdvanceRequest,
   TroopPostExtendRequest,
   TroopPostExtendResponse,
@@ -100,6 +109,22 @@ export class TroopEndpoint {
     return this.fetcher.get(`/troop/movement/${movement_id}`, { token })
   }
 
+  /** « Halte » (slice 068 §3). */
+  public async haltMovement(token: string, { movement_id }: TroopMovementHaltRequest): Promise<TroopMovementHaltResponse> {
+    return this.fetcher.post(`/troop/movement/${movement_id}/halt`, {
+      body: {},
+      token
+    })
+  }
+
+  /** « Modifier » (slice 068 §5). */
+  public async redirectMovement(token: string, { movement_id, ...body }: TroopMovementRedirectRequest): Promise<TroopMovementRedirectResponse> {
+    return this.fetcher.post(`/troop/movement/${movement_id}/redirect`, {
+      body,
+      token
+    })
+  }
+
   public async estimateMovement(token: string, body: TroopMovementEstimateRequest): Promise<TroopMovementEstimateResponse> {
     return this.fetcher.post('/troop/movement/estimate', {
       token,
@@ -137,8 +162,7 @@ export class TroopEndpoint {
     })
   }
 
-  /** The caller's troops stationed in allied cities (slice 033). */
-  /** The player's field posts (slice 064: reconnaissances). */
+  /** The player's field posts (slices 064 / 068). */
   public async listPosts(token: string): Promise<TroopPostListResponse> {
     return this.fetcher.get('/troop/post', { token })
   }
@@ -164,6 +188,23 @@ export class TroopEndpoint {
     })
   }
 
+  /** « Reprendre » (slice 068 §4.3). */
+  public async resumePost(token: string, { post_id }: TroopPostResumeRequest): Promise<TroopPostMovementResponse> {
+    return this.fetcher.post(`/troop/post/${post_id}/resume`, {
+      body: {},
+      token
+    })
+  }
+
+  /** « Embuscade » on or off (slice 068 §7.1). */
+  public async setPostAmbush(token: string, { post_id, ...body }: TroopPostAmbushRequest): Promise<TroopPostAmbushResponse> {
+    return this.fetcher.post(`/troop/post/${post_id}/ambush`, {
+      body,
+      token
+    })
+  }
+
+  /** The caller's troops stationed in allied cities (slice 033). */
   public async listReinforcementAbroad(token: string): Promise<TroopReinforcementAbroadResponse> {
     return this.fetcher.get('/troop/reinforcement/abroad', { token })
   }

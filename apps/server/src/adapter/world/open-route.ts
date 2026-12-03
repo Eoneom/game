@@ -56,6 +56,25 @@ export class OpenGroundRoutePort implements RoutePort {
     })
   }
 
+  /** Plain everywhere: the octile distance of every cell within the bound. */
+  async reach({
+    origin,
+    max_distance,
+  }: { origin: Coordinates, max_distance: number }): Promise<Map<string, number>> {
+    const reached = new Map<string, number>()
+    const span = Math.floor(max_distance / BASE_STEP)
+    for (let dx = -span; dx <= span; dx++) {
+      for (let dy = -span; dy <= span; dy++) {
+        const straight = Math.max(Math.abs(dx), Math.abs(dy)) - Math.min(Math.abs(dx), Math.abs(dy))
+        const distance = Math.round(BASE_STEP * (straight + DIAGONAL_FACTOR * Math.min(Math.abs(dx), Math.abs(dy))))
+        if (distance <= max_distance) {
+          reached.set(`${origin.x + dx},${origin.y + dy}`, distance)
+        }
+      }
+    }
+    return reached
+  }
+
   async isPassable(): Promise<boolean> {
     return true
   }

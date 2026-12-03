@@ -18,6 +18,8 @@ import { MovementCreateWarning } from '#movement/send/warning'
 import { MovementCapacityReadout } from '#movement/capacity'
 import { isScoutOnlySelection } from '#movement/spy'
 import { territoryCrossingNote } from '#territory/format'
+import { AMBUSH_SUMMARY, isCombatOrder } from '#movement/send/actions'
+import { INTERCEPT_TOO_SLOW, interceptionLine } from '#movement/send/interception'
 
 /** What happens after an explore (slice 064 §5): scouts alone stay on the cell, a mixed party comes back. */
 export const exploreOutcomeLine = (troops: Troops): string => isScoutOnlySelection(troops)
@@ -70,6 +72,8 @@ interface Props {
   limitReached: boolean
   sending: boolean
   onSend: () => void
+  /** « Modifier l'ordre » for a redirection (slice 068 §15). */
+  sendLabel?: string
 }
 
 const Line: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
@@ -96,7 +100,9 @@ export const MovementSendStepSummary: React.FC<Props> = ({
   limitReached,
   sending,
   onSend,
+  sendLabel = 'Envoyer',
 }) => {
+  const tooSlow = action === MovementAction.INTERCEPT && estimate?.intercept_error === 'too_slow'
   const now = useNow()
   const bonuses = estimate ? appliedBonuses(estimate.modifiers, troops) : []
   const arrival = estimate ? estimatedArrival(now, estimate.duration) : null
@@ -129,18 +135,27 @@ export const MovementSendStepSummary: React.FC<Props> = ({
           <span className="block text-meta text-label">Vente non garantie si d'autres arrivent avant vous : premier arrivé, premier servi.</span>
         </p>
       )}
-      {action === MovementAction.ATTACK && (
+      {isCombatOrder(action) && (
         <p className="m-0 text-body text-amber-dim">Stratégie : <span className="text-amber">{CombatStrategyLabels[strategy]}</span></p>
       )}
 
+      {action === MovementAction.INTERCEPT && estimate?.interception && (
+        <p className="m-0 text-body text-amber" data-testid="interception-line">{interceptionLine(estimate.interception)}</p>
+      )}
+      {tooSlow && <p className="m-0 text-body text-danger" role="status">{INTERCEPT_TOO_SLOW}</p>}
+      {action === MovementAction.AMBUSH && <p className="m-0 text-body text-amber-dim">{AMBUSH_SUMMARY}</p>}
+
       <section className="space-y-2 rounded-sm border border-amber/30 p-3" aria-label="Estimation">
         <h3 className="m-0 field-label">Estimation</h3>
-        {estimate && arrival !== null ? (
+        {tooSlow ? (
+          <p className="m-0 text-body text-label">Aucune case de son trajet n&apos;est atteinte à temps.</p>
+        ) : estimate && arrival !== null ? (
           <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-body">
             {estimate.route
               ? <Line label="Itinéraire">{formatRoute(estimate.route)}</Line>
               : <Line label="Distance">{formatCellDistance(distance)}</Line>}
             <Line label="Vitesse">{formatSpeed(estimate.speed)}</Line>
+            {(estimate.regroup ?? 0) > 0 && <Line label="Regroupement">{estimate.regroup} s</Line>}
             <Line label="Durée">{formatTime(Math.ceil(estimate.duration))}</Line>
             <Line label="Arrivée prévue">
               <time dateTime={new Date(arrival).toISOString()} data-testid="estimated-arrival">
@@ -167,8 +182,8 @@ export const MovementSendStepSummary: React.FC<Props> = ({
       {crossingNote && <p className="m-0 text-body text-amber-dim">{crossingNote}</p>}
       <MovementCreateWarning {...warnings} />
 
-      <Button onClick={onSend} disabled={limitReached || sending} className="w-full">
-        Envoyer
+      <Button onClick={onSend} disabled={limitReached || sending || tooSlow} className="w-full">
+        {sendLabel}
       </Button>
     </div>
   )

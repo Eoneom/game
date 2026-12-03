@@ -8,7 +8,8 @@ import { Coordinates } from '#core/world/value/coordinates'
 export type ResolvedAttackTarget = {
   defender_player_id: string
   defender_faction_code: FactionCode
-  target_kind: BattleTargetKind
+  /** Never `movement`: an attack aims at a place (slice 068). */
+  target_kind: BattleTargetKind.CITY | BattleTargetKind.OUTPOST | BattleTargetKind.FIELD
   target_id: string | null
   destination_cell_id: string
 }

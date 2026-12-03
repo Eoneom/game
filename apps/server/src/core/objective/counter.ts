@@ -39,6 +39,8 @@ export const STORED_COUNTER_CODES = [
   'first_contacts',
   // Slice 065: the largest territory the player held (claimed cells), raised to the current size, never lowered.
   'territory_peak',
+  // Slice 068: field encounters won as the post side (interception or ambush).
+  'field_encounters_won',
 ] as const
 
 export type StoredCounterCode = typeof STORED_COUNTER_CODES[number]

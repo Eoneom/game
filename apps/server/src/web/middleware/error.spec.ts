@@ -6,6 +6,7 @@ import { createErrorMiddleware } from './error'
 import { CommunicationError } from '#core/communication/error'
 import { AuthError } from '#core/auth/error'
 import { TerritoryError } from '#core/territory/error'
+import { TroopError } from '#core/troop/error'
 
 describe('createErrorMiddleware', () => {
   const run = (error: Error) => {
@@ -49,6 +50,25 @@ describe('createErrorMiddleware', () => {
     expect(res.json).toHaveBeenCalledWith({
       status: 'nok',
       error_code: AuthError.INVALID_CREDENTIALS
+    })
+  })
+
+  it('sends the detail of a known error (slice 068)', () => {
+    const { res } = run(Object.assign(new Error(TroopError.MOVEMENT_CONTROL_NOT_ALLOWED), { detail: 'battle' }))
+
+    expect(res.json).toHaveBeenCalledWith({
+      status: 'nok',
+      error_code: TroopError.MOVEMENT_CONTROL_NOT_ALLOWED,
+      detail: 'battle',
+    })
+  })
+
+  it('never sends the detail of an unknown error (slice 068)', () => {
+    const { res } = run(Object.assign(new Error('boom'), { detail: 'secret' }))
+
+    expect(res.json).toHaveBeenCalledWith({
+      status: 'nok',
+      error_code: RequestError.INTERNAL
     })
   })
 

@@ -230,12 +230,15 @@ export const useCreateMovement = () => {
     mutationFn: async (params: {
       action: MovementAction
       origin: Coordinates
-      destination: Coordinates
+      /** Absent for an `intercept`: the server picks the meeting cell (slice 068). */
+      destination?: Coordinates
       troops: { code: TroopCode; count: number }[]
       resources?: Resource
       combat_strategy?: CombatStrategy
       /** Expedition default at the timeout (slice 049). */
       site_stance?: Stance
+      /** The movement an `intercept` hunts (slice 068). */
+      target_movement_id?: string
     }) => {
       if (!token) throw new Error('no token')
       const res = await client.troop.createMovement(token, params)

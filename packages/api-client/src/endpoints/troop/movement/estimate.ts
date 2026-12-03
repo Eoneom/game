@@ -7,8 +7,14 @@ import type { Stance } from '@server-core/expedition/constant/stance'
 import type { SiteKind } from '@server-core/site/constant/type'
 
 export interface TroopMovementEstimateRequest {
+  /** For a redirection preview (`movement_id`), ignored: the movement's current cell is used. */
   origin: Coordinates
-  destination: Coordinates
+  /** Omitted for an `intercept`: the server picks the meeting cell (slice 068 §6.2). */
+  destination?: Coordinates
+  /** The movement an `intercept` hunts (slice 068). */
+  target_movement_id?: string
+  /** Redirection preview of this movement (slice 068 §5): from its current cell, regrouping included. */
+  movement_id?: string
   troop_codes: TroopCode[]
   troops?: {
     code: TroopCode
@@ -54,6 +60,12 @@ export interface TroopMovementEstimateDataResponse {
    * wizard says « Ce trajet traverse un territoire étranger » for an attack or a spy. No owner is named.
    */
   crosses_foreign_territory: boolean
+  /** An `intercept`'s meeting (slice 068 §6.2): where, when the target enters it, when the interceptor gets there. */
+  interception: { coordinates: Coordinates, meet_at: number, arrive_at: number, wait_ms: number } | null
+  /** « Interception impossible : trop lent ». */
+  intercept_error: 'too_slow' | null
+  /** Seconds of regrouping included in `duration` (redirection preview); 0 otherwise. */
+  regroup: number
 }
 
 export type TroopMovementEstimateResponse = GenericResponse<TroopMovementEstimateDataResponse>

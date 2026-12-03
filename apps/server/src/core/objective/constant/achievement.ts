@@ -41,6 +41,8 @@ export const ACHIEVEMENT_CODES = [
   'cartographer',
   // Slice 065: « Seigneur des terres », the largest territory held.
   'landholder',
+  // Slice 068: « Embusqué », field encounters won as the post side.
+  'ambusher',
 ] as const
 
 export type AchievementCode = typeof ACHIEVEMENT_CODES[number]
@@ -203,6 +205,11 @@ export const ACHIEVEMENTS: Record<AchievementCode, AchievementDefinition> = {
   landholder: {
     measure: counter('territory_peak'),
     thresholds: tiers(50, 150, 300),
+    visibility: 'public',
+  },
+  ambusher: {
+    measure: counter('field_encounters_won'),
+    thresholds: tiers(5, 25, 100),
     visibility: 'public',
   },
 }

@@ -8,8 +8,8 @@ import { useListCities } from '#city/hooks'
 import { useListOutposts } from '#outpost/hooks'
 import { useListIncomingMovements } from '#troop/hooks'
 import { compareCoordinates, formatCoordinates } from '#helpers/coordinates'
-import { useReconnaissances } from '#movement/reconnaissance/hooks'
-import { useStartAdvance } from '#movement/reconnaissance/navigation'
+import { usePosts } from '#movement/post/hooks'
+import { useStartAdvance } from '#movement/post/navigation'
 
 interface SwitchTarget {
   kind: 'city' | 'outpost'
@@ -57,7 +57,8 @@ export const LocationSwitcher: React.FC = () => {
   const { data: outpostsData } = useListOutposts()
   const { data: incoming = [] } = useListIncomingMovements()
   // Slice 064: reconnaissances are listed too; choosing one puts the world in « Avancer vers… » mode around it.
-  const { data: reconnaissances = [] } = useReconnaissances()
+  const { data: posts = [] } = usePosts()
+  const reconnaissances = posts.filter(post => post.kind === 'reconnaissance')
   const startAdvance = useStartAdvance()
   const navigate = useNavigate() as unknown as ShellNavigate
   const pathname = useRouterState({ select: state => state.location.pathname })

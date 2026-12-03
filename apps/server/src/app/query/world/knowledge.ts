@@ -7,10 +7,10 @@ import { WorldCellCache } from '#app/query/world/world-cells'
 import { RelicModifiers } from '#core/relic/modifiers'
 import { TechnologyCode } from '#core/technology/constant/code'
 import {
-  RECONNAISSANCE_VISION_RADIUS,
   settlementVisionRadius,
   type VisionSource,
 } from '#core/world/fog/constant'
+import { FieldPostService } from '#core/troop/post/service'
 import { MapKnowledge } from '#core/world/fog/knowledge'
 import { VisionService } from '#core/world/fog/vision'
 
@@ -109,18 +109,24 @@ async function listVisionSources(player_ids: string[]): Promise<VisionSource[]> 
     }
     return sources
   }))
+  // Slice 068: every post is a vision source, radius 1 with a scout-role unit, else its own cell.
   const posts = await repository.field_post.listByPlayers(player_ids)
+  const post_sources = await Promise.all(posts.map(async (post): Promise<VisionSource> => {
+    const troops = await repository.troop.listInCell({
+      cell_id: post.cell_id,
+      player_id: post.player_id,
+    })
+    return {
+      kind: 'reconnaissance',
+      x: post.coordinates.x,
+      y: post.coordinates.y,
+      radius: FieldPostService.visionRadius(troops.filter(troop => troop.movement_id === null)),
+      owner_player_id: post.player_id,
+    }
+  }))
   return [
     ...per_player.flat(),
-    ...posts
-      .filter(post => post.kind === 'reconnaissance')
-      .map((post): VisionSource => ({
-        kind: 'reconnaissance',
-        x: post.coordinates.x,
-        y: post.coordinates.y,
-        radius: RECONNAISSANCE_VISION_RADIUS,
-        owner_player_id: post.player_id,
-      })),
+    ...post_sources,
   ]
 }
 

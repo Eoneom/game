@@ -1,4 +1,7 @@
-import { BattleEntity } from '#core/combat/entity/battle'
+import {
+  type BattleContext,
+  BattleEntity,
+} from '#core/combat/entity/battle'
 import {
   BattleCasualtyLine,
   BattleRoundSummary,
@@ -113,11 +116,13 @@ export class PostgresBattleRepository implements BattleRepository {
     return this.buildFromRow(row, await this.listRounds(row.id))
   }
 
+  /** The 024 battle of an attack movement (slice 068: field encounters of the same movement are not it). */
   async getByMovementId(movement_id: string): Promise<BattleEntity | null> {
     const row = await this.db
       .selectFrom('battle')
       .selectAll()
       .where('movement_id', '=', movement_id)
+      .where('context', '=', 'attack')
       .executeTakeFirst()
 
     if (!row) {
@@ -125,6 +130,19 @@ export class PostgresBattleRepository implements BattleRepository {
     }
 
     return this.buildFromRow(row, await this.listRounds(row.id))
+  }
+
+  async hasEncounter({
+    movement_id,
+    post_id,
+  }: { movement_id: string, post_id: string }): Promise<boolean> {
+    const row = await this.db
+      .selectFrom('battle')
+      .select('id')
+      .where('movement_id', '=', movement_id)
+      .where('post_id', '=', post_id)
+      .executeTakeFirst()
+    return Boolean(row)
   }
 
   async countByTargetSince({
@@ -202,6 +220,8 @@ export class PostgresBattleRepository implements BattleRepository {
       started_at: fromTimestampRequired(row.started_at),
       finished_at: row.finished_at ? fromTimestampRequired(row.finished_at) : null,
       world_event_id: row.world_event_id,
+      context: (row.context ?? 'attack') as BattleContext,
+      post_id: row.post_id ?? null,
     })
   }
 
@@ -223,6 +243,8 @@ export class PostgresBattleRepository implements BattleRepository {
       started_at: toTimestampRequired(battle.started_at),
       finished_at: battle.finished_at ? toTimestampRequired(battle.finished_at) : null,
       world_event_id: battle.world_event_id,
+      context: battle.context,
+      post_id: battle.post_id,
     }
   }
 }

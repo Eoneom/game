@@ -680,3 +680,7 @@ The owner found the square regions too artificial, the mist most of all. A regio
 - **Overlap**: the test (`regionsOverlap`) is conservative, using the farthest reach of both outlines. The centre search scans that reach and counts the settlements really inside.
 - **Map**: the map draws the same outline (`regionOutline`, `core/world-event/region-shape.ts`, imported by the web through `@server-core`). The mist is a grey veil with a feathered edge; the storm is a hatched patch with its border. The minimap strokes the outline. `regionEventsAt` uses the same test.
 - **Running events**: regions announced or active when this shipped switch to their organic outline at once, around the same centre and radius.
+
+## Halte, redirection et interception (slice 068)
+
+Hordes are never intercepted nor ambushed and never intercept; misted movements cannot be targeted but are caught by ambushes; storm and mist multipliers apply to redirected legs and interceptor candidates; caravan movements may be halted, redirected and intercepted. See [`068`](../068-halt-and-interception/spec.md).

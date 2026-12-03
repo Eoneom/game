@@ -57,7 +57,11 @@ describe('TroopMovementIncomingQuery', () => {
       }),
     } as unknown as JobQueue)
     vi.spyOn(Factory, 'getRepository').mockReturnValue({
-      movement: { listIncomingAttacks },
+      movement: {
+        listIncomingAttacks,
+        listInterceptionsAimedAt: vi.fn().mockResolvedValue([]),
+      },
+      field_post: { listInterceptPostsAimedAt: vi.fn().mockResolvedValue([]) },
       troop: {
         listByMovement: vi.fn().mockResolvedValue([
           TroopEntity.create({
@@ -132,6 +136,8 @@ describe('TroopMovementIncomingQuery', () => {
         arrive_at: 50_000,
         world_event_id: null,
         horde_wave: null,
+        kind: 'attack',
+        target_movement_id: null,
       },
     ])
     expect(listIncomingAttacks).toHaveBeenCalledWith({ player_id })

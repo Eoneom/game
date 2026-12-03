@@ -52,5 +52,19 @@ export interface ReportTerritoryPassageMetadata {
   passages: TerritoryPassage[]
 }
 
+/** One post of a stationing alert (slice 068 §4.4): the cell and when it appeared. */
+export interface TerritoryPostEntry {
+  post_id: string
+  x: number
+  y: number
+  at: number
+}
+
+/** `report_territory_post.metadata_json` (slice 068 §10): the post owner and the posts, nothing else. */
+export interface ReportTerritoryPostMetadata {
+  post_owner: PassageMover
+  posts: TerritoryPostEntry[]
+}
+
 /** Why a `base` came back (`report_rebase`, slice 065 §5). */
 export type RebaseReason = 'outpost_limit' | 'territory_claimed'

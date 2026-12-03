@@ -26,7 +26,9 @@ import type { ReportContact } from '#app/port/repository/map-knowledge'
 import type {
   RebaseReason,
   ReportTerritoryPassageMetadata,
+  ReportTerritoryPostMetadata,
 } from '#core/territory/type'
+import type { ReportInterceptionMetadata } from '#core/troop/interception/constant'
 
 export interface CommunicationGetReportQueryRequest {
   player_id: string
@@ -64,6 +66,10 @@ export interface CommunicationGetReportQueryResponse {
   contact?: ReportContact & { other_name: string }
   /** `territory_passage` report: the mover and the passages, nothing else (slice 065). */
   territory_passage?: ReportTerritoryPassageMetadata
+  /** `territory_post` report: the post owner and the posts on the player's land (slice 068 §4.4). */
+  territory_post?: ReportTerritoryPostMetadata
+  /** `interception` report: why the interception failed, where, and whose movement it was (slice 068 §10). */
+  interception?: ReportInterceptionMetadata & { target_owner_name: string | null }
   /** `rebase` report: why the troops came back (slice 065); old reports read as `outpost_limit`. */
   rebase?: { reason: RebaseReason, claimant: { id: string, name: string, alliance_tag: string | null } | null }
 }
@@ -96,6 +102,31 @@ export class CommunicationGetReportQuery extends GenericQuery<CommunicationGetRe
           territory_passage: passage.metadata,
         }
         : result
+    }
+    if (report.type === ReportType.TERRITORY_POST) {
+      const post = await this.repository.territory.getPostReport(report.id)
+      return post
+        ? {
+          ...result,
+          territory_post: post.metadata,
+        }
+        : result
+    }
+    if (report.type === ReportType.INTERCEPTION) {
+      const interception = await this.repository.report.getInterceptionByReportId(report.id)
+      if (!interception) {
+        return result
+      }
+      const names = interception.target_owner_player_id
+        ? await getPlayerDisplayNames([ interception.target_owner_player_id ])
+        : new Map<string, string>()
+      return {
+        ...result,
+        interception: {
+          ...interception,
+          target_owner_name: interception.target_owner_player_id ? names.get(interception.target_owner_player_id) ?? null : null,
+        },
+      }
     }
     if (report.type === ReportType.REBASE) {
       return {

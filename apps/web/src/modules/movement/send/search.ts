@@ -21,6 +21,8 @@ export const SENDABLE_ACTIONS: readonly SendableAction[] = [
   MovementAction.COLLECT,
   MovementAction.CARAVAN,
   MovementAction.SUPPORT,
+  MovementAction.INTERCEPT,
+  MovementAction.AMBUSH,
 ]
 
 export type TroopSelection = Partial<Record<TroopCode, number>>
@@ -45,6 +47,12 @@ export interface MovementSendState {
   strategy?: CombatStrategy
   /** Expedition default if the site event times out (slice 049); « Prudence » when absent. */
   stance?: Stance
+  /** « Modifier » (slice 068 §5): the movement redirected; its troops and cargo are locked. */
+  redirect?: string
+  /** Sent from a field post (slice 068 §4.3): its troops and cargo only. */
+  post?: string
+  /** « Intercepter » (slice 068 §6): the movement hunted; no destination step. */
+  target?: string
 }
 
 /** URL shape of the state: `troops` is `code:count` pairs joined by `,`. */
@@ -60,7 +68,14 @@ export interface MovementSendSearch {
   water?: number
   strategy?: CombatStrategy
   stance?: Stance
+  redirect?: string
+  post?: string
+  target?: string
 }
+
+/** Ids carried by the URL (`redirect`, `post`, `target`): plain tokens only. */
+const toId = (value: unknown): string | undefined =>
+  typeof value === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(value) ? value : undefined
 
 const CARGO_KEYS = [ 'plastic', 'mushroom', 'plasma', 'water' ] as const
 
@@ -122,6 +137,9 @@ export const parseMovementSendSearch = (raw: Record<string, unknown>): MovementS
     },
     strategy: pickSearchValue(Object.values(CombatStrategy), raw.strategy),
     stance: pickSearchValue(STANCES, raw.stance),
+    redirect: toId(raw.redirect),
+    post: toId(raw.post),
+    target: toId(raw.target),
   }
 }
 
@@ -141,12 +159,19 @@ export const serializeMovementSendState = (state: MovementSendState): MovementSe
   }
   if (state.strategy) search.strategy = state.strategy
   if (state.stance) search.stance = state.stance
+  if (state.redirect) search.redirect = state.redirect
+  if (state.post) search.post = state.post
+  if (state.target) search.target = state.target
   return search
 }
 
 /** Route `validateSearch`: invalid values are dropped. */
 export const validateMovementSendSearch = (raw: Record<string, unknown>): MovementSendSearch =>
   serializeMovementSendState(parseMovementSendSearch(raw))
+
+/** An interception order: the action and its target, no destination. */
+export const isInterception = (state: MovementSendState): state is MovementSendState & { target: string } =>
+  state.action === MovementAction.INTERCEPT && Boolean(state.target)
 
 export const hasDestination = (state: MovementSendState): state is MovementSendState & { x: number; y: number } =>
   state.x !== undefined && state.y !== undefined
@@ -156,8 +181,14 @@ export const hasDestination = (state: MovementSendState): state is MovementSendS
  * and troops). Rules that need server data (destination kind, availability) are applied by the wizard.
  */
 export const resolveStep = (state: MovementSendState): MovementSendStep => {
+  // A redirection moves the movement's own troops (slice 068 §5): none are chosen in the URL.
+  const hasTroops = Boolean(state.redirect) || selectedTroopList(state.troops).length > 0
+  // « Intercepter » (slice 068 §6.2): the server picks the meeting cell, there is no destination step.
+  if (isInterception(state)) {
+    return state.step === 'recap' && hasTroops ? 'recap' : 'ordre'
+  }
   const requested = state.step ?? (hasDestination(state) ? 'ordre' : 'destination')
   if (requested === 'destination' || !hasDestination(state)) return 'destination'
-  if (requested === 'recap' && (!state.action || selectedTroopList(state.troops).length === 0)) return 'ordre'
+  if (requested === 'recap' && (!state.action || !hasTroops)) return 'ordre'
   return requested
 }

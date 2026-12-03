@@ -1,4 +1,5 @@
 import { GenericRepository } from '#app/port/repository/generic'
+import type { ReportInterceptionMetadata } from '#core/troop/interception/constant'
 import { ReportEntity } from '#core/communication/report/entity'
 import { ReportBattleMetadata } from '#core/combat/type/report-battle-metadata'
 import {
@@ -99,6 +100,9 @@ export type ReportRepository = GenericRepository<ReportEntity> & {
   createCaravanReport(entry: { report: ReportEntity, metadata: ReportCaravanMetadata }): Promise<void>
 
   getCaravanByReportId(report_id: string): Promise<ReportCaravanMetadata | null>
+  /** Slice 068: a missed interception, for the interceptor's owner. */
+  createInterceptionReport(entry: { report: ReportEntity, metadata: ReportInterceptionMetadata }): Promise<void>
+  getInterceptionByReportId(report_id: string): Promise<ReportInterceptionMetadata | null>
 
   getTradeByReportId(report_id: string): Promise<{ counterparty_player_id: string, metadata: ReportTradeMetadata } | null>
 

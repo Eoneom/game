@@ -5,6 +5,7 @@ import { BaseEntity } from '#core/type/base/entity'
 import type { Stance } from '#core/expedition/constant/stance'
 import { Resource } from '#shared/resource'
 import { Coordinates } from '#core/world/value/coordinates'
+import type { MovementControlBlocker } from '#core/troop/movement/control'
 
 type MovementEntityProps = BaseEntity & {
   player_id: string
@@ -35,7 +36,15 @@ type MovementEntityProps = BaseEntity & {
   path?: string | null
   /** A trip of a resource route and its carriers' return trip (slice 061); `null` once the route is deleted. */
   route_id?: string | null
+  /** Slice 068 §2: when the current leg sets off (departure, end of a regrouping or a battle delay); null → started_at. */
+  leg_started_at?: number | null
+  /** Slice 068 §2: cumulative path cost at which the current leg starts (0 for a new path, C_k after a battle). */
+  leg_start_cost?: number
+  /** Slice 068 §6: the hostile movement an `intercept` waits for. No foreign key: the target may vanish. */
+  target_movement_id?: string | null
 }
+
+export type { MovementControlBlocker } from '#core/troop/movement/control'
 
 export class MovementEntity extends BaseEntity {
   readonly player_id: string
@@ -55,6 +64,9 @@ export class MovementEntity extends BaseEntity {
   readonly world_event_id: string | null
   readonly path: string | null
   readonly route_id: string | null
+  readonly leg_started_at: number | null
+  readonly leg_start_cost: number
+  readonly target_movement_id: string | null
 
   private constructor({
     id,
@@ -80,6 +92,9 @@ export class MovementEntity extends BaseEntity {
     world_event_id = null,
     path = null,
     route_id = null,
+    leg_started_at = null,
+    leg_start_cost = 0,
+    target_movement_id = null,
   }: MovementEntityProps) {
     super({ id })
 
@@ -100,6 +115,9 @@ export class MovementEntity extends BaseEntity {
     this.world_event_id = world_event_id
     this.path = path
     this.route_id = route_id
+    this.leg_started_at = leg_started_at
+    this.leg_start_cost = leg_start_cost
+    this.target_movement_id = target_movement_id
   }
 
   static create(props: MovementEntityProps): MovementEntity {
@@ -124,6 +142,32 @@ export class MovementEntity extends BaseEntity {
       ...this,
       site_event_id,
     })
+  }
+
+  /** When the current leg sets off (slice 068 §2). */
+  legStartedAt(): number {
+    return this.leg_started_at ?? this.started_at
+  }
+
+  /**
+   * What the movement itself says against « Halte » and « Modifier » (slice 068 §3.1): exchange convoys and their
+   * carriers, a waiting expedition, a terraform convoy, a horde. Battles and guild deliveries are checked by the
+   * caller, which can see them.
+   */
+  controlBlocker(): MovementControlBlocker | null {
+    if (this.exchange_trade_id !== null || this.action === MovementAction.EXCHANGE) {
+      return 'exchange'
+    }
+    if (this.world_event_id !== null) {
+      return 'system'
+    }
+    if (this.site_event_id !== null) {
+      return 'expedition_waiting'
+    }
+    if (this.action === MovementAction.TERRAFORM) {
+      return 'terraform'
+    }
+    return null
   }
 
   hasResources(): boolean {

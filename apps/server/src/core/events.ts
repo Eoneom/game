@@ -86,4 +86,12 @@ export enum AppEvent {
   TerritoryPassage = 'territory:passage',
   /** Slice 065: claimed cells changed in these bounds; broadcast, clients refetch the territory they show. */
   WorldTerritoryUpdated = 'world:territory-updated',
+  /** Slice 068: an own movement was halted, redirected or delayed by a field battle. */
+  TroopMovementUpdated = 'troop:movement-updated',
+  /** Slice 068: an interception of the player is waiting on its cell or missed its target. */
+  InterceptionUpdated = 'interception:updated',
+  /** Slice 068: an attack aimed at the player was halted, redirected away or failed; drop it from « Entrants ». */
+  MovementIncomingWithdrawn = 'movement:incoming-withdrawn',
+  /** Slice 068: another player's post appeared on the player's territory (stationing alert, whatever the Détection). */
+  TerritoryPost = 'territory:post',
 }

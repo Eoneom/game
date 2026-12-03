@@ -34,6 +34,8 @@ export const troopListIncomingMovementHandler = async (
           ...(movement.troops ? { troops: movement.troops } : {}),
           world_event_id: movement.world_event_id,
           horde_wave: movement.horde_wave,
+          kind: movement.kind ?? 'attack',
+          target_movement_id: movement.target_movement_id ?? null,
         })),
       }
     })

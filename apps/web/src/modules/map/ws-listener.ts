@@ -16,7 +16,7 @@ import { wreckageKey } from '#map/wreckage'
 import { expeditionKeys } from '#expedition/hooks'
 import { reportKeys } from '#communication/report/hooks'
 import { troopKeys } from '#troop/hooks'
-import { reconnaissanceKeys } from '#movement/reconnaissance/hooks'
+import { postKeys } from '#movement/post/hooks'
 
 /** Everything drawn from what the viewer's side knows: settlements, sites, targets, wreckage. */
 const invalidateKnowledge = () => {
@@ -27,9 +27,12 @@ const invalidateKnowledge = () => {
   queryClient.invalidateQueries({ queryKey: wreckageKey })
 }
 
+/** Radio INFO lines of the field posts (slices 064 / 068): expiries, losses, halts and interceptions waiting. */
 const POST_RADIO: Partial<Record<FieldPostUpdatedEventPayload['event'], string>> = {
-  expired: 'Reconnaissance terminée : vos éclaireurs rentrent',
-  lost: 'Reconnaissance perdue',
+  expired: 'Fin du stationnement : vos troupes rentrent',
+  lost: 'Poste perdu',
+  halted: 'Vos troupes font halte',
+  intercept_waiting: 'Interception en place : vos troupes attendent leur cible',
 }
 
 /** The fog of war (slice 064): reveals patch the terrain in place, knowledge and vision changes refetch the rest. */
@@ -72,7 +75,7 @@ export function registerMapWsListeners(): void {
   })
 
   wsClient.on<FieldPostUpdatedEventPayload>(AppEvent.FieldPostUpdated, ({ post_id, event, coordinates, report_id }) => {
-    queryClient.invalidateQueries({ queryKey: reconnaissanceKeys.list })
+    queryClient.invalidateQueries({ queryKey: postKeys.list })
     queryClient.invalidateQueries({ queryKey: troopKeys.movements })
     queryClient.invalidateQueries({ queryKey: troopKeys.movementCapacity })
     queryClient.invalidateQueries({ queryKey: mapKeys.exploration })

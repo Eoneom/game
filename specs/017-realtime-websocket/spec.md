@@ -126,3 +126,7 @@ Five new events: `world:map-revealed` (cells with terrain and base coefficients,
 ## Territory (slice 065)
 
 Two new events: `territory:passage` (to the territory owner: report id, movement id, mover, action, entry time, passage count, `grouped`) and `world:territory-updated` (broadcast: the bounds whose claimed cells changed). See [`065`](../065-territory/spec.md).
+
+## Halte, redirection et interception (slice 068)
+
+New events `troop:movement-updated` (halted, redirected, delayed, removed), `field-post:updated` (replaces `reconnaissance:updated`), `interception:updated` (waiting, missed with its outcome and report), `movement:incoming-withdrawn` and `territory:post`; `movement:incoming` also announces interceptions aimed at the player's troops. See [`068`](../068-halt-and-interception/spec.md).

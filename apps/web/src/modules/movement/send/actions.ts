@@ -24,7 +24,7 @@ const DESTINATION_ACTIONS: Record<DestinationKind, readonly SendableAction[]> = 
   unknown: [ MovementAction.EXPLORE ],
   // Temporary outpost; « Fouiller la case » re-explores to reveal wreckage (slice 048); attack and spy reach a field
   // stack (stacks are not on the map).
-  empty: [ MovementAction.BASE, MovementAction.EXPLORE, MovementAction.ATTACK, MovementAction.SPY ],
+  empty: [ MovementAction.BASE, MovementAction.EXPLORE, MovementAction.ATTACK, MovementAction.SPY, MovementAction.AMBUSH ],
   own_city: [ MovementAction.BASE, MovementAction.TRANSPORT ],
   own_outpost: [ MovementAction.BASE, MovementAction.TRANSPORT ],
   // « Soutenir » and guild board deliveries or pickups (slice 056) reach any city of the faction; a « Renfort à gages »
@@ -34,6 +34,10 @@ const DESTINATION_ACTIONS: Record<DestinationKind, readonly SendableAction[]> = 
   enemy_city: [ MovementAction.ATTACK, MovementAction.SPY ],
   enemy_outpost: [ MovementAction.ATTACK, MovementAction.SPY ],
 }
+
+/** Orders that fight and take a strategy: attacks, interceptions and ambushes (slice 068). */
+export const isCombatOrder = (action: SendableAction | undefined): boolean =>
+  action === MovementAction.ATTACK || action === MovementAction.INTERCEPT || action === MovementAction.AMBUSH
 
 export const actionsForDestination = (kind: DestinationKind): readonly SendableAction[] => DESTINATION_ACTIONS[kind]
 
@@ -52,6 +56,10 @@ const SUPPORT_HINT = 'Ingénieurs et équipes de soutien, sans unité de combat'
 const SUPPORT_NO_COMBAT = 'Un soutien n\'emmène aucune unité de combat.'
 export const ESPIONAGE_REQUIRED = 'Recherchez l\'Espionnage pour envoyer des espions.'
 const FIELD_STACK_ONLY = 'Seulement si des troupes ennemies s\'y trouvent'
+/** Slice 068 §7.1: what an ambush does, in the order step. */
+export const AMBUSH_HINT = 'Attaque toute troupe ennemie qui traverse la case'
+/** Slice 068 §15: the ambush summary. */
+export const AMBUSH_SUMMARY = 'Vos troupes attaqueront toute troupe ennemie qui traversera cette case (24 h, prolongeable). Cachées sous Détection 3.'
 export const SEARCH_CELL_HINT = 'Révèle les épaves éventuelles'
 export const BLIND_COLLECT_HINT = 'Aucune épave connue ici : vous irez à l\'aveugle.'
 export const COLLECTORS_ONLY = 'Seuls les transporteurs et les récupérateurs ramassent les épaves.'
@@ -109,6 +117,7 @@ const offersCollect = ({
 const choiceHint = (action: SendableAction, kind: DestinationKind, wreckage_known: boolean): string | undefined => {
   if (kind === 'empty' && (action === MovementAction.ATTACK || action === MovementAction.SPY)) return FIELD_STACK_ONLY
   if (kind === 'empty' && action === MovementAction.EXPLORE) return SEARCH_CELL_HINT
+  if (action === MovementAction.AMBUSH) return AMBUSH_HINT
   if (action === MovementAction.COLLECT && !wreckage_known) return BLIND_COLLECT_HINT
   if (action === MovementAction.TRANSPORT && (kind === 'friendly' || kind === 'allied_city')) return GUILD_TRANSPORT_HINT
   if (action === MovementAction.REINFORCE && kind === 'friendly') return HIRED_REINFORCE_HINT
@@ -195,7 +204,7 @@ export const resolveAction = ({
 /** Why a troop cannot join this order (`null` when it can). */
 export const troopRestriction = (action: SendableAction | undefined, code: TroopCode): string | null => {
   const role = troop_role[code]
-  if (action === MovementAction.ATTACK && role === TroopRole.SCOUT) {
+  if ((action === MovementAction.ATTACK || action === MovementAction.INTERCEPT || action === MovementAction.AMBUSH) && role === TroopRole.SCOUT) {
     return 'Les éclaireurs ne peuvent pas attaquer.'
   }
   if (action === MovementAction.SPY && role !== TroopRole.SCOUT) {
@@ -256,7 +265,8 @@ export const orderBlockers = ({
   if (!action) return [ 'Choisissez un ordre.' ]
   const troops = selectedTroopList(selection)
   if (troops.length === 0) return [ 'Sélectionnez au moins une unité.' ]
-  if (action === MovementAction.ATTACK && !troops.some(troop => troop_role[troop.code] === TroopRole.COMBAT)) {
+  if ((action === MovementAction.ATTACK || action === MovementAction.INTERCEPT || action === MovementAction.AMBUSH)
+    && !troops.some(troop => troop_role[troop.code] === TroopRole.COMBAT)) {
     return [ 'Une attaque doit compter au moins une unité de combat.' ]
   }
   if (action === MovementAction.SPY && !isScoutOnlySelection(troops)) {

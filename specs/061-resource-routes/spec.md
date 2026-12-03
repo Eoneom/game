@@ -211,3 +211,7 @@ Kept for later (player decision: « keep other ideas, build only resource routes
 ## UI consistency (slice 067)
 
 Endpoints are `RouteEndpointLabel`s (ally owner as `PlayerLink`, city name, coordinates link, « Lieu disparu »); cargo, history and thresholds show resource icons; the form options use « (x, y) » and its amount fields use `ResourceLabel`; delete uses the in-place `ConfirmButton`.
+
+## Halte, redirection et interception (slice 068)
+
+A halted or redirected trip leaves its route (pause `convoy_diverted`, carriers removed); losses on the way remove carriers at once; a trip wiped out pauses the route. The « Losses on the way » follow-up is resolved; « Lost convoy with a battle report » is half resolved: the battle now exists, but the pause does not yet carry its `report_id`. See [`068`](../068-halt-and-interception/spec.md).

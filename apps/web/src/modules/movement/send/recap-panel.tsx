@@ -12,6 +12,7 @@ import { formatUnitCount, totalUnits } from '#movement/format'
 import { MovementCapacityReadout } from '#movement/capacity'
 import { MovementSendCargo, SendableAction } from '#movement/send/search'
 import { estimatedArrival } from '#movement/send/step-summary'
+import { isCombatOrder } from '#movement/send/actions'
 
 interface Props {
   originLabel: string
@@ -77,7 +78,7 @@ export const MovementSendRecapPanel: React.FC<Props> = ({
           ) : <span className="text-label">Aucune</span>}
         </Row>
         {action === MovementAction.TRANSPORT && <Row label="Cargaison"><CargoIcons resources={cargo} /></Row>}
-        {action === MovementAction.ATTACK && <Row label="Stratégie">{CombatStrategyLabels[strategy]}</Row>}
+        {isCombatOrder(action) && <Row label="Stratégie">{CombatStrategyLabels[strategy]}</Row>}
         {durationSeconds !== null && arrival !== null && (
           <Row label="Arrivée">
             <span className="font-mono tabular-nums">{formatArrivalClock(arrival, now)}</span>

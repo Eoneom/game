@@ -725,6 +725,33 @@ export function setupWebSocketServer(
     player_id,
     ...payload,
   }))
+  // Slice 068: movement control, interceptions, stationing alerts.
+  eventBus.on(AppEvent.TerritoryPost, ({
+    player_id, ...payload
+  }) => sendToPlayer(player_id, {
+    type: AppEvent.TerritoryPost,
+    player_id,
+    ...payload,
+  }))
+  eventBus.on(AppEvent.TroopMovementUpdated, ({
+    player_id, ...payload
+  }) => sendToPlayer(player_id, {
+    type: AppEvent.TroopMovementUpdated,
+    ...payload,
+  }))
+  eventBus.on(AppEvent.InterceptionUpdated, ({
+    player_id, ...payload
+  }) => sendToPlayer(player_id, {
+    type: AppEvent.InterceptionUpdated,
+    ...payload,
+  }))
+  eventBus.on(AppEvent.MovementIncomingWithdrawn, ({
+    player_id, movement_id
+  }) => sendToPlayer(player_id, {
+    type: AppEvent.MovementIncomingWithdrawn,
+    player_id,
+    movement_id,
+  }))
   eventBus.on(AppEvent.WorldTerritoryUpdated, (bounds) => sendToGamePlayers({
     type: AppEvent.WorldTerritoryUpdated,
     ...bounds,

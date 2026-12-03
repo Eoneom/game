@@ -62,6 +62,7 @@ describe('map cell menu gating (slice 044)', () => {
     expect(summary(context())).toEqual([
       [ 'Établir un avant-poste', MovementAction.BASE, null ],
       [ 'Fouiller la case', MovementAction.EXPLORE, null ],
+      [ 'Embuscade', MovementAction.AMBUSH, null ],
     ])
     expect(summary(context({ outpostCapacity: { count: 2, limit: 2 } }))[0]).toEqual([ 'Établir un avant-poste', MovementAction.BASE, OUTPOST_LIMIT_REACHED ])
   })
@@ -157,6 +158,7 @@ describe('map cell menu: sites of interest (slice 049)', () => {
     expect(summary(context({ site: { kind: 'public', visited_by_me: false } }))).toEqual([
       [ 'Explorer le site', MovementAction.EXPLORE, null ],
       [ 'Établir un avant-poste', MovementAction.BASE, 'Impossible sur un site d\'intérêt' ],
+      [ 'Embuscade', MovementAction.AMBUSH, null ],
     ])
     expect(summary(context({ state: 'unknown', site: { kind: 'public', visited_by_me: false } }))).toEqual([
       [ 'Explorer le site', MovementAction.EXPLORE, null ],

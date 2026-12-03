@@ -7,6 +7,7 @@ import { evaluateGuildJobProgress } from '#app/command/guild/tick'
 import {
   deliverJob,
   fullResource,
+  reopenWithStrike,
 } from '#app/command/guild/shared'
 import { BuildingCode } from '#core/building/constant/code'
 import { BattleWinner } from '#core/combat/value/battle-winner'
@@ -640,4 +641,52 @@ export async function guildDefensesLost({
     }
   }
   return restored
+}
+
+/** The taken job whose goods this movement carries to the requester (`delivery` stage, slice 056 §5). */
+async function deliveryJobOf({
+  player_id,
+  movement_id,
+}: {
+  player_id: string
+  movement_id: string
+}): Promise<GuildJob | null> {
+  const jobs = await takenJobs(player_id, [
+    GuildServiceCode.TRANSPORT,
+    GuildServiceCode.REPATRIATION,
+    GuildServiceCode.SALVAGE,
+  ])
+  return jobs.find(job => job.waiting_for.stage === 'delivery' && job.waiting_for.movement_id === movement_id) ?? null
+}
+
+/** Slice 068 §3.1: a guild delivery's cargo is the requester's escrow, so it can be neither halted nor redirected. */
+export async function guildIsDelivery(args: { player_id: string, movement_id: string }): Promise<boolean> {
+  return (await deliveryJobOf(args)) !== null
+}
+
+/**
+ * Slice 068 §8.4: a guild delivery wiped out on the way fails its job as a missed deadline does: back to open, and
+ * the deliverer receives the usual strike with the job-failure reports.
+ */
+export async function guildDeliveryLost({
+  player_id,
+  movement_id,
+  at,
+}: {
+  player_id: string
+  movement_id: string
+  at: number
+}): Promise<void> {
+  const job = await deliveryJobOf({
+    player_id,
+    movement_id,
+  })
+  if (!job) {
+    return
+  }
+  await reopenWithStrike({
+    job,
+    at,
+    event: 'reopened',
+  })
 }

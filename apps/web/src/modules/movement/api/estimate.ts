@@ -8,13 +8,21 @@ import { useAuth } from '#auth/context'
 
 interface MovementEstimateInput {
   origin: Coordinates
-  destination: Coordinates
+  /** Absent for an `intercept`: the server picks the meeting cell (slice 068 §6.2). */
+  destination?: Coordinates
   troops: { code: TroopCode; count: number }[]
   /** Transport cargo only. */
   resources?: Resource
   /** `collect` on the origin's own cell gets the fixed local pickup duration (slice 048). */
   action?: MovementAction
+  /** « Modifier » preview (slice 068 §5): from the movement's current cell, regrouping included. */
+  movement_id?: string
+  /** The movement an `intercept` hunts (slice 068 §6). */
+  target_movement_id?: string
 }
+
+/** Actions the server needs to know to estimate: local pickups, and interceptions and ambushes (slice 068). */
+const ESTIMATED_ACTIONS = new Set<MovementAction>([ MovementAction.COLLECT, MovementAction.INTERCEPT, MovementAction.AMBUSH ])
 
 const ESTIMATE_DEBOUNCE_MS = 300
 
@@ -49,7 +57,9 @@ export const useMovementEstimate = (input: MovementEstimateInput | null) => {
         troop_codes: debounced.troops.map(troop => troop.code),
         troops: debounced.troops,
         resources: debounced.resources,
-        ...(debounced.action === MovementAction.COLLECT ? { action: debounced.action } : {}),
+        ...(debounced.action && ESTIMATED_ACTIONS.has(debounced.action) ? { action: debounced.action } : {}),
+        ...(debounced.movement_id ? { movement_id: debounced.movement_id } : {}),
+        ...(debounced.target_movement_id ? { target_movement_id: debounced.target_movement_id } : {}),
       })
       if (isError(res)) throw new Error(res.error_code)
       if (!res.data) throw new Error('no data')

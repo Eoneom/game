@@ -117,19 +117,18 @@ export async function closePost({
   if (!already_deleted) {
     await Factory.getRepository().field_post.delete(post.id)
   }
-  if (post.kind === 'reconnaissance') {
-    await snapshotVision({
-      player_id: post.player_id,
-      center: post.coordinates,
-      radius: RECONNAISSANCE_VISION_RADIUS,
-      at,
-    })
-  }
+  // Every post is a vision source (slice 068): a reconnaissance's scouts saw their neighbours, a halt at least its cell.
+  await snapshotVision({
+    player_id: post.player_id,
+    center: post.coordinates,
+    radius: post.kind === 'reconnaissance' ? RECONNAISSANCE_VISION_RADIUS : 0,
+    at,
+  })
   emitPostUpdated({
     post,
     event,
     report_id,
-    vision_changed: post.kind === 'reconnaissance',
+    vision_changed: true,
     member_ids: await listKnowledgeMembers(post.player_id),
   })
 }

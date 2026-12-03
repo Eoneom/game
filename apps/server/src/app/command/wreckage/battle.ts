@@ -110,6 +110,7 @@ export async function settleBattleWreckage({
   hauler,
   cell_id,
   finished_at,
+  spilled_cargo = NO_WRECKAGE,
 }: {
   battle: BattleEntity
   attacker_wins: boolean
@@ -117,6 +118,8 @@ export async function settleBattleWreckage({
   hauler: BattleHauler | null
   cell_id: string
   finished_at: number
+  /** Slice 068: carried goods nobody took (plastic, mushroom, plasma; water is lost), added to the cell before the haul. */
+  spilled_cargo?: Wreckage
 }): Promise<BattleWreckageSettlement> {
   const repository = Factory.getRepository()
 
@@ -127,7 +130,7 @@ export async function settleBattleWreckage({
   })
 
   const previous = await repository.cell_wreckage.getForUpdate({ cell_id })
-  const storage = WreckageService.add(previous ?? NO_WRECKAGE, created)
+  const storage = WreckageService.add(WreckageService.add(previous ?? NO_WRECKAGE, created), spilled_cargo)
 
   let hauled: Wreckage = { ...NO_WRECKAGE }
   let left: Wreckage = storage

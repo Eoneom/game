@@ -225,3 +225,7 @@ Routes have no limit of their own: each trip is a normal movement and takes a sl
 ## Fog and reconnaissance (slice 064)
 
 Each reconnaissance holds one movement slot (`getMovementCapacity` returns `used` with `posts` included); the meter reads « dont N en reconnaissance ». See [`064`](../064-fog-and-reconnaissance/spec.md).
+
+## Halte, redirection et interception (slice 068)
+
+Every field post holds a movement slot: a halt hands the movement's slot to its post, a redirection keeps it, and « dont N sur le terrain » shows the posts in the counter. See [`068`](../068-halt-and-interception/spec.md).

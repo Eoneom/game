@@ -34,7 +34,7 @@ export interface PlayerProfileBiggestBattle {
   role: 'attacker' | 'defender' | 'reinforcement'
   /** From the profile owner's side. */
   outcome: 'victory' | 'defeat' | 'draw'
-  target_kind: 'city' | 'outpost' | 'field'
+  target_kind: 'city' | 'outpost' | 'field' | 'movement'
   opponent: { id: string, name: string, faction_code: FactionCode, alliance_tag: string | null }
   /** Both sides. */
   units_destroyed: number

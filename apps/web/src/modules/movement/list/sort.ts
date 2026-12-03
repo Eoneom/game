@@ -4,9 +4,9 @@ import { pickSearchValue } from '#helpers/search'
 import { MovementActionLabels } from '#movement/translations'
 
 /** Movements page tabs and sorting (slice 045), kept in the URL (`tab`, `sort`); « Routes » since slice 061. */
-export const MOVEMENT_TABS = [ 'sortants', 'entrants', 'retours', 'convois', 'reconnaissance', 'routes' ] as const
+export const MOVEMENT_TABS = [ 'sortants', 'entrants', 'retours', 'convois', 'terrain', 'routes' ] as const
 export type MovementTab = typeof MOVEMENT_TABS[number]
-export type OwnMovementTab = Exclude<MovementTab, 'entrants' | 'routes' | 'reconnaissance'>
+export type OwnMovementTab = Exclude<MovementTab, 'entrants' | 'routes' | 'terrain'>
 
 export const MOVEMENT_SORTS = [ 'arrival', '-arrival', 'action' ] as const
 export type MovementSort = typeof MOVEMENT_SORTS[number]
@@ -19,7 +19,7 @@ export const MovementTabLabels: Record<MovementTab, string> = {
   entrants: 'Entrants',
   retours: 'Retours',
   convois: 'Convois',
-  reconnaissance: 'Reconnaissance',
+  terrain: 'Sur le terrain',
   routes: 'Routes',
 }
 
@@ -34,14 +34,15 @@ export const movementsOfTab = <T extends { kind: MovementKind }>(movements: read
   movements.filter(movement => movement.kind === TAB_KIND[tab])
 
 /** Label a row sorts on with `action`: returns all read « Retour », incoming rows are attacks. */
-export const rowOrderLabel = (row: { action?: MovementAction; kind?: MovementKind }): string => {
+export const rowOrderLabel = (row: { action?: MovementAction; kind?: MovementKind | 'attack' | 'interception' }): string => {
+  if (row.kind === 'interception') return MovementActionLabels[MovementAction.INTERCEPT]
   if (row.kind === MovementKind.RETURN) return 'Retour'
   if (row.kind === MovementKind.CONVOY) return row.action === MovementAction.EXCHANGE ? 'Livraison' : 'Retour des transporteurs'
   return row.action ? MovementActionLabels[row.action] : MovementActionLabels[MovementAction.ATTACK]
 }
 
 /** Soonest first (`arrival`), latest first (`-arrival`), or order label then soonest (`action`). Stable on ties. */
-export const sortMovements = <T extends { arrive_at: number; action?: MovementAction; kind?: MovementKind }>(
+export const sortMovements = <T extends { arrive_at: number; action?: MovementAction; kind?: MovementKind | 'attack' | 'interception' }>(
   rows: readonly T[],
   sort: MovementSort
 ): T[] => {

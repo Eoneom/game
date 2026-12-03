@@ -286,6 +286,14 @@ export interface JobQueue {
     execute_at: number
   }): Promise<string | null>
 
+  /** A field encounter at the movement's entry time (slice 068, stately queue `field.encounter`, one per movement and cell). */
+  scheduleFieldEncounter(args: {
+    movement_id: string
+    x: number
+    y: number
+    execute_at: number
+  }): Promise<string | null>
+
   /** `relic.rebuild-finish`, `relic.study-finish`, `relic.effect-end`, `relic.world-trigger`, `relic.transfer-arrive`. */
   scheduleRelicJob(args: RelicJobData & { execute_at: number }): Promise<string | null>
 

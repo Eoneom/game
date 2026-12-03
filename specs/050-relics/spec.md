@@ -618,3 +618,7 @@ Relic report lines carry city links and resource icons; relic costs (study, awak
 ## Fog and reconnaissance (slice 064)
 
 Reveal powers go through `revealCells`; surfacing sites stay public on every cell. See [`064`](../064-fog-and-reconnaissance/spec.md).
+
+## Halte, redirection et interception (slice 068)
+
+Concealed attacks cannot be intercepted but are caught by ambushes; a redirected attack keeps `concealed`; city-scoped relic speed does not apply to a leg leaving a field cell. See [`068`](../068-halt-and-interception/spec.md).

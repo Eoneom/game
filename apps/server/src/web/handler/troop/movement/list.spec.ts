@@ -32,6 +32,29 @@ const movement = MovementEntity.create({
   started_at: 1_743_999_900_000,
 })
 
+/** The current leg (slice 068 §2.3) as the query hands it over. */
+const legOf = ({
+  path,
+  started_at,
+  reason = null,
+}: {
+  path: [number, number][]
+  started_at: number
+  reason?: 'in_battle' | 'exchange' | null
+}) => ({
+  leg_departure_at: started_at,
+  leg_start_index: 0,
+  paused_until: null,
+  path,
+  target_movement_id: null,
+  controls: {
+    can_halt: reason === null,
+    can_redirect: reason === null,
+    reason,
+  },
+  current: null,
+})
+
 const queryResult = {
   movements: [
     {
@@ -47,7 +70,20 @@ const queryResult = {
           cell_id: null,
           movement_id: 'm1',
         }),
-      ] 
+      ],
+      leg: legOf({
+        path: [
+          [
+            0,
+            0,
+          ],
+          [
+            3,
+            4,
+          ],
+        ],
+        started_at: 1_743_999_900_000,
+      }),
     },
     {
       movement: MovementEntity.create({
@@ -67,7 +103,12 @@ const queryResult = {
       }),
       arrive_at: 1_744_000_100_000,
       battle_id: null,
-      troops: [] 
+      troops: [],
+      leg: legOf({
+        path: [],
+        started_at: 0,
+        reason: 'exchange',
+      }),
     },
     {
       movement: MovementEntity.create({
@@ -85,7 +126,12 @@ const queryResult = {
       }),
       arrive_at: 1_743_999_000_000,
       battle_id: 'b1',
-      troops: [] 
+      troops: [],
+      leg: legOf({
+        path: [],
+        started_at: 0,
+        reason: 'in_battle',
+      }),
     },
   ]
 }
@@ -156,6 +202,16 @@ describe('troopListMovementHandler', () => {
             // Departure time from `movement.started_at` (slice 044).
             departure_at: 1_743_999_900_000,
             arrive_at: 1_744_000_000_000,
+            // The current leg (slice 068 §2.3).
+            leg_departure_at: 1_743_999_900_000,
+            leg_start_index: 0,
+            paused_until: null,
+            target_movement_id: null,
+            controls: {
+              can_halt: true,
+              can_redirect: true,
+              reason: null,
+            },
             battle_id: null,
             route_id: null,
             resources: {
@@ -183,6 +239,11 @@ describe('troopListMovementHandler', () => {
             id: 'm3',
             kind: MovementKind.OUTGOING,
             battle_id: 'b1',
+            controls: {
+              can_halt: false,
+              can_redirect: false,
+              reason: 'in_battle',
+            },
           }),
         ]
       }

@@ -17,7 +17,7 @@ export const exchangeKeys = {
   estimate: (input: ExchangeOrderInput) => ['exchange', 'estimate', input] as const,
 }
 
-type ApiResult<T> = { status: 'ok'; data?: T } | { status: 'nok'; error_code: string }
+type ApiResult<T> = { status: 'ok'; data?: T } | { status: 'nok'; error_code: string; detail?: string }
 
 const unwrap = <T>(res: ApiResult<T>): T | undefined => {
   if (isError(res)) throw new Error(res.error_code)

@@ -9,8 +9,11 @@ import { TroopCode } from '#core/troop/constant/code'
 import { TroopPostListQuery } from '#query/troop/post/list'
 import { WorldSightingsQuery } from '#query/world/sightings'
 import { worldSightingsHandler } from '#web/handler/world/sightings'
+import { CombatStrategy } from '#core/combat/value/combat-strategy'
 import {
   troopPostAdvanceHandler,
+  troopPostAmbushHandler,
+  troopPostResumeHandler,
   troopPostExtendHandler,
   troopPostListHandler,
   troopPostReturnHandler,
@@ -140,6 +143,65 @@ describe('reconnaissance handlers (slice 064)', () => {
     vi.spyOn(actions, 'extendPost').mockRejectedValueOnce(error)
     await call(troopPostExtendHandler)
     expect(next).toHaveBeenCalledWith(error)
+  })
+
+  it('resume restarts the halted order of the post (slice 068 §4.4)', async () => {
+    const resume = vi.spyOn(actions, 'resumeFromPost').mockResolvedValue({ movement_id: 'm9' } as never)
+    await call(troopPostResumeHandler)
+    expect(resume).toHaveBeenCalledWith({
+      player_id: 'p1',
+      post_id: 'post-1'
+    })
+    expect(res.json).toHaveBeenCalledWith({
+      status: 'ok',
+      data: { movement_id: 'm9' }
+    })
+
+    const error = new Error(FieldPostError.NO_RESUME)
+    resume.mockRejectedValueOnce(error)
+    await call(troopPostResumeHandler)
+    expect(next).toHaveBeenCalledWith(error)
+  })
+
+  it('ambush switches the stance with a valid strategy only (slice 068 §7.1)', async () => {
+    const ambush = vi.spyOn(actions, 'setPostAmbush').mockResolvedValue({
+      id: 'post-1',
+      stance: 'ambush',
+      combat_strategy: CombatStrategy.OPENING_STRIKE,
+      expires_at: 5
+    } as never)
+    req.body = {
+      enabled: true,
+      combat_strategy: CombatStrategy.OPENING_STRIKE
+    }
+    await call(troopPostAmbushHandler)
+    expect(ambush).toHaveBeenCalledWith({
+      player_id: 'p1',
+      post_id: 'post-1',
+      enabled: true,
+      combat_strategy: CombatStrategy.OPENING_STRIKE
+    })
+    expect(res.json).toHaveBeenCalledWith({
+      status: 'ok',
+      data: {
+        post: {
+          id: 'post-1',
+          stance: 'ambush',
+          combat_strategy: CombatStrategy.OPENING_STRIKE
+        }
+      }
+    })
+
+    req.body = {
+      enabled: 'yes',
+      combat_strategy: 'reckless'
+    }
+    await call(troopPostAmbushHandler)
+    expect(ambush).toHaveBeenLastCalledWith({
+      player_id: 'p1',
+      post_id: 'post-1',
+      enabled: false
+    })
   })
 
   it('sightings answers the query for the player', async () => {

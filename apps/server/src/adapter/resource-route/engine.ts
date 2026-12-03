@@ -4,7 +4,9 @@ import {
   onRouteOutpostSettled,
   onRouteSettlementBattle,
   onRouteTripArrived,
+  onRouteTripDiverted,
   onRouteTripHome,
+  onRouteTripLosses,
 } from '#app/command/route/hooks'
 import type { ResourceRoutePort } from '#app/port/resource-route'
 import type { CarrierReservation } from '#core/exchange/type'
@@ -21,6 +23,14 @@ export class EngineResourceRoutePort implements ResourceRoutePort {
 
   async onTripHome(args: Parameters<ResourceRoutePort['onTripHome']>[0]): Promise<void> {
     return onRouteTripHome(args)
+  }
+
+  async onTripDiverted(args: Parameters<ResourceRoutePort['onTripDiverted']>[0]): Promise<void> {
+    return onRouteTripDiverted(args)
+  }
+
+  async onTripLosses(args: Parameters<ResourceRoutePort['onTripLosses']>[0]): Promise<void> {
+    return onRouteTripLosses(args)
   }
 
   async onSettlementBattle(args: Parameters<ResourceRoutePort['onSettlementBattle']>[0]): Promise<void> {

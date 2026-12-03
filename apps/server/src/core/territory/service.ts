@@ -121,57 +121,6 @@ export class TerritoryService {
     return first
   }
 
-  /**
-   * When a movement reaches path cell `index` (§4): its duration spread along the path in proportion to the summed
-   * step costs (`cumulative[i]`, 0 at the origin).
-   */
-  static timeAt({
-    started_at,
-    arrive_at,
-    cumulative,
-    index,
-  }: {
-    started_at: number
-    arrive_at: number
-    cumulative: readonly number[]
-    index: number
-  }): number {
-    const total = cumulative[cumulative.length - 1] ?? 0
-    if (total <= 0) {
-      return arrive_at
-    }
-    const reached = cumulative[Math.min(Math.max(index, 0), cumulative.length - 1)] ?? total
-    return Math.round(started_at + (arrive_at - started_at) * reached / total)
-  }
-
-  /** The path cell a movement stands on at `at`: the last one it has reached. */
-  static indexAt({
-    started_at,
-    arrive_at,
-    cumulative,
-    at,
-  }: {
-    started_at: number
-    arrive_at: number
-    cumulative: readonly number[]
-    at: number
-  }): number {
-    let current = 0
-    for (let index = 0; index < cumulative.length; index++) {
-      if (TerritoryService.timeAt({
-        started_at,
-        arrive_at,
-        cumulative,
-        index,
-      }) <= at) {
-        current = index
-      } else {
-        break
-      }
-    }
-    return current
-  }
-
   private static compare(cell: Coordinates, left: TerritoryClaimant, right: TerritoryClaimant): number {
     return left.claimed_since - right.claimed_since
       || manhattan(left.seat, cell) - manhattan(right.seat, cell)

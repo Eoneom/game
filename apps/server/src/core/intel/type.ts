@@ -11,9 +11,13 @@ import { Resource } from '#shared/resource'
 import { Wreckage } from '#core/wreckage/type'
 import type { CellImprovement } from '#core/terraform/type'
 
+/** A place a spy or an attack aims at: every battle target but a movement met in the field (slice 068). */
+type LocationTargetKind = Exclude<BattleTargetKind, BattleTargetKind.MOVEMENT>
+
 /** Spied location. `kind` and owner fields are `null` when the target vanished before arrival. */
 export type SpyTarget = {
-  kind: BattleTargetKind | null
+  /** Never `movement` (slice 068): only a place is spied. */
+  kind: LocationTargetKind | null
   id: string | null
   /** City name; outposts and field stacks have none. */
   name: string | null
@@ -79,7 +83,7 @@ export type SpyIntelScope = Record<keyof SpyIntel, boolean>
 export type IncomingAttack = {
   id: string
   target: {
-    kind: BattleTargetKind
+    kind: LocationTargetKind
     id: string | null
     name: string | null
     coordinates: Coordinates
@@ -115,4 +119,8 @@ export type IncomingAttackView = {
   /** Always shown: a horde is announced to everyone (slice 053). */
   world_event_id: string | null
   horde_wave: { wave: number, wave_count: number } | null
+  /** `interception`: troops sent to meet one of the viewer's movements on the field (slice 068); `attack` otherwise. */
+  kind?: 'attack' | 'interception'
+  /** The viewer's movement an interception hunts (slice 068). */
+  target_movement_id?: string | null
 }

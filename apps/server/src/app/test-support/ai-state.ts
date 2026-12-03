@@ -159,6 +159,7 @@ export function testAiState(overrides: Partial<AiState> = {}): AiState {
     cities: [ testAiCity() ],
     outposts: [],
     movements: [],
+    posts: [],
     technologies: { [TechnologyCode.ARCHITECTURE]: 2 },
     projected_technologies: { [TechnologyCode.ARCHITECTURE]: 2 },
     research_slots: 2,

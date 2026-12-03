@@ -28,7 +28,9 @@ import { CURRENT_LOCATION_RING } from '#map/helper'
 import { cellTerrain, isCellKnown } from '#map/relief'
 import { FOG_COPY, stateOfCell } from '#map/fog'
 import { SightingsLayer } from '#map/layers/sightings'
-import { useAdvanceReconnaissance, useReconnaissances } from '#movement/reconnaissance/hooks'
+import { sightingAt } from '#map/sightings'
+import { MapDrawerSighting } from '#map/drawer/sighting'
+import { useAdvancePost, usePosts } from '#movement/post/hooks'
 import { pushRadio } from '#ui/radio/store'
 import { MapPath, PathLayer } from '#map/layers/path'
 import { MapHoverCard, MapHoverTarget } from '#map/hover-card'
@@ -72,6 +74,7 @@ type DrawerState =
   | { kind: 'movement'; id: string; source: 'own' | 'incoming' }
   | { kind: 'send'; key: string; destination: Coordinates; action?: SendableAction }
   | { kind: 'targets' }
+  | { kind: 'sighting'; id: string }
 
 /** The map kinds of a `detail` search param, `null` for the others (drawn by the main panel's screen). */
 const drawerOfDetail = (detail: string | undefined): DrawerState | null => {
@@ -92,6 +95,8 @@ const drawerOfDetail = (detail: string | undefined): DrawerState | null => {
   }
   case 'targets':
     return { kind: 'targets' }
+  case 'sighting':
+    return { kind: 'sighting', id: ref.id }
   default:
     return null
   }
@@ -164,6 +169,7 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
     else if (next.kind === 'cell') onDetailChange(formatDetail('cell', cellDetailId(next.coordinates)))
     else if (next.kind === 'movement') onDetailChange(formatDetail(next.source === 'own' ? 'movement' : 'incoming', next.id))
     else if (next.kind === 'send') onDetailChange(formatDetail('send', sendDetailId(next.destination, next.action)))
+    else if (next.kind === 'sighting') onDetailChange(formatDetail('sighting', next.id))
     else onDetailChange(formatDetail('targets'))
   }
   const [ hover, setHover ] = useState<MapHoverTarget | null>(null)
@@ -180,8 +186,8 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
   const { data: fog } = useWorldFog()
   const vision = fog?.vision_sources
   const { data: sightings } = useWorldSightings()
-  const { data: reconnaissances } = useReconnaissances()
-  const advance = useAdvanceReconnaissance()
+  const { data: reconnaissances } = usePosts()
+  const advance = useAdvancePost()
   const stateAt = (coordinates: Coordinates) => grid
     ? stateOfCell({ coordinates, known: isCellKnown(grid, coordinates), sources: vision })
     : 'in_view' as const
@@ -190,10 +196,12 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
     () => (search.from ? reconnaissances?.find(post => post.id === search.from) ?? null : null),
     [ search.from, reconnaissances ]
   )
-  const mapReconnaissances = useMemo(() => (reconnaissances ?? []).map(post => ({
+  const mapPosts = useMemo(() => (reconnaissances ?? []).map(post => ({
     id: post.id,
     coordinates: post.coordinates,
     count: post.troops.reduce((sum, troop) => sum + troop.count, 0),
+    kind: post.kind,
+    stance: post.stance,
   })), [ reconnaissances ])
   const { data: markers } = useWorldMarkers(stage.height > 0 ? view.range : null)
   // Slice 065: the claimed cells around the view, for the layer, the hover card, the drawer and the cell menu.
@@ -360,6 +368,14 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
   }
 
   const onClick = (point: { px: number; py: number }) => {
+    // Slice 068: a foreign movement in view opens its card (« Intercepter », or why not).
+    const sighting = sightingAt({ point, sightings: sightings?.movements ?? [], view, now: Date.now() })
+    if (sighting) {
+      setMenuOpen(false)
+      setSelected(null)
+      setDrawer({ kind: 'sighting', id: sighting.id })
+      return
+    }
     const target = pick(point)
     if (!target) return
     if (target.kind === 'movement') {
@@ -536,6 +552,9 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
         onRouteChange={setPlannedPath}
       />
     )
+  } else if (drawer?.kind === 'sighting') {
+    drawerTitle = 'Troupes en marche'
+    drawerContent = <MapDrawerSighting origin={origin} sighting={sightings?.movements.find(entry => entry.id === drawer.id)} />
   } else if (drawer?.kind === 'targets') {
     drawerTitle = 'Cibles et menaces'
     drawerContent = (
@@ -618,7 +637,7 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
               <SightingsLayer
                 view={view}
                 stacks={sightings?.stacks ?? []}
-                reconnaissances={mapReconnaissances}
+                posts={mapPosts}
                 ownColor={markers ? factionColor(markers.viewer.faction_code) : CURRENT_LOCATION_RING}
               />
               <MarkersLayer markers={screen} showLabels={view.cellSize >= LABEL_MIN_CELL_PX} />

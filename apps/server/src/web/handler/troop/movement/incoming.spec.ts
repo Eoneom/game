@@ -81,11 +81,15 @@ describe('troopListIncomingMovementHandler', () => {
             id: 'm1',
             target,
             arrive_at: 1_000,
+            kind: 'attack',
+            target_movement_id: null,
           },
           {
             id: 'm2',
             target,
             arrive_at: 2_000,
+            kind: 'attack',
+            target_movement_id: null,
             // From detection 2 (slice 044).
             origin: {
               x: 9,

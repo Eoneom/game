@@ -429,3 +429,7 @@ Tested on a copy of the local database (`createdb -T eoneom`), first migrated to
 - Grouped passages read « Passage hostile sur votre territoire : [TAG] Joueur — N passages » on the radio (one message per report, replaced in place).
 - The radio gained a generic second action (`extra` on a message, disabled with a reason through `disableRadioExtra`) for « Voir sur la carte ».
 - No dedicated snapshot spec for `ai-state.ts`: `claimed_by_other` is covered through the goal specs (`outpost`, `decisions`, `generator`).
+
+## Halte, redirection et interception (slice 068)
+
+Entry times and the current cell use `MovementTimeline`; passages are scheduled again on a redirected path; posts of any stance may stand on foreign territory (not on settlements); a redirected `base` checks the ban. New alert kind, the **stationing alert**: a foreign post appearing on the owner's land, or land newly claimed under it, gives a `territory_post` report, a `territory:post` event and a radio ALERTE with « Voir sur la carte », whatever the owner's Détection, allies and system owners excluded, grouped per post owner like passages. See [`068`](../068-halt-and-interception/spec.md).

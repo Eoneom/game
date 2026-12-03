@@ -11,6 +11,8 @@ import { sagaFinishCollect } from '#app/saga/finish/collect'
 import { sagaFinishCaravan } from '#app/saga/finish/caravan'
 import { sagaFinishSupport } from '#app/saga/finish/support'
 import { sagaFinishTerraform } from '#app/saga/finish/terraform'
+import { finishTroopInterceptMovement } from '#app/command/troop/movement/finish/intercept'
+import { finishTroopAmbushMovement } from '#app/command/troop/movement/finish/ambush'
 import { MovementAction } from '#core/troop/constant/movement-action'
 import { TroopError } from '#core/troop/error'
 import { AppEvent } from '#core/events'
@@ -104,6 +106,21 @@ export const sagaFinishOneMovement = async ({
       break
     case MovementAction.TERRAFORM:
       await sagaFinishTerraform({
+        player_id,
+        movement_id,
+        arrived_at,
+      })
+      break
+    // Slice 068: interceptions wait on their meeting cell, ambushes take their post.
+    case MovementAction.INTERCEPT:
+      await finishTroopInterceptMovement({
+        player_id,
+        movement_id,
+        arrived_at,
+      })
+      break
+    case MovementAction.AMBUSH:
+      await finishTroopAmbushMovement({
         player_id,
         movement_id,
         arrived_at,

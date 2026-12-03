@@ -9,6 +9,8 @@ import { outpostSetPermanent } from '#app/command/outpost/set-permanent'
 import { researchTechnology } from '#app/command/technology/research'
 import { recruitTroop } from '#app/command/troop/recruit'
 import { createTroopMovement } from '#app/command/troop/movement/create'
+import { redirectTroopMovement } from '#app/command/troop/movement/control'
+import { returnFromPost } from '#app/command/troop/post/actions'
 import {
   nextSystemCityNameForPrefix,
   SYSTEM_CITY_NAME_PREFIX,
@@ -140,6 +142,68 @@ export async function executeSystemStep({
       order_id: step.order_id,
     })
     return { order_id: step.order_id }
+  // Slice 068 §12.1: the same commands as a human, with the same gates.
+  case 'intercept': {
+    const {
+      movement_id,
+      meeting,
+    } = await createTroopMovement({
+      player_id,
+      action: MovementAction.INTERCEPT,
+      origin: step.origin,
+      target_movement_id: step.target_movement_id,
+      move_troops: step.troops,
+      combat_strategy: step.strategy,
+    })
+    return {
+      movement_id,
+      action: MovementAction.INTERCEPT,
+      origin: step.origin,
+      destination: meeting?.coordinates ?? null,
+      target_movement_id: step.target_movement_id,
+      move_troops: step.troops,
+    }
+  }
+  case 'ambush': {
+    const { movement_id } = await createTroopMovement({
+      player_id,
+      action: MovementAction.AMBUSH,
+      origin: step.origin,
+      destination: step.destination,
+      move_troops: step.troops,
+      combat_strategy: step.strategy,
+    })
+    return {
+      movement_id,
+      action: MovementAction.AMBUSH,
+      origin: step.origin,
+      destination: step.destination,
+      move_troops: step.troops,
+    }
+  }
+  case 'redirect': {
+    const result = await redirectTroopMovement({
+      player_id,
+      movement_id: step.movement_id,
+      destination: step.destination,
+      action: MovementAction.BASE,
+    })
+    return {
+      movement_id: result.movement_id,
+      destination: step.destination,
+      arrive_at: result.arrive_at,
+    }
+  }
+  case 'post_return': {
+    const { movement_id } = await returnFromPost({
+      player_id,
+      post_id: step.post_id,
+    })
+    return {
+      post_id: step.post_id,
+      movement_id,
+    }
+  }
   case 'explore':
   case 'base':
   case 'spy':

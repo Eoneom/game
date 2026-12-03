@@ -43,6 +43,7 @@ import { ResourceStockEntity } from '#core/resources/resource-stock/entity'
 import { CombatRole } from '#core/troop/constant/combat-role'
 import { TroopEntity } from '#core/troop/entity'
 import { TroopService } from '#core/troop/service'
+import { FieldPostService } from '#core/troop/post/service'
 import { Resource } from '#shared/resource'
 import { id } from '#shared/identification'
 import { RelicModifiers } from '#core/relic/modifiers'
@@ -196,7 +197,7 @@ async function shelterCapacityOfTarget(battle: BattleEntity): Promise<Resource> 
  * Credits `player.military_value` (slice 034) in the outcome transaction: the attacker with every defender loss,
  * the host and reinforcement owners with the attacker's losses split by raw attack. System players are skipped.
  */
-async function creditMilitaryValue({
+export async function creditMilitaryValue({
   battle,
   attacker_wins,
   horde = false,
@@ -232,7 +233,7 @@ async function creditMilitaryValue({
  * transaction right after the military credit. The record is the single source of battle statistics (slice 052
  * reads it); wreckage changes no counter.
  */
-async function recordBattleStats({
+export async function recordBattleStats({
   battle,
   attacker_wins,
   captured,
@@ -260,7 +261,7 @@ async function recordBattleStats({
 }
 
 /** One `ObjectiveRecorder.notify` per participant with its battle record deltas (system players are skipped there). */
-async function notifyBattleObjectives(deltas: BattleRecordDelta[]): Promise<void> {
+export async function notifyBattleObjectives(deltas: BattleRecordDelta[]): Promise<void> {
   const recorder = Factory.getObjectiveRecorder()
   for (const delta of deltas) {
     await recorder.notify({
@@ -435,6 +436,8 @@ export async function applyBattleOutcomes({
     )
     let attacker_capacity = 0
     let relic_capture: RelicCaptureResult | null = null
+    // Slice 068: goods a beaten post carried that nobody took (wreckage; water lost).
+    let spilled_cargo: Resource = { ...NO_SHELTER }
 
     if (attacker_wins && horde) {
       // The defender's survivors stay; the horde's survivors vanish after taking the loot (credited to no one).
@@ -481,8 +484,20 @@ export async function applyBattleOutcomes({
         carrier_capacity_multiplier: logistics.transport_capacity,
       })
       const capacity = attacker_capacity
-      // Loot travels home with the carriers after a field stack or temporary-outpost win (slice 048).
-      if (capacity > 0 && !captures_location) {
+      // Slice 068: a beaten post's cargo is not a stock: 100 % up to capacity, the rest is wreckage (water lost).
+      const beaten_post = battle.target_kind === BattleTargetKind.FIELD
+        ? await Factory.getFogPort().postAt({
+          player_id: battle.defender_player_id,
+          coordinates: destination_cell.coordinates,
+        })
+        : null
+      if (beaten_post && FieldPostService.hasCargo(beaten_post.cargo)) {
+        const looted = FieldPostService.lootCargo(beaten_post.cargo, capacity)
+        loot = looted.loot
+        spilled_cargo = looted.left
+        outcome.loot_applied = loot.plastic + loot.mushroom + loot.plasma + loot.water > 0
+      } else if (capacity > 0 && !captures_location) {
+        // Loot travels home with the carriers after a field stack or temporary-outpost win (slice 048).
         try {
           const stock = await repository.resource_stock.getByCellId({ cell_id: destination_cell.id })
           const city_sheltered = await shelterCapacityOfTarget(battle)
@@ -654,6 +669,11 @@ export async function applyBattleOutcomes({
       hauler,
       cell_id: destination_cell.id,
       finished_at,
+      spilled_cargo: {
+        plastic: spilled_cargo.plastic,
+        mushroom: spilled_cargo.mushroom,
+        plasma: spilled_cargo.plasma,
+      },
     })
 
     // Field stack or temporary-outpost win with something to carry: every surviving carrier rides home with
@@ -771,6 +791,22 @@ export async function applyBattleOutcomes({
         start_at: finished_at,
       })
       : null
+
+    // Slice 068 §4.2: occupation survivors on a field cell become a halt post; an attack from a post retreats into it.
+    if (!horde && outcome.occupied && !captures_location) {
+      await Factory.getFieldPort().settleFieldStack({
+        player_id: battle.attacker_player_id,
+        coordinates: destination_cell.coordinates,
+        at: finished_at,
+      })
+    }
+    if (!horde && outcome.attacker_retreated) {
+      await Factory.getFieldPort().settleFieldStack({
+        player_id: battle.attacker_player_id,
+        coordinates: movement.origin,
+        at: finished_at,
+      })
+    }
 
     if (captures_location && battle.target_kind === BattleTargetKind.CITY && battle.target_id) {
       // After the loot write: the cancelled orders' escrow goes to the captured city's stock, now the new owner's (slice 035).

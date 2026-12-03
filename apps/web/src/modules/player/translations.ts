@@ -36,6 +36,7 @@ export const BattleTargetLabels: Record<PlayerProfileBiggestBattle['target_kind'
   city: 'Ville',
   outpost: 'Avant-poste',
   field: 'Troupes en campagne',
+  movement: 'Troupes en marche',
 }
 
 export const AchievementTierLabels: Record<AchievementTier, string> = {

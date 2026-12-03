@@ -39,7 +39,7 @@ export const MapDrawerMovement: React.FC<Props> = ({ origin, movementId, source,
 
   return (
     <div className="space-y-3">
-      <MovementDetails movement={movement} />
+      <MovementDetails movementId={movementId} movement={movement} />
       <AnyLink to={movementListPath(origin)} search={{ detail: formatDetail('movement', movementId) }} className="text-meta">Ouvrir dans Déplacements</AnyLink>
     </div>
   )

@@ -82,3 +82,7 @@ Three queues: `world-event.tick` (stately, singleton `global`, self-rescheduling
 ## Territory (slice 065)
 
 New queue `territory.passage` (one job per hostile movement and territory owner, at the entry time). Boot step `ensureTerritoryBuilt` after the migrations: rebuilds `territory_cell` once (`data_backfill` key `territory`) and raises `territory_peak`. See [`065`](../065-territory/spec.md).
+
+## Halte, redirection et interception (slice 068)
+
+Queues `field.encounter` (one job per movement and post at the entry time, cancelled or rescheduled on a halt, a redirection or a delay) and `field-post.expire`; boot data step `ensureFieldPosts` (`data_backfill` key `field_posts`) turns existing human field stacks into halt posts. See [`068`](../068-halt-and-interception/spec.md).

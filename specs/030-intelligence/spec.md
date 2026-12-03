@@ -235,3 +235,7 @@ Détection 4 adds 1 to city and outpost vision (and widens new outposts' mapped 
 ## Territory (slice 065)
 
 Passage alerts need Détection ≥ 1 (nothing at 0, as incoming attacks, read when the movement enters the land) and carry only the mover, the action and the time at every level. A movement aimed at the owner's city, outpost or troops never raises one: attacks are already incoming attacks and spies stay unannounced. See [`065`](../065-territory/spec.md).
+
+## Halte, redirection et interception (slice 068)
+
+« Entrants » lists interceptions aimed at the player's troops by Détection level, and `movement:incoming-withdrawn` drops a halted or redirected attack; incoming attacks with a known path (Détection ≥ 2, not hordes) offer « Intercepter ». Effective Détection 3 shows foreign ambushes in sightings; Détection 5 lets ambushes catch Ombre-only movements; stationing alerts on one's own land need no Détection. See [`068`](../068-halt-and-interception/spec.md).

@@ -293,3 +293,7 @@ The HUD location switcher lists the player's reconnaissances (« Éclaireurs (12
 ## Territory (slice 065)
 
 New ALERTE radio line « Passage hostile sur votre territoire : [TAG] Joueur — Attaque, 14:02 » (grouped passages replace it in place with « — N passages »), with « Lire » to the report and a second action « Voir sur la carte » that turns disabled once the movement has left the land. Radio messages can carry such a second action (`extra`). See [`065`](../065-territory/spec.md).
+
+## Halte, redirection et interception (slice 068)
+
+Radio lines for halts, expiries, losses and interceptions waiting or missed (with « Lire »), and the stationing ALERTE with « Voir sur la carte ». See [`068`](../068-halt-and-interception/spec.md).

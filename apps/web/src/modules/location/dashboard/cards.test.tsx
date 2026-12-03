@@ -108,6 +108,11 @@ const movement = (overrides: Partial<MovementItem>): MovementItem => ({
   troops: [ { code: TroopCode.EXPLORER, count: 2 } ],
   site: null,
   site_event: null,
+  leg_departure_at: 0,
+  leg_start_index: 0,
+  paused_until: null,
+  target_movement_id: null,
+  controls: { can_halt: false, can_redirect: false, reason: null },
   ...overrides,
 })
 
@@ -115,6 +120,8 @@ const incoming = (overrides: Partial<TroopIncomingMovement> = {}): TroopIncoming
   id: 'i1',
   target: { kind: 'city', id: 'c1', name: 'Nouvelle-Rouille', coordinates: { x: 12, y: 7 } },
   arrive_at: NOW + 190_000,
+  kind: 'attack',
+  target_movement_id: null,
   ...overrides,
 })
 

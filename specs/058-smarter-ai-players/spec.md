@@ -353,3 +353,7 @@ System players ignore the fog (`ai-state.ts` reads `map_knowledge` for its own e
 ## Territory (slice 065)
 
 `ai-state.ts` gives each known cell `claimed_by_other`; outpost and city-site candidates reject such cells, `make_permanent` skips a camp on another player's land, a city site scores × (free or own cells of its diamond ÷ 25), a reserved site claimed meanwhile is dropped, and a `base` turned back with `territory_claimed` joins `failed_base_cells`. See [`065`](../065-territory/spec.md).
+
+## Halte, redirection et interception (slice 068)
+
+AI policy of 068 §12.1: an `intercept` reaction in « React to attacks » (hold → intercept → reinforce → evacuate → accept, with the persona margin and a defense floor), an `ambush` goal (one post per AI on a recent attacker's approach route, hourly), `redirect` home of a losing attack or of an army needed for defense, and `post_return` of leftover posts; new step kinds, snapshot fields (incoming paths, own posts, own attacks in flight), memory (`approach_routes`, `intercept_attempts`, `last_ambush_check_at`) and persona weights. AI movements can be intercepted and ambushed, AI against AI included; hordes are excluded both ways. See [`068`](../068-halt-and-interception/spec.md).

@@ -782,3 +782,7 @@ Expedition report and dialog: site and trail coordinates are links, event and ou
 ## Fog and reconnaissance (slice 064)
 
 Public sites are hidden on Inconnu cells (the « regardless of fog » rule is gone); an explore becomes an expedition only for a site visible to the sender on a known cell; scout-only survivors without a haul stay on the site in reconnaissance; a plain explore rolls a trouvaille only after mapping at least 3 new cells. See [`064`](../064-fog-and-reconnaissance/spec.md).
+
+## Halte, redirection et interception (slice 068)
+
+An expedition waiting for a decision can be neither halted nor redirected; an expedition halted on its way keeps its target, and « Reprendre » validates the site again. See [`068`](../068-halt-and-interception/spec.md).

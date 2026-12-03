@@ -95,3 +95,7 @@ System players ignore the fog: their AI reads the repositories, their reveals on
 ## Territory (slice 065)
 
 System players' cities and permanent outposts claim territory like anyone's and they respect the building ban (same commands). They get no passage alerts; their attacks and spies alert human owners. The AI snapshot marks cells `claimed_by_other` and the planner avoids them. See [`065`](../065-territory/spec.md).
+
+## Halte, redirection et interception (slice 068)
+
+System-controlled players follow the 058 field policy of 068 §12.1 (interceptions, ambushes, redirections home, post returns); their movements can be intercepted and ambushed. They never get stationing alerts. See [`068`](../068-halt-and-interception/spec.md).

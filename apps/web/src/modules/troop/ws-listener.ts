@@ -1,4 +1,10 @@
-import { AppEvent, type MovementIncomingEventPayload } from '@eoneom/api-client'
+import {
+  AppEvent,
+  type InterceptionUpdatedEventPayload,
+  type MovementIncomingEventPayload,
+  type MovementIncomingWithdrawnEventPayload,
+  type TroopMovementUpdatedEventPayload,
+} from '@eoneom/api-client'
 import { translateError } from '#helpers/error-translations'
 import { formatDate } from '#helpers/transform'
 import { wsClient } from '#helpers/websocket'
@@ -16,6 +22,15 @@ import { pushRadio } from '#ui/radio/store'
 import { notifyCompletion } from '#ui/shell/completion'
 import { formatDetail } from '#ui/shell/detail'
 import { readStoredLocation } from '#location/storage'
+import { postKeys } from '#movement/post/hooks'
+
+/** Slice 068 §6.5: why an interception missed, on the radio (INFO). */
+export const INTERCEPTION_MISSED_RADIO: Record<NonNullable<InterceptionUpdatedEventPayload['outcome']>, string> = {
+  target_lost: 'Interception manquée : cible perdue',
+  too_late: 'Interception manquée : trop tard',
+  cell_taken: 'Interception manquée : case occupée',
+  never_came: 'Interception manquée : la cible n\'est jamais passée',
+}
 
 /** The « Entrants » tab of the current location's movements, with the attack in the detail panel (slice 057). */
 const incomingLink = (movement_id: string) => {
@@ -63,6 +78,36 @@ export function registerTroopWsListeners(): void {
       text: `Attaque entrante ! Arrivée prévue ${formatDate(arrive_at)}`,
       link: incomingLink(movement_id),
     })
+    queryClient.invalidateQueries({ queryKey: troopKeys.incomingMovements })
+  })
+
+  // Slice 068: an own movement was halted, redirected or delayed by a field battle.
+  wsClient.on<TroopMovementUpdatedEventPayload>(AppEvent.TroopMovementUpdated, ({ movement_id }) => {
+    queryClient.invalidateQueries({ queryKey: troopKeys.movements })
+    queryClient.invalidateQueries({ queryKey: troopKeys.movement(movement_id) })
+    queryClient.invalidateQueries({ queryKey: troopKeys.movementCapacity })
+    queryClient.invalidateQueries({ queryKey: postKeys.list })
+    queryClient.invalidateQueries({ queryKey: mapKeys.sightings })
+  })
+
+  // Slice 068 §6.5: an interception waits on its cell, or missed its target.
+  wsClient.on<InterceptionUpdatedEventPayload>(AppEvent.InterceptionUpdated, ({ movement_id, post_id, event, outcome, report_id }) => {
+    queryClient.invalidateQueries({ queryKey: troopKeys.movements })
+    queryClient.invalidateQueries({ queryKey: postKeys.list })
+    if (event === 'missed' && outcome) {
+      pushRadio({
+        id: `interception-${movement_id ?? post_id ?? report_id ?? outcome}`,
+        channel: 'rapport',
+        text: INTERCEPTION_MISSED_RADIO[outcome],
+        action: report_id ? 'Lire' : undefined,
+        link: report_id ? { to: '/inbox/report', search: { detail: formatDetail('report', report_id) } } : undefined,
+      })
+      queryClient.invalidateQueries({ queryKey: reportKeys.unreadCount })
+    }
+  })
+
+  // Slice 068: a halted or redirected attack leaves « Entrants ».
+  wsClient.on<MovementIncomingWithdrawnEventPayload>(AppEvent.MovementIncomingWithdrawn, () => {
     queryClient.invalidateQueries({ queryKey: troopKeys.incomingMovements })
   })
 

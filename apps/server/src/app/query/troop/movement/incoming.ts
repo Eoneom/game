@@ -19,6 +19,9 @@ import { Coordinates } from '#core/world/value/coordinates'
 import type { WorldEventRecord } from '#core/world-event/type'
 import { waveCount } from '#core/world-event/horde'
 import { gameTimeScale } from '#shared/game-time-scale'
+import { loadMovementTimeline } from '#app/command/troop/movement/timeline'
+import { findMovementInFlight } from '#app/command/troop/movement/intercept'
+import type { FieldPost } from '#core/troop/post/entity'
 
 /** The wave of a horde movement: the spawned wave whose arrival window holds the movement's arrival. */
 const hordeWave = (hordes: WorldEventRecord[], world_event_id: string | null, arrive_at: number): { wave: number, wave_count: number } | null => {
@@ -124,11 +127,153 @@ export class TroopMovementIncomingQuery extends GenericQuery<TroopMovementIncomi
       })
     }))
 
+    const interceptions = await this.listInterceptions({
+      player_id,
+      detection_level,
+      at: now_at,
+    })
+
     return {
-      movements: views
-        .filter((view): view is IncomingAttackView => view !== null)
-        .sort((left, right) => left.arrive_at - right.arrive_at),
+      movements: [
+        ...views.filter((view): view is IncomingAttackView => view !== null).map(view => ({
+          ...view,
+          kind: 'attack' as const,
+          target_movement_id: null,
+        })),
+        ...interceptions,
+      ].sort((left, right) => left.arrive_at - right.arrive_at),
     }
+  }
+
+  /**
+   * Interceptions aimed at the viewer's movements (slice 068 §6.1), travelling or waiting on their cell, with the same
+   * Détection rules as an attack; the ETA is the meeting (when the target enters the cell).
+   */
+  private async listInterceptions({
+    player_id,
+    detection_level,
+    at,
+  }: {
+    player_id: string
+    detection_level: number
+    at: number
+  }): Promise<IncomingAttackView[]> {
+    if (detection_level < DETECTION_LEVEL_ALERT) {
+      return []
+    }
+    const world_events = Factory.getWorldEventService()
+    const [
+      movements,
+      posts,
+    ] = await Promise.all([
+      this.repository.movement.listInterceptionsAimedAt({ player_id }),
+      this.repository.field_post.listInterceptPostsAimedAt(player_id),
+    ])
+    const meetAt = async (target_movement_id: string, cell: Coordinates): Promise<number | null> => {
+      const target = await findMovementInFlight(target_movement_id, at)
+      if (!target) {
+        return null
+      }
+      const timeline = await loadMovementTimeline(target)
+      const index = timeline.indexAhead(cell, at)
+      return index === null ? null : timeline.entryAt(index)
+    }
+    const view = async ({
+      id,
+      owner_id,
+      target_movement_id,
+      cell,
+      origin,
+      path,
+      departure_at,
+      troops,
+      meet_at,
+    }: {
+      id: string
+      owner_id: string
+      target_movement_id: string
+      cell: Coordinates
+      origin: Coordinates
+      path?: [number, number][]
+      departure_at: number
+      troops: IncomingAttack['troops']
+      meet_at: number | null
+    }): Promise<IncomingAttackView | null> => {
+      if (meet_at === null || world_events.isMisted(cell, at)) {
+        return null
+      }
+      const owner = await this.repository.player.get(owner_id)
+      const base = IntelService.toIncomingAttackView({
+          detection_level,
+          attack: {
+            id,
+            target: {
+              kind: BattleTargetKind.FIELD,
+              id: null,
+              name: null,
+              coordinates: cell,
+            },
+            arrive_at: meet_at,
+            origin,
+            ...(path ? { path } : {}),
+            departure_at,
+            attacker: {
+              name: owner.name,
+              faction_code: owner.faction_code,
+            },
+            troops,
+            world_event_id: null,
+            horde_wave: null,
+          },
+        })
+      return base
+        ? {
+          ...base,
+          kind: 'interception',
+          target_movement_id,
+        }
+        : null
+    }
+    const travelling = await Promise.all(movements.map(async (movement) => {
+      if (!movement.target_movement_id) {
+        return null
+      }
+      const troops = await this.repository.troop.listByMovement({ movement_id: movement.id })
+      return view({
+        id: movement.id,
+        owner_id: movement.player_id,
+        target_movement_id: movement.target_movement_id,
+        cell: movement.destination,
+        origin: movement.origin,
+        path: movementPolyline(movement),
+        departure_at: movement.started_at,
+        troops: stacksToBattleStacks(troops),
+        meet_at: await meetAt(movement.target_movement_id, movement.destination),
+      })
+    }))
+    const waiting = await Promise.all(posts.map(async (post: FieldPost) => {
+      if (!post.intercept_movement_id) {
+        return null
+      }
+      const troops = (await this.repository.troop.listInCell({
+        cell_id: post.cell_id,
+        player_id: post.player_id,
+      })).filter(troop => troop.movement_id === null && troop.count > 0)
+      return view({
+        id: post.id,
+        owner_id: post.player_id,
+        target_movement_id: post.intercept_movement_id,
+        cell: post.coordinates,
+        origin: post.coordinates,
+        departure_at: post.arrived_at,
+        troops: stacksToBattleStacks(troops),
+        meet_at: post.intercept_meet_at ?? await meetAt(post.intercept_movement_id, post.coordinates),
+      })
+    }))
+    return [
+      ...travelling,
+      ...waiting,
+    ].filter((entry): entry is IncomingAttackView => entry !== null)
   }
 
   private async resolveTarget({

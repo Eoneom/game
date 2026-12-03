@@ -71,23 +71,20 @@ export async function stayInReconnaissance({
     cell_id: cell.id,
   })
   const post: FieldPost = existing
-    ? FieldPostService.extend(existing, at)
-    : {
+    ? FieldPostService.merge(existing, {
+      kind: 'reconnaissance',
+      cargo,
+      resume: null,
+      at,
+    })
+    : FieldPostService.create({
       id: id(),
       player_id: movement.player_id,
       cell_id: cell.id,
       coordinates: cell.coordinates,
+      at,
       kind: 'reconnaissance',
-      stance: 'hold',
-      cargo: {
-        plastic: 0,
-        mushroom: 0,
-        plasma: 0,
-        water: 0,
-      },
-      arrived_at: at,
-      expires_at: FieldPostService.expiresAt(at),
-    }
+    })
   await repository.field_post.save(post)
   await Factory.getJobQueue().scheduleFieldPostExpire({
     post_id: post.id,
@@ -95,9 +92,15 @@ export async function stayInReconnaissance({
   })
   emitPostUpdated({
     post,
-    event: 'arrived',
+    event: existing ? 'merged' : 'arrived',
     vision_changed: !existing,
     member_ids: await listKnowledgeMembers(movement.player_id),
   })
+  if (!existing) {
+    await Factory.getTerritoryPort().onPostAppeared({
+      post,
+      at,
+    })
+  }
   return post
 }

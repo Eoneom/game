@@ -96,6 +96,9 @@ export const MOVEMENT_STYLES: Record<MovementAction, MovementStyle> = {
   [MovementAction.SUPPORT]: { color: '#9fd3c7', width: 2, dash: [ 4, 3 ] },
   // « Aménagement » (slice 060): terraforming convoys, green like the restored land.
   [MovementAction.TERRAFORM]: { color: '#8fcf6a', width: 2.5, dash: [ 6, 2 ] },
+  // Slice 068: interceptions and ambushes are attacks in the field.
+  [MovementAction.INTERCEPT]: { color: '#ff8a3d', width: 2.5, dash: [ 10, 4 ] },
+  [MovementAction.AMBUSH]: { color: '#ff8a3d', width: 2, dash: [ 3, 3 ] },
 }
 
 /** Green of the terraforming marks (slice 060). */
@@ -118,6 +121,8 @@ export const movementLegend: { key: string; label: string; style: MovementStyle 
   { key: 'caravan', label: 'Vente à la caravane', style: MOVEMENT_STYLES[MovementAction.CARAVAN] },
   { key: 'support', label: 'Soutien', style: MOVEMENT_STYLES[MovementAction.SUPPORT] },
   { key: 'terraform', label: 'Aménagement', style: MOVEMENT_STYLES[MovementAction.TERRAFORM] },
+  { key: 'intercept', label: 'Interception', style: MOVEMENT_STYLES[MovementAction.INTERCEPT] },
+  { key: 'ambush', label: 'Embuscade', style: MOVEMENT_STYLES[MovementAction.AMBUSH] },
   { key: 'incoming', label: 'Attaque entrante', style: INCOMING_STYLE },
 ]
 

@@ -111,6 +111,15 @@ function stepIdentity(candidate: AiCandidateStep): string | null {
     return `outpost:${step.outpost_id}`
   case 'cancel_order':
     return `cancel:${step.order_id}`
+  // Slice 068 §12.1.
+  case 'intercept':
+    return `intercept:${step.target_movement_id}`
+  case 'redirect':
+    return `redirect:${step.movement_id}`
+  case 'post_return':
+    return `post:${step.post_id}`
+  case 'ambush':
+    return 'ambush'
   case 'base':
     // A gatherer and a hauler may both head for the same outpost.
     return `base:${step.destination.x},${step.destination.y}:${step.troops.map(troop => troop.code).join('+')}`

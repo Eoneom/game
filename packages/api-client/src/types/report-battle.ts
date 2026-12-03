@@ -66,7 +66,8 @@ export type ReportBattleMetadata = {
   defender_player_id: string
   attacker_faction_code: FactionCode
   defender_faction_code: FactionCode
-  target_kind: 'field' | 'city' | 'outpost'
+  /** `movement`: a field encounter, the post side met a movement (slice 068). */
+  target_kind: 'field' | 'city' | 'outpost' | 'movement'
   target_id?: string | null
   winner: 'attacker' | 'defender' | 'draw'
   attacker_strategy: CombatStrategy
@@ -108,4 +109,21 @@ export type ReportBattleMetadata = {
   defender_modifiers?: ReportBattleModifiers
   /** Terrain of the battle cell and the defender's troop multiplier (slice 055): « Terrain : Collines (défense ×1,15) ». */
   terrain?: { id: Terrain, defense_multiplier: number }
+  /** Slice 068: `attack` (024) or a field encounter; absent on older reports (= `attack`). */
+  context?: 'attack' | 'interception' | 'ambush'
+  /** Slice 068: the field encounter block. */
+  encounter?: ReportBattleEncounter
+}
+
+/** A field encounter (slice 068 §10): what happened to the movement that was met. */
+export type ReportBattleEncounter = {
+  movement_action: string
+  /** Its survivors went on toward their destination (« Elles poursuivent leur route »). */
+  movement_continued: boolean
+  /** Delay added to the movement (ms); 0 when it was wiped out. */
+  delay_ms: number
+  /** Cargo the post side took. */
+  cargo_looted: { plastic: number; mushroom: number; plasma: number; water: number }
+  /** Cargo left on the cell as wreckage (water lost). */
+  cargo_wrecked: { plastic: number; mushroom: number; plasma: number; water: number }
 }

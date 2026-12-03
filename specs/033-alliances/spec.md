@@ -319,3 +319,7 @@ Member cities show the city name and a coordinates link (no longer leaves the pa
 ## Fog and reconnaissance (slice 064)
 
 Members share their maps and vision on read (union of bitmaps and vision sources). On leave, kick or dissolve the departing members keep a copy of the alliance's knowledge and latest sightings (no contact, no counter for copied cells). See [`064`](../064-fog-and-reconnaissance/spec.md).
+
+## Halte, redirection et interception (slice 068)
+
+A halted recall at its host is stationed there again (`joined: 'host'`). See [`068`](../068-halt-and-interception/spec.md).

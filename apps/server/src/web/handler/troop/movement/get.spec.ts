@@ -40,7 +40,40 @@ const queryResult = {
       code: 'WARRIOR',
       count: 8
     }
-  ]
+  ],
+  // The current leg (slice 068 §2.3), built by the query.
+  leg: {
+    leg_departure_at: 1_743_999_000_000,
+    leg_start_index: 0,
+    paused_until: null,
+    path: [
+      [
+        0,
+        0,
+      ],
+      [
+        3,
+        3,
+      ],
+      [
+        3,
+        4,
+      ],
+    ],
+    target_movement_id: null,
+    controls: {
+      can_halt: true,
+      can_redirect: true,
+      reason: null,
+    },
+    current: {
+      coordinates: {
+        x: 1,
+        y: 1,
+      },
+      index: 1,
+    },
+  },
 }
 
 describe('troopGetMovementHandler', () => {
@@ -163,6 +196,22 @@ describe('troopGetMovementHandler', () => {
         ],
         departure_at: 1_743_999_000_000,
         arrive_at: 1_744_000_000_000,
+        leg_departure_at: 1_743_999_000_000,
+        leg_start_index: 0,
+        paused_until: null,
+        target_movement_id: null,
+        controls: {
+          can_halt: true,
+          can_redirect: true,
+          reason: null,
+        },
+        current: {
+          coordinates: {
+            x: 1,
+            y: 1,
+          },
+          index: 1,
+        },
         resources: {
           plastic: 0,
           mushroom: 0,

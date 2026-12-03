@@ -8,7 +8,9 @@ import { formatCoordinates } from '#helpers/coordinates'
 import { useNow } from '#hook/now'
 import { useGetCity } from '#city/hooks'
 import { useGetOutpost, useListOutposts } from '#outpost/hooks'
-import { useCreateMovement, useListTroops, useMovementCapacity } from '#troop/hooks'
+import { useCreateMovement, useGetMovement, useListTroops, useMovementCapacity } from '#troop/hooks'
+import { usePosts } from '#movement/post/hooks'
+import { useRedirectMovement } from '#movement/control/hooks'
 import { useListTechnologies } from '#technology/hooks'
 import { useMyAlliance } from '#alliance/hooks'
 import { formatLocationLabel, useLocationDirectory } from '#movement/location-label'
@@ -19,6 +21,7 @@ import { MovementOrigin } from '#movement/navigation'
 import {
   actionChoices,
   actionLabel,
+  isCombatOrder,
   orderBlockers,
   resolveAction,
   restrictSelection,
@@ -35,6 +38,7 @@ import {
   SendableAction,
   TroopSelection,
   hasDestination,
+  isInterception,
   resolveStep,
   selectedTroopList,
 } from '#movement/send/search'
@@ -68,6 +72,7 @@ const STEP_LABELS: Record<MovementSendStep, string> = {
 }
 
 const REMOVED_TROOPS_NOTICE = 'Les troupes non autorisées pour cet ordre ont été retirées.'
+const LOCKED_TROOPS_REFUSED = 'Ces troupes ne peuvent pas recevoir cet ordre.'
 
 const sameCell = (a: Coordinates | null, b: Coordinates | null): boolean =>
   Boolean(a && b && a.x === b.x && a.y === b.y)
@@ -98,11 +103,21 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
   const { data: technologyList } = useListTechnologies()
   const { data: myAlliance } = useMyAlliance()
   const createMovement = useCreateMovement()
+  const redirectMovement = useRedirectMovement()
   const [ notice, setNotice ] = useState<string | null>(null)
+  // Slice 068: « Modifier » keeps the movement's troops and cargo; a post sends from its cell; « Intercepter » has no
+  // destination step.
+  const redirectQuery = useGetMovement(state.redirect)
+  const redirected = state.redirect ? redirectQuery.data : undefined
+  const { data: posts } = usePosts()
+  const fromPost = state.post ? posts?.find(post => post.id === state.post) : undefined
+  const interception = isInterception(state)
 
   const espionageLevel = technologyList?.technologies.find(technology => technology.code === TechnologyCode.ESPIONAGE)?.level ?? 0
-  const originCoordinates = city?.coordinates ?? outpost?.coordinates ?? null
-  const destination: Coordinates | null = hasDestination(state) ? { x: state.x, y: state.y } : null
+  const originCoordinates = redirected
+    ? redirected.current?.coordinates ?? redirected.origin
+    : fromPost?.coordinates ?? city?.coordinates ?? outpost?.coordinates ?? null
+  const destination: Coordinates | null = !interception && hasDestination(state) ? { x: state.x, y: state.y } : null
   const destinationQuery = useDestinationInfo(destination)
   const destinationInfo = destinationQuery.data
   const kind = destinationInfo?.kind
@@ -124,42 +139,55 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
   const stance = state.stance ?? 'careful'
 
   // Carriers reserved for the faction exchange (slice 035) or assigned to routes (slice 061) stay but cannot move.
-  const available = useMemo(() => (troopQuery.data ?? [])
-    .map(troop => ({ code: troop.code, count: Math.max(0, troop.count - (troop.exchange_reserved ?? 0) - (troop.route_reserved ?? 0)) }))
-    .filter(troop => troop.count > 0), [ troopQuery.data ])
+  const available = useMemo(() => {
+    if (redirected) return redirected.troops.filter(troop => troop.count > 0)
+    if (fromPost) return fromPost.troops.filter(troop => troop.count > 0)
+    return (troopQuery.data ?? [])
+      .map(troop => ({ code: troop.code, count: Math.max(0, troop.count - (troop.exchange_reserved ?? 0) - (troop.route_reserved ?? 0)) }))
+      .filter(troop => troop.count > 0)
+  }, [ troopQuery.data, redirected, fromPost ])
 
-  const action = resolveAction({ requested: state.action, kind, espionage_level: espionageLevel, ...wreckageOptions })
-  const choices = kind ? actionChoices({ kind, espionage_level: espionageLevel, requested: state.action, ...wreckageOptions }) : []
+  const action = interception
+    ? MovementAction.INTERCEPT
+    : resolveAction({ requested: state.action, kind, espionage_level: espionageLevel, ...wreckageOptions })
+  const choices = interception
+    ? [ { action: MovementAction.INTERCEPT as const, label: actionLabel(MovementAction.INTERCEPT) } ]
+    : kind ? actionChoices({ kind, espionage_level: espionageLevel, requested: state.action, ...wreckageOptions }) : []
 
-  // Counts clamped to what is available now, then to the troops the action accepts.
+  // Counts clamped to what is available now, then to the troops the action accepts. A redirection moves them all.
   const selection: TroopSelection = useMemo(() => {
+    if (redirected) return Object.fromEntries(available.map(troop => [ troop.code, troop.count ]))
     const clamped: TroopSelection = {}
     for (const { code, count } of selectedTroopList(state.troops)) {
       const max = available.find(troop => troop.code === code)?.count ?? 0
       if (Math.min(count, max) > 0) clamped[code] = Math.min(count, max)
     }
     return restrictSelection(clamped, action).selection
-  }, [ state.troops, available, action ])
+  }, [ state.troops, available, action, redirected ])
   const troops = selectedTroopList(selection)
 
   const isTransport = action === MovementAction.TRANSPORT
   const isCaravan = action === MovementAction.CARAVAN && caravan !== null
   const carriesCargo = isTransport || isCaravan
-  const stock = {
-    plastic: city?.plastic ?? outpost?.plastic ?? 0,
-    mushroom: city?.mushroom ?? outpost?.mushroom ?? 0,
-    plasma: city?.plasma ?? outpost?.plasma ?? 0,
-    // Outposts hold no water (slice 035).
-    water: city?.water ?? 0,
-  }
+  const stock = fromPost
+    ? fromPost.cargo
+    : {
+      plastic: city?.plastic ?? outpost?.plastic ?? 0,
+      mushroom: city?.mushroom ?? outpost?.mushroom ?? 0,
+      plasma: city?.plasma ?? outpost?.plasma ?? 0,
+      // Outposts hold no water (slice 035).
+      water: city?.water ?? 0,
+    }
 
-  const estimateQuery = useMovementEstimate(originCoordinates && destination && troops.length
+  const estimateQuery = useMovementEstimate(originCoordinates && (destination || interception) && troops.length
     ? {
       origin: originCoordinates,
-      destination,
+      destination: destination ?? undefined,
       troops,
-      resources: carriesCargo ? state.cargo : undefined,
+      resources: redirected ? redirected.resources : carriesCargo ? state.cargo : undefined,
       action,
+      movement_id: redirected ? state.redirect : undefined,
+      target_movement_id: interception ? state.target : undefined,
     }
     : null)
   const estimate = troops.length ? estimateQuery.data : undefined
@@ -171,22 +199,28 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
   useEffect(() => () => onRouteChange?.(null), [])
   const transportCapacity = estimate?.transport_capacity ?? 0
   const fitted = carriesCargo ? fitCargo({ cargo: state.cargo, stock, capacity: transportCapacity }) : EMPTY_CARGO
-  const cargo = isCaravan && caravan ? caravanCargo({ cargo: fitted, caravan }) : fitted
+  const cargo = redirected
+    ? { ...EMPTY_CARGO, ...redirected.resources }
+    : isCaravan && caravan ? caravanCargo({ cargo: fitted, caravan }) : fitted
   const load = cargoLoad(cargo)
-  const blockers = orderBlockers({
-    action,
-    selection,
-    cargo_load: load,
-    transport_capacity: transportCapacity,
-    empty_transport_allowed: kind === 'friendly' || kind === 'allied_city',
-  })
+  const blockers = redirected && action && restrictSelection(selection, action).removed
+    ? [ LOCKED_TROOPS_REFUSED ]
+    : orderBlockers({
+      action,
+      selection,
+      cargo_load: load,
+      transport_capacity: transportCapacity,
+      // A redirection keeps its cargo, empty or not (slice 068 §5.2).
+      empty_transport_allowed: Boolean(redirected) || kind === 'friendly' || kind === 'allied_city',
+    })
   const strategy = state.strategy ?? CombatStrategy.BALANCED
-  const limitReached = Boolean(capacity && capacity.used >= capacity.limit)
+  // A redirection keeps its slot (slice 068 §5.1).
+  const limitReached = !redirected && Boolean(capacity && capacity.used >= capacity.limit)
 
   // Step guard: once the data needed to judge is loaded, a step that cannot be shown falls back (URL replaced).
-  const dataReady = !troopQuery.isPending && (!destination || !destinationQuery.isPending) && Boolean(originCoordinates)
+  const dataReady = (redirected || fromPost ? true : !troopQuery.isPending) && (!destination || !destinationQuery.isPending) && Boolean(originCoordinates)
   let step = resolveStep(state)
-  if (dataReady && step !== 'destination' && ((local && !allowLocal) || !destinationInfo)) {
+  if (dataReady && !interception && step !== 'destination' && ((local && !allowLocal) || !destinationInfo)) {
     step = 'destination'
   }
   if (dataReady && step === 'recap' && blockers.length > 0 && !estimateQuery.isFetching) {
@@ -224,19 +258,40 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
       action: next,
       troops: restricted.selection,
       cargo: next === MovementAction.TRANSPORT || next === MovementAction.CARAVAN ? state.cargo : EMPTY_CARGO,
-      strategy: next === MovementAction.ATTACK ? state.strategy : undefined,
+      strategy: isCombatOrder(next) ? state.strategy : undefined,
     })
   }
 
   const send = () => {
-    if (!originCoordinates || !destination || !action) return
+    if (!originCoordinates || !action) return
+    if (interception) {
+      createMovement.mutate({
+        action,
+        origin: originCoordinates,
+        troops,
+        combat_strategy: strategy,
+        target_movement_id: state.target,
+      }, { onSuccess: data => data?.movement_id && onSent(data.movement_id) })
+      return
+    }
+    if (!destination) return
+    if (redirected) {
+      redirectMovement.mutate({
+        movement_id: state.redirect as string,
+        destination,
+        action,
+        combat_strategy: isCombatOrder(action) ? strategy : undefined,
+        site_stance: action === MovementAction.EXPLORE && site ? stance : undefined,
+      }, { onSuccess: data => onSent(data.movement_id) })
+      return
+    }
     createMovement.mutate({
       action,
       origin: originCoordinates,
       destination,
       troops,
       resources: carriesCargo ? cargo : undefined,
-      combat_strategy: action === MovementAction.ATTACK ? strategy : undefined,
+      combat_strategy: isCombatOrder(action) ? strategy : undefined,
       site_stance: action === MovementAction.EXPLORE && site ? stance : undefined,
     }, {
       onSuccess: data => {
@@ -248,14 +303,22 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
     })
   }
 
-  const originLabel = originCoordinates ? formatLocationLabel(originCoordinates, directory) : '…'
+  const originLabel = !originCoordinates
+    ? '…'
+    : redirected
+      ? `Position actuelle ${formatCoordinates(originCoordinates)}`
+      : fromPost ? `Troupes sur le terrain ${formatCoordinates(originCoordinates)}` : formatLocationLabel(originCoordinates, directory)
   const destinationLabel = destinationInfo ? describeDestination(destinationInfo) : null
   const currentActionLabel = action ? actionLabel(action, kind) : null
-  const orderLine = destination && currentActionLabel
-    ? `${currentActionLabel} — ${destinationLabel ?? 'Case'} ${formatCoordinates(destination)} depuis ${originLabel}`
-    : ''
+  const orderLine = interception
+    ? `Intercepter — mouvement repéré depuis ${originLabel}`
+    : destination && currentActionLabel
+      ? `${redirected ? 'Nouvel ordre : ' : ''}${currentActionLabel} — ${destinationLabel ?? 'Case'} ${formatCoordinates(destination)} depuis ${originLabel}`
+      : ''
+  const title = redirected ? 'Modifier l\'ordre' : interception ? 'Intercepter' : 'Envoyer des troupes'
+  const steps: readonly MovementSendStep[] = interception ? MOVEMENT_SEND_STEPS.filter(value => value !== 'destination') : MOVEMENT_SEND_STEPS
 
-  const stepIndex = MOVEMENT_SEND_STEPS.indexOf(step)
+  const stepIndex = steps.indexOf(step)
   const canContinue = step === 'destination'
     ? Boolean(destination) && Boolean(destinationInfo) && (!local || allowLocal)
     : step === 'ordre' ? blockers.length === 0 : false
@@ -263,12 +326,12 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
   const content = (
     <div className="space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="m-0 text-title text-amber">Envoyer des troupes</h1>
+        <h1 className="m-0 text-title text-amber">{title}</h1>
         <Button variant="ghost" onClick={onCancel}>Annuler</Button>
       </header>
 
       <ol className="m-0 flex list-none flex-wrap gap-2 p-0" aria-label="Étapes">
-        {MOVEMENT_SEND_STEPS.map((value, index) => {
+        {steps.map((value, index) => {
           const current = value === step
           const done = index < stepIndex
           const label = `${index + 1} ${STEP_LABELS[value]}`
@@ -312,7 +375,7 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
           allowOrigin={allowLocal}
           now={now}
           onDestinationChange={next => update({ x: next?.x, y: next?.y })}
-          onOriginChange={onOriginChange
+          onOriginChange={onOriginChange && !redirected && !fromPost
             ? next => onOriginChange(next, { ...state, troops: {}, cargo: EMPTY_CARGO })
             : undefined}
           onNext={() => goTo('ordre')}
@@ -336,7 +399,7 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
           cargoMax={isCaravan && caravan
             ? caravanCargoMaximums({ max: cargoMaximums({ cargo, stock, capacity: transportCapacity }), caravan })
             : cargoMaximums({ cargo, stock, capacity: transportCapacity })}
-          showWater={origin.kind === 'city' && !isCaravan}
+          showWater={(origin.kind === 'city' || Boolean(fromPost)) && !isCaravan}
           transportCapacity={transportCapacity}
           cargoLoad={load}
           onCargoChange={next => update({ cargo: next })}
@@ -348,6 +411,7 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
             ? { capacity: transportCapacity, known_total: wreckageEntry ? wreckageTotal(wreckageEntry.wreckage) : null }
             : null}
           blockers={blockers}
+          locked={Boolean(redirected)}
         />
       )}
 
@@ -386,17 +450,18 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
           }}
           capacity={capacity}
           limitReached={limitReached || Boolean(action === MovementAction.EXPLORE && site?.kind === 'public' && site.visited_by_me)}
-          sending={createMovement.isPending}
+          sending={createMovement.isPending || redirectMovement.isPending}
           onSend={send}
+          sendLabel={redirected ? 'Modifier l\'ordre' : 'Envoyer'}
         />
       )}
 
       <footer className="flex items-center justify-between gap-2 border-t border-rust/40 pt-3">
         {stepIndex > 0
-          ? <Button variant="ghost" onClick={() => goTo(MOVEMENT_SEND_STEPS[stepIndex - 1])}>Retour</Button>
+          ? <Button variant="ghost" onClick={() => goTo(steps[stepIndex - 1])}>Retour</Button>
           : <span />}
         {step !== 'recap' && (
-          <Button disabled={!canContinue} onClick={() => goTo(MOVEMENT_SEND_STEPS[stepIndex + 1])}>Suivant</Button>
+          <Button disabled={!canContinue} onClick={() => goTo(steps[stepIndex + 1])}>Suivant</Button>
         )}
       </footer>
     </div>

@@ -504,3 +504,7 @@ Part 1 (steps 1–4 and the part-1 guard rules) is on `main`. Deviations and det
 - `Button` gained an optional `aria-label` (relic study and awaken buttons carry the cost in words).
 - **Guard allowlist** of text-only coordinates also lists `movement/send/index.tsx` (the order title string), `movement/location-label.tsx`, `ui/coordinates-link.tsx` and `ui/copy-coordinates.tsx`.
 - **Tests**: the coordinates link behaviour (push, Back, zoom and layers kept, form details, row click stopped) is tested with a real router in `ui/coordinates-link.test.tsx` rather than in `map/page.test.tsx`; report line tests render the nodes and compare their text.
+
+## Halte, redirection et interception (slice 068)
+
+« Halte » uses `ConfirmButton` with its consequence lines; current positions, meeting cells and post cells use the coordinate link. See [`068`](../068-halt-and-interception/spec.md).

@@ -263,14 +263,53 @@ export type WorldFirstContactEventPayload = {
   coordinates: { x: number, y: number }
 }
 
-/** `field-post:updated` (slices 064 / 068): a reconnaissance of the player arrived, moved on, came back or ended. */
+/** `field-post:updated` (slices 064 / 068): a field post of the player appeared, changed, moved on, came back or ended. */
 export type FieldPostUpdatedEventPayload = {
   post_id: string
   kind: string
   stance: string
-  event: 'arrived' | 'advanced' | 'returned' | 'extended' | 'expired' | 'lost'
+  event: 'arrived' | 'advanced' | 'returned' | 'extended' | 'expired' | 'lost' | 'halted' | 'merged' | 'resumed'
+    | 'ambush_on' | 'ambush_off' | 'intercept_waiting'
   coordinates: { x: number, y: number }
   report_id: string | null
+}
+
+/** `troop:movement-updated` (slice 068): an own movement was halted (`removed`), redirected or delayed by a battle. */
+export type TroopMovementUpdatedEventPayload = {
+  player_id: string
+  movement_id: string
+  event: 'removed' | 'redirected' | 'delayed'
+}
+
+/** `interception:updated` (slice 068): an interception waits on its cell, or missed (`outcome`, `report_id`). */
+export type InterceptionUpdatedEventPayload = {
+  player_id: string
+  movement_id: string | null
+  post_id: string | null
+  event: 'waiting' | 'missed'
+  outcome: 'target_lost' | 'too_late' | 'cell_taken' | 'never_came' | null
+  report_id: string | null
+}
+
+/** `movement:incoming-withdrawn` (slice 068): drop this entry from « Entrants ». */
+export type MovementIncomingWithdrawnEventPayload = {
+  player_id: string
+  movement_id: string
+}
+
+/**
+ * `territory:post` (slice 068 §4.4): another player's troops stand on the player's territory. `grouped`: appended
+ * to an unread report about the same post owner; the radio message is replaced in place with `post_count`.
+ */
+export type TerritoryPostEventPayload = {
+  player_id: string
+  report_id: string
+  post_id: string
+  post_owner: { id: string, name: string, alliance_tag: string | null }
+  coordinates: { x: number, y: number }
+  at: number
+  post_count: number
+  grouped: boolean
 }
 
 /**

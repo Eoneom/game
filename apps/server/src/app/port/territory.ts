@@ -3,6 +3,7 @@ import type {
   TerritoryLocationKind,
 } from '#core/territory/type'
 import type { MovementEntity } from '#core/troop/movement/entity'
+import type { FieldPost } from '#core/troop/post/entity'
 import type { Coordinates } from '#core/world/value/coordinates'
 
 /** A cell by its coordinates or its id (the adapter resolves the other). */
@@ -32,6 +33,11 @@ export interface TerritoryPort {
   onCaptured(args: { kind: TerritoryLocationKind, location_id: string, player_id: string, cell: TerritoryCellRef, at: number }): Promise<void>
   /** An `attack` or `spy` movement was created: passage jobs for the territories its path crosses (§4). */
   onHostileMovementCreated(args: { movement: MovementEntity, at: number }): Promise<void>
+  /**
+   * Slice 068 §4.4: a post appeared on the cell (already written). When the cell is claimed by another human player,
+   * not an ally, they get a stationing alert after the commit, grouped per post owner.
+   */
+  onPostAppeared(args: { post: FieldPost, at: number }): Promise<void>
 }
 
 export const territoryKey = ({

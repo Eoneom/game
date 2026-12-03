@@ -36,9 +36,15 @@ import { adminTerritoryRebuildHandler } from '#web/handler/admin/territory'
 import {
   troopPostAdvanceHandler,
   troopPostExtendHandler,
+  troopPostAmbushHandler,
   troopPostListHandler,
+  troopPostResumeHandler,
   troopPostReturnHandler,
 } from '#web/handler/troop/post/index'
+import {
+  troopMovementHaltHandler,
+  troopMovementRedirectHandler,
+} from '#web/handler/troop/movement/control'
 import {
   relicActivateHandler,
   relicCancelRebuildHandler,
@@ -308,10 +314,14 @@ export const router = (): Router => {
   r.get('/troop/movement/incoming', authMiddleware, troopListIncomingMovementHandler)
   r.get('/troop/movement/:movement_id', authMiddleware, troopGetMovementHandler)
   r.post('/troop/movement/estimate', authMiddleware, troopEstimateMovementHandler)
+  r.post('/troop/movement/:movement_id/halt', authMiddleware, troopMovementHaltHandler)
+  r.post('/troop/movement/:movement_id/redirect', authMiddleware, troopMovementRedirectHandler)
   r.get('/troop/post', authMiddleware, troopPostListHandler)
   r.post('/troop/post/:post_id/advance', authMiddleware, troopPostAdvanceHandler)
   r.post('/troop/post/:post_id/return', authMiddleware, troopPostReturnHandler)
   r.post('/troop/post/:post_id/extend', authMiddleware, troopPostExtendHandler)
+  r.post('/troop/post/:post_id/resume', authMiddleware, troopPostResumeHandler)
+  r.post('/troop/post/:post_id/ambush', authMiddleware, troopPostAmbushHandler)
 
   r.get('/troop/reinforcement', authMiddleware, troopReinforcementListHandler)
   r.get('/troop/reinforcement/abroad', authMiddleware, troopReinforcementAbroadHandler)

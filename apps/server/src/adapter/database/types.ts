@@ -159,6 +159,8 @@ export interface Battle {
   target_kind: string;
   winner: string | null;
   world_event_id: string | null;
+  context: Generated<string>;
+  post_id: string | null;
 }
 
 export interface BattleRound {
@@ -344,6 +346,9 @@ export interface Movement {
   started_at: Generated<Timestamp>;
   water: Generated<number>;
   world_event_id: string | null;
+  leg_started_at: Timestamp | null;
+  leg_start_cost: Generated<number>;
+  target_movement_id: string | null;
 }
 
 export interface Outpost {
@@ -757,6 +762,20 @@ export interface ReportRebase {
   report_id: string;
 }
 
+export interface ReportInterception {
+  outcome: string;
+  report_id: string;
+  target_owner_player_id: string | null;
+  x: number;
+  y: number;
+}
+
+export interface ReportTerritoryPost {
+  metadata_json: Json;
+  post_owner_player_id: string | null;
+  report_id: string;
+}
+
 export interface ReportTerritoryPassage {
   metadata_json: Json;
   mover_player_id: string | null;
@@ -1132,6 +1151,8 @@ export interface DB {
   report_delivery: ReportDelivery;
   report_rebase: ReportRebase;
   report_territory_passage: ReportTerritoryPassage;
+  report_territory_post: ReportTerritoryPost;
+  report_interception: ReportInterception;
   report_exploration: ReportExploration;
   report_guild: ReportGuild;
   report_relic: ReportRelic;

@@ -68,7 +68,7 @@ Feature specs live under `specs/<slice>-<name>/spec.md`. Status reflects **imple
 | 065 | Territory: land claimed around cities and outposts | Implemented | [spec](./065-territory/spec.md) |
 | 066 | First steps: a short tutorial and a dock that grows with the colony | Implemented | [spec](./066-first-steps/spec.md) |
 | 067 | UI consistency: coordinates, resources and shared formats | Part 1 implemented (coordinates, resource icons, confirmations, player links, tooltips, copy); part 2 planned | [spec](./067-ui-consistency/spec.md) |
-| 068 | Halte, redirection et interception: stopping, redirecting and meeting movements in the field | Planned | [spec](./068-halt-and-interception/spec.md) |
+| 068 | Halte, redirection et interception: stopping, redirecting and meeting movements in the field | Implemented | [spec](./068-halt-and-interception/spec.md) |
 | 069 | Landing page for logged-out visitors | Implemented | [spec](./069-landing-page/spec.md) |
 | 070 | Occupation, milice et révolte: settlements are occupied, never taken; tribute, resistance, revolts and a civil militia | Planned | [spec](./070-occupation/spec.md) |
 

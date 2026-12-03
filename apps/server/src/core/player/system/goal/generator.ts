@@ -86,6 +86,27 @@ import {
 } from '#core/player/system/goal/trade'
 import { armyPower } from '#core/player/system/goal/pacing'
 import {
+  AI_AMBUSH_EVALUATION_HOURS,
+  AI_MAX_OPEN_INTERCEPTIONS,
+  AMBUSH_CADENCE_REASON,
+  ambushCell,
+  ambushParty,
+  combatTroopsOf,
+  interceptionStrategy,
+  mayEvaluateInterception,
+  openInterceptions,
+  spareTroops,
+} from '#core/player/system/goal/field'
+import { decodePath } from '#core/world/path/encoding'
+import {
+  simulatedDefenderModifiers,
+  winningStrategy,
+} from '#core/player/system/goal/battle'
+import { BattleTargetKind } from '#core/combat/value/battle-target-kind'
+import { CombatStrategy } from '#core/combat/value/combat-strategy'
+import { REDIRECT_REGROUP_MS } from '#core/troop/post/constant'
+import { scaleGameDurationMs } from '#shared/game-time-scale'
+import {
   addTroops,
   countOf,
   gameHoursMs,
@@ -417,14 +438,28 @@ function canRecruit(ctx: Ctx, city: AiCity, code: TroopCode | null): code is Tro
 function defendGoal(ctx: Ctx): AiGoalPlan {
   const { state } = ctx
   const attacks = state.incoming.filter(attack => attack.target_kind !== 'field').sort((left, right) => left.arrive_at - right.arrive_at)
+  // Slice 068 §12.1: own attacks that now lose go home, leftover `hold` posts come back.
+  const field_steps = [
+    ...losingAttackRedirects(ctx),
+    ...leftoverPostReturns(ctx),
+  ]
   if (attacks.length === 0) {
-    return plan(AiGoalCode.DEFEND, ctx, {
-      status: 'done',
-      reason: 'aucune menace',
-    })
+    return field_steps.length > 0
+      ? plan(AiGoalCode.DEFEND, ctx, {
+        status: 'active',
+        reason: 'troupes sur le terrain',
+        steps: field_steps,
+      })
+      : plan(AiGoalCode.DEFEND, ctx, {
+        status: 'done',
+        reason: 'aucune menace',
+      })
   }
-  const steps: AiCandidateStep[] = []
+  const steps: AiCandidateStep[] = [ ...field_steps ]
   const reactions: string[] = []
+  const incoming_ids = new Set(state.incoming.map(attack => attack.id))
+  let open_interceptions = openInterceptions(state.memory, incoming_ids)
+  const recalled = new Set<string>()
   const window = Math.max(3 * state.tick_interval_ms, gameHoursMs(0.25))
   for (const attack of attacks) {
     const city = state.cities.find(entry => entry.id === attack.target_id || key(entry.cell) === key(attack.coordinates))
@@ -475,6 +510,10 @@ function defendGoal(ctx: Ctx): AiGoalPlan {
     }
     const refuge = nearestCity(ctx, location.cell, other => other.id !== city?.id)
       ?? state.outposts.find(other => other.id !== outpost?.id) ?? null
+    const interception = open_interceptions < AI_MAX_OPEN_INTERCEPTIONS
+      ? planDefensiveInterception(ctx, attack, attackers, location.cell)
+      : null
+    const recall = city ? recallCandidate(ctx, city, time_left, recalled) : null
     const reaction = reactToAttack({
       attackers,
       garrison,
@@ -491,6 +530,14 @@ function defendGoal(ctx: Ctx): AiGoalPlan {
       faction_code: state.player.faction_code,
       reinforcement: reinforcement?.troops ?? null,
       can_evacuate: garrison.length > 0 && refuge !== null,
+      can_intercept: interception !== null,
+      recall: recall ? Object.entries(recall.troops).map(([
+        code,
+        count,
+      ]) => ({
+        code: code as TroopCode,
+        count: count ?? 0,
+      })) : null,
     })
     reactions.push(`${city ? city.name : 'avant-poste'} : ${REACTION_LABEL[reaction]}`)
     if (reaction === 'hold' && city && !city.defense.building && (city.levels[BuildingCode.CITY_WALL] ?? 0) >= 1) {
@@ -520,6 +567,23 @@ function defendGoal(ctx: Ctx): AiGoalPlan {
           steps.push(defenseStep(ctx, city, build.code, build.count, 'avant l\'attaque'))
         }
       }
+    }
+    if (reaction === 'intercept' && interception) {
+      open_interceptions += 1
+      steps.push(interception)
+    }
+    if (reaction === 'recall' && recall && city) {
+      recalled.add(recall.id)
+      steps.push({
+        step: {
+          kind: 'redirect',
+          movement_id: recall.id,
+          destination: coordinatesOf(city.cell),
+          action: 'base',
+        },
+        queue: { kind: 'instant' },
+        label: `rappel vers ${city.name}`,
+      })
     }
     if (reaction === 'reinforce' && reinforcement) {
       steps.push(moveStep({
@@ -551,12 +615,253 @@ function defendGoal(ctx: Ctx): AiGoalPlan {
 
 const REACTION_LABEL = {
   hold: 'tenir',
+  intercept: 'intercepter',
+  recall: 'rappeler une attaque',
   reinforce: 'renforcer',
   evacuate: 'évacuer',
   accept: 'perte acceptée',
 } as const
 
 /** Unknown composition: the reported unit count (or 20) of the AI's own first combat unit. */
+/**
+ * Slice 068 §12.1: an interception of `attack` from the own city or outpost nearest to its target, with the idle
+ * combat units that may leave (the origin still holds against the strongest threat of 7 days). Only for attacks whose
+ * path is shown (Détection ≥ 2), never a horde, at most once per 15 game minutes per attack.
+ */
+function planDefensiveInterception(ctx: Ctx, attack: AiState['incoming'][number], attackers: AiMoveTroops, target: { x: number, y: number }): AiCandidateStep | null {
+  const { state } = ctx
+  if (attack.is_horde || !attack.path || !mayEvaluateInterception({
+    memory: state.memory,
+    movement_id: attack.id,
+    now: state.now,
+  })) {
+    return null
+  }
+  const threat = strongestThreatValue(ctx)
+  const origins = [
+    ...state.cities.map(city => ({
+      cell: city.cell,
+      troops: city.garrison,
+      name: city.name,
+    })),
+    ...state.outposts.map(outpost => ({
+      cell: outpost.cell,
+      troops: outpost.troops,
+      name: 'avant-poste',
+    })),
+  ]
+    .map(origin => ({
+      ...origin,
+      interceptor: spareTroops({
+        combat: combatTroopsOf(origin.troops),
+        strongest_threat_value: threat,
+      }),
+    }))
+    .filter(origin => origin.interceptor.length > 0)
+    .sort((left, right) => distance(left.cell, target) - distance(right.cell, target))
+  const origin = origins[0]
+  if (!origin) {
+    return null
+  }
+  const strategy = interceptionStrategy({
+    interceptor: origin.interceptor,
+    attackers,
+    margin: state.profile.intercept_margin,
+  })
+  if (!strategy) {
+    return null
+  }
+  return {
+    step: {
+      kind: 'intercept',
+      origin: coordinatesOf(origin.cell),
+      target_movement_id: attack.id,
+      troops: origin.interceptor,
+      strategy,
+    },
+    queue: { kind: 'movement' },
+    uses_troops: {
+      cell_id: origin.cell.id,
+      troops: origin.interceptor,
+    },
+    label: `interception depuis ${origin.name}`,
+  }
+}
+
+/** Slice 068 §12.1: an own attack or raid that left `city` and gets back (regrouping included) before `time_left`. */
+function recallCandidate(ctx: Ctx, city: AiCity, time_left: number, recalled: ReadonlySet<string>): AiState['movements'][number] | null {
+  const regroup = scaleGameDurationMs(REDIRECT_REGROUP_MS)
+  return ctx.state.movements.find(movement => movement.action === MovementAction.ATTACK
+    && !movement.is_return
+    && !recalled.has(movement.id)
+    && movement.current !== null
+    && key(movement.origin) === key(city.cell)
+    && regroup + travelMs(movement.current, city.cell, Object.keys(movement.troops) as TroopCode[]) < time_left) ?? null
+}
+
+/**
+ * Slice 068 §12.1: an own attack in flight whose target got a spy report newer than its departure is simulated again;
+ * when it now loses, it goes home (a `base` to the nearest own city).
+ */
+function losingAttackRedirects(ctx: Ctx): AiCandidateStep[] {
+  const { state } = ctx
+  const steps: AiCandidateStep[] = []
+  for (const movement of state.movements) {
+    if (movement.action !== MovementAction.ATTACK || movement.is_return || !movement.current) {
+      continue
+    }
+    const target = state.settlements.find(settlement => key(settlement.coordinates) === key(movement.destination))
+    if (!target?.intel || target.intel.recorded_at <= movement.started_at) {
+      continue
+    }
+    const attackers = Object.entries(movement.troops).map(([
+      code,
+      count,
+    ]) => ({
+      code: code as TroopCode,
+      count: count ?? 0,
+    })).filter(troop => troop.count > 0)
+    const defender_stacks = [
+      ...target.intel.troops.filter(troop => troop.count > 0),
+      ...(target.kind === 'city' && target.intel.defenses
+        ? target.intel.defenses.filter(defense => defense.count > 0).map(defense => ({
+          kind: 'defense' as const,
+          code: defense.code,
+          count: defense.count,
+        }))
+        : []),
+    ]
+    if (attackers.length === 0 || winningStrategy({
+      attackers,
+      defender_stacks,
+      defender_modifiers: simulatedDefenderModifiers({
+        target_kind: target.kind === 'city' ? BattleTargetKind.CITY : BattleTargetKind.OUTPOST,
+        defender_faction_code: target.faction_code,
+      }),
+    }) !== null) {
+      continue
+    }
+    const home = nearestCity(ctx, movement.current)
+    if (!home) {
+      continue
+    }
+    steps.push({
+      step: {
+        kind: 'redirect',
+        movement_id: movement.id,
+        destination: coordinatesOf(home.cell),
+        action: 'base',
+      },
+      queue: { kind: 'instant' },
+      label: `retour de l'attaque vers ${home.name} (renseignement récent)`,
+    })
+  }
+  return steps
+}
+
+/** Slice 068 §12.1: the AI's `hold` posts go home at the next tick; its ambush posts are left to expire. */
+function leftoverPostReturns(ctx: Ctx): AiCandidateStep[] {
+  return ctx.state.posts
+    .filter(post => post.stance === 'hold')
+    .map(post => ({
+      step: {
+        kind: 'post_return' as const,
+        post_id: post.id,
+      },
+      queue: { kind: 'instant' as const },
+      label: `rentrer depuis (${post.coordinates.x}, ${post.coordinates.y})`,
+    }))
+}
+
+/**
+ * Slice 068 §12.1: an ambush on the approach route of an attacker of 7 days with enough attacks, once the army goal is
+ * done and no threat is pending; one ambush post per AI, evaluated at most once per game hour.
+ */
+function ambushGoal(ctx: Ctx, army_done: boolean): AiGoalPlan {
+  const { state } = ctx
+  const last = state.memory.last_ambush_check_at
+  if (last !== null && state.now - last < gameHoursMs(AI_AMBUSH_EVALUATION_HOURS)) {
+    return plan(AiGoalCode.AMBUSH, ctx, {
+      status: 'done',
+      reason: AMBUSH_CADENCE_REASON,
+    })
+  }
+  if (!army_done || state.incoming.length > 0) {
+    return plan(AiGoalCode.AMBUSH, ctx, {
+      status: 'done',
+      reason: state.incoming.length > 0 ? 'menace en cours' : 'armée pas prête',
+    })
+  }
+  if (state.posts.some(post => post.stance === 'ambush') || state.movements.some(movement => movement.action === MovementAction.AMBUSH)) {
+    return plan(AiGoalCode.AMBUSH, ctx, {
+      status: 'done',
+      reason: 'embuscade déjà en place',
+    })
+  }
+  const since = state.now - gameHoursMs(24 * 7)
+  const attacker = state.memory.attackers
+    .filter(entry => entry.last_at >= since && entry.attacks >= state.profile.ambush_min_attacks)
+    .sort((left, right) => right.attacks - left.attacks)
+    .find(entry => state.memory.approach_routes.some(route => route.attacker_player_id === entry.player_id))
+  const route = attacker
+    ? [ ...state.memory.approach_routes ]
+      .filter(entry => entry.attacker_player_id === attacker.player_id)
+      .sort((left, right) => right.at - left.at)[0]
+    : null
+  if (!attacker || !route) {
+    return plan(AiGoalCode.AMBUSH, ctx, {
+      status: 'done',
+      reason: 'aucun itinéraire d\'attaque connu',
+    })
+  }
+  const occupied = new Set([
+    ...state.known_cells.filter(cell => cell.occupied).map(cell => key(cell)),
+    ...state.cities.map(city => key(city.cell)),
+    ...state.outposts.map(outpost => key(outpost.cell)),
+    ...state.settlements.map(settlement => key(settlement.coordinates)),
+  ])
+  const cell = ambushCell({
+    route: decodePath(route.path),
+    target: route.target,
+    isFree: candidate => !occupied.has(key(candidate)),
+  })
+  const city = nearestCity(ctx, route.target)
+  const party = city
+    ? ambushParty({
+      combat: combatTroopsOf(city.garrison),
+      share: state.profile.ambush_army_share,
+      strongest_threat_value: strongestThreatValue(ctx),
+    })
+    : []
+  if (!cell || !city || party.length === 0) {
+    return plan(AiGoalCode.AMBUSH, ctx, {
+      status: 'done',
+      reason: !cell ? 'aucune case libre sur l\'itinéraire' : 'pas de troupes disponibles',
+    })
+  }
+  return plan(AiGoalCode.AMBUSH, ctx, {
+    status: 'active',
+    reason: `embuscade contre ${attacker.name}`,
+    steps: [
+      {
+        step: {
+          kind: 'ambush',
+          origin: coordinatesOf(city.cell),
+          destination: cell,
+          troops: party,
+          strategy: CombatStrategy.HOLD_THE_LINE,
+        },
+        queue: { kind: 'movement' },
+        uses_troops: {
+          cell_id: city.cell.id,
+          troops: party,
+        },
+        label: `embuscade en (${cell.x}, ${cell.y})`,
+      },
+    ],
+  })
+}
+
 function estimateAttackers(ctx: Ctx, unit_count: number | null): AiMoveTroops {
   const code = ctx.roster.combat[0]
   return code
@@ -1910,6 +2215,7 @@ function buildContext(state: AiState, deficits: AiDeficits): Ctx | null {
 }
 
 function buildPlans(ctx: Ctx, needs: Resource): AiGoalPlan[] {
+  const army = armyGoal(ctx)
   return [
     defendGoal(ctx),
     coreEconomyGoal(ctx),
@@ -1921,11 +2227,12 @@ function buildPlans(ctx: Ctx, needs: Resource): AiGoalPlan[] {
     growCityGoal(ctx),
     plasmaAndWaterGoal(ctx),
     fortifyGoal(ctx),
-    armyGoal(ctx),
+    army,
     attackGoal(ctx, AiGoalCode.RAID),
     attackGoal(ctx, AiGoalCode.STRIKE_BACK),
     collectWreckageGoal(ctx),
     tradeGoal(ctx, needs),
+    ambushGoal(ctx, army.status === 'done'),
   ]
 }
 

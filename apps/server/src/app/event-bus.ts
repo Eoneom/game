@@ -15,6 +15,7 @@ import type { CounterCode } from '#core/objective/counter'
 import type { ObjectiveKind } from '#core/objective/type'
 import type { AchievementTier } from '#core/objective/constant/achievement'
 import { AppLogger } from '#app/port/logger'
+import type { InterceptionOutcome } from '#core/troop/interception/constant'
 
 export type CityResourcesGatheredPayload = {
   city_id: string
@@ -408,7 +409,43 @@ type WorldFirstContactPayload = {
   coordinates: { x: number, y: number }
 }
 
-export type FieldPostEvent = 'arrived' | 'advanced' | 'returned' | 'extended' | 'expired' | 'lost'
+export type FieldPostEvent = 'arrived' | 'advanced' | 'returned' | 'extended' | 'expired' | 'lost' | 'halted' | 'merged'
+  | 'resumed' | 'ambush_on' | 'ambush_off' | 'intercept_waiting'
+
+/** Slice 068: an own movement changed under way. */
+type TroopMovementUpdatedPayload = {
+  player_id: string
+  movement_id: string
+  event: 'removed' | 'redirected' | 'delayed'
+}
+
+/** Slice 068: an interception waits on its cell, or missed. */
+type InterceptionUpdatedPayload = {
+  player_id: string
+  movement_id: string | null
+  post_id: string | null
+  event: 'waiting' | 'missed'
+  outcome: InterceptionOutcome | null
+  report_id: string | null
+}
+
+/** Slice 068: an entry of « Entrants » disappeared (halt, redirection, failed interception). */
+type MovementIncomingWithdrawnPayload = {
+  player_id: string
+  movement_id: string
+}
+
+/** Slice 068 §4.4: another player's post appeared on the player's territory. */
+type TerritoryPostPayload = {
+  player_id: string
+  report_id: string
+  post_id: string
+  post_owner: { id: string, name: string, alliance_tag: string | null }
+  coordinates: { x: number, y: number }
+  at: number
+  post_count: number
+  grouped: boolean
+}
 
 type FieldPostUpdatedPayload = {
   player_id: string
@@ -453,6 +490,10 @@ export type AppEventMap = {
   [AppEvent.WorldFirstContact]: WorldFirstContactPayload
   [AppEvent.FieldPostUpdated]: FieldPostUpdatedPayload
   [AppEvent.TerritoryPassage]: TerritoryPassagePayload
+  [AppEvent.TerritoryPost]: TerritoryPostPayload
+  [AppEvent.TroopMovementUpdated]: TroopMovementUpdatedPayload
+  [AppEvent.InterceptionUpdated]: InterceptionUpdatedPayload
+  [AppEvent.MovementIncomingWithdrawn]: MovementIncomingWithdrawnPayload
   [AppEvent.WorldTerritoryUpdated]: WorldTerritoryUpdatedPayload
   [AppEvent.RouteUpdated]: RouteUpdatedPayload
   [AppEvent.RouteDelivered]: RouteDeliveredPayload

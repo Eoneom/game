@@ -22,7 +22,7 @@ Players launch **`attack`** troop movements ([`010`](../010-troop-movement-comba
 | **Composition depth** | **Target priority** (v1): combat losses prefer the enemy class that matches the round’s dominant attacker profile. **Exposure** (v1): homogeneous combat armies (exactly one `combat_troop_class` among combat stacks) take increased casualties via a **life-pool** penalty. |
 | **Battle reports** | **`battle`** reports include **`round_summaries`** (per-round pools + casualties) in metadata ([`012`](../012-communication-reports/spec.md)). |
 | **Outcomes (v1)** | **Loot**, **destroy**, and **occupy** are all in scope; see [Outcomes matrix](#outcomes-matrix) and [Outcomes vs army composition](#outcomes-vs-army-composition). |
-| **Defenders** | **Auto-defend only**: all eligible defender troops on the target cell join the battle automatically; no optional decline, no manual intercept from other cells. |
+| **Defenders** | **Auto-defend only**: all eligible defender troops on the target cell join the battle automatically; no optional decline, no manual intercept from other cells (replaced by field encounters in slice 068). |
 | **Attacker retreat** | On **defender win** or **draw** (when the attacker still has survivors), surviving attacker troops **return to the attack movement origin cell** — same as defeat retreat; draw does not leave attackers on the destination. |
 | **System players** | **Yes** — system-controlled players are valid attackers and defenders under the same faction and combat rules (e.g. singularity `Alpha` vs confederation humans). |
 | **Faction identity** | **No shared generic combat unit** across factions; each new combat troop is **one faction only** (`troop_faction`), with **distinct name + art** like `explorer` vs `seeker`. |
@@ -577,3 +577,7 @@ A reconnaissance is a field stack: it can be attacked or spied; a wiped stack en
 ## Territory (slice 065)
 
 A captured city or outpost hands its territory to the new owner, claim time unchanged. A destroyed camp changes nothing: camps claim nothing. See [`065`](../065-territory/spec.md).
+
+## Halte, redirection et interception (slice 068)
+
+The decision « no manual intercept from other cells » is **replaced**: field encounters (interception, ambush) put the post side as attacker, terrain on the post side, against the movement's strategy or `balanced`; survivors continue after a 5 min delay, a movement wiped out loses its cargo to the post (100 % up to free capacity, the rest as wreckage). `BattleTargetKind.MOVEMENT`, `battle.context` and `battle.post_id`, with the unique index on `battle.movement_id` kept for `attack` battles only. Occupation survivors on a field cell become a halt post; an attack sent from a post retreats to it. See [`068`](../068-halt-and-interception/spec.md).

@@ -1,6 +1,9 @@
 /** Key of the battle record backfill row (slice 054). */
 export const BATTLE_RECORD_BACKFILL_KEY = 'battle_record'
 
+/** Key of the boot step that turns existing human field stacks into halt posts (slice 068 §14). */
+export const FIELD_POSTS_BACKFILL_KEY = 'field_posts'
+
 /** Progress of a resumable data backfill (slice 054, `data_backfill`). */
 export type DataBackfillState = {
   key: string
@@ -17,4 +20,6 @@ export type DataBackfillRepository = {
   getForUpdate(query: { key: string }): Promise<DataBackfillState | null>
   saveCursor(params: { key: string, cursor: string }): Promise<void>
   finish(params: { key: string, done_at: number }): Promise<void>
+  /** A one-shot boot step ran (slice 068 `field_posts`): the row is written done, created when missing. */
+  markDone(params: { key: string, at: number }): Promise<void>
 }

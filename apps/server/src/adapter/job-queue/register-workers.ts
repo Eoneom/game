@@ -38,6 +38,8 @@ import {
   type FieldPostExpireJobData,
   TERRITORY_PASSAGE_QUEUE,
   type TerritoryPassageJobData,
+  FIELD_ENCOUNTER_QUEUE,
+  type FieldEncounterJobData,
   RELIC_JOB_QUEUES,
   TERRAFORM_JOB_QUEUES,
   WORLD_EVENT_HORDE_WAVE_QUEUE,
@@ -78,6 +80,7 @@ import { maintainSites } from '#app/command/site/maintain'
 import { expireSiteEvent } from '#app/command/expedition/resolve'
 import { expireFieldPost } from '#app/command/troop/post/actions'
 import { sendTerritoryPassageAlert } from '#app/command/territory/passage'
+import { runFieldEncounter } from '#app/command/troop/encounter'
 import { tickWorldEvents } from '#app/command/world-event/tick'
 import {
   GUILD_BOOST_FADE_QUEUE,
@@ -451,6 +454,28 @@ export const registerJobWorkers = async (jobQueue: JobQueue = Factory.getJobQueu
         await sendTerritoryPassageAlert({
           movement_id: job.data.movement_id,
           owner_player_id: job.data.owner_player_id,
+          at: Math.max(job.startAfter.getTime(), Date.now()),
+        })
+      }
+    }
+  )
+
+  // Slice 068: a movement enters the cell of an ambush or an interception.
+  await queue.work<FieldEncounterJobData, void, { includeMetadata: true }>(
+    FIELD_ENCOUNTER_QUEUE,
+    { includeMetadata: true },
+    async (jobs) => {
+      for (const job of jobs) {
+        if (!job.data) {
+          logger.warn('field encounter job missing data', { job_id: job.id })
+          continue
+        }
+        await runFieldEncounter({
+          movement_id: job.data.movement_id,
+          cell: {
+            x: job.data.x,
+            y: job.data.y,
+          },
           at: Math.max(job.startAfter.getTime(), Date.now()),
         })
       }

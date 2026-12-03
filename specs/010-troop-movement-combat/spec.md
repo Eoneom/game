@@ -155,3 +155,7 @@ An explore maps every crossed cell and a disc around its destination (radius 0 w
 ## Territory (slice 065)
 
 A `base` to an empty cell is refused at creation on another player's territory (`territory:cell-claimed`, allies and system players included); on arrival on land claimed in the meantime the troops turn back to their nearest own city with their cargo and a `rebase` report naming the claimant (`report_rebase`, reason `territory_claimed`). Every other action, `explore` included, goes anywhere. The estimate returns `crosses_foreign_territory` (visible foreign land on the path, no owner named), and creating an `attack` or `spy` schedules its passage alerts. See [`065`](../065-territory/spec.md).
+
+## Halte, redirection et interception (slice 068)
+
+`POST /troop/movement/:movement_id/halt` and `POST /troop/movement/:movement_id/redirect`; actions `intercept` (with `target_movement_id`, no destination) and `ambush`; leg anchor columns `leg_started_at` / `leg_start_cost` read through `MovementTimeline`; the finish job is rescheduled on a redirection or a battle delay; the origin may be an own field post's cell (troops and cargo from the post); reads carry `controls`, `current`, `paused_until`, `leg_departure_at`, `leg_start_index` and `target_movement_id`, and `path` starts at the leg anchor. The estimate previews a redirection (`movement_id`, `regroup`) or an interception (`target_movement_id`, `interception`, `intercept_error`). See [`068`](../068-halt-and-interception/spec.md).

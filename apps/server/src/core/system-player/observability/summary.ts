@@ -23,6 +23,10 @@ const CATEGORY_LABEL: Record<SystemTickCategory, string> = {
   order: 'Ordre de Bourse',
   cancel_order: 'Ordre de Bourse annulé',
   caravan: 'Vente à la caravane',
+  intercept: 'Interception',
+  ambush: 'Embuscade',
+  redirect: 'Mouvement modifié',
+  post_return: 'Retour depuis le terrain',
 }
 
 function formatCoordinates(payload: Record<string, unknown>): string | null {

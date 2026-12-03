@@ -28,6 +28,7 @@ import { TerraformError } from '#core/terraform/error'
 import { TerritoryError } from '#core/territory/error'
 import { TroopError } from '#core/troop/error'
 import { FieldPostError } from '#core/troop/post/error'
+import { InterceptError } from '#core/troop/interception/error'
 import { WorldError } from '#core/world/error'
 import { WorldEventError } from '#core/world-event/error'
 import { WreckageError } from '#core/wreckage/error'
@@ -67,6 +68,7 @@ const KNOWN_ERROR_ENUMS: Record<string, string>[] = [
   TerritoryError,
   TroopError,
   FieldPostError,
+  InterceptError,
   WorldError,
   WorldEventError,
   WreckageError,

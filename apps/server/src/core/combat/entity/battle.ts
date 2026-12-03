@@ -6,6 +6,9 @@ import { BaseEntity, BaseEntityProps } from '#core/type/base/entity'
 
 export type BattleStatus = 'in_progress' | 'finished'
 
+/** What the battle is (slice 068 §8.1): a 024 attack, or a field encounter of a post with a movement. */
+export type BattleContext = 'attack' | 'interception' | 'ambush'
+
 type BattleEntityProps = BaseEntityProps & {
   movement_id: string
   attacker_player_id: string
@@ -25,6 +28,10 @@ type BattleEntityProps = BaseEntityProps & {
   finished_at: number | null
   /** Horde battle of a world event (slice 053): copied from the movement. */
   world_event_id?: string | null
+  /** Slice 068: `attack` (default) or a field encounter. */
+  context?: BattleContext
+  /** Slice 068: the post of a field encounter (the attacker side). */
+  post_id?: string | null
 }
 
 export class BattleEntity extends BaseEntity {
@@ -44,6 +51,8 @@ export class BattleEntity extends BaseEntity {
   readonly started_at: number
   readonly finished_at: number | null
   readonly world_event_id: string | null
+  readonly context: BattleContext
+  readonly post_id: string | null
 
   private constructor(props: BattleEntityProps) {
     super({ id: props.id })
@@ -63,6 +72,8 @@ export class BattleEntity extends BaseEntity {
     this.started_at = props.started_at
     this.finished_at = props.finished_at
     this.world_event_id = props.world_event_id ?? null
+    this.context = props.context ?? 'attack'
+    this.post_id = props.post_id ?? null
   }
 
   static create(props: BattleEntityProps): BattleEntity {

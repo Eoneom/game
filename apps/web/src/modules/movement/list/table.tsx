@@ -78,6 +78,7 @@ export const MovementTable: React.FC<MovementTableProps> = ({
       {tab === 'convois' && <th scope="col" className={headerClass}>Transporteurs</th>}
       <SortHeader label="Arrivée dans" column="arrival" sort={sort} onSort={onSort} />
       <th scope="col" className={headerClass}>Heure</th>
+      {tab !== 'convois' && <th scope="col" className={headerClass}>Ordres</th>}
     </Head>
     <tbody>
       {sortMovements(movements, sort).map(movement => (

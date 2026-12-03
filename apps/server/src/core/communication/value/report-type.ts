@@ -30,4 +30,8 @@ export enum ReportType {
   CONTACT = 'contact',
   /** A hostile movement of another player entered the player's territory (slice 065). */
   TERRITORY_PASSAGE = 'territory_passage',
+  /** Another player's troops stationed on the player's territory (slice 068 §4.4), whatever their Détection. */
+  TERRITORY_POST = 'territory_post',
+  /** An interception that failed: target lost, too late, cell taken, target never came (slice 068 §6.5). */
+  INTERCEPTION = 'interception',
 }

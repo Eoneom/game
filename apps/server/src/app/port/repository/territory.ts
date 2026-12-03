@@ -1,6 +1,7 @@
 import type {
   RebaseReason,
   ReportTerritoryPassageMetadata,
+  ReportTerritoryPostMetadata,
   TerritoryCell,
   TerritoryCellWithSeat,
   TerritoryClaimant,
@@ -17,6 +18,16 @@ export interface PassageReportEntry {
   recorded_at: number
   mover_player_id: string | null
   metadata: ReportTerritoryPassageMetadata
+}
+
+/** A `territory_post` report with its metadata (slice 068 §10). */
+export interface TerritoryPostReportEntry {
+  report_id: string
+  player_id: string
+  was_read: boolean
+  recorded_at: number
+  post_owner_player_id: string | null
+  metadata: ReportTerritoryPostMetadata
 }
 
 /** Territory of slice 065: the claimed cells, the claimants they come from and the territory reports. */
@@ -50,6 +61,13 @@ export interface TerritoryRepository {
   getPassageReport(report_id: string): Promise<PassageReportEntry | null>
   /** Whether a passage report of the player already lists this movement. */
   hasPassageAlert(args: { player_id: string, movement_id: string }): Promise<boolean>
+
+  /** Slice 068 §4.4: the metadata row of a `territory_post` report already created. */
+  savePostReport(args: { report_id: string, post_owner_player_id: string, metadata: ReportTerritoryPostMetadata }): Promise<void>
+  /** The owner's latest unread stationing report about this post owner created at or after `since`, locked. */
+  findGroupablePostReport(args: { player_id: string, post_owner_player_id: string, since: number }): Promise<TerritoryPostReportEntry | null>
+  updatePostReport(args: { report_id: string, metadata: ReportTerritoryPostMetadata }): Promise<void>
+  getPostReport(report_id: string): Promise<TerritoryPostReportEntry | null>
 
   saveRebaseReason(args: { report_id: string, reason: RebaseReason, claimant_player_id: string | null }): Promise<void>
   getRebaseReason(report_id: string): Promise<{ reason: RebaseReason, claimant_player_id: string | null } | null>

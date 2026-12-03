@@ -43,7 +43,8 @@ export const toMapArrows = ({
     style: movement.kind === MovementKind.RETURN ? MovementAction.BASE : movement.action,
     origin: movement.origin,
     destination: movement.destination,
-    departure_at: movement.departure_at,
+    // Slice 068: the token waits on its anchor cell (regrouping, battle delay) and runs the current leg only.
+    departure_at: movement.leg_departure_at ?? movement.departure_at,
     arrive_at: movement.arrive_at,
     inBattle: movement.battle_id !== null,
     onSite: movement.site_event?.status === 'pending',

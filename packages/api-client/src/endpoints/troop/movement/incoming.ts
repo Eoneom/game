@@ -35,6 +35,10 @@ export interface TroopIncomingMovement {
   /** Horde movement of a world event (slice 053): « Horde — vague k/n ». */
   world_event_id?: string | null
   horde_wave?: { wave: number, wave_count: number } | null
+  /** `interception` (slice 068): troops sent to meet one of the viewer's movements on `target.coordinates`; ETA = the meeting. */
+  kind: 'attack' | 'interception'
+  /** The viewer's movement an interception hunts. */
+  target_movement_id: string | null
 }
 
 export interface TroopListIncomingMovementDataResponse {

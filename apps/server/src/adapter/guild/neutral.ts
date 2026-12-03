@@ -59,6 +59,14 @@ export class NeutralGuildPort implements GuildPort {
     return
   }
 
+  async isDelivery(): Promise<boolean> {
+    return false
+  }
+
+  async onDeliveryLost(): Promise<void> {
+    return
+  }
+
   async onAttackFinished(): Promise<void> {
     return
   }

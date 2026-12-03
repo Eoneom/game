@@ -44,6 +44,20 @@ export type ReportBattleOutcome = {
   world_event?: { id: string, wave: number, wave_count: number, label: string }
 }
 
+/** The field encounter block of a battle report (slice 068 §10). */
+export type ReportBattleEncounter = {
+  /** The order of the movement that was met. */
+  movement_action: string
+  /** Its survivors went on toward their destination. */
+  movement_continued: boolean
+  /** Delay added to the movement (ms), 0 when it was wiped out. */
+  delay_ms: number
+  /** Cargo the post side took (100 % up to its free capacity). */
+  cargo_looted: Resource
+  /** Cargo left on the cell as wreckage (water is lost). */
+  cargo_wrecked: Resource
+}
+
 export type ReportBattleMetadata = {
   battle_id: string
   movement_id: string
@@ -69,4 +83,8 @@ export type ReportBattleMetadata = {
   defender_modifiers?: CombatModifiers
   /** Terrain of the battle cell (slice 055), read from `battle.state_json`; absent on older battles. */
   terrain?: { id: Terrain, defense_multiplier: number }
+  /** Slice 068: `attack` (024) or a field encounter; absent on older reports (= `attack`). */
+  context?: 'attack' | 'interception' | 'ambush'
+  /** Slice 068: the encounter block of a field battle. */
+  encounter?: ReportBattleEncounter
 }

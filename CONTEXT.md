@@ -345,7 +345,7 @@ A Cartographié cell inside the current Vision of the Player or an ally: everyth
 _Avoid_: visible (alone), lit, revealed
 
 **Vision** (FR « champ de vision »):
-The Manhattan disc around a vision source whose cells are En vue: radius 3 around a city, 2 around an outpost, 1 around a Reconnaissance.
+The Manhattan disc around a vision source whose cells are En vue: radius 3 around a city, 2 around an outpost, 1 around a Reconnaissance or a Field post with a scout (0 without one).
 _Avoid_: sight range, line of sight, radar
 
 **Reveal** (FR « révéler »):
@@ -395,3 +395,51 @@ _Avoid_: incursion, intrusion, trespass
 **Passage alert** (FR « alerte de passage »):
 The report and ALERTE radio message the Territory owner (Détection ≥ 1) gets when a Passage enters their land: the mover, the action, the time and « Voir sur la carte ». Never for allies, hordes, concealed attacks or movements aimed at the owner.
 _Avoid_: incoming attack (that is slice 030's warning for movements aimed at the owner), intrusion warning
+
+**Halte** (FR « halte »):
+Stopping an own movement where it is: its troops become a Field post on the last free cell they entered, keeping their cargo, or join the garrison when that cell is an own settlement. See [`specs/068`](specs/068-halt-and-interception/spec.md).
+_Avoid_: annuler, cancel (troops do not go back in time)
+
+**Redirection** (FR « Modifier »):
+A new destination and/or order for an own movement under way. The movement keeps its row, id and movement slot; a new Leg starts from its current cell after a Regrouping.
+_Avoid_: reroute, cancel and resend
+
+**Leg** (FR « tronçon »):
+The part of a movement's journey timed from one anchor: its departure, a Redirection or the end of a field battle delay. Positions and entry times always read the movement timeline from the current anchor.
+_Avoid_: segment, stage
+
+**Regrouping** (FR « regroupement »):
+The pause before a redirected movement sets off again (30 s before game time scaling).
+_Avoid_: cooldown, delay (a delay follows a field battle)
+
+**Field post** (FR « poste »):
+A Player's troops kept on a field cell on purpose: a Reconnaissance or a Halte. One per Player and cell, it holds one movement slot and lasts 24 h unless « Prolonger » renews it. With a scout it is a Vision source of radius 1, else of its own cell.
+_Avoid_: camp (a camp is an outpost), garrison, stack (alone)
+
+**Stance** (FR « posture »):
+What a Field post does: `hold` (« En halte » / « En reconnaissance »), `ambush` (« En embuscade ») or `intercept` (« En interception »: waiting for one target).
+_Avoid_: mode, order
+
+**Resume order** (FR « ordre suspendu »):
+The destination and order a halted movement had, kept on its Field post for « Reprendre ».
+_Avoid_: saved order, queued order
+
+**Interception** (FR « interception »):
+Troops sent to wait on a cell of a visible hostile movement's path and fight it there when it enters the cell.
+_Avoid_: intercepteur for the interceptor (it is a combat unit name), patrol
+
+**Meeting cell** (FR « case de rencontre »):
+The cell an Interception waits on: the first cell of the target's path the interceptor reaches before the target, computed by the server.
+_Avoid_: rendezvous, intercept point
+
+**Embuscade** (FR « embuscade »):
+A Field post that attacks every hostile movement entering its cell. Hidden from sightings below Détection 3, except on the viewer's or an ally's Territory.
+_Avoid_: trap, patrouille
+
+**Encounter** (FR « accrochage »):
+A field battle between a Field post (the attacker) and a movement entering its cell. The movement's survivors carry on after a delay; a movement wiped out loses its cargo to the post, the rest left as wreckage.
+_Avoid_: skirmish, clash, Premier contact (that is the first sighting of a settlement)
+
+**Stationing alert** (FR « alerte de stationnement »):
+The report, WebSocket event and ALERTE radio message a Territory owner gets when another Player's Field post appears on their land, whatever their Détection. Never for allies or System-controlled owners.
+_Avoid_: Passage alert (that is for movements crossing the land), intrusion warning

@@ -3,6 +3,7 @@ import {
   NextFunction, Request, Response
 } from 'express'
 import type {
+  TroopPostAmbushResponse,
   TroopPostExtendResponse,
   TroopPostListResponse,
   TroopPostMovementResponse,
@@ -10,8 +11,11 @@ import type {
 import {
   advanceFromPost,
   extendPost,
+  resumeFromPost,
   returnFromPost,
+  setPostAmbush,
 } from '#app/command/troop/post/actions'
+import { isCombatStrategy } from '#core/combat/value/combat-strategy'
 import { TroopPostListQuery } from '#query/troop/post/list'
 import { isStance } from '#core/expedition/constant/stance'
 import type { TroopCode } from '#core/troop/constant/code'
@@ -48,7 +52,7 @@ const parseTroops = (value: unknown): { code: TroopCode, count: number }[] | und
 
 const postIdOf = (req: Request): string => String(req.params.post_id ?? '')
 
-/** `GET /troop/post` (slice 064): the player's reconnaissances. */
+/** `GET /troop/post` (slices 064 / 068): the player's field posts. */
 export const troopPostListHandler = async (
   _req: Request,
   res: Response<TroopPostListResponse>,
@@ -137,6 +141,56 @@ export const troopPostExtendHandler = async (
         post: {
           id: post.id,
           expires_at: post.expires_at,
+        }
+      }
+    })
+  } catch (err) {
+    next(err)
+  }
+}
+
+/** `POST /troop/post/:post_id/resume`: « Reprendre » (slice 068 §4.3). */
+export const troopPostResumeHandler = async (
+  req: Request,
+  res: Response<TroopPostMovementResponse>,
+  next: NextFunction
+) => {
+  try {
+    const player_id = getPlayerIdFromContext(res)
+    const { movement_id } = await resumeFromPost({
+      player_id,
+      post_id: postIdOf(req),
+    })
+    return res.json({
+      status: 'ok',
+      data: { movement_id }
+    })
+  } catch (err) {
+    next(err)
+  }
+}
+
+/** `POST /troop/post/:post_id/ambush`: « Embuscade » on or off (slice 068 §7.1). */
+export const troopPostAmbushHandler = async (
+  req: Request,
+  res: Response<TroopPostAmbushResponse>,
+  next: NextFunction
+) => {
+  try {
+    const player_id = getPlayerIdFromContext(res)
+    const post = await setPostAmbush({
+      player_id,
+      post_id: postIdOf(req),
+      enabled: req.body?.enabled === true,
+      ...(isCombatStrategy(req.body?.combat_strategy) ? { combat_strategy: req.body.combat_strategy } : {}),
+    })
+    return res.json({
+      status: 'ok',
+      data: {
+        post: {
+          id: post.id,
+          stance: post.stance,
+          combat_strategy: post.combat_strategy,
         }
       }
     })

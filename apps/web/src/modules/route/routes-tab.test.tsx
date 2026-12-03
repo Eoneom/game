@@ -79,6 +79,11 @@ const trip: MovementItem = {
   troops: [ { code: TroopCode.LIGHT_TRANSPORTER, count: 2 } ],
   site: null,
   site_event: null,
+  leg_departure_at: 0,
+  leg_start_index: 0,
+  paused_until: null,
+  target_movement_id: null,
+  controls: { can_halt: false, can_redirect: false, reason: null },
 }
 
 let queryClient: QueryClient

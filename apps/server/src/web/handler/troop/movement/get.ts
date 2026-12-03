@@ -1,5 +1,4 @@
 import { RequestError } from '@eoneom/api-client'
-import { movementPolyline } from '#core/world/path/encoding'
 import {
   NextFunction, Request, Response
 } from 'express'
@@ -48,7 +47,8 @@ const response_mapper = ({
   troops,
   arrive_at,
   battle_id,
-  expedition }: TroopMovementGetQueryResponse): TroopGetMovementDataResponse => {
+  expedition,
+  leg }: TroopMovementGetQueryResponse): TroopGetMovementDataResponse => {
   const response_movements: TroopGetMovementDataResponse = {
     action: movement.action,
     kind: movement.getKind(),
@@ -63,9 +63,15 @@ const response_mapper = ({
       x: movement.destination.x,
       y: movement.destination.y
     },
-    path: movementPolyline(movement),
+    path: leg.path,
     departure_at: movement.started_at,
     arrive_at,
+    leg_departure_at: leg.leg_departure_at,
+    leg_start_index: leg.leg_start_index,
+    paused_until: leg.paused_until,
+    target_movement_id: leg.target_movement_id,
+    controls: leg.controls,
+    current: leg.current,
     resources: {
       plastic: movement.resources.plastic,
       mushroom: movement.resources.mushroom,

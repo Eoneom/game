@@ -16,8 +16,13 @@ import { formatCellDistance, formatUnitCount, pathSteps, totalUnits } from '#mov
 import { LocationLabel, useLocationDirectory } from '#movement/location-label'
 import { useShowOnMap } from '#ui/coordinates-link'
 import { useListRoutes } from '#route/hooks'
+import { CoordinatesLink } from '#ui/coordinates-link'
+import { MovementControlButtons } from '#movement/control/buttons'
+import { pausedLine } from '#movement/control/paused'
 
 interface Props {
+  /** The movement's id (the detail read carries none): « Halte » and « Modifier » act on it (slice 068). */
+  movementId: string
   movement: Movement
   /** « Voir sur la carte »: centres the world on the destination, the movement stays open (slice 067). */
   showMapButton?: boolean
@@ -54,7 +59,7 @@ const movementTitle = (movement: Movement): string => {
  * Own movement in the details panel (slice 045): route, timing, troops, cargo, strategy. Also mounted by the map
  * drawer of slice 044.
  */
-export const MovementDetails: React.FC<Props> = ({ movement, showMapButton }) => {
+export const MovementDetails: React.FC<Props> = ({ movementId, movement, showMapButton }) => {
   const now = useNow()
   const directory = useLocationDirectory()
   // Slice 061: a trip of a resource route (or its carriers' return trip) names its route.
@@ -94,6 +99,17 @@ export const MovementDetails: React.FC<Props> = ({ movement, showMapButton }) =>
           <LocationLabel coordinates={movement.destination} directory={directory} />
         </p>
         <p className="details-meta">Itinéraire : {formatCellDistance(pathSteps(movement.path))}</p>
+        {movement.current && !movement.battle_id && (
+          <p className="details-meta">Position actuelle <CoordinatesLink coordinates={movement.current.coordinates} /></p>
+        )}
+        {movement.paused_until !== null && movement.paused_until > now && (
+          <p className="details-meta text-amber">{pausedLine(movement, now)}</p>
+        )}
+        {movement.action === MovementAction.INTERCEPT && (
+          <p className="details-meta">
+            Rencontre prévue en <CoordinatesLink coordinates={movement.destination} />, vos troupes y attendront leur cible.
+          </p>
+        )}
         {!movement.battle_id && (
           <p className="details-meta">
             Arrivée dans{' '}
@@ -135,6 +151,12 @@ export const MovementDetails: React.FC<Props> = ({ movement, showMapButton }) =>
 
       <h3>Cargaison</h3>
       <p><CargoIcons resources={movement.resources} /></p>
+
+      {movement.kind !== MovementKind.CONVOY && (
+        <div className="details-block">
+          <MovementControlButtons movement={{ ...movement, id: movementId }} directory={directory} />
+        </div>
+      )}
 
       {movement.kind === MovementKind.CONVOY && (
         <p className="details-meta">

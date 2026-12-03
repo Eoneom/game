@@ -750,3 +750,7 @@ Counters `cells_mapped`, `reconnaissance_hops`, `first_contacts`; achievement `c
 ## Territory (slice 065)
 
 Counter `territory_peak` (the player's territory size, only ever raised, camps add nothing); public achievement `landholder` « Seigneur des terres » (50 / 150 / 300 cells, 27 achievements). No Guide step. See [`065`](../065-territory/spec.md).
+
+## Halte, redirection et interception (slice 068)
+
+Counter `field_encounters_won` (encounters won as the post side) and public achievement `ambusher` « Embusqué » (5 / 25 / 100). See [`068`](../068-halt-and-interception/spec.md).

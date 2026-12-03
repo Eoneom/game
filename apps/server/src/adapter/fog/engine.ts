@@ -13,6 +13,7 @@ import {
 } from '#app/command/map/sightings'
 import { copyAllianceKnowledge } from '#app/command/map/alliance'
 import { stayInReconnaissance } from '#app/command/troop/post/stay'
+import { depositCargo } from '#app/command/troop/post/merge'
 import {
   closePost,
   nearestHome,
@@ -388,6 +389,14 @@ export class EngineFogPort implements FogPort {
           ...merged.map(troop => repository.troop.updateOne(troop)),
           ...troops.filter(troop => !kept.has(troop.id)).map(troop => repository.troop.delete(troop.id)),
         ])
+        // Slice 068 §4.2: the post's cargo joins the camp's stock (what it cannot take is wreckage, water lost).
+        await depositCargo({
+          player_id,
+          cell_id,
+          city_id: null,
+          cargo: post.cargo,
+          at,
+        })
         await closePost({
           post,
           event: 'returned',

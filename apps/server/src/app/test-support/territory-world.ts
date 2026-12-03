@@ -4,7 +4,11 @@ import { Factory } from '#adapter/factory'
 import { EngineTerritoryPort } from '#adapter/territory/engine'
 import type { JobQueue } from '#app/port/job-queue'
 import type { Repository } from '#app/port/repository/generic'
-import type { PassageReportEntry } from '#app/port/repository/territory'
+import type {
+  PassageReportEntry,
+  TerritoryPostReportEntry,
+} from '#app/port/repository/territory'
+import type { FieldPost } from '#core/troop/post/entity'
 import { CityEntity } from '#core/city/entity'
 import type { ReportEntity } from '#core/communication/report/entity'
 import { FactionCode } from '#core/faction/constant/code'
@@ -14,6 +18,7 @@ import { TechnologyCode } from '#core/technology/constant/code'
 import type {
   RebaseReason,
   ReportTerritoryPassageMetadata,
+  ReportTerritoryPostMetadata,
   TerritoryCell,
   TerritoryCellWithSeat,
   TerritoryClaimant,
@@ -55,6 +60,9 @@ export class TerritoryWorld {
   outposts: OutpostEntity[] = []
   territory = new Map<string, TerritoryCell>()
   passage_reports = new Map<string, PassageReportEntry>()
+  /** Slice 068: field posts and stationing reports. */
+  posts: FieldPost[] = []
+  post_reports = new Map<string, TerritoryPostReportEntry>()
   rebase_reasons = new Map<string, { reason: RebaseReason, claimant_player_id: string | null }>()
   reports: ReportEntity[] = []
   movements = new Map<string, MovementEntity>()
@@ -324,6 +332,12 @@ export class TerritoryWorld {
         listInFlight: vi.fn(async ({ at }: { at: number }) => [ ...this.movements.values() ]
           .filter(movement => movement.arrive_at !== null && movement.arrive_at > at)),
       },
+      field_post: {
+        listAt: vi.fn(async (cells: Coordinates[]) => {
+          const wanted = new Set(cells.map(key))
+          return this.posts.filter(post => wanted.has(key(post.coordinates)))
+        }),
+      },
       report: {
         create: vi.fn(async (report: ReportEntity) => {
           this.reports.push(report)
@@ -435,6 +449,33 @@ export class TerritoryWorld {
           })
         }),
         getRebaseReason: vi.fn(async (report_id: string) => this.rebase_reasons.get(report_id) ?? null),
+        savePostReport: vi.fn(async ({
+          report_id, post_owner_player_id, metadata,
+        }: { report_id: string, post_owner_player_id: string, metadata: ReportTerritoryPostMetadata }) => {
+          const report = this.reports.find(entry => entry.id === report_id)
+          this.post_reports.set(report_id, {
+            report_id,
+            player_id: report?.player_id ?? '',
+            was_read: false,
+            recorded_at: report?.recorded_at ?? 0,
+            post_owner_player_id,
+            metadata,
+          })
+        }),
+        findGroupablePostReport: vi.fn(async ({
+          player_id, post_owner_player_id, since,
+        }: { player_id: string, post_owner_player_id: string, since: number }) => [ ...this.post_reports.values() ]
+          .filter(entry => entry.player_id === player_id && entry.post_owner_player_id === post_owner_player_id
+            && !entry.was_read && entry.recorded_at >= since)
+          .sort((left, right) => right.recorded_at - left.recorded_at)[0] ?? null),
+        updatePostReport: vi.fn(async ({
+          report_id, metadata,
+        }: { report_id: string, metadata: ReportTerritoryPostMetadata }) => {
+          const entry = this.post_reports.get(report_id)
+          if (entry) {
+            entry.metadata = metadata
+          }
+        }),
       },
     } as unknown as Repository
   }

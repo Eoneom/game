@@ -163,7 +163,7 @@ describe('field post lifecycle (slice 064)', () => {
   })
 
   describe('actions', () => {
-    it('« Avancer vers… » with the whole stack: the post goes before the movement takes its slot, a hop is counted', async () => {
+    it('« Avancer vers… » with the whole stack: an explore from the post cell (which closes the post, slice 068), a hop is counted', async () => {
       const post = await stay()
       await advanceFromPost({
         player_id: 'me',
@@ -177,7 +177,7 @@ describe('field post lifecycle (slice 064)', () => {
       expect(createTroopMovement).toHaveBeenCalledWith(expect.objectContaining({
         action: MovementAction.EXPLORE,
         origin: FIELD,
-        from_post: true,
+        post_event: 'advanced',
         move_troops: [
           {
             code: TroopCode.EXPLORER,
@@ -185,7 +185,6 @@ describe('field post lifecycle (slice 064)', () => {
           },
         ],
       }))
-      expect(world.posts.size).toBe(0)
       expect(world.counters.filter(entry => entry.counter === 'reconnaissance_hops')).toHaveLength(1)
     })
 

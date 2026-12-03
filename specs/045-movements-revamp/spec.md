@@ -201,7 +201,7 @@ Right details panel (`LayoutDetailsContent`), opened by clicking a row (keyboard
 | Cargo | Resource icons and amounts (incl. water). |
 | Attack | Combat strategy label (`CombatStrategyLabels`) — needs `combat_strategy` on `GET /troop/movement/:id`. |
 | Convoy | « Convoi de la bourse de faction : il ne peut être ni modifié ni intercepté. » (existing copy). |
-| Actions | « Voir sur la carte » → `…/world/map?x=&y=` (destination). No cancel (not a game rule). |
+| Actions | « Voir sur la carte » → `…/world/map?x=&y=` (destination). No cancel; slice 068 adds « Halte » and « Modifier ». |
 
 **Incoming attack details** (`?incoming=<id>`): built from the cached `GET /troop/movement/incoming` row (no extra request): target, ETA, and the detection-gated attacker / army fields, plus « Ces informations dépendent de votre niveau de Détection. ». Hidden when the id is no longer listed.
 
@@ -393,7 +393,7 @@ Migration (next free number after `00021`, e.g. `00022_movement_return`): `movem
 
 ## Out of scope
 
-- Cancelling or redirecting a movement under way (not a game rule).
+- Cancelling a movement under way (slice 068 adds halting and redirecting it).
 - Listing incoming allied reinforcements, incoming spy missions, or the counterparty's exchange convoys delivering to the player (no server data; possible follow-up with a `GET /exchange/convoy/incoming`).
 - Multi-origin sends (one movement per send, as today).
 - Settling (`settle`) and outpost actions: they are not movements (map / outpost pages, 044).
@@ -522,3 +522,7 @@ New « Reconnaissance (N) » tab (« Avancer vers… », « Rentrer », « Prolo
 ## Territory (slice 065)
 
 The wizard disables `base` on an empty cell of another player's territory with « Territoire de [TAG] Joueur »; the summary of an `attack` or `spy` whose path crosses visible foreign land says only « Ce trajet traverse un territoire étranger ». See [`065`](../065-territory/spec.md).
+
+## Halte, redirection et interception (slice 068)
+
+The out-of-scope line about cancelling or redirecting a movement is lifted: the details and an « Ordres » column offer « Halte » (067 `ConfirmButton` with its consequences) and « Modifier » (the wizard in redirection mode: current position, troops and cargo locked, slot kept, « Regroupement » in the summary), or the reason when neither applies. The wizard also sends from a post, « Intercepter » (no destination step, meeting line, « Interception impossible : trop lent ») and « Embuscade » on an empty cell. The « Reconnaissance » tab becomes « Sur le terrain » (« Reconnaissances » then « Haltes et embuscades », URL value `terrain`); « Entrants » shows interceptions. The convoy copy « ni modifié ni intercepté » stays true. See [`068`](../068-halt-and-interception/spec.md).

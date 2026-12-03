@@ -35,6 +35,12 @@ export type SystemAiProfile = {
   research_arsenal_first: boolean
   /** Water per lot when the book has no trade yet. */
   default_prices: Record<ExchangeResource, number>
+  /** Slice 068 §12.1: an interception is sent only with this army power ratio over the attacker. */
+  intercept_margin: number
+  /** Slice 068 §12.1: attacks of 7 days by one attacker before the AI lays an ambush on its route. */
+  ambush_min_attacks: number
+  /** Slice 068 §12.1: share of the nearest city's combat power sent to the ambush. */
+  ambush_army_share: number
 }
 
 const DEFAULT_PRICES: Record<ExchangeResource, number> = {
@@ -61,6 +67,7 @@ const SINGULARITY_DEFAULT_PROFILE: SystemAiProfile = {
     [AiGoalCode.FORTIFY]: 55,
     [AiGoalCode.COLLECT_WRECKAGE]: 50,
     [AiGoalCode.RAID]: 40,
+    [AiGoalCode.AMBUSH]: 40,
     [AiGoalCode.TRADE]: 35,
   },
   city_target_offset: 0,
@@ -73,6 +80,9 @@ const SINGULARITY_DEFAULT_PROFILE: SystemAiProfile = {
   raid_cooldown_hours: 12,
   research_arsenal_first: false,
   default_prices: DEFAULT_PRICES,
+  intercept_margin: 1.3,
+  ambush_min_attacks: 2,
+  ambush_army_share: 0.25,
 }
 
 const ASH_LITURGY_AGGRESSIVE_PROFILE: SystemAiProfile = {
@@ -91,6 +101,7 @@ const ASH_LITURGY_AGGRESSIVE_PROFILE: SystemAiProfile = {
     [AiGoalCode.CORE_ECONOMY]: 74,
     [AiGoalCode.GROW_CITY]: 70,
     [AiGoalCode.FOUND_CITY]: 66,
+    [AiGoalCode.AMBUSH]: 70,
     [AiGoalCode.FORTIFY]: 50,
     [AiGoalCode.PLASMA_AND_WATER]: 45,
     [AiGoalCode.TRADE]: 40,
@@ -105,6 +116,9 @@ const ASH_LITURGY_AGGRESSIVE_PROFILE: SystemAiProfile = {
   raid_cooldown_hours: 4,
   research_arsenal_first: true,
   default_prices: DEFAULT_PRICES,
+  intercept_margin: 1.2,
+  ambush_min_attacks: 1,
+  ambush_army_share: 0.35,
 }
 
 const PROFILES: Record<SystemAiProfileId, SystemAiProfile> = {

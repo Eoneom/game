@@ -23,6 +23,20 @@ import { terrainAt } from '#core/world/value/terrain'
 import { WORLD_SIZE } from '#core/world/constant/size'
 import type { FactionCode } from '#core/faction/constant/code'
 import { now } from '#shared/time'
+import { territoryKey } from '#app/port/territory'
+import { loadMovementTimeline } from '#app/command/troop/movement/timeline'
+import { AppService } from '#app/service'
+import {
+  DETECTION_LEVEL_ATTACKER,
+} from '#core/intel/service'
+import { RelicModifiers } from '#core/relic/modifiers'
+import { TechnologyCode } from '#core/technology/constant/code'
+import { MovementAction } from '#core/troop/constant/movement-action'
+import type { MovementEntity } from '#core/troop/movement/entity'
+import {
+  AMBUSH_SIGHTING_DETECTION,
+  type FieldPostStance,
+} from '#core/troop/post/constant'
 
 interface WorldSightingsQueryRequest {
   player_id: string
@@ -42,7 +56,8 @@ interface WorldSightingsQueryResponse {
     coordinates: Coordinates
     owner: SightingOwner
     relation: Relation
-    reconnaissance: boolean
+    /** Slice 068: what the post does (`hold` for a bare field stack); an ambush only when the viewer may see it. */
+    stance: FieldPostStance
   }[]
   movements: {
     id: string
@@ -58,6 +73,8 @@ interface TimedMovement {
   player_id: string
   started_at: number
   arrive_at: number
+  leg_started_at: number | null
+  leg_start_cost: number
   cells: Coordinates[]
   cumulative: number[]
   shade_only: boolean
@@ -67,7 +84,7 @@ interface FieldStack {
   player_id: string
   coordinates: Coordinates
   shade_only: boolean
-  reconnaissance: boolean
+  stance: FieldPostStance
 }
 
 interface WorldSnapshot {
@@ -142,12 +159,17 @@ async function loadSnapshot(at: number): Promise<WorldSnapshot> {
       player_id: movement.player_id,
       started_at: movement.started_at,
       arrive_at: movement.arrive_at as number,
+      leg_started_at: movement.leg_started_at,
+      leg_start_cost: movement.leg_start_cost,
       cells,
       cumulative,
       shade_only: FieldPostService.isShadeOnly(codes_by_movement.get(movement.id) ?? []),
     }
   })
-  const post_cells = new Set(posts.filter(post => post.kind === 'reconnaissance').map(post => `${post.player_id}@${key(post.coordinates)}`))
+  const stance_by_cell = new Map(posts.map(post => [
+    `${post.player_id}@${key(post.coordinates)}`,
+    post.stance,
+  ]))
   const stacks_by_owner_cell = new Map<string, { player_id: string, coordinates: Coordinates, troops: { code: TroopCode, count: number }[] }>()
   for (const troop of field_troops) {
     const stack_key = `${troop.player_id}@${key(troop.coordinates)}`
@@ -169,7 +191,7 @@ async function loadSnapshot(at: number): Promise<WorldSnapshot> {
     player_id: stack.player_id,
     coordinates: stack.coordinates,
     shade_only: FieldPostService.isShadeOnly(stack.troops),
-    reconnaissance: post_cells.has(stack_key),
+    stance: stance_by_cell.get(stack_key) ?? 'hold',
   }))
   return {
     at,
@@ -215,7 +237,16 @@ export class WorldSightingsQuery extends GenericQuery<WorldSightingsQueryRequest
     const foreign = (owner_id: string, shade_only: boolean) => !members.has(owner_id) && (sees_shades || !shade_only)
     const inView = (cell: Coordinates) => isInViewOf(viewer, cell)
 
-    const stacks = world.stacks.filter(stack => foreign(stack.player_id, stack.shade_only) && inView(stack.coordinates))
+    const in_view = world.stacks.filter(stack => foreign(stack.player_id, stack.shade_only) && inView(stack.coordinates))
+    // Slice 068 §7.3 / §4.4: an ambush shows from Détection 3, or on the viewer's (or an ally's) territory.
+    const hidden_ambushes = in_view.filter(stack => stack.stance === 'ambush' && viewer.detection_level < AMBUSH_SIGHTING_DETECTION)
+    const claims = hidden_ambushes.length > 0
+      ? await Factory.getTerritoryPort().claimsAt(hidden_ambushes.map(stack => stack.coordinates))
+      : new Map<string, { player_id: string }>()
+    const stacks = in_view.filter(stack => FieldPostService.isShownTo(stack, {
+      detection: viewer.detection_level,
+      on_viewer_territory: members.has(claims.get(territoryKey(stack.coordinates))?.player_id ?? ''),
+    }))
     const movements = world.movements
       .filter(movement => foreign(movement.player_id, movement.shade_only))
       .map(movement => ({
@@ -225,6 +256,8 @@ export class WorldSightingsQuery extends GenericQuery<WorldSightingsQueryRequest
           cumulative: movement.cumulative,
           started_at: movement.started_at,
           arrive_at: movement.arrive_at,
+          leg_started_at: movement.leg_started_at,
+          leg_start_cost: movement.leg_start_cost,
           inView,
           now: at,
           lookahead_ms: SIGHTING_LOOKAHEAD_MS,
@@ -296,7 +329,7 @@ export class WorldSightingsQuery extends GenericQuery<WorldSightingsQueryRequest
             {
               coordinates: stack.coordinates,
               ...described,
-              reconnaissance: stack.reconnaissance,
+              stance: stack.stance,
             },
           ]
           : []
@@ -318,4 +351,72 @@ export class WorldSightingsQuery extends GenericQuery<WorldSightingsQueryRequest
       }),
     }
   }
+}
+
+/**
+ * Slice 068 §6.1: whether `viewer_id` sees `movement` now, so it may be intercepted. Any one of: a 064 stretch inside
+ * the viewer's (or allies') vision within the lookahead (never a concealed, misted or, below Détection 5, Ombre-only
+ * movement); a 065 passage alert for it while it stands on the viewer's land outside mist; an incoming attack on the
+ * viewer shown with its path (030 Détection ≥ 2).
+ */
+export async function isMovementVisibleTo({
+  viewer_id,
+  movement,
+  at,
+}: {
+  viewer_id: string
+  movement: MovementEntity
+  at: number
+}): Promise<boolean> {
+  const repository = Factory.getRepository()
+  const world_events = Factory.getWorldEventService()
+  const misted = world_events.isMisted(movement.origin, at) || world_events.isMisted(movement.destination, at)
+  if (movement.concealed || misted || movement.arrive_at === null) {
+    return false
+  }
+  const viewer = await Factory.getFogPort().viewer(viewer_id)
+  const timeline = await loadMovementTimeline(movement)
+  const troops = await repository.troop.listByMovement({ movement_id: movement.id })
+  const shade_hidden = viewer.detection_level < SHADE_DETECTION_LEVEL && FieldPostService.isShadeOnly(troops)
+  if (shade_hidden) {
+    return false
+  }
+  const stretches = visibleStretches({
+    cells: [ ...timeline.cells ],
+    cumulative: [ ...timeline.cumulative ],
+    started_at: movement.started_at,
+    arrive_at: movement.arrive_at,
+    leg_started_at: movement.leg_started_at,
+    leg_start_cost: movement.leg_start_cost,
+    inView: cell => isInViewOf(viewer, cell),
+    now: at,
+    lookahead_ms: SIGHTING_LOOKAHEAD_MS,
+  })
+  if (stretches.length > 0) {
+    return true
+  }
+
+  if (await repository.territory.hasPassageAlert({
+    player_id: viewer_id,
+    movement_id: movement.id,
+  })) {
+    const current = timeline.positionAt(at).cell
+    const claims = await Factory.getTerritoryPort().claimsAt([ current ])
+    if (claims.get(territoryKey(current))?.player_id === viewer_id && !world_events.isMisted(current, at)) {
+      return true
+    }
+  }
+
+  if (movement.action === MovementAction.ATTACK) {
+    const incoming = await repository.movement.listIncomingAttacks({ player_id: viewer_id })
+    if (incoming.some(entry => entry.id === movement.id)) {
+      const levels = await AppService.getTechnologyLevels({
+        player_id: viewer_id,
+        codes: [ TechnologyCode.DETECTION ],
+      })
+      const effects = await AppService.getRelicEffects({ player_id: viewer_id })
+      return levels[TechnologyCode.DETECTION] + RelicModifiers.maxDetectionBonus(effects) >= DETECTION_LEVEL_ATTACKER
+    }
+  }
+  return false
 }

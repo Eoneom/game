@@ -5,6 +5,8 @@ export interface BattleRepository {
   update(battle: BattleEntity): Promise<void>
   getById(id: string): Promise<BattleEntity>
   getByMovementId(movement_id: string): Promise<BattleEntity | null>
+  /** Slice 068: a field encounter between this movement and this post already happened (one battle per pair). */
+  hasEncounter(query: { movement_id: string, post_id: string }): Promise<boolean>
   /** Battles that targeted this city or outpost since `since` (ms), any status. */
   countByTargetSince(query: { target_id: string, since: number }): Promise<number>
   /** Battles still running on this city or outpost (outpost abandon, slice 058). */

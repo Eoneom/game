@@ -16,6 +16,7 @@ import type {
   TerritoryLocationKind,
 } from '#core/territory/type'
 import type { MovementEntity } from '#core/troop/movement/entity'
+import type { FieldPost } from '#core/troop/post/entity'
 import type { Coordinates } from '#core/world/value/coordinates'
 
 const resolveCell = async (ref: TerritoryCellRef): Promise<{ id: string | null, coordinates: Coordinates }> => {
@@ -100,6 +101,12 @@ export class EngineTerritoryPort implements TerritoryPort {
       ...args,
       seat: cell.coordinates,
     })
+  }
+
+  async onPostAppeared(args: { post: FieldPost, at: number }): Promise<void> {
+    // Loaded on first use: the factory imports this file (slice 068).
+    const { alertPostAppeared } = await import('#app/command/territory/post-alert')
+    await alertPostAppeared(args)
   }
 
   async onHostileMovementCreated({

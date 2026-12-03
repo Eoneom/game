@@ -5,13 +5,13 @@ import { CombatStrategy } from '@server-core/combat/value/combat-strategy'
 import { GenericResponse } from '../../../response'
 import { Coordinates } from '../../shared/coordinates'
 import { Resource } from '../../shared/resource'
-import type { MovementSite, MovementSiteEvent } from './list'
+import type { MovementLegFields, MovementSite, MovementSiteEvent } from './list'
 
 export interface TroopGetMovementRequest {
   movement_id: string
 }
 
-export interface TroopGetMovementDataResponse {
+export interface TroopGetMovementDataResponse extends MovementLegFields {
   action: MovementAction
   /** Movements page tab (slice 045). */
   kind: MovementKind
@@ -36,6 +36,8 @@ export interface TroopGetMovementDataResponse {
   /** Expedition target (slice 049). */
   site: MovementSite | null
   site_event: MovementSiteEvent | null
+  /** The last cell entered and its path index (slice 068 §2.3). */
+  current: { coordinates: Coordinates, index: number } | null
 }
 
 export type TroopGetMovementResponse = GenericResponse<TroopGetMovementDataResponse>

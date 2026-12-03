@@ -40,8 +40,8 @@ import { useListRoutes } from '#route/hooks'
 import { RouteTable } from '#route/table'
 import { RouteDetails } from '#route/details'
 import { RouteForm, parseRouteEndpointKey } from '#route/form'
-import { useReconnaissances } from '#movement/reconnaissance/hooks'
-import { ReconnaissanceList } from '#movement/reconnaissance/list'
+import { usePosts } from '#movement/post/hooks'
+import { PostList } from '#movement/post/list'
 
 const AnyLink = Link as React.ComponentType<{
   to: string
@@ -109,10 +109,10 @@ const TabEmptyState: React.FC<{
           <AnyLink to="/exchange" className={textLinkClass}>Ouvrir la bourse</AnyLink>
         </EmptyState>
       )
-    case 'reconnaissance':
+    case 'terrain':
       return (
         <EmptyState>
-          <p className="m-0">Aucun éclaireur en reconnaissance. Des éclaireurs envoyés seuls explorer une case y restent 24 h et voient alentour.</p>
+          <p className="m-0">Aucune troupe sur le terrain. Des éclaireurs envoyés seuls explorer une case y restent 24 h et voient alentour ; « Halte » arrête un mouvement sur la dernière case atteinte.</p>
         </EmptyState>
       )
     case 'routes':
@@ -140,7 +140,7 @@ export const MovementPage: React.FC<MovementPageProps> = ({ cityId, outpostId, s
   const { data: routes = [] } = useListRoutes({ refetchInterval: LIST_REFETCH_MS })
   const { data: incoming = [] } = useListIncomingMovements({ refetchInterval: LIST_REFETCH_MS })
   const { data: capacity } = useMovementCapacity()
-  const { data: posts = [] } = useReconnaissances()
+  const { data: posts = [] } = usePosts()
   const { data: technologyList } = useListTechnologies()
   const detectionLevel = technologyList?.technologies.find(technology => technology.code === TechnologyCode.DETECTION)?.level ?? 0
   const incomingId = detailIdOf(search.detail, 'incoming') ?? search.incoming
@@ -176,7 +176,7 @@ export const MovementPage: React.FC<MovementPageProps> = ({ cityId, outpostId, s
     entrants: incoming.length,
     retours: ownRows('retours').length,
     convois: ownRows('convois').length,
-    reconnaissance: posts.length,
+    terrain: posts.length,
     routes: routes.length,
   }
   const limitReached = Boolean(capacity && capacity.used >= capacity.limit)
@@ -205,11 +205,11 @@ export const MovementPage: React.FC<MovementPageProps> = ({ cityId, outpostId, s
       : selectedIncoming
         ? <IncomingMovementDetails movement={selectedIncoming} />
         : movement
-          ? <MovementDetails movement={movement} showMapButton />
+          ? <MovementDetails movementId={movementId ?? ''} movement={movement} showMapButton />
           : <LayoutDetailsEmpty>Sélectionnez un mouvement pour voir son détail.</LayoutDetailsEmpty>
   const detailTitle = routeForm ? (editedRoute ? 'Modifier la route' : 'Nouvelle route') : selectedRoute ? 'Route' : 'Mouvement'
 
-  const tabRows = tab === 'entrants' ? incoming : tab === 'routes' ? routes : tab === 'reconnaissance' ? posts : ownRows(tab)
+  const tabRows = tab === 'entrants' ? incoming : tab === 'routes' ? routes : tab === 'terrain' ? posts : ownRows(tab)
 
   return (
     <LayoutPage details={details} detail={{ title: detailTitle, open: Boolean(search.detail) && (routeForm || Boolean(selectedRoute)) }}>
@@ -255,8 +255,8 @@ export const MovementPage: React.FC<MovementPageProps> = ({ cityId, outpostId, s
               onSelect={id => openRoute(formatDetail('route', id))}
               onEdit={id => openRoute(formatDetail('route', `edit:${id}`))}
             />
-          ) : tab === 'reconnaissance' ? (
-            <ReconnaissanceList posts={posts} now={now} />
+          ) : tab === 'terrain' ? (
+            <PostList posts={posts} now={now} />
           ) : tab === 'entrants' ? (
             <IncomingMovementTable
               movements={incoming}

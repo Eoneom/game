@@ -31,6 +31,7 @@ import { storyEventProblems } from '#core/world-event/story'
 import { WorldEventError } from '#core/world-event/error'
 import { nextGuildFadeAt } from '#app/command/guild/schedule'
 import { ensureTerritoryBuilt } from '#app/command/territory/ensure-built'
+import { ensureFieldPosts } from '#app/command/troop/post/ensure'
 
 (async () => {
   const repository = Factory.getRepository()
@@ -75,6 +76,8 @@ import { ensureTerritoryBuilt } from '#app/command/territory/ensure-built'
   // Slice 066: revealed dock entries of existing players, as seen; reads the Guide position backfilled just above.
   await ensureDockBackfill({ at: now() })
   await jobQueue.start()
+  // Slice 068: existing human field stacks become halt posts, once, silently (their expiry jobs need the queue).
+  await ensureFieldPosts({ at: now() })
   await registerJobWorkers(jobQueue)
   await jobQueue.ensureCityResourcesGatherScheduled({ execute_at: now() })
   await jobQueue.ensureOutpostResourcesGatherScheduled({ execute_at: now() })

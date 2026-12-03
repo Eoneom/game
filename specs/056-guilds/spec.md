@@ -398,3 +398,7 @@ Job card: target cells are coordinates links, goods, rewards and escrow show res
 ## Territory (slice 065)
 
 Spy movements made of Ombres alone raise passage alerts only from the owner's Détection 5. See [`065`](../065-territory/spec.md).
+
+## Halte, redirection et interception (slice 068)
+
+Guild deliveries can be neither halted nor redirected; other job movements can (the job waits). A wiped delivery fails its job with the usual strike, failure report and radio line, as a missed deadline. Ombre-only movements are hidden from interception below Détection 5 and from ambushes below the ambusher's Détection 5; the Caravane blindée rule applies to redirections. See [`068`](../068-halt-and-interception/spec.md).

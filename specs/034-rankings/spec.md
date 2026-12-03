@@ -178,3 +178,7 @@ Battle achievements and tasks read slice 054's battle record (`BattleRecordPort`
 | API | `packages/api-client/src/endpoints/ranking/` (`list.ts`, `me.ts`, `index.ts`), `endpoints/index.ts`, `src/index.ts` (`RankingCategory`, `RankingKind`, `RANKING_PAGE_SIZE`, `client.ranking`) |
 | Web | `apps/web/src/modules/ranking/` (`page.tsx` + test: row content and links, own row, « Ma position », tabs, alliance link, empty state; `hooks.ts`, `alliance-ranks.tsx`, `translations.ts` + test), `apps/web/src/routes/ranking.tsx`, `routes/alliance/index.tsx`, `routes/alliance/$allianceId.tsx`, `modules/alliance/public-view.tsx`, `modules/alliance/hooks.ts` (`useAllianceDetails`), `modules/alliance/my-alliance.tsx`, `ui/nav/menu/index.tsx`, `routeTree.gen.ts`, `tsconfig.json` / `vite.config.ts` (`#ranking` alias) |
 | Specs | `specs/018-app-composition-jobs/spec.md` (`ranking.compute`, plus the missing `communication.chat.cleanup` row), `specs/024-player-combat-pvp/spec.md` (military value at outcome time), `specs/033-alliances/spec.md` (alliance ranks, public view, moved route) |
+
+## Halte, redirection et interception (slice 068)
+
+Field encounters credit military value with the post side as attacker and the movement as defender. See [`068`](../068-halt-and-interception/spec.md).

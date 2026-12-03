@@ -10,6 +10,7 @@ import type { TechnologyCode } from '#core/technology/constant/code'
 import type { CombatStrategy } from '#core/combat/value/combat-strategy'
 import type { MovementAction } from '#core/troop/constant/movement-action'
 import type { TroopCode } from '#core/troop/constant/code'
+import type { FieldPostStance } from '#core/troop/post/constant'
 import type { Terrain } from '#core/world/value/terrain'
 import type { Coordinates } from '#core/world/value/coordinates'
 import type { Resource } from '#shared/resource'
@@ -31,6 +32,8 @@ export enum AiGoalCode {
   STRIKE_BACK = 'strike_back',
   COLLECT_WRECKAGE = 'collect_wreckage',
   TRADE = 'trade',
+  /** Slice 068 §12.1: an ambush on a recent attacker's approach route. */
+  AMBUSH = 'ambush',
 }
 
 /** `saving`: other goals may not spend the goal's reserve; `blocked`: its next step cannot run yet. */
@@ -144,6 +147,19 @@ export type AiMovement = {
   troops: AiTroops
   resources: Resource
   is_return: boolean
+  /** Slice 068: departure, arrival, the last cell entered and the strategy (redirect checks of own attacks). */
+  started_at: number
+  arrive_at: number | null
+  current: Coordinates | null
+  combat_strategy: CombatStrategy | null
+}
+
+/** A field post of the AI (slice 068 §12.1). */
+export type AiPost = {
+  id: string
+  stance: FieldPostStance
+  coordinates: Coordinates
+  troops: AiTroops
 }
 
 export type AiIncomingAttack = {
@@ -159,6 +175,8 @@ export type AiIncomingAttack = {
   troops: { code: TroopCode, count: number }[] | null
   unit_count: number | null
   is_horde: boolean
+  /** Every cell of the attack's path, from Détection 2 (slice 068 §12.1); `null` below. */
+  path: Coordinates[] | null
 }
 
 export type AiSpyIntel = {
@@ -258,6 +276,8 @@ export type AiState = {
   cities: AiCity[]
   outposts: AiOutpost[]
   movements: AiMovement[]
+  /** Own field posts (slice 068). */
+  posts: AiPost[]
   technologies: Partial<Record<TechnologyCode, number>>
   /** Levels once the running and queued research is done. */
   projected_technologies: Partial<Record<TechnologyCode, number>>
@@ -325,6 +345,14 @@ export type AiStep =
   | { kind: 'order', city_id: string, side: ExchangeSide, resource: ExchangeResource, lots: number, price: number }
   | { kind: 'cancel_order', order_id: string }
   | { kind: 'caravan', origin: Coordinates, destination: Coordinates, troops: AiMoveTroops, resources: Resource }
+  /** Slice 068 §12.1: meet an incoming attack on its path; the server picks the meeting cell. */
+  | { kind: 'intercept', origin: Coordinates, target_movement_id: string, troops: AiMoveTroops, strategy: CombatStrategy }
+  /** Slice 068 §12.1: wait in ambush on an attacker's approach route. */
+  | { kind: 'ambush', origin: Coordinates, destination: Coordinates, troops: AiMoveTroops, strategy: CombatStrategy }
+  /** Slice 068 §12.1: an own attack sent home instead (« Modifier »). */
+  | { kind: 'redirect', movement_id: string, destination: Coordinates, action: 'base' }
+  /** Slice 068 §12.1: a leftover `hold` post goes home (« Rentrer »). */
+  | { kind: 'post_return', post_id: string }
 
 export type AiStepKind = AiStep['kind']
 

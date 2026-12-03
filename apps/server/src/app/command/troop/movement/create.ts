@@ -1,56 +1,49 @@
 import { Factory } from '#adapter/factory'
 import { AppService } from '#app/service'
 import { runCommand } from '#command/run'
+import type { FieldPostEvent } from '#app/event-bus'
+import {
+  planInterception,
+  type PlannedInterception,
+  resolveInterceptTarget,
+} from '#app/command/troop/movement/intercept'
+import { planMovementRoute } from '#app/command/troop/movement/route'
+import { validateMovementOrder } from '#app/command/troop/movement/validate'
+import {
+  closePost,
+  emitPostUpdated,
+} from '#app/command/troop/post/shared'
+import { CityError } from '#core/city/error'
 import { AppEvent } from '#core/events'
 import { OutpostType } from '#core/outpost/constant/type'
 import { OutpostEntity } from '#core/outpost/entity'
-import { OutpostError } from '#core/outpost/error'
 import { CombatError } from '#core/combat/error'
 import { CombatStrategy } from '#core/combat/value/combat-strategy'
 import { MovementAction } from '#core/troop/constant/movement-action'
 import { BattleTargetKind } from '#core/combat/value/battle-target-kind'
 import { RelicModifiers } from '#core/relic/modifiers'
-import {
-  resolveAttackTarget,
-  ResolvedAttackTarget,
-} from '#app/command/troop/movement/attack-target'
-import { resolveSpyTarget } from '#app/command/troop/movement/spy-target'
-import { resolveReinforceTarget } from '#app/command/troop/movement/reinforce-target'
-import {
-  assertSupportArmy,
-  resolveSupportTarget,
-} from '#app/command/troop/movement/support-target'
-import { GuildError } from '#core/guild/error'
-import { TroopCode } from '#core/troop/constant/code'
-import {
-  DETECTION_LEVEL_ALERT,
-  IntelService,
-} from '#core/intel/service'
+import { DETECTION_LEVEL_ALERT } from '#core/intel/service'
 import { TechnologyCode } from '#core/technology/constant/code'
 import { ExchangeService } from '#core/exchange/service'
 import { TroopEntity } from '#core/troop/entity'
 import { TroopError } from '#core/troop/error'
+import { InterceptError } from '#core/troop/interception/error'
 import { MovementEntity } from '#core/troop/movement/entity'
+import type { FieldPost } from '#core/troop/post/entity'
+import { FieldPostError } from '#core/troop/post/error'
+import { FieldPostService } from '#core/troop/post/service'
 import { TroopService } from '#core/troop/service'
-import { WreckageError } from '#core/wreckage/error'
 import type { Stance } from '#core/expedition/constant/stance'
-import { SiteError } from '#core/site/error'
-import { SiteService } from '#core/site/service'
-import type { Site } from '#core/site/type'
 import { TroopCount } from '#core/troop/type'
-import { planMovementRoute } from '#app/command/troop/movement/route'
 import { Coordinates } from '#core/world/value/coordinates'
 import { Resource } from '#shared/resource'
-import { exchange_lot_size } from '#core/exchange/constant/lot'
-import { WorldEventError } from '#core/world-event/error'
 import { now } from '#shared/time'
-import { WorldError } from '#core/world/error'
-import { FieldPostError } from '#core/troop/post/error'
 
 export interface CreateTroopMovementParams {
   player_id: string
   origin: Coordinates
-  destination: Coordinates
+  /** Not sent for an `intercept`: the server computes the meeting cell (slice 068 §6.1). */
+  destination?: Coordinates
   action: MovementAction
   move_troops: TroopCount[]
   resources?: Resource
@@ -61,8 +54,10 @@ export interface CreateTroopMovementParams {
   route_id?: string
   /** The outpost improvement order sending this `terraform` convoy (slice 060); the only way to create one. */
   terraform_work_id?: string
-  /** « Avancer vers… » from a field post (slice 064): the only way to leave a reconnaissance's cell. */
-  from_post?: boolean
+  /** The target of an `intercept` (slice 068). */
+  target_movement_id?: string
+  /** What the post the troops leave tells its owner (slice 068: « Reprendre », « Avancer vers… », any order). */
+  post_event?: FieldPostEvent
   /** Fixed duration of a movement onto its own cell (an expedition on a post's site, slice 064). */
   local_duration_ms?: number
 }
@@ -70,6 +65,8 @@ export interface CreateTroopMovementParams {
 export interface CreateTroopMovementResult {
   movement_id: string
   deleted_outpost_id?: string
+  /** The meeting cell of an `intercept` (slice 068 §6.1). */
+  meeting?: { coordinates: Coordinates, meet_at: number }
 }
 
 const EMPTY_RESOURCES: Resource = {
@@ -79,168 +76,123 @@ const EMPTY_RESOURCES: Resource = {
   water: 0,
 }
 
+const subtract = (left: Resource, right: Resource): Resource => ({
+  plastic: left.plastic - right.plastic,
+  mushroom: left.mushroom - right.mushroom,
+  plasma: left.plasma - right.plasma,
+  water: left.water - right.water,
+})
+
 export async function createTroopMovement({
   player_id,
   action,
   origin,
-  destination,
+  destination: requested_destination,
   move_troops,
   resources = EMPTY_RESOURCES,
   combat_strategy,
   site_stance,
   route_id,
   terraform_work_id,
-  from_post = false,
+  target_movement_id,
+  post_event = 'advanced',
   local_duration_ms,
 }: CreateTroopMovementParams): Promise<CreateTroopMovementResult> {
   return runCommand('troop:move', async () => {
     const repository = Factory.getRepository()
     const job_queue = Factory.getJobQueue()
     const fog = Factory.getFogPort()
+    const at = now()
 
-    // Exchange convoys are created by the system on each fill only (slice 035).
-    if (action === MovementAction.EXCHANGE) {
-      throw new Error(TroopError.MOVEMENT_ACTION_NOT_IMPLEMENTED)
-    }
-    // Terraform convoys come from an outpost improvement order only (slice 060).
-    if (action === MovementAction.TERRAFORM && !terraform_work_id) {
-      throw new Error(TroopError.MOVEMENT_ACTION_NOT_IMPLEMENTED)
-    }
-
-    // Slice 064: only an explore or a caravan sale reaches an Inconnu cell (system players know every cell).
-    const destination_known = await fog.knows({
-      player_id,
-      coordinates: destination,
-    })
-    if (!destination_known && action !== MovementAction.EXPLORE && action !== MovementAction.CARAVAN) {
-      throw new Error(WorldError.CELL_UNKNOWN)
-    }
-    // Troops in reconnaissance only advance or return (slice 064 §5).
-    if (!from_post && await fog.postAt({
-      player_id,
-      coordinates: origin,
-    })) {
-      throw new Error(FieldPostError.USE_ACTIONS)
-    }
-
-    let attack_target: ResolvedAttackTarget | null = null
-
-    if (action === MovementAction.ATTACK) {
+    // Slice 068 §6: an interception's destination is the meeting cell, computed here and never taken from the client.
+    let interception: PlannedInterception | null = null
+    let destination = requested_destination
+    if (action === MovementAction.INTERCEPT) {
+      TroopService.assertAttackArmy({ move_troops })
       if (!combat_strategy) {
         throw new Error(CombatError.STRATEGY_REQUIRED)
       }
-      TroopService.assertAttackArmy({ move_troops })
-      const attacker = await repository.player.get(player_id)
-      attack_target = await resolveAttackTarget({
-        attacker_player_id: player_id,
-        attacker_faction_code: attacker.faction_code,
-        destination,
-      })
-    }
-
-    if (action === MovementAction.SPY) {
-      const levels = await AppService.getTechnologyLevels({
+      const target = await resolveInterceptTarget({
         player_id,
-        codes: [ TechnologyCode.ESPIONAGE ]
+        target_movement_id,
+        at,
       })
-      IntelService.assertEspionageLevel({ espionage_level: levels[TechnologyCode.ESPIONAGE] })
-      IntelService.assertScoutsOnly({ move_troops })
-      const spy = await repository.player.get(player_id)
-      await resolveSpyTarget({
-        spy_player_id: player_id,
-        spy_faction_code: spy.faction_code,
-        destination,
-      })
-    }
-
-    if (action === MovementAction.REINFORCE) {
-      await resolveReinforceTarget({
+      interception = await planInterception({
         player_id,
-        destination,
+        origin,
+        troop_codes: move_troops.filter(troop => troop.count > 0).map(troop => troop.code),
+        target,
+        at,
       })
-      TroopService.assertReinforcementArmy({ move_troops })
-    }
-
-    if (action === MovementAction.SUPPORT) {
-      // « Soutenir » (slice 056): an own or same-faction city, no combat unit.
-      await resolveSupportTarget({
-        player_id,
-        destination,
-      })
-      assertSupportArmy({ move_troops })
-    }
-
-    // Slice 056: the « Caravane blindée » only hauls (transports, board deliveries, moves home) and never attacks.
-    if (move_troops.some(troop => troop.count > 0 && troop.code === TroopCode.MERCHANTS_CARAVAN)
-      && action !== MovementAction.TRANSPORT && action !== MovementAction.BASE) {
-      throw new Error(GuildError.TROOP_RESTRICTED)
-    }
-
-    if (action === MovementAction.COLLECT) {
-      // « Récupérer » (slice 048): a Cartographié cell (slice 064), carriers and salvagers only.
-      await assertCollectDestination({
-        player_id,
-        destination,
-      })
-      TroopService.assertCollectArmy({ move_troops })
-    }
-
-    if (action === MovementAction.CARAVAN) {
-      // « Vendre à la caravane » (slice 053): carriers only, whole lots of the demanded resource, to an active caravan.
-      await assertCaravanDestination({
-        destination,
-        resources,
-        at: now(),
-      })
-      TroopService.assertCaravanArmy({ move_troops })
-    }
-
-    // Slice 049: an explore to a cell with a visible site is an expedition; public sites refuse temporary outposts.
-    const expedition_site = action === MovementAction.EXPLORE
-      ? await resolveExpeditionSite({
-        player_id,
-        destination,
-        destination_known,
-        with_diggers: move_troops.some(troop => troop.count > 0 && troop.code === TroopCode.DIGGERS_DIGGER),
-      })
-      : null
-    if (action === MovementAction.BASE) {
-      await assertNoPublicSite({
-        player_id,
-        destination,
-      })
-      // Sea, lake and peaks hold no camp (slice 055 §5).
-      const destination_cell = await repository.cell.getCell({ coordinates: destination })
-      if (!destination_cell.allowsOutpost()) {
-        throw new Error(OutpostError.TERRAIN_NOT_ALLOWED)
+      if (!interception) {
+        throw new Error(InterceptError.TOO_SLOW)
       }
-      // No camp on another player's territory (slice 065); stationing in an own city or outpost is always allowed.
-      await Factory.getTerritoryPort().assertMaySettle({
-        player_id,
-        cell: { coordinates: destination },
-        allow_own_settlement: true,
-      })
+      destination = interception.meeting.cell
+    }
+    if (!destination) {
+      throw new Error(TroopError.MOVEMENT_ACTION_NOT_IMPLEMENTED)
     }
 
-    // Faction logistics bonus (slice 039): carrier capacity now, non-combat speed at creation below.
-    const logistics = await AppService.getLogisticsModifier({ player_id })
-
-    // A guild pickup (« Transport », « Rapatriement ») sends empty carriers to load the requester's goods (slice 056).
-    const empty_pickup = action === MovementAction.TRANSPORT && TroopService.getTransportLoad({ resources }) === 0
-      && await Factory.getGuildPort().allowsEmptyTransport({
+    // Slice 068 §4.3: troops leaving a field post take its cargo (the whole stack) or the goods they name (a subset).
+    const origin_post = await fog.postAt({
+      player_id,
+      coordinates: origin,
+    })
+    let carried = resources
+    let post_whole = false
+    let post_stack: TroopEntity[] = []
+    if (origin_post) {
+      post_stack = (await repository.troop.listInCell({
+        cell_id: origin_post.cell_id,
         player_id,
-        destination,
-      })
-    if (!empty_pickup) {
-      TroopService.assertTransportResources({
-        action,
-        resources,
-        move_troops,
+      })).filter(troop => troop.movement_id === null && troop.count > 0)
+      post_whole = post_stack.every(troop => (move_troops.find(entry => entry.code === troop.code)?.count ?? 0) >= troop.count)
+      if (post_whole) {
+        carried = origin_post.cargo
+      } else if (FieldPostService.hasCargo(resources)) {
+        const left = subtract(origin_post.cargo, resources)
+        if (left.plastic < 0 || left.mushroom < 0 || left.plasma < 0 || left.water < 0) {
+          throw new Error(CityError.NOT_ENOUGH_RESOURCES)
+        }
+      }
+    }
+
+    const {
+      attack_target,
+      expedition_site,
+      logistics,
+    } = await validateMovementOrder({
+      player_id,
+      action,
+      origin,
+      destination,
+      move_troops,
+      resources: carried,
+      combat_strategy,
+      site_stance,
+      terraform_work_id,
+      context: origin_post ? 'post' : 'create',
+    })
+
+    if (origin_post && !post_whole) {
+      const staying = post_stack.map(troop => ({
+        code: troop.code,
+        count: troop.count - (move_troops.find(entry => entry.code === troop.code)?.count ?? 0),
+      }))
+      if (!FieldPostService.canCarry({
+        troops: staying,
+        cargo: subtract(origin_post.cargo, carried),
         carrier_capacity_multiplier: logistics.transport_capacity,
-      })
+      })) {
+        throw new Error(FieldPostError.CARGO_STRANDED)
+      }
     }
 
-    await AppService.assertMovementCapacity({ player_id })
+    // The whole stack of a post replaces the post's slot (slice 068 §4.3).
+    await AppService.assertMovementCapacity({
+      player_id,
+      replaced_movement_count: post_whole ? 1 : 0,
+    })
 
     const origin_cell = await repository.cell.getCell({ coordinates: origin })
 
@@ -298,9 +250,9 @@ export async function createTroopMovement({
     }
 
     let updated_stock = null
-    if (action === MovementAction.TRANSPORT || action === MovementAction.CARAVAN || action === MovementAction.TERRAFORM) {
+    if (!origin_post && (action === MovementAction.TRANSPORT || action === MovementAction.CARAVAN || action === MovementAction.TERRAFORM)) {
       const stock = await repository.resource_stock.getByCellId({ cell_id: origin_cell.id })
-      updated_stock = stock.purchase({ resource: resources })
+      updated_stock = stock.purchase({ resource: carried })
     }
 
     // The fastest path over the terrain (slice 055 §4): its cost is the distance, its cells are stored.
@@ -337,7 +289,7 @@ export async function createTroopMovement({
       && RelicModifiers.concealsAttacksFrom(await AppService.getRelicEffects({ player_id }), origin_city?.id ?? null)
 
     const {
-      movement: created_movement, arrive_at 
+      movement: created_movement, arrive_at
     } = TroopService.createMovement({
       player_id,
       origin,
@@ -345,16 +297,18 @@ export async function createTroopMovement({
       action,
       distance,
       troops: split_troops,
-      start_at: now(),
-      resources,
-      combat_strategy: action === MovementAction.ATTACK ? combat_strategy ?? null : null,
+      start_at: at,
+      resources: carried,
+      combat_strategy: action === MovementAction.ATTACK || action === MovementAction.INTERCEPT || action === MovementAction.AMBUSH
+        ? combat_strategy ?? null
+        : null,
       propulsion_level,
       non_combat_speed_multiplier: logistics.non_combat_speed,
       relic_speed_multiplier: relic_speed_multiplier * guild_speed_multiplier,
       // The owner recall of a reinforcement is a trip home (« Retours », slice 045).
       is_return: is_foreign_city,
       // Storm and mist regions slow movements leaving or entering them (slice 053), fixed at creation.
-      duration_multiplier: Factory.getWorldEventService().getMovementDurationMultiplier(origin, destination, now()),
+      duration_multiplier: Factory.getWorldEventService().getMovementDurationMultiplier(origin, destination, at),
       // A pickup on the origin's own cell takes a fixed time (slice 048).
       duration_ms: action === MovementAction.COLLECT && distance === 0
         ? TroopService.getLocalCollectDuration()
@@ -362,7 +316,11 @@ export async function createTroopMovement({
       path: route.path,
       route_id: route_id ?? null,
     })
-    const movement = expedition_site || concealed
+    // « Strictly before » (§6.2): the planned path must still get the troops there before the target.
+    if (interception && arrive_at >= interception.meeting.meet_at) {
+      throw new Error(InterceptError.TOO_SLOW)
+    }
+    const movement = expedition_site || concealed || interception
       ? MovementEntity.create({
         ...created_movement,
         ...(expedition_site
@@ -372,6 +330,7 @@ export async function createTroopMovement({
           }
           : {}),
         concealed,
+        target_movement_id: interception?.target.id ?? null,
       })
       : created_movement
 
@@ -437,6 +396,31 @@ export async function createTroopMovement({
 
     await Promise.all(promises)
 
+    if (origin_post) {
+      if (post_whole) {
+        // The post goes with its whole stack; its slot became the movement's.
+        await repository.field_post.delete(origin_post.id)
+        await closePost({
+          post: origin_post,
+          event: post_event,
+          at,
+          already_deleted: true,
+        })
+      } else {
+        const left: FieldPost = {
+          ...origin_post,
+          cargo: subtract(origin_post.cargo, carried),
+        }
+        await repository.field_post.save(left)
+        emitPostUpdated({
+          post: left,
+          event: post_event,
+          vision_changed: false,
+          member_ids: [ player_id ],
+        })
+      }
+    }
+
     await job_queue.scheduleTroopMovementFinish({
       player_id,
       movement_id: movement.id,
@@ -447,7 +431,29 @@ export async function createTroopMovement({
     if (action === MovementAction.ATTACK || action === MovementAction.SPY) {
       await Factory.getTerritoryPort().onHostileMovementCreated({
         movement,
-        at: now(),
+        at,
+      })
+    }
+    // Slice 068 §7.2: ambushes on the path.
+    await Factory.getFieldPort().onMovementPlanned({
+      movement,
+      at,
+    })
+
+    if (interception) {
+      // §6.3: the encounter at the target's entry, and the target's owner warned under the 030 rules.
+      await job_queue.scheduleFieldEncounter({
+        movement_id: interception.target.id,
+        x: interception.meeting.cell.x,
+        y: interception.meeting.cell.y,
+        execute_at: interception.meeting.meet_at,
+      })
+      await notifyIncomingAttack({
+        defender_player_id: interception.target.player_id,
+        target_city_id: null,
+        movement_id: movement.id,
+        arrive_at: interception.meeting.meet_at,
+        coordinates: interception.meeting.cell,
       })
     }
 
@@ -455,7 +461,7 @@ export async function createTroopMovement({
       // The camp left empty disappears: its vision ends (slice 064).
       await fog.onSettlementChanged({
         coordinates: origin,
-        at: now(),
+        at,
         lost: {
           player_id,
           kind: 'outpost',
@@ -490,127 +496,23 @@ export async function createTroopMovement({
         origin,
         concealed: movement.concealed,
         target_city_id: attack_target.target_kind === BattleTargetKind.CITY ? attack_target.target_id : null,
-        at: now(),
+        at,
       })
     }
 
     return {
       movement_id: movement.id,
       deleted_outpost_id,
+      ...(interception
+        ? {
+          meeting: {
+            coordinates: interception.meeting.cell,
+            meet_at: interception.meeting.meet_at,
+          },
+        }
+        : {}),
     }
   })
-}
-
-/**
- * The site an `explore` targets (slice 049): the viewer's private site, then a surfacing one, then a public one;
- * `site:already-visited` when the player already used their visit of that public site. System players never run
- * expeditions.
- */
-async function resolveExpeditionSite({
-  player_id,
-  destination,
-  destination_known,
-  with_diggers,
-}: {
-  player_id: string
-  destination: Coordinates
-  /** A public site counts as visible only on a Cartographié cell (slice 064): otherwise it is found on arrival. */
-  destination_known: boolean
-  /** « Fouilleur » units (slice 056): one more visit of a public site before it is spent for the sender. */
-  with_diggers: boolean
-}): Promise<Site | null> {
-  const repository = Factory.getRepository()
-  const player = await repository.player.get(player_id)
-  if (player.system_controlled) {
-    return null
-  }
-  const destination_cell = await repository.cell.getCell({ coordinates: destination })
-  const sites = await repository.site.listOnCell({ cell_id: destination_cell.id })
-  const site = SiteService.pickVisibleOnCell(sites.filter(candidate => destination_known || candidate.kind !== 'public'), player_id, now())
-  if (site?.kind === 'public' && await repository.site.hasVisited({
-    site_id: site.id,
-    player_id,
-  })) {
-    const second_visit = with_diggers && await repository.guild.countExpeditions({
-      site_id: site.id,
-      player_id,
-    }) < 2
-    if (!second_visit) {
-      throw new Error(SiteError.ALREADY_VISITED)
-    }
-  }
-  return site
-}
-
-/** A temporary outpost cannot be set up on a public site (slice 049), unless the player already holds the cell. */
-async function assertNoPublicSite({
-  player_id,
-  destination,
-}: {
-  player_id: string
-  destination: Coordinates
-}): Promise<void> {
-  const repository = Factory.getRepository()
-  const destination_cell = await repository.cell.getCell({ coordinates: destination })
-  const sites = await repository.site.listOnCell({ cell_id: destination_cell.id })
-  if (!sites.some(site => site.kind === 'public' && SiteService.isActive(site, now()))) {
-    return
-  }
-  const [
-    city,
-    outpost,
-  ] = await Promise.all([
-    repository.city.searchByCell({ cell_id: destination_cell.id }),
-    repository.outpost.searchByCell({ cell_id: destination_cell.id }),
-  ])
-  if (!city?.isOwnedBy(player_id) && !outpost?.isOwnedBy(player_id)) {
-    throw new Error(SiteError.CELL_HAS_SITE)
-  }
-}
-
-/**
- * A caravan sale (slice 053) goes to an active « Caravane marchande » with whole lots of its resource only.
- * The movement does not carry the event id: the sale finds the caravan by destination at arrival.
- */
-async function assertCaravanDestination({
-  destination,
-  resources,
-  at,
-}: {
-  destination: Coordinates
-  resources: Resource
-  at: number
-}): Promise<void> {
-  const caravans = await Factory.getRepository().world_event.listByStatuses([ 'active' ])
-  const caravan = caravans.find(event => event.code === 'merchant_caravan'
-    && event.point?.x === destination.x
-    && event.point?.y === destination.y
-    && event.ends_at > at)
-  if (!caravan || !caravan.params.resource) {
-    throw new Error(WorldEventError.CARAVAN_NOT_HERE)
-  }
-  const resource = caravan.params.resource
-  const lot = exchange_lot_size[resource]
-  const others = (Object.keys(resources) as (keyof Resource)[]).filter(key => key !== resource && resources[key] !== 0)
-  if (others.length > 0 || resources[resource] <= 0 || resources[resource] % lot !== 0) {
-    throw new Error(WorldEventError.CARAVAN_WRONG_RESOURCE)
-  }
-}
-
-/** `collect` needs the destination cell Cartographié for the player or an ally (slices 048 / 064). */
-async function assertCollectDestination({
-  player_id,
-  destination,
-}: {
-  player_id: string
-  destination: Coordinates
-}): Promise<void> {
-  if (!await Factory.getFogPort().knows({
-    player_id,
-    coordinates: destination,
-  })) {
-    throw new Error(WreckageError.CELL_NOT_EXPLORED)
-  }
 }
 
 /** From another player's city only a `base` recall to one of the player's own cities or outposts is allowed. */

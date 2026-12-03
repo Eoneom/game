@@ -9,6 +9,7 @@ import {
   TroopMovementEstimateResponse
 } from '@eoneom/api-client/src/endpoints/troop/movement/estimate'
 import { TroopMovementEstimateQuery } from '#query/troop/movement/estimate'
+import { MovementAction } from '#core/troop/constant/movement-action'
 import {
   getPlayerIdFromContext,
   getResourcesFromBody
@@ -28,7 +29,8 @@ export const troopEstimateMovementHandler = async (
   }
 
   const destination = req.body.destination
-  if (!destination) {
+  const intercept = req.body.action === MovementAction.INTERCEPT
+  if (!destination && !intercept) {
     return res.status(400).json({
       status: 'nok',
       error_code: RequestError.DESTINATION_NOT_FOUND
@@ -56,9 +58,14 @@ export const troopEstimateMovementHandler = async (
       path,
       route,
       crosses_foreign_territory,
+      interception,
+      intercept_error,
+      regroup,
     } = await new TroopMovementEstimateQuery().run({
       origin,
-      destination,
+      ...(destination ? { destination } : {}),
+      ...(typeof req.body.target_movement_id === 'string' ? { target_movement_id: req.body.target_movement_id } : {}),
+      ...(typeof req.body.movement_id === 'string' ? { movement_id: req.body.movement_id } : {}),
       troop_codes,
       troops: req.body.troops,
       player_id,
@@ -87,6 +94,9 @@ export const troopEstimateMovementHandler = async (
         },
         site,
         crosses_foreign_territory,
+        interception,
+        intercept_error,
+        regroup,
       }
     }
 

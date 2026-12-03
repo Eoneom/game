@@ -6,6 +6,11 @@ import { MovementEntity } from '#core/troop/movement/entity'
 import { TroopEntity } from '#core/troop/entity'
 import { TroopError } from '#core/troop/error'
 import {
+  describeMovementLeg,
+  type MovementLegInfo,
+} from '#app/query/troop/movement/leg'
+import { now } from '#shared/time'
+import {
   describeMovementSites,
   type MovementSiteInfo,
 } from '#app/query/troop/movement/site'
@@ -22,6 +27,8 @@ export interface TroopMovementGetQueryResponse {
   battle_id: string | null
   /** Expedition fields (slice 049). */
   expedition: MovementSiteInfo | null
+  /** The current leg with the last cell entered (slice 068 §2.3). */
+  leg: MovementLegInfo
 }
 
 export class TroopMovementGetQuery extends GenericQuery<TroopMovementGetQueryRequest, TroopMovementGetQueryResponse> {
@@ -46,10 +53,21 @@ export class TroopMovementGetQuery extends GenericQuery<TroopMovementGetQueryReq
       }),
     ])
 
-    const expedition = (await describeMovementSites({
-      player_id,
-      movements: [ movement ],
-    })).get(movement_id) ?? null
+    const [
+      expedition,
+      leg,
+    ] = await Promise.all([
+      describeMovementSites({
+        player_id,
+        movements: [ movement ],
+      }).then(sites => sites.get(movement_id) ?? null),
+      describeMovementLeg({
+        movement,
+        player_id,
+        at: now(),
+        with_current: true,
+      }),
+    ])
 
     if (arrive_at !== null) {
       return {
@@ -58,6 +76,7 @@ export class TroopMovementGetQuery extends GenericQuery<TroopMovementGetQueryReq
         arrive_at,
         battle_id: null,
         expedition,
+        leg,
       }
     }
 
@@ -69,6 +88,7 @@ export class TroopMovementGetQuery extends GenericQuery<TroopMovementGetQueryReq
         arrive_at: expedition.arrived_at,
         battle_id: null,
         expedition,
+        leg,
       }
     }
 
@@ -83,6 +103,7 @@ export class TroopMovementGetQuery extends GenericQuery<TroopMovementGetQueryReq
           arrive_at: battle.started_at,
           battle_id: battle.id,
           expedition,
+          leg,
         }
       }
     }

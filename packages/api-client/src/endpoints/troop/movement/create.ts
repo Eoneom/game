@@ -7,9 +7,13 @@ import { Resource } from '../../shared/resource'
 import type { Stance } from '@server-core/expedition/constant/stance'
 
 export interface TroopMovementCreateRequest {
+  /** A city, an outpost or one of the player's field posts (slice 068: the whole stack replaces the post's slot). */
   origin: Coordinates
-  destination: Coordinates
+  /** Omitted for an `intercept`: the server picks the meeting cell (slice 068 §6.2). */
+  destination?: Coordinates
   action: MovementAction
+  /** The movement an `intercept` hunts (slice 068). */
+  target_movement_id?: string
   combat_strategy?: CombatStrategy
   troops: {
     code: TroopCode
@@ -24,6 +28,8 @@ interface TroopMovementCreateDataResponse {
   /** The created movement (slice 045: the wizard opens it in the details panel). */
   movement_id: string
   deleted_outpost_id?: string
+  /** An `intercept`'s meeting cell and when the target enters it (slice 068). */
+  meeting?: { coordinates: Coordinates, meet_at: number }
 }
 
 export type TroopMovementCreateResponse = GenericResponse<TroopMovementCreateDataResponse>

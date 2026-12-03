@@ -1,4 +1,3 @@
-import { movementPolyline } from '#core/world/path/encoding'
 import {
   NextFunction, Request, Response
 } from 'express'
@@ -38,6 +37,7 @@ const response_mapper = ({ movements }: TroopMovementListQueryResponse): TroopLi
     battle_id,
     troops,
     expedition,
+    leg,
   }) => {
     return {
       id: movement.id,
@@ -51,9 +51,14 @@ const response_mapper = ({ movements }: TroopMovementListQueryResponse): TroopLi
         x: movement.destination.x,
         y: movement.destination.y
       },
-      path: movementPolyline(movement),
+      path: leg.path,
       departure_at: movement.started_at,
       arrive_at,
+      leg_departure_at: leg.leg_departure_at,
+      leg_start_index: leg.leg_start_index,
+      paused_until: leg.paused_until,
+      target_movement_id: leg.target_movement_id,
+      controls: leg.controls,
       battle_id,
       route_id: movement.route_id,
       resources: {

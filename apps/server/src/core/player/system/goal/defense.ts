@@ -166,12 +166,14 @@ export function defenseFillRatio({
   return Math.max(base_ratio, Math.min(1, needed_points / capacity))
 }
 
-type AttackReaction = 'hold' | 'reinforce' | 'evacuate' | 'accept'
+type AttackReaction = 'hold' | 'intercept' | 'recall' | 'reinforce' | 'evacuate' | 'accept'
 
 /**
- * What to do against one incoming attack (§5), from a simulation with what the AI knows: hold when the garrison
- * (plus defenses) wins, reinforce when another city's troops arrive in time and turn the battle, evacuate when the
- * garrison can still leave, otherwise accept the loss.
+ * What to do against one incoming attack (§5, slice 068 §12.1), from a simulation with what the AI knows: hold when
+ * the garrison (plus defenses) of a city wins, intercept when an interception was found worth sending, hold an
+ * outpost whose garrison wins, recall an own attack that gets back in time and turns the battle, reinforce when
+ * another city's troops arrive in time and turn the battle, evacuate when the garrison can still leave, otherwise
+ * accept the loss.
  */
 export function reactToAttack({
   attackers,
@@ -181,6 +183,8 @@ export function reactToAttack({
   faction_code,
   reinforcement,
   can_evacuate,
+  can_intercept = false,
+  recall = null,
 }: {
   attackers: { code: TroopCode, count: number }[]
   garrison: { code: TroopCode, count: number }[]
@@ -190,6 +194,10 @@ export function reactToAttack({
   /** Troops of another own location that arrive before the attack, if any. */
   reinforcement: { code: TroopCode, count: number }[] | null
   can_evacuate: boolean
+  /** Slice 068: an interception that wins the field battle with the profile's margin is available. */
+  can_intercept?: boolean
+  /** Slice 068: the troops of an own attack from this city that would be back before the attack. */
+  recall?: { code: TroopCode, count: number }[] | null
 }): AttackReaction {
   const kind = target_kind === 'city' ? BattleTargetKind.CITY : target_kind === 'outpost' ? BattleTargetKind.OUTPOST : BattleTargetKind.FIELD
   const defender_modifiers = simulatedDefenderModifiers({
@@ -211,8 +219,21 @@ export function reactToAttack({
     defender_stacks: defenderStacks(troops),
     defender_modifiers,
   }) !== null
-  if (!attacker_wins(garrison)) {
+  const holds = !attacker_wins(garrison)
+  if (holds && target_kind === 'city') {
     return 'hold'
+  }
+  if (can_intercept) {
+    return 'intercept'
+  }
+  if (holds) {
+    return 'hold'
+  }
+  if (recall && recall.length > 0 && target_kind === 'city' && !attacker_wins([
+    ...garrison,
+    ...recall,
+  ])) {
+    return 'recall'
   }
   if (reinforcement && reinforcement.length > 0 && !attacker_wins([
     ...garrison,
