@@ -111,7 +111,7 @@ Per city, same rules as the recruitment queue ([`028`](../028-command-center-she
 - Cancel active: full refund of the remaining units (same as troop cancel). Cancel queued: free.
 - City capture or destruction: active batch and queue rows are deleted.
 
-Errors: `defense:queue-full`, `defense:queue-item-not-found`, `defense:capacity-exceeded`, `defense:already-in-progress` (no Enceinte level, batch running).
+Errors: `defense:queue-full`, `defense:queue-item-not-found`, `defense:queue-mismatch` (reorder with a stale id list), `defense:capacity-exceeded`, `defense:already-in-progress` (no Enceinte level, batch running).
 
 ## Combat integration
 
@@ -189,6 +189,17 @@ As a garrison default it has no special effect beyond its multipliers.
 ## Admin combat simulator
 
 Accepts defender defense stacks and a Fortification level; strategy list includes `siege_assault`. Optional city plasma input for batteries (default: unlimited).
+
+### Reordering
+
+`PUT /defense/queue/order` with `{ city_id, queue_item_ids }` (`reorderDefenseBuildQueue`, `app/command/defense/reorder-queue.ts`) puts the city's waiting fortification batches in the given order.
+
+- **Only waiting batches move**: the active batch is a job, not a row. `queue_item_ids` must be exactly the city's waiting batch ids, each once, otherwise `defense:queue-mismatch` (stale client or the active batch). Missing or non-string ids → **400** `queue_item_ids:not-found`; another player's city → `city:not-owner`.
+- No order rule between batches (counts, not levels). Capacity is unchanged: `queued` counts every waiting row whatever its place.
+- **Costs**: paid on start, so a new order costs and refunds nothing.
+- **Storage**: no migration; the rows' existing `created_at` values are handed out again in the new order (`planQueueOrder`, `core/type/queue-order.ts`).
+
+Web: the waiting rows of the « Fortification » panel (`modules/defense/queue/index.tsx`) use the shared `ui/sortable-queue-list.tsx` (grab handle, keyboard drag, ↑/↓ « Monter » / « Descendre »). `useReorderDefenseQueue` reorders the cached `GET /city/:city_id/defense` at once, rolls back on refusal (radio error) and refetches; the dashboard « Fortification » card reads the same cache.
 
 ## Web UI
 

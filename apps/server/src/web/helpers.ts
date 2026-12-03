@@ -24,3 +24,11 @@ export const getResourcesFromBody = (resources: Partial<Resource> | undefined): 
     water: resources.water ?? 0,
   }
 }
+
+/** Queue reordering bodies: `queue_item_ids` must be an array of strings (it may be empty). */
+export const getQueueItemIdsFromBody = (queue_item_ids: unknown): string[] | undefined => {
+  if (!Array.isArray(queue_item_ids) || !queue_item_ids.every(item_id => typeof item_id === 'string')) {
+    return undefined
+  }
+  return queue_item_ids
+}

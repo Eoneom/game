@@ -9,11 +9,13 @@ import { CountdownProgress } from '#ui/countdown-progress'
 import { EntityThumb } from '#ui/entity-thumb'
 import { QueuePanel } from '#ui/queue-panel'
 import { QueueItemTiming } from '#ui/queue-item-timing'
+import { SortableQueueList } from '#ui/sortable-queue-list'
 import { useCountdownProgress } from '#hook/countdown-progress'
 import {
   useListBuildings,
   useCancelBuildingUpgrade,
-  useCancelQueuedBuildingUpgrade
+  useCancelQueuedBuildingUpgrade,
+  useReorderBuildingQueue
 } from '#building/hooks'
 import { BuildingItem } from '#types'
 
@@ -28,6 +30,7 @@ export const BuildingQueuePanel: React.FC<Props> = ({ cityId }) => {
   const upgradeQueue = data?.upgrade_queue ?? []
   const cancelUpgrade = useCancelBuildingUpgrade(cityId)
   const cancelQueued = useCancelQueuedBuildingUpgrade(cityId)
+  const reorderQueue = useReorderBuildingQueue(cityId)
 
   const inProgress = buildings.find(
     (b): b is Extract<BuildingItem, { upgrade_at: number }> => 'upgrade_at' in b
@@ -81,12 +84,15 @@ export const BuildingQueuePanel: React.FC<Props> = ({ cityId }) => {
         </div>
       ) : undefined}
       queue={queuedWithLevels.length > 0 ? (
-        <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
-          {queuedWithLevels.map(item => (
-            <li
-              key={item.id}
-              className="flex items-center justify-between gap-2 rounded-sm border border-rust/40 bg-chrome/50 px-2 py-1.5 text-body"
-            >
+        <SortableQueueList
+          items={queuedWithLevels}
+          getId={item => item.id}
+          getLabel={item => `${BuildingTranslations[item.building_code].name} niveau ${item.level}`}
+          groupOf={item => item.building_code}
+          blockedReason="Les niveaux d’un même bâtiment gardent leur ordre"
+          onReorder={ids => reorderQueue.mutate(ids)}
+          renderContent={item => (
+            <>
               <span className="min-w-0 text-amber-dim">
                 {BuildingTranslations[item.building_code].name}{' '}
                 <span className="text-label">niveau {item.level}</span>
@@ -96,16 +102,18 @@ export const BuildingQueuePanel: React.FC<Props> = ({ cityId }) => {
                 finish_at={item.finish_at}
                 duration_seconds={item.duration_seconds}
               />
-              <Button
-                variant="ghost"
-                className="shrink-0 !px-2 !py-1"
-                onClick={() => cancelQueued.mutate(item.id)}
-              >
-                Annuler
-              </Button>
-            </li>
-          ))}
-        </ul>
+            </>
+          )}
+          renderActions={item => (
+            <Button
+              variant="ghost"
+              className="shrink-0 !px-2 !py-1"
+              onClick={() => cancelQueued.mutate(item.id)}
+            >
+              Annuler
+            </Button>
+          )}
+        />
       ) : undefined}
     />
   )

@@ -10,6 +10,8 @@ export enum RequestError {
   OUTPOST_ID_NOT_FOUND = 'outpost_id:not-found',
   MOVEMENT_ID_NOT_FOUND = 'movement_id:not-found',
   QUEUE_ITEM_ID_NOT_FOUND = 'queue_item_id:not-found',
+  /** Queue reordering: `queue_item_ids` missing or not an array of strings. */
+  QUEUE_ITEM_IDS_NOT_FOUND = 'queue_item_ids:not-found',
   REPORT_ID_NOT_FOUND = 'report_id:not-found',
   MAIL_ID_NOT_FOUND = 'mail_id:not-found',
   MESSAGE_ID_NOT_FOUND = 'message_id:not-found',

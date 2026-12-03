@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { radioError } from '#ui/radio/store'
-import { DefenseCode } from '@eoneom/api-client'
+import { DefenseCode, DefenseListDataResponse } from '@eoneom/api-client'
 
 import { client } from '#helpers/api'
 import { isError } from '#helpers/assertion'
@@ -9,6 +9,8 @@ import { useAuth } from '#auth/context'
 import { cityKeys } from '#city/hooks'
 import { activityKeys } from '#location/activity-hooks'
 import { triggerFxBurst } from '#ui/fx'
+import { useQueueReorderMutation } from '#hook/queue-reorder'
+import { applyOrder } from '#ui/queue-reorder'
 
 export const defenseKeys = {
   all: ['defenses'] as const,
@@ -91,3 +93,17 @@ export const useCancelQueuedDefenseBuild = (cityId: string) => {
     onError: (err: Error) => radioError(translateError(err.message)),
   })
 }
+
+/** Waiting fortification batches in a new order (slice 029 « Reordering »), shown at once and rolled back on refusal. */
+export const useReorderDefenseQueue = (cityId: string) => useQueueReorderMutation<DefenseListDataResponse>({
+  queryKey: defenseKeys.list(cityId),
+  scope: `defense-queue-${cityId}`,
+  send: (token, queue_item_ids) => client.defense.reorderQueue(token, {
+    city_id: cityId,
+    queue_item_ids
+  }),
+  apply: (data, queue_item_ids) => ({
+    ...data,
+    build_queue: applyOrder(data.build_queue, queue_item_ids)
+  }),
+})

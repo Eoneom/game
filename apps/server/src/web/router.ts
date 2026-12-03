@@ -2,6 +2,7 @@ import { Router } from 'express'
 import { authMiddleware } from '#web/middleware/auth'
 import { buildingCancelHandler } from '#web/handler/building/cancel'
 import { buildingCancelQueuedHandler } from '#web/handler/building/cancel-queued'
+import { buildingReorderQueueHandler } from '#web/handler/building/reorder-queue'
 import { buildingGetHandler } from '#web/handler/building/get'
 import { buildingListHandler } from '#web/handler/building/list'
 import { buildingUpgradeHandler } from '#web/handler/building/upgrade'
@@ -12,6 +13,7 @@ import { loginHandler } from '#web/handler/player/login'
 import { signupHandler } from '#web/handler/player/signup'
 import { technologyCancelHandler } from '#web/handler/technology/cancel'
 import { technologyCancelQueuedHandler } from '#web/handler/technology/cancel-queued'
+import { technologyReorderQueueHandler } from '#web/handler/technology/reorder-queue'
 import { technologyListHandler } from '#web/handler/technology/list'
 import { technologyResearchHandler } from '#web/handler/technology/research'
 import { troopCancelHandler } from '#web/handler/troop/cancel'
@@ -146,11 +148,13 @@ import { troopGetHandler } from '#web/handler/troop/get'
 import { troopMovementCapacityHandler } from '#web/handler/troop/movement/capacity'
 import { troopListIncomingMovementHandler } from '#web/handler/troop/movement/incoming'
 import { troopCancelQueuedHandler } from '#web/handler/troop/cancel-queued'
+import { troopReorderQueueHandler } from '#web/handler/troop/reorder-queue'
 import { citySettleHandler } from '#web/handler/city/settle'
 import { defenseListHandler } from '#web/handler/defense/list'
 import { defenseBuildHandler } from '#web/handler/defense/build'
 import { defenseCancelHandler } from '#web/handler/defense/cancel'
 import { defenseCancelQueuedHandler } from '#web/handler/defense/cancel-queued'
+import { defenseReorderQueueHandler } from '#web/handler/defense/reorder-queue'
 import {
   cityActivityHandler, outpostActivityHandler 
 } from '#web/handler/location/activity'
@@ -266,6 +270,7 @@ export const router = (): Router => {
 
   r.put('/building/cancel', authMiddleware, buildingCancelHandler)
   r.put('/building/queue/cancel', authMiddleware, buildingCancelQueuedHandler)
+  r.put('/building/queue/order', authMiddleware, buildingReorderQueueHandler)
   r.put('/building/upgrade', authMiddleware, buildingUpgradeHandler)
   r.get('/city/:city_id/building', authMiddleware, buildingListHandler)
   r.get('/city/:city_id/building/:building_code', authMiddleware, buildingGetHandler)
@@ -273,6 +278,7 @@ export const router = (): Router => {
   r.get('/technology', authMiddleware, technologyListHandler)
   r.put('/technology/cancel', authMiddleware, technologyCancelHandler)
   r.put('/technology/queue/cancel', authMiddleware, technologyCancelQueuedHandler)
+  r.put('/technology/queue/order', authMiddleware, technologyReorderQueueHandler)
   r.put('/technology/research', authMiddleware, technologyResearchHandler)
   r.get('/city/:city_id/technology/:technology_code', authMiddleware, technologyGetHandler)
 
@@ -289,6 +295,7 @@ export const router = (): Router => {
   r.get('/troop/:troop_id', authMiddleware, troopGetHandler)
   r.put('/troop/cancel', authMiddleware, troopCancelHandler)
   r.put('/troop/queue/cancel', authMiddleware, troopCancelQueuedHandler)
+  r.put('/troop/queue/order', authMiddleware, troopReorderQueueHandler)
   r.put('/troop/recruit', authMiddleware, troopRecruitHandler)
   r.get('/city/:city_id/troop', authMiddleware, troopListCityHandler)
   r.get('/outpost/:outpost_id/troop', authMiddleware, troopListOutpostHandler)
@@ -297,6 +304,7 @@ export const router = (): Router => {
   r.put('/defense/build', authMiddleware, defenseBuildHandler)
   r.put('/defense/cancel', authMiddleware, defenseCancelHandler)
   r.put('/defense/queue/cancel', authMiddleware, defenseCancelQueuedHandler)
+  r.put('/defense/queue/order', authMiddleware, defenseReorderQueueHandler)
 
   r.get('/outpost', authMiddleware, outpostListHandler)
   r.get('/outpost/:outpost_id', authMiddleware, outpostGetHandler)

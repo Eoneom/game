@@ -18,6 +18,7 @@
 | `PUT` | `/troop/recruit` | yes | `troopRecruitHandler` |
 | `PUT` | `/troop/cancel` | yes | `troopCancelHandler` |
 | `PUT` | `/troop/queue/cancel` | yes | `troopCancelQueuedHandler` (waiting batch, slice [`028`](../028-command-center-shelter/spec.md)) |
+| `PUT` | `/troop/queue/order` | yes | `troopReorderQueueHandler` (see « Reordering ») |
 
 | `TroopError` (stationary-related) | Meaning |
 | --- | --- |
@@ -29,6 +30,7 @@
 | `troop:not-in-faction-roster` | Code not allowed for faction |
 | `troop:queue-full` | Recruitment queue already holds `TROOP_RECRUIT_QUEUE_LIMIT` (3) waiting batches |
 | `troop:queue-item-not-found` | Unknown waiting batch id |
+| `troop:queue-mismatch` | Reorder ids are not exactly the waiting batches (stale client) |
 
 **Recruitment queue** ([`028`](../028-command-center-shelter/spec.md)): a city with `command_center` ≥ 1 keeps up to 3 waiting batches (`troop_recruit_queue`) behind the active one. `recruitTroop` starts a batch when none is pending, otherwise enqueues (ownership + roster only; requirements and resources are checked and paid at start). At level 0 a running batch still fails with `troop:already-in-progress`. When a batch finishes (`progressTroopRecruitment`) or is cancelled, `processTroopRecruitQueue` starts the oldest row; rows that fail their checks are dropped with `troop:queue-item-dropped` (WebSocket + toast). City capture deletes the city's rows. `GET /city/:city_id/troop` returns `recruit_queue` and `recruit_queue_limit`.
 
@@ -84,6 +86,17 @@ Tests: `apps/server/src/app/command/{city,outpost}/set-combat-strategy.spec.ts`,
 ## Web UI
 
 `apps/web/src/modules/troop/` — details, recruit form, garrison defense strategy panel (not movement list; see movement module). Since [`043`](../043-catalogue-card-grids/spec.md) the troop list is a card grid grouped by role (`modules/troop/group.ts`) with the selection in `?code=`, and outposts get a read-only troop page `/outpost/$outpostId/troop` (counts only, `TroopDetails` `readOnly`, garrison strategy above the grid).
+
+## Reordering
+
+`PUT /troop/queue/order` with `{ city_id, queue_item_ids }` (`reorderTroopRecruitQueue`, `app/command/troop/reorder-queue.ts`) puts the city's waiting recruitment batches in the given order.
+
+- **Only waiting batches move**: the batch in progress is a job, not a row. `queue_item_ids` must be exactly the city's waiting batch ids, each once, otherwise `troop:queue-mismatch` (stale client or the active batch). Missing or non-string ids → **400** `queue_item_ids:not-found`; another player's city → `city:not-owner`.
+- No order rule between batches: two batches of the same unit may swap (they carry counts, not levels).
+- **Costs**: requirements and resources are checked and paid when a batch starts, so a new order costs and refunds nothing.
+- **Storage**: no migration; the rows' existing `created_at` values are handed out again in the new order (`planQueueOrder`, `core/type/queue-order.ts`), and `processTroopRecruitQueue` still starts the first row.
+
+Web: the waiting rows of the « Recrutement » panel (`modules/troop/list/in-progress/index.tsx`) use the shared `ui/sortable-queue-list.tsx` (grab handle, keyboard drag with French announcements, ↑/↓ « Monter » / « Descendre »). `useReorderTroopRecruitQueue` reorders the cached `GET /city/:city_id/troop` at once, rolls back on refusal (radio error) and refetches; the dashboard « Recrutement » card reads the same cache.
 
 ## API client
 

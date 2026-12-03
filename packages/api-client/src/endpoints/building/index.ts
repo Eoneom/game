@@ -16,6 +16,10 @@ import {
   BuildingListResponse
 } from './list'
 import {
+  BuildingReorderQueueRequest,
+  BuildingReorderQueueResponse
+} from './reorder-queue'
+import {
   BuildingUpgradeRequest,
   BuildingUpgradeResponse
 } from './upgrade'
@@ -57,6 +61,17 @@ export class BuildingEndpoint {
     body: BuildingCancelQueuedRequest
   ): Promise<BuildingCancelQueuedResponse> {
     return this.fetcher.put('/building/queue/cancel', {
+      body,
+      token
+    })
+  }
+
+  /** Reorders the waiting upgrades (slice 007 « Reordering »). */
+  public async reorderQueue(
+    token: string,
+    body: BuildingReorderQueueRequest
+  ): Promise<BuildingReorderQueueResponse> {
+    return this.fetcher.put('/building/queue/order', {
       body,
       token
     })

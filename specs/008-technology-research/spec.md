@@ -17,6 +17,7 @@ Per-player **technologies** (levels per `TechnologyCode`) are researched from a 
 | `PUT` | `/technology/research` | yes | `technologyResearchHandler` |
 | `PUT` | `/technology/cancel` | yes | `technologyCancelHandler` |
 | `PUT` | `/technology/queue/cancel` | yes | `technologyCancelQueuedHandler` |
+| `PUT` | `/technology/queue/order` | yes | `technologyReorderQueueHandler` (see « Reordering ») |
 
 | `TechnologyError` | Meaning |
 | --- | --- |
@@ -24,6 +25,8 @@ Per-player **technologies** (levels per `TechnologyCode`) are researched from a 
 | `technology:not-in-progress` | Cancel when idle |
 | `technology:queue-full` | Queue length cap |
 | `technology:queue-item-not-found` | Unknown queue id |
+| `technology:queue-mismatch` | Reorder ids are not exactly the waiting rows (stale client) |
+| `technology:queue-order-invalid` | Reorder would swap two researches of the same technology |
 
 **List entries** ([`043`](../043-catalogue-card-grids/spec.md)): every entry carries `requirement` (level-scaled requirement of level + 1, as the details query); with `?city_id=` entries also carry `research_cost` (level + 1 priced with that city's research lab, same values as `GET /city/:city_id/technology/:technology_code`) and a city of another player answers `city:not-owner`.
 
@@ -36,6 +39,8 @@ Tests: `apps/server/src/web/handler/technology/*.spec.ts`, `apps/server/src/app/
 | `technology.research.finish` | `finishTechnologyResearch` |
 
 Job adapter: `adapter/job-queue/technology/finish-research.ts`.
+
+**Stored start**: like building upgrades ([`007`](../007-buildings-upgrade-queue/spec.md)), the job data carries `started_at` and the list, details and location activity queries return it as `research_started_at`, so the progress bar keeps its start when the current duration changes (pg-boss `createdOn` for older jobs).
 
 Duration/cost: `PricingService.getTechnologyLevelCost` (research lab level reduces duration; `RESEARCH_LABEL_REDUCTION_PER_LEVEL` in constants).
 
@@ -134,6 +139,7 @@ Table `technology_research_queue` (mirror `building_upgrade_queue`): `id`, `play
 | `processTechnologyResearchQueue` | After finish/cancel: pop head, try start; on skippable failure **emit drop event** and continue |
 | `cancelTechnologyResearch` | Cancel job + **50% refund** + `processTechnologyResearchQueue` |
 | `cancelQueuedTechnologyResearch` | Delete queue row by id |
+| `reorderTechnologyResearchQueue` | New order of the waiting rows (see « Reordering ») |
 
 ### Queue HTTP / queries
 
@@ -142,8 +148,9 @@ Table `technology_research_queue` (mirror `building_upgrade_queue`): `id`, `play
 | `PUT` | `/technology/research` | Starts or enqueues |
 | `PUT` | `/technology/cancel` | Active cancel + refund |
 | `PUT` | `/technology/queue/cancel` | `queue_item_id` |
+| `PUT` | `/technology/queue/order` | `queue_item_ids` (every waiting row, new order) |
 
-`TechnologyListQuery` adds `research_queue`: `{ id, technology_code, city_id, city_name? }[]` FIFO.
+`TechnologyListQuery` adds `research_queue`: `{ id, technology_code, city_id, city_name? }[]` in queue order (FIFO unless the player reordered it).
 
 ### Queue WebSocket
 
@@ -157,11 +164,24 @@ Table `technology_research_queue` (mirror `building_upgrade_queue`): `id`, `play
 
 `apps/web/src/modules/technology/list/` — depth `n/3`, active research, queued items with city name and cancel; mirror building queue panel.
 
+### Reordering
+
+`PUT /technology/queue/order` with `{ queue_item_ids }` (`reorderTechnologyResearchQueue`, `app/command/technology/reorder-queue.ts`) puts the player's waiting researches in the given order. The queue is player-wide, so there is no `city_id`; each row keeps its city.
+
+- **Only waiting rows move**: the active research is a job, not a row. `queue_item_ids` must be exactly the player's waiting row ids, each once, otherwise `technology:queue-mismatch` (stale client, the active research, or another player's ids: rows are read by player). Missing or non-string ids → **400** `queue_item_ids:not-found`.
+- **Same-technology order**: rows store no target level, so two researches of the same technology keep their relative order, otherwise `technology:queue-order-invalid`.
+- **Costs**: nothing is paid before a research starts, so a new order costs and refunds nothing.
+- **Storage**: no migration; the rows' existing `created_at` values are handed out again in the new order (`planQueueOrder`, `core/type/queue-order.ts`, as for buildings in [`007`](../007-buildings-upgrade-queue/spec.md)).
+
+Web: the waiting rows of the « Recherche » panel use the shared `ui/sortable-queue-list.tsx` (grab handle, keyboard drag, ↑/↓ « Monter » / « Descendre »; a move past another level of the same technology shows as not allowed with « Les niveaux d’une même technologie gardent leur ordre »). `useReorderTechnologyQueue` updates every cached `['technologies', …]` list at once, rolls back on refusal (radio error) and refetches.
+
 ### Queue errors
 
 | Code | Meaning |
 | --- | --- |
 | `technology:queue-full` | Queue cap |
 | `technology:queue-item-not-found` | Cancel unknown id |
+| `technology:queue-mismatch` | Reorder with a stale id list |
+| `technology:queue-order-invalid` | Reorder swapping two levels of one technology |
 
 Queue tests mirror `apps/server/src/app/command/technology/` and building queue specs. Depends also on [`014`](../014-requirements-pricing/spec.md), [`016`](../016-system-controlled-players/spec.md).

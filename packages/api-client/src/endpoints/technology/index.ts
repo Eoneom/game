@@ -10,6 +10,10 @@ import {
 } from './get'
 import { TechnologyListRequest, TechnologyListResponse } from './list'
 import {
+  TechnologyReorderQueueRequest,
+  TechnologyReorderQueueResponse
+} from './reorder-queue'
+import {
   TechnologyResearchRequest, TechnologyResearchResponse
 } from './research'
 
@@ -47,6 +51,17 @@ export class TechnologyEndpoint {
     body: TechnologyCancelQueuedRequest
   ): Promise<TechnologyCancelQueuedResponse> {
     return this.fetcher.put('/technology/queue/cancel', {
+      body,
+      token
+    })
+  }
+
+  /** Reorders the player's waiting researches (slice 008 « Reordering »). */
+  public async reorderQueue(
+    token: string,
+    body: TechnologyReorderQueueRequest
+  ): Promise<TechnologyReorderQueueResponse> {
+    return this.fetcher.put('/technology/queue/order', {
       body,
       token
     })

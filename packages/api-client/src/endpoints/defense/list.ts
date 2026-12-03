@@ -54,7 +54,7 @@ export interface DefenseListDataResponse {
   }
   defenses: DefenseListEntry[]
   ongoing_build: DefenseOngoingBuild | null
-  /** Waiting fortification batches, oldest first. */
+  /** Waiting fortification batches in queue order (oldest first unless reordered). */
   build_queue: DefenseBuildQueueEntry[]
   /** `DEFENSE_BUILD_QUEUE_LIMIT` once the Enceinte is built, otherwise 0. */
   build_queue_limit: number

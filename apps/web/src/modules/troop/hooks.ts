@@ -10,6 +10,8 @@ import { cityKeys } from '#city/hooks'
 import { outpostKeys } from '#outpost/hooks'
 import { activityKeys } from '#location/activity-hooks'
 import { triggerFxBurst } from '#ui/fx'
+import { useQueueReorderMutation } from '#hook/queue-reorder'
+import { applyOrder } from '#ui/queue-reorder'
 
 export const troopKeys = {
   cityList: (cityId: string) => ['troops', 'city', cityId] as const,
@@ -253,3 +255,17 @@ export const useCreateMovement = () => {
     onError: (err: Error) => radioError(translateError(err.message)),
   })
 }
+
+/** Waiting recruitment batches in a new order (slice 009 « Reordering »), shown at once and rolled back on refusal. */
+export const useReorderTroopRecruitQueue = (cityId: string) => useQueueReorderMutation<TroopListDataResponse>({
+  queryKey: troopKeys.cityList(cityId),
+  scope: `troop-queue-${cityId}`,
+  send: (token, queue_item_ids) => client.troop.reorderQueue(token, {
+    city_id: cityId,
+    queue_item_ids
+  }),
+  apply: (data, queue_item_ids) => ({
+    ...data,
+    recruit_queue: applyOrder(data.recruit_queue, queue_item_ids)
+  }),
+})

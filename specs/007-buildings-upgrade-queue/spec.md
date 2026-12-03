@@ -17,6 +17,7 @@ Each city owns one row per `BuildingCode`. On bootstrap (`BuildingService.init`)
 | `PUT` | `/building/upgrade` | yes | `buildingUpgradeHandler` |
 | `PUT` | `/building/cancel` | yes | `buildingCancelHandler` (in-progress) |
 | `PUT` | `/building/queue/cancel` | yes | `buildingCancelQueuedHandler` |
+| `PUT` | `/building/queue/order` | yes | `buildingReorderQueueHandler` (see « Reordering ») |
 
 Missing `city_id` or `building_code` on upgrade → **400** + `RequestError` (`city_id:not-found`, `building_code:not-found`). Domain failures → `BuildingError` / `CityError` / `RequirementError` via middleware.
 
@@ -27,6 +28,8 @@ Missing `city_id` or `building_code` on upgrade → **400** + `RequestError` (`c
 | `building:not-in-progress` | Cancel when nothing running |
 | `building:queue-full` | Queue length cap |
 | `building:queue-item-not-found` | Unknown queue id |
+| `building:queue-mismatch` | Reorder ids are not exactly the waiting rows (stale client) |
+| `building:queue-order-invalid` | Reorder would swap two upgrades of the same building |
 
 **List entries** ([`043`](../043-catalogue-card-grids/spec.md)): each entry of `GET /city/:city_id/building` carries `upgrade_cost` (`{ plastic, mushroom, plasma, duration }` of level + 1, same inputs and values as `GET /city/:city_id/building/:building_code`) and `requirement`; `upgrade_queue` rows carry `duration_seconds`, `start_at` and `finish_at` (the mapper used to drop them).
 
@@ -39,6 +42,8 @@ Tests: `apps/server/src/web/handler/building/*.spec.ts`, `apps/server/src/app/co
 | `building.upgrade.finish` | `finishBuildingUpgrade` (uses job `startAfter` as `upgraded_at`) |
 
 Scheduling/cancel: `adapter/job-queue/building/finish-upgrade.ts`.
+
+**Stored start**: the job data carries `started_at` (the real start, or the previous finish when the queue advances), and every query returns it as `upgrade_started_at` instead of rebuilding it from the current duration, which energy, bonuses or levels may have changed since; a job scheduled before this field falls back to its pg-boss `createdOn`.
 
 ## Domain highlights
 
@@ -54,6 +59,17 @@ Scheduling/cancel: `adapter/job-queue/building/finish-upgrade.ts`.
 ## Web UI
 
 `apps/web/src/modules/building/` — list, details, upgrade UI, metadata (production, consumption, warehouse), `ws-listener` on `building:upgrade-finished` and `building:queue-item-dropped` (toast). Since [`043`](../043-catalogue-card-grids/spec.md) the list is a card grid grouped by **family** (`modules/building/family.ts`: Production, Stockage, Militaire, Spécial) with the next cost and a state badge per card, and the selection lives in `?code=`.
+
+## Reordering
+
+`PUT /building/queue/order` with `{ city_id, queue_item_ids }` (`reorderBuildingUpgradeQueue`, `app/command/building/reorder-queue.ts`) puts the waiting upgrades of the city in the given order.
+
+- **Only waiting rows move.** The active upgrade is a pg-boss job, not a queue row, so it never moves; `queue_item_ids` must be exactly the city's waiting row ids, each once, otherwise `building:queue-mismatch` (stale client, or the active item's id). Missing or non-string ids → **400** `queue_item_ids:not-found`; another player's city → `city:not-owner`.
+- **Same-building order.** A queue row stores no target level (levels are projected in order), so two upgrades of the same building keep their relative order (level 3→4 before 4→5): otherwise `building:queue-order-invalid`.
+- **Costs.** Nothing is paid before an upgrade starts (`startBuildingUpgrade` buys it when the queue advances), so a new order costs and refunds nothing.
+- **Storage.** No migration: the queue is read back by `created_at`, and the reorder hands the rows' existing `created_at` values out again in the new order (strictly increasing; shared core helper `core/type/queue-order.ts`, `planQueueOrder`). A row enqueued later still lands at the end.
+
+Web: the waiting rows of the « Construction » panel use `ui/sortable-queue-list.tsx` (`@dnd-kit/core` + `@dnd-kit/sortable`): a grab handle per row (pointer and keyboard drag, French screen-reader instructions and announcements), a landing line while dragging, and small ↑/↓ buttons (« Monter », « Descendre »). A move past another level of the same building shows as not allowed (danger line, disabled button) with the reason « Les niveaux d’un même bâtiment gardent leur ordre » in its title. `useReorderBuildingQueue` updates the cached list at once (schedule rechained from the first start, `ui/queue-reorder.ts`), rolls back on refusal with the error on the radio, and refetches; the dashboard queue card reads the same cache.
 
 ## API client
 

@@ -115,7 +115,7 @@ Shared queue layout (`modules/city/dashboard/queue-card.tsx`, used by the four q
 | Part | Content |
 | --- | --- |
 | Active job | Name + target (« Usine de recyclage 4 → 5 », « 12 Éclaireurs »), then `CountdownProgress` (8 px bar, time `text-body font-mono`). |
-| Waiting rows | Ordered list « 2. », « 3. »: name + target, right column `text-meta font-mono` (« fin 14:32 » when the API gives `finish_at`, else nothing). |
+| Waiting rows | Ordered list « 2. », « 3. »: name + target, right column `text-meta font-mono` (« fin 14:32 » when the API gives `finish_at`, else nothing). Read-only: the order is the queue order, which the player changes from the queue panels of each page ([`007`](../007-buildings-upgrade-queue/spec.md), [`008`](../008-technology-research/spec.md), [`009`](../009-troops-stationary/spec.md), [`029`](../029-city-defenses/spec.md) « Reordering »); the cards share those panels' query caches, so they follow the new order at once. |
 | Footer | « File N / limit » `text-caption font-mono text-label`; « File pleine » in `text-amber` when N = limit. |
 | Idle | « Libre » in `text-terminal` + the empty sentence + call to action. |
 

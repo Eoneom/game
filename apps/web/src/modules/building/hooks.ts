@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { radioError } from '#ui/radio/store'
-import { BuildingCode } from '@eoneom/api-client'
+import { BuildingCode, BuildingListDataResponse } from '@eoneom/api-client'
 
 import { client } from '#helpers/api'
 import { isError } from '#helpers/assertion'
@@ -9,6 +9,8 @@ import { useAuth } from '#auth/context'
 import { cityKeys } from '#city/hooks'
 import { activityKeys } from '#location/activity-hooks'
 import { triggerFxBurst } from '#ui/fx'
+import { useQueueReorderMutation } from '#hook/queue-reorder'
+import { applyOrder, rechainSchedule } from '#ui/queue-reorder'
 
 export const buildingKeys = {
   list: (cityId: string) => ['buildings', cityId] as const,
@@ -114,3 +116,17 @@ export const useCancelQueuedBuildingUpgrade = (cityId: string) => {
     onError: (err: Error) => radioError(translateError(err.message)),
   })
 }
+
+/** Waiting upgrades in a new order (slice 007 « Reordering »), shown at once and rolled back on refusal. */
+export const useReorderBuildingQueue = (cityId: string) => useQueueReorderMutation<BuildingListDataResponse>({
+  queryKey: buildingKeys.list(cityId),
+  scope: `building-queue-${cityId}`,
+  send: (token, queue_item_ids) => client.building.reorderQueue(token, {
+    city_id: cityId,
+    queue_item_ids
+  }),
+  apply: (data, queue_item_ids) => ({
+    ...data,
+    upgrade_queue: rechainSchedule(applyOrder(data.upgrade_queue, queue_item_ids))
+  }),
+})

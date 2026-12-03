@@ -17,5 +17,7 @@ export enum TroopError {
   /** No path to the destination: impassable or cut off (slice 055 §4). */
   MOVEMENT_UNREACHABLE = 'movement:unreachable',
   QUEUE_FULL = 'troop:queue-full',
-  QUEUE_ITEM_NOT_FOUND = 'troop:queue-item-not-found'
+  QUEUE_ITEM_NOT_FOUND = 'troop:queue-item-not-found',
+  /** Reordering (slice 009): the sent ids are not exactly the waiting batches (stale client). */
+  QUEUE_MISMATCH = 'troop:queue-mismatch'
 }

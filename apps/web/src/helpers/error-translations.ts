@@ -65,6 +65,8 @@ const ErrorTranslations: Record<string, string> = {
   [BuildingError.NOT_IN_PROGRESS]: 'Aucune construction en cours',
   [BuildingError.QUEUE_FULL]: 'La file de construction est pleine',
   [BuildingError.QUEUE_ITEM_NOT_FOUND]: 'Élément de file de construction introuvable',
+  [BuildingError.QUEUE_MISMATCH]: 'La file de construction a changé entre-temps : ordre non enregistré',
+  [BuildingError.QUEUE_ORDER_INVALID]: 'Les niveaux d’un même bâtiment gardent leur ordre dans la file',
   [BuildingError.MAX_LEVEL_REACHED]: 'Ce bâtiment a atteint son niveau maximum',
   [BuildingError.RELIQUARY_UNDISCOVERED]: 'Ce bâtiment n\'est pas disponible',
 
@@ -92,6 +94,7 @@ const ErrorTranslations: Record<string, string> = {
   [DefenseError.CAPACITY_EXCEEDED]: 'Capacité de défense de l\'enceinte dépassée',
   [DefenseError.QUEUE_FULL]: 'La file de fortification est pleine',
   [DefenseError.QUEUE_ITEM_NOT_FOUND]: 'Élément de file de fortification introuvable',
+  [DefenseError.QUEUE_MISMATCH]: 'La file de fortification a changé entre-temps : ordre non enregistré',
   [DefenseError.NOT_IN_FACTION_ROSTER]: 'Cette défense n\'appartient pas à votre faction',
 
   [CommunicationError.REPORT_NOT_FOUND]: 'Rapport introuvable',
@@ -132,6 +135,8 @@ const ErrorTranslations: Record<string, string> = {
   [TechnologyError.NOT_IN_PROGRESS]: 'Aucune recherche en cours',
   [TechnologyError.QUEUE_FULL]: 'La file de recherche est pleine',
   [TechnologyError.QUEUE_ITEM_NOT_FOUND]: 'Élément de file de recherche introuvable',
+  [TechnologyError.QUEUE_MISMATCH]: 'La file de recherche a changé entre-temps : ordre non enregistré',
+  [TechnologyError.QUEUE_ORDER_INVALID]: 'Les niveaux d’une même technologie gardent leur ordre dans la file',
 
   [TroopError.NOT_FOUND]: 'Troupe introuvable',
   [TroopError.ALREADY_IN_PROGRESS]: 'Un recrutement est déjà en cours',
@@ -150,6 +155,7 @@ const ErrorTranslations: Record<string, string> = {
   [TroopError.MOVEMENT_LIMIT_REACHED]: 'Limite de mouvements simultanés atteinte : construisez un centre de commandement',
   [TroopError.QUEUE_FULL]: 'La file de recrutement est pleine',
   [TroopError.QUEUE_ITEM_NOT_FOUND]: 'Élément de file de recrutement introuvable',
+  [TroopError.QUEUE_MISMATCH]: 'La file de recrutement a changé entre-temps : ordre non enregistré',
 
   [CombatError.SAME_FACTION_ATTACK]: 'Impossible d\'attaquer un allié de faction',
   [CombatError.NO_VALID_TARGET]: 'Aucune cible ennemie à cette destination',
@@ -314,6 +320,7 @@ const ErrorTranslations: Record<string, string> = {
   [RequestError.OUTPOST_ID_NOT_FOUND]: 'Paramètre manquant',
   [RequestError.MOVEMENT_ID_NOT_FOUND]: 'Paramètre manquant',
   [RequestError.QUEUE_ITEM_ID_NOT_FOUND]: 'Paramètre manquant',
+  [RequestError.QUEUE_ITEM_IDS_NOT_FOUND]: 'Paramètre manquant',
   [RequestError.REPORT_ID_NOT_FOUND]: 'Paramètre manquant',
   [RequestError.MAIL_ID_NOT_FOUND]: 'Paramètre manquant',
   [RequestError.MESSAGE_ID_NOT_FOUND]: 'Paramètre manquant',

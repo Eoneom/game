@@ -34,6 +34,10 @@ import {
   TroopCancelQueuedResponse
 } from './cancel-queued'
 import {
+  TroopReorderQueueRequest,
+  TroopReorderQueueResponse
+} from './reorder-queue'
+import {
   TroopReinforcementAbroadResponse,
   TroopReinforcementListRequest,
   TroopReinforcementListResponse
@@ -104,6 +108,14 @@ export class TroopEndpoint {
 
   public async cancelQueued(token: string, body: TroopCancelQueuedRequest): Promise<TroopCancelQueuedResponse> {
     return this.fetcher.put('/troop/queue/cancel', {
+      body,
+      token
+    })
+  }
+
+  /** Reorders the waiting recruitment batches (slice 009 « Reordering »). */
+  public async reorderQueue(token: string, body: TroopReorderQueueRequest): Promise<TroopReorderQueueResponse> {
+    return this.fetcher.put('/troop/queue/order', {
       body,
       token
     })

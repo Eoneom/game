@@ -6,12 +6,14 @@ import { Button } from '#ui/button'
 import { CountdownProgress } from '#ui/countdown-progress'
 import { EntityThumb } from '#ui/entity-thumb'
 import { QueuePanel } from '#ui/queue-panel'
+import { SortableQueueList } from '#ui/sortable-queue-list'
 import { useCountdownProgress } from '#hook/countdown-progress'
 import {
   useListCityTroops,
   useCancelTroop,
   useCityRecruitQueue,
-  useCancelQueuedTroopRecruitment
+  useCancelQueuedTroopRecruitment,
+  useReorderTroopRecruitQueue
 } from '#troop/hooks'
 import { TroopItem } from '#types'
 
@@ -26,6 +28,7 @@ export const TroopListInProgress: React.FC<Props> = ({ cityId }) => {
   const cancelTroop = useCancelTroop(cityId)
   const { data: recruitQueue } = useCityRecruitQueue(cityId)
   const cancelQueued = useCancelQueuedTroopRecruitment(cityId)
+  const reorderQueue = useReorderTroopRecruitQueue(cityId)
   const queue = recruitQueue?.queue ?? []
   const queueLimit = recruitQueue?.limit ?? 0
 
@@ -73,26 +76,27 @@ export const TroopListInProgress: React.FC<Props> = ({ cityId }) => {
         </div>
       ) : undefined}
       queue={queue.length > 0 ? (
-        <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
-          {queue.map(item => (
-            <li
-              key={item.id}
-              className="flex items-center justify-between gap-2 rounded-sm border border-rust/40 bg-chrome/50 px-2 py-1.5 text-body"
+        <SortableQueueList
+          items={queue}
+          getId={item => item.id}
+          getLabel={item => `${item.count} ${TroopTranslations[item.troop_code].name}`}
+          onReorder={ids => reorderQueue.mutate(ids)}
+          renderContent={item => (
+            <span className="min-w-0 text-amber-dim">
+              <span className="font-mono text-amber">{item.count}</span>{' '}
+              {TroopTranslations[item.troop_code].name}
+            </span>
+          )}
+          renderActions={item => (
+            <Button
+              variant="ghost"
+              className="shrink-0 !px-2 !py-1"
+              onClick={() => cancelQueued.mutate(item.id)}
             >
-              <span className="min-w-0 text-amber-dim">
-                <span className="font-mono text-amber">{item.count}</span>{' '}
-                {TroopTranslations[item.troop_code].name}
-              </span>
-              <Button
-                variant="ghost"
-                className="shrink-0 !px-2 !py-1"
-                onClick={() => cancelQueued.mutate(item.id)}
-              >
-                Annuler
-              </Button>
-            </li>
-          ))}
-        </ul>
+              Annuler
+            </Button>
+          )}
+        />
       ) : undefined}
     />
   )

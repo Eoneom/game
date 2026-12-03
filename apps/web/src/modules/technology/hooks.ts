@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { radioError } from '#ui/radio/store'
-import { TechnologyCode } from '@eoneom/api-client'
+import { TechnologyCode, TechnologyListDataResponse } from '@eoneom/api-client'
 
 import { client } from '#helpers/api'
 import { isError } from '#helpers/assertion'
@@ -9,6 +9,8 @@ import { useAuth } from '#auth/context'
 import { cityKeys } from '#city/hooks'
 import { activityKeys } from '#location/activity-hooks'
 import { triggerFxBurst } from '#ui/fx'
+import { useQueueReorderMutation } from '#hook/queue-reorder'
+import { applyOrder, rechainSchedule } from '#ui/queue-reorder'
 
 export const technologyKeys = {
   all: ['technologies'] as const,
@@ -109,3 +111,16 @@ export const useCancelQueuedTechnologyResearch = () => {
     onError: (err: Error) => radioError(translateError(err.message)),
   })
 }
+
+/** Waiting researches in a new order (slice 008 « Reordering »): the queue is player-wide, every cached list follows. */
+export const useReorderTechnologyQueue = () => useQueueReorderMutation<TechnologyListDataResponse>({
+  queryKey: technologyKeys.all,
+  scope: 'technology-queue',
+  send: (token, queue_item_ids) => client.technology.reorderQueue(token, { queue_item_ids }),
+  apply: (data, queue_item_ids) => (data.research_queue
+    ? {
+      ...data,
+      research_queue: rechainSchedule(applyOrder(data.research_queue, queue_item_ids))
+    }
+    : data),
+})

@@ -15,6 +15,10 @@ import {
   DefenseListRequest,
   DefenseListResponse
 } from './list'
+import {
+  DefenseReorderQueueRequest,
+  DefenseReorderQueueResponse
+} from './reorder-queue'
 
 export class DefenseEndpoint {
   private fetcher: Fetcher
@@ -43,6 +47,14 @@ export class DefenseEndpoint {
 
   public async cancelQueued(token: string, body: DefenseCancelQueuedRequest): Promise<DefenseCancelQueuedResponse> {
     return this.fetcher.put('/defense/queue/cancel', {
+      body,
+      token
+    })
+  }
+
+  /** Reorders the waiting fortification batches (slice 029 « Reordering »). */
+  public async reorderQueue(token: string, body: DefenseReorderQueueRequest): Promise<DefenseReorderQueueResponse> {
+    return this.fetcher.put('/defense/queue/order', {
       body,
       token
     })

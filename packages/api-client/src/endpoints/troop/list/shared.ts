@@ -35,7 +35,7 @@ export interface TroopListDataResponse {
     /** Slice 056: guild exclusives only. */
     guild?: GuildExclusiveInfo
   }[]
-  /** Waiting recruitment batches of the city, oldest first (empty for outposts). */
+  /** Waiting recruitment batches of the city in queue order (oldest first unless reordered; empty for outposts). */
   recruit_queue: TroopRecruitQueueEntry[]
   /** Waiting slots in the city: `TROOP_RECRUIT_QUEUE_LIMIT` once its command center is built, otherwise 0. */
   recruit_queue_limit: number
