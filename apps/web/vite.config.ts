@@ -92,6 +92,13 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: [ 'text', 'lcov' ],
+      // Ratchet: the coverage reached, rounded down. Raise these as coverage grows, never lower them.
+      thresholds: {
+        statements: 86,
+        branches: 75,
+        functions: 82,
+        lines: 88,
+      },
     },
   },
 })

@@ -887,4 +887,207 @@ describe('setupWebSocketServer', () => {
       }
     })
   })
+
+  describe('event routing to the addressed player only', () => {
+    const connect = async (player_id: string, faction_code = 'the_confederation') => {
+      (authorizeAuth as MockInstance).mockResolvedValueOnce({ player_id })
+      ;(getPlayerFactionCode as unknown as MockInstance).mockResolvedValueOnce(faction_code)
+      const mockWs = makeMockWs(WebSocket.OPEN)
+      await gameConnectionHandler(mockWs, authRequest('valid-token'))
+      return mockWs
+    }
+    const sentTypes = (ws: ReturnType<typeof makeMockWs>) => ws.send.mock.calls.map(([ raw ]) => JSON.parse(raw as string).type)
+
+    const PLAYER_EVENTS = [
+      AppEvent.BuildingQueueItemDropped,
+      AppEvent.TechnologyQueueItemDropped,
+      AppEvent.AllianceInvitationReceived,
+      AppEvent.AllianceJoined,
+      AppEvent.AllianceLeft,
+      AppEvent.ReinforcementRecalled,
+      AppEvent.ObjectiveUpdated,
+      AppEvent.ObjectiveCompleted,
+      AppEvent.ExpeditionEventPending,
+      AppEvent.ExpeditionEventResolved,
+      AppEvent.JournalFragmentAdded,
+      AppEvent.SiteUpdated,
+      AppEvent.RelicAcquired,
+      AppEvent.RelicLost,
+      AppEvent.RelicEffectStarted,
+      AppEvent.RelicEffectEnded,
+      AppEvent.RelicRebuildFinished,
+      AppEvent.RelicStudyFinished,
+      AppEvent.RelicAwakened,
+      AppEvent.WorldEventCoverage,
+      AppEvent.GuildBoostChanged,
+      AppEvent.RouteUpdated,
+      AppEvent.RouteDelivered,
+      AppEvent.TerraformStarted,
+      AppEvent.TerraformFinished,
+      AppEvent.WorldFirstContact,
+      AppEvent.FieldPostUpdated,
+      AppEvent.TerritoryPost,
+      AppEvent.TroopMovementUpdated,
+      AppEvent.InterceptionUpdated,
+      AppEvent.OccupationStarted,
+      AppEvent.OccupationUpdated,
+      AppEvent.OccupationEnded,
+      AppEvent.MovementIncomingWithdrawn,
+      AppEvent.TroopQueueItemDropped,
+      AppEvent.DefenseBuildUpdated,
+      AppEvent.DefenseQueueItemDropped,
+    ]
+
+    it.each(PLAYER_EVENTS)('sends %s to its player and to nobody else', async (event) => {
+      const addressee = await connect(`to-${event}`)
+      const bystander = await connect(`other-${event}`)
+
+      capturedEventListeners.get(event)?.({
+        player_id: `to-${event}`,
+        city_id: 'city-1',
+      })
+
+      expect(sentTypes(addressee)).toEqual([ event ])
+      expect(bystander.send).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      AppEvent.GuildJobUpdated,
+      AppEvent.WorldMapRevealed,
+      AppEvent.WorldKnowledgeChanged,
+      AppEvent.WorldVisionChanged,
+    ])('sends %s to each listed player', async (event) => {
+      const first = await connect('listed-1')
+      const second = await connect('listed-2')
+      const bystander = await connect('not-listed')
+
+      capturedEventListeners.get(event)?.({
+        player_ids: [
+          'listed-1',
+          'listed-2',
+          'offline',
+        ],
+      })
+
+      expect(sentTypes(first)).toEqual([ event ])
+      expect(sentTypes(second)).toEqual([ event ])
+      expect(bystander.send).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      AppEvent.RelicWorldEffect,
+      AppEvent.WorldEventUpdated,
+      AppEvent.WorldEventHordeWave,
+      AppEvent.WorldTerritoryUpdated,
+      AppEvent.WorldRoadsUpdated,
+      AppEvent.WorldSitesUpdated,
+    ])('broadcasts %s to every connected player', async (event) => {
+      const first = await connect('everyone-1', 'the_confederation')
+      const second = await connect('everyone-2', 'the_ash_liturgy')
+
+      capturedEventListeners.get(event)?.({ road_revision: 3 })
+
+      expect(sentTypes(first)).toEqual([ event ])
+      expect(sentTypes(second)).toEqual([ event ])
+    })
+
+    it('sends the latest world event score once per window', async () => {
+      vi.useFakeTimers()
+      const player = await connect('score-watcher')
+      const score = (destroyed_ratio: number) => capturedEventListeners.get(AppEvent.WorldEventScoreUpdated)?.({
+        world_event_id: 'event-1',
+        destroyed_ratio,
+        tier: 1,
+      })
+
+      score(0.1)
+      score(0.2)
+      score(0.3)
+      vi.advanceTimersByTime(30_000)
+
+      const scores = player.send.mock.calls.map(([ raw ]) => JSON.parse(raw as string).destroyed_ratio)
+      expect(scores).toEqual([
+        0.1,
+        0.3,
+      ])
+    })
+
+    it('tells only the faction about its guild board, at most once per window', async () => {
+      vi.useFakeTimers()
+      const member = await connect('board-member', 'the_confederation')
+      const foreigner = await connect('board-foreigner', 'the_ash_liturgy')
+      const update = () => capturedEventListeners.get(AppEvent.GuildBoardUpdated)?.({
+        faction_code: 'the_confederation',
+        guild_code: 'merchants',
+      })
+
+      update()
+      update()
+      expect(sentTypes(member)).toEqual([ AppEvent.GuildBoardUpdated ])
+      vi.advanceTimersByTime(5_000)
+      expect(sentTypes(member)).toEqual([
+        AppEvent.GuildBoardUpdated,
+        AppEvent.GuildBoardUpdated,
+      ])
+      expect(foreigner.send).not.toHaveBeenCalled()
+    })
+
+    it('warns the territory owner of a passage', async () => {
+      const owner = await connect('territory-owner')
+      capturedEventListeners.get(AppEvent.TerritoryPassage)?.({
+        player_id: 'territory-owner',
+        movement_id: 'movement-1',
+      })
+      expect(sentTypes(owner)).toEqual([ AppEvent.TerritoryPassage ])
+    })
+  })
+
+  describe('admin observability socket', () => {
+    it('forgets an admin socket once it closes', async () => {
+      (authorizeAuth as MockInstance).mockResolvedValue({ player_id: 'admin-closing' })
+      ;(isObservabilityAdmin as MockInstance).mockResolvedValue(true)
+      const admin = makeMockWs(WebSocket.OPEN)
+      await adminObservabilityConnectionHandler(admin, authRequest('valid-token'))
+
+      admin._handlers.get('close')?.()
+      capturedEventListeners.get(AppEvent.SystemPlayerStatsUpdated)?.({ generated_at: 1 })
+
+      expect(admin.send).not.toHaveBeenCalled()
+      expect(mockLogger.info).toHaveBeenCalledWith('admin observability disconnected', { player_id: 'admin-closing' })
+    })
+
+    it('closes with 4001 when the admin check fails', async () => {
+      (authorizeAuth as MockInstance).mockResolvedValue({ player_id: 'admin-unknown' })
+      ;(isObservabilityAdmin as MockInstance).mockRejectedValue(new Error('database:lost'))
+      const admin = makeMockWs(WebSocket.OPEN)
+
+      await adminObservabilityConnectionHandler(admin, authRequest('valid-token'))
+
+      expect(admin.close).toHaveBeenCalledWith(4001, 'unauthorized')
+    })
+
+    it('logs an admin connection that fails after the gate', async () => {
+      (authorizeAuth as MockInstance).mockResolvedValue({ player_id: 'admin-failing' })
+      ;(isObservabilityAdmin as MockInstance).mockResolvedValue(true)
+      const failure = new Error('socket gone')
+      const admin = makeMockWs(WebSocket.OPEN)
+      admin.send.mockImplementationOnce(() => {
+        throw failure
+      })
+      admin.close.mockImplementationOnce(() => {
+        throw failure
+      })
+
+      await adminObservabilityConnectionHandler(admin, authRequest('valid-token'))
+
+      expect(mockLogger.error).toHaveBeenCalledWith('admin observability connection failed', { err: failure })
+    })
+
+    it('refuses an auth token longer than 512 characters', async () => {
+      const ws = makeMockWs()
+      await gameConnectionHandler(ws, authRequest('x'.repeat(513)))
+      expect(ws.close).toHaveBeenCalledWith(4001, RequestError.TOKEN_NOT_FOUND)
+      expect(authorizeAuth).not.toHaveBeenCalled()
+    })
+  })
 })

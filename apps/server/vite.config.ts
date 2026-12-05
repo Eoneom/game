@@ -89,6 +89,13 @@ export default defineConfig({
         'src/**/*.d.ts',
         'src/adapter/**',
       ],
+      // A ratchet: raise these to the new floor when coverage grows, never lower them.
+      thresholds: {
+        statements: 86,
+        branches: 75,
+        functions: 85,
+        lines: 86,
+      },
     },
   },
 })
