@@ -69,7 +69,7 @@ yarn knip                # unused files, dependencies and exports (knip.jsonc)
 - **Before pushing:** verify the work fully (see **Done means** above). Push verified work as it is ready.
 - **Before anything that could lose live data:** ask the owner first (resets, destructive migrations, data fixes that delete rows).
 - **Before deploying a migration:** back up the production database.
-- **Never commit** `apps/server/.env` or anything under `.claude/worktrees/`.
+- **Never commit** `apps/server/.env` or anything under `.claude/worktrees/`. A project hook (`.claude/hooks/block-env-commit.mjs`, wired in `.claude/settings.json`) refuses git commands that stage or commit a `.env` file; only `.env.example` files are tracked.
 - **Don't run the game locally** (dev server, game server) unless the owner asks. Tests and builds are fine.
 
 ## Content rules
