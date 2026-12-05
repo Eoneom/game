@@ -5,11 +5,9 @@ import type {
 } from '#app/port/job-queue'
 
 export const SYSTEM_PLAYER_TICK_QUEUE = 'player.system.tick'
-export const SYSTEM_PLAYER_TICK_SINGLETON_KEY = 'global'
+const SYSTEM_PLAYER_TICK_SINGLETON_KEY = 'global'
 
-export type {
-  SystemPlayerTickJobData, PendingSystemPlayerTick 
-}
+export type { SystemPlayerTickJobData }
 
 export const scheduleSystemPlayerTick = async (
   ctx: JobQueueContext,
@@ -22,7 +20,7 @@ export const scheduleSystemPlayerTick = async (
 ): Promise<string | null> => {
   const data: SystemPlayerTickJobData = { tick_index }
 
-  createTickLogger('job-queue').info('schedule system player tick', {
+  createTickLogger('job-queue').debug('schedule system player tick', {
     execute_at,
     tick_index
   })

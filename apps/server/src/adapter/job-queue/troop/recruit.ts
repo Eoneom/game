@@ -6,10 +6,7 @@ import type {
 
 export const TROOP_RECRUIT_PROGRESS_QUEUE = 'troop.recruit.progress'
 
-export type {
-  TroopRecruitProgressJobData,
-  PendingTroopRecruitProgress
-}
+export type { TroopRecruitProgressJobData }
 
 export const scheduleTroopRecruitProgress = async (
   ctx: JobQueueContext,

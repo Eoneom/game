@@ -1,11 +1,11 @@
 import { GenericQuery } from '#query/generic'
 import { MovementAction } from '#core/troop/constant/movement-action'
 
-export interface TroopMovementGetActionQueryRequest {
+interface TroopMovementGetActionQueryRequest {
   movement_id: string,
 }
 
-export interface TroopMovementGetActionQueryResponse {
+interface TroopMovementGetActionQueryResponse {
   action: MovementAction,
 }
 

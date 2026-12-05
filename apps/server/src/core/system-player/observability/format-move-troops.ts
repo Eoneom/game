@@ -2,7 +2,7 @@ import type { SystemTickCategory } from '#core/player/system/tick-category'
 
 import { translateTroopCodeForObservability } from './troop-label'
 
-export type MoveTroopEntry = { code?: string, count?: number }
+type MoveTroopEntry = { code?: string, count?: number }
 
 const MOVEMENT_CATEGORIES_WITH_TROOPS = new Set<SystemTickCategory>([
   'explore',

@@ -2,7 +2,7 @@ import { FactionCode } from '#core/faction/constant/code'
 import { id } from '#shared/identification'
 import { BaseEntity } from '#core/type/base/entity'
 
-export type PlayerEntityProps = BaseEntity & {
+type PlayerEntityProps = BaseEntity & {
   name: string
   faction_code: FactionCode
   system_controlled: boolean

@@ -4,9 +4,9 @@ import { SystemAiProfileId } from '#core/player/system/ai-profile'
 export const SYSTEM_PLAYER_NAME = 'Alpha'
 export const HARROW_SYSTEM_PLAYER_NAME = 'Harrow'
 export const SYSTEM_CITY_NAME_PREFIX = 'Core'
-export const HARROW_CITY_NAME_PREFIX = 'Cinder'
+const HARROW_CITY_NAME_PREFIX = 'Cinder'
 export const SYSTEM_PLAYER_FACTION_CODE = FactionCode.THE_TECHNOLOGICAL_SINGULARITY
-export const HARROW_PLAYER_FACTION_CODE = FactionCode.THE_ASH_LITURGY
+const HARROW_PLAYER_FACTION_CODE = FactionCode.THE_ASH_LITURGY
 
 /** Minimum Manhattan distance from Alpha's capital cell when spawning Harrow's Cinder I. */
 export const SYSTEM_ASH_LITURGY_MIN_DISTANCE_FROM_ALPHA = 40
@@ -110,7 +110,7 @@ export function toRoman(value: number): string {
   return result
 }
 
-export function systemCityNameForPrefix(prefix: string, index: number): string {
+function systemCityNameForPrefix(prefix: string, index: number): string {
   return `${prefix} ${toRoman(index)}`
 }
 

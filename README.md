@@ -89,6 +89,7 @@ Copy [`apps/server/.env.example`](apps/server/.env.example) to `apps/server/.env
 | `WEB_ORIGIN` | Origin(s) of the web app, comma-separated (default `http://localhost:3001`). CORS and the WebSocket `Origin` check accept only these. |
 | `TRUST_PROXY` | Express `trust proxy` (empty = off, `1` behind one reverse proxy) so rate limits see the client IP. |
 | `WEB_DIST_DIR` | When set, the server also serves this built web app (`apps/web/dist`) on the same origin. |
+| `LOG_LEVEL` | Stdout log level: `trace`, `debug`, `info` (default), `warn`, `error` or `fatal`. `debug` adds the lines written on every pulse (gathering, ticks). Unknown values fall back to `info`. |
 
 Set a password on an existing local account (typed without echo): `yarn workspace @eoneom/server admin:set-password <player_name>`.
 
@@ -157,7 +158,7 @@ Additional scripts (coverage, eject) are defined only on `apps/web/package.json`
 | `yarn dev`          | Build api-client + server, start API and web   |
 | `yarn build`        | Production build: api-client, server, and web  |
 | `yarn client:build` | Build `@eoneom/api-client` (shared package)    |
-| `yarn knip`         | Optional unused-export scan (`knip.json`)      |
+| `yarn knip`         | Unused files, deps and exports (`knip.jsonc`)  |
 
 ### Continuous integration
 

@@ -1,6 +1,6 @@
 import { BuildingCode } from '#core/building/constant/code'
 
-export interface Energy {
+interface Energy {
   base: number
   multiplier: number
 }

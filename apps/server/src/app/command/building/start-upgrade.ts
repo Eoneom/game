@@ -140,7 +140,7 @@ export async function startBuildingUpgrade({
   })
 }
 
-export async function tryStartBuildingUpgrade({
+async function tryStartBuildingUpgrade({
   player_id,
   city_id,
   building_code,

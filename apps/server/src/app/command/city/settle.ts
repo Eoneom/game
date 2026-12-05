@@ -15,13 +15,13 @@ import { SiteError } from '#core/site/error'
 import { SiteService } from '#core/site/service'
 import { now } from '#shared/time'
 
-export interface CitySettleParams {
+interface CitySettleParams {
   outpost_id: string
   player_id: string
   city_name: string
 }
 
-export interface CitySettleResult {
+interface CitySettleResult {
   city_id: string
 }
 

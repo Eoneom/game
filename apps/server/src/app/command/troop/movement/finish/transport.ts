@@ -14,13 +14,13 @@ import type { RouteTripOutcome } from '#core/route/type'
 import { Resource } from '#shared/resource'
 import assert from 'assert'
 
-export interface FinishTroopTransportMovementParams {
+interface FinishTroopTransportMovementParams {
   player_id: string
   movement_id: string
   arrived_at: number
 }
 
-export type FinishTroopTransportMovementResult = {
+type FinishTroopTransportMovementResult = {
   base_movement: MovementEntity
   base_arrive_at: number
 } | {

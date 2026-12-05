@@ -43,7 +43,7 @@ import { CombatRole } from '#core/troop/constant/combat-role'
 import { Resource } from '#shared/resource'
 import { now } from '#shared/time'
 
-export interface CreateTroopMovementParams {
+interface CreateTroopMovementParams {
   player_id: string
   origin: Coordinates
   /** Not sent for an `intercept`: the server computes the meeting cell (slice 068 §6.1). */
@@ -68,7 +68,7 @@ export interface CreateTroopMovementParams {
   attack_mode?: AttackMode | null
 }
 
-export interface CreateTroopMovementResult {
+interface CreateTroopMovementResult {
   movement_id: string
   deleted_outpost_id?: string
   /** The meeting cell of an `intercept` (slice 068 §6.1). */

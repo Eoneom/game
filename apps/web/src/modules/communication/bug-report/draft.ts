@@ -4,9 +4,9 @@ import { useSyncExternalStore } from 'react'
 let draft = ''
 const listeners = new Set<() => void>()
 
-export const getBugReportDraft = (): string => draft
+const getBugReportDraft = (): string => draft
 
-export const setBugReportDraft = (value: string): void => {
+const setBugReportDraft = (value: string): void => {
   if (value === draft) return
   draft = value
   listeners.forEach(listener => listener())

@@ -1,4 +1,4 @@
-export interface OutpostCapacity {
+interface OutpostCapacity {
   base: number
   multiplier: number
 }

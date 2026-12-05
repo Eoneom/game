@@ -2,7 +2,7 @@ import { CombatTroopClass } from '#core/combat/value/combat-troop-class'
 import { CombatRole } from '#core/troop/constant/combat-role'
 import { TroopCode } from '#core/troop/constant/code'
 
-export interface TroopCharacteristic {
+interface TroopCharacteristic {
   speed: number
   transport_capacity: number
   attack_capacity: number

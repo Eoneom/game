@@ -245,7 +245,7 @@ export async function tickSystemPlayers({ tick_index }: { tick_index: number }):
         ranking,
         tick_interval_ms,
       })
-      logger.info('system player tick', {
+      logger.debug('system player tick', {
         player_id: player.id,
         tick_index,
         committed_count: result.committed_actions.length,

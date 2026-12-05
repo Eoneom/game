@@ -39,7 +39,7 @@ export async function maintainSites({ at }: { at: number }): Promise<{ deleted: 
         deleted,
         spawned: spawned.length,
       }
-    })
+    }, { pulse: true })
     logger.info('sites maintained', result)
   } catch (err) {
     logger.error('site maintenance failed', { err })

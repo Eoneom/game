@@ -1,7 +1,7 @@
 import { Factory } from '#adapter/factory'
 import { runCommand } from '#command/run'
 
-export interface CommunicationReportMarkAllParams {
+interface CommunicationReportMarkAllParams {
   player_id: string
 }
 

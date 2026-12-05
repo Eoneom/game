@@ -12,7 +12,7 @@ export async function progressGatherAllCities(): Promise<void> {
     const gather_at_time = now()
 
     const cities = await repository.city.listAll()
-    logger.info('gathering resources for all cities', { city_count: cities.length })
+    logger.debug('gathering resources for all cities', { city_count: cities.length })
 
     await Promise.all(cities.map(city => cityGather({
       player_id: city.player_id,
@@ -23,5 +23,5 @@ export async function progressGatherAllCities(): Promise<void> {
     await job_queue.scheduleCityResourcesGather({
       execute_at: gather_at_time + CITY_RESOURCES_GATHER_INTERVAL_MS
     })
-  })
+  }, { pulse: true })
 }

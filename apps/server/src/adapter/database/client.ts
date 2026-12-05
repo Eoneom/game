@@ -4,8 +4,6 @@ import {
 } from 'kysely'
 import { Pool } from 'pg'
 
-export type Database = DB
-
 export function createDatabase(connectionString?: string): Kysely<DB> {
   const databaseUrl =
     connectionString ??

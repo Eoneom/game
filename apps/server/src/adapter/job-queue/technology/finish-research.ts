@@ -12,8 +12,6 @@ export type TechnologyResearchFinishJobData = {
   started_at?: number
 }
 
-export type { PendingTechnologyResearch }
-
 export const scheduleTechnologyResearchFinish = async (
   ctx: JobQueueContext,
   {

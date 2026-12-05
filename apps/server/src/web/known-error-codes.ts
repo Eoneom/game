@@ -76,6 +76,6 @@ const KNOWN_ERROR_ENUMS: Record<string, string>[] = [
   WreckageError,
 ]
 
-export const KNOWN_ERROR_CODES: ReadonlySet<string> = new Set(KNOWN_ERROR_ENUMS.flatMap(error_enum => Object.values(error_enum)))
+const KNOWN_ERROR_CODES: ReadonlySet<string> = new Set(KNOWN_ERROR_ENUMS.flatMap(error_enum => Object.values(error_enum)))
 
 export const isKnownErrorCode = (code: unknown): code is string => typeof code === 'string' && KNOWN_ERROR_CODES.has(code)

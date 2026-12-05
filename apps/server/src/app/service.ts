@@ -63,7 +63,7 @@ export const NEUTRAL_CELL_COEFFICIENTS: Resource = {
   water: 1
 }
 
-export const NEUTRAL_SOLAR_COEFFICIENT = 1
+const NEUTRAL_SOLAR_COEFFICIENT = 1
 
 const NEUTRAL_TECHNOLOGY_PRODUCTION_MULTIPLIER: Resource = {
   plastic: 1,

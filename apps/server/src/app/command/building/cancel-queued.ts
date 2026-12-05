@@ -3,7 +3,7 @@ import { runCommand } from '#command/run'
 import { BuildingError } from '#core/building/error'
 import { CityError } from '#core/city/error'
 
-export interface BuildingCancelQueuedUpgradeRequest {
+interface BuildingCancelQueuedUpgradeRequest {
   city_id: string
   player_id: string
   queue_item_id: string

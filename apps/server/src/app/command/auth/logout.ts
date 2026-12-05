@@ -2,7 +2,7 @@ import { Factory } from '#adapter/factory'
 import { runCommand } from '#command/run'
 import { hashToken } from '#shared/identification'
 
-export interface LogoutAuthParams {
+interface LogoutAuthParams {
   token: string
 }
 

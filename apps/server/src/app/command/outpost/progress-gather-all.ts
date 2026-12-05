@@ -12,7 +12,7 @@ export async function progressGatherAllPermanentOutposts(): Promise<void> {
     const gather_at_time = now()
 
     const outposts = await repository.outpost.listPermanent()
-    logger.info('gathering resources for all permanent outposts', { outpost_count: outposts.length })
+    logger.debug('gathering resources for all permanent outposts', { outpost_count: outposts.length })
 
     await Promise.all(outposts.map(outpost => outpostGather({
       player_id: outpost.player_id,
@@ -23,5 +23,5 @@ export async function progressGatherAllPermanentOutposts(): Promise<void> {
     await job_queue.scheduleOutpostResourcesGather({
       execute_at: gather_at_time + OUTPOST_RESOURCES_GATHER_INTERVAL_MS
     })
-  })
+  }, { pulse: true })
 }

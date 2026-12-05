@@ -1,11 +1,11 @@
 import type { Rect } from '#onboarding/tutorial/placement'
 
 /** What a step's copy may read: the title of the current Guide step (slice 052), `null` without one. */
-export interface StepContext {
+interface StepContext {
   guideTitle: string | null
 }
 
-export interface TutorialStep {
+interface TutorialStep {
   /** `data-tutorial` anchor, or any selector. */
   anchor: string
   /** Tried when the anchor is missing (the Guide strip falls back to the « Objectifs » dock entry). */

@@ -2,7 +2,7 @@ import { TechnologyCode } from '@eoneom/api-client'
 
 import { TechnologyItem, TechnologyResearchQueueItem } from '#types'
 
-export type TechnologyResearchQueueItemWithLevel = TechnologyResearchQueueItem & {
+type TechnologyResearchQueueItemWithLevel = TechnologyResearchQueueItem & {
   level: number
 }
 

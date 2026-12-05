@@ -16,7 +16,8 @@ export const scheduleRouteCheck = async (
 
 /** When the next check runs, `null` when none is planned. */
 export const getPendingRouteCheck = async (ctx: JobQueueContext): Promise<number | null> => {
-  const jobs = await ctx.boss.findJobs<RouteCheckJobData>(ROUTE_CHECK_QUEUE)
+  // Pending jobs only (created, retry): `queued` reads the partial index instead of every finished check.
+  const jobs = await ctx.boss.findJobs<RouteCheckJobData>(ROUTE_CHECK_QUEUE, { queued: true })
   const pending = jobs
     .filter(job => job.state === 'created' || job.state === 'retry')
     .map(job => job.startAfter.getTime())

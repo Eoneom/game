@@ -45,7 +45,3 @@ export function registerSystemPlayerObservabilityWsListener(): void {
     })
   })
 }
-
-export function resetSystemPlayerObservabilityWsListenerForTests(): void {
-  registered = false
-}

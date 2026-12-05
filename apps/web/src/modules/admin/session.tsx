@@ -25,7 +25,7 @@ export const useAdminSession = () => {
   })
 }
 
-export type AdminRouteGateState =
+type AdminRouteGateState =
   | { status: 'loading' }
   | { status: 'forbidden' }
   | { status: 'ready', session: NonNullable<ReturnType<typeof useAdminSession>['data']> }

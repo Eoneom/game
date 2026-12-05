@@ -34,7 +34,7 @@ import type {
   ReportOccupationSabotageMetadata,
 } from '#core/occupation/report'
 
-export interface CommunicationGetReportQueryRequest {
+interface CommunicationGetReportQueryRequest {
   player_id: string
   report_id: string
 }

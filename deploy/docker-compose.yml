@@ -24,6 +24,8 @@ services:
       # Requests arrive through one proxy (Caddy): trust its X-Forwarded-For for client addresses.
       TRUST_PROXY: "1"
       GAME_TIME_SCALE: "1"
+      # Log level on stdout (slice 072): info by default; debug adds the per-pulse lines (gathering, ticks).
+      LOG_LEVEL: ${LOG_LEVEL:-info}
       # Only read when the world is generated, on the first boot against an empty database.
       WORLD_SEED: ${WORLD_SEED:-}
     networks:

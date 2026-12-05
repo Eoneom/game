@@ -24,13 +24,13 @@ import { Resource, WarehouseCapacity } from '#shared/resource'
 import { relocateSitesOnCell } from '#app/command/site/relocate'
 import { id } from '#shared/identification'
 
-export interface FinishTroopBaseMovementParams {
+interface FinishTroopBaseMovementParams {
   player_id: string
   movement_id: string
   arrived_at: number
 }
 
-export interface FinishTroopBaseMovementResult {
+interface FinishTroopBaseMovementResult {
   is_outpost_created: boolean
 }
 

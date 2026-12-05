@@ -2,7 +2,7 @@ import React, { useId } from 'react'
 
 import { formatDuration } from '#helpers/duration'
 
-export interface CountdownProgressProps {
+interface CountdownProgressProps {
   summary: React.ReactNode
   elapsedProgress: number
   remainingSeconds: number

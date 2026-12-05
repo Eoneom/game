@@ -4,7 +4,7 @@ import { runCommand } from '#command/run'
 import { AppEvent } from '#core/events'
 import { OutpostType } from '#core/outpost/constant/type'
 
-export interface OutpostGatherRequest {
+interface OutpostGatherRequest {
   outpost_id: string
   player_id: string
   gather_at_time: number
@@ -80,5 +80,5 @@ export async function outpostGather({
       outpost_id,
       player_id
     })
-  })
+  }, { pulse: true })
 }

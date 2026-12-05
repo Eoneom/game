@@ -2,7 +2,7 @@ import { Factory } from '#adapter/factory'
 import { runCommand } from '#command/run'
 import { TechnologyError } from '#core/technology/error'
 
-export interface CancelQueuedTechnologyResearchRequest {
+interface CancelQueuedTechnologyResearchRequest {
   player_id: string
   queue_item_id: string
 }

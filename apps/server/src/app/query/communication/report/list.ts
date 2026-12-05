@@ -3,7 +3,7 @@ import { ReportEntity } from '#core/communication/report/entity'
 
 export const COMMUNICATION_LIST_REPORT_PAGE_SIZE = 10
 
-export interface CommunicationListReportQueryRequest {
+interface CommunicationListReportQueryRequest {
   player_id: string
   page: number
   was_read?: boolean

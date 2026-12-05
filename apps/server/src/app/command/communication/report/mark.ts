@@ -2,7 +2,7 @@ import { Factory } from '#adapter/factory'
 import { runCommand } from '#command/run'
 import { CommunicationError } from '#core/communication/error'
 
-export interface CommunicationReportMarkParams {
+interface CommunicationReportMarkParams {
   report_id: string
   player_id: string
   was_read: boolean

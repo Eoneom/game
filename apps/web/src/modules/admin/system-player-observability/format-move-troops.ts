@@ -2,7 +2,7 @@ import { TroopCode } from '@eoneom/api-client'
 
 import { RESOURCE_LABEL, translateTroopCode } from './labels'
 
-export type MoveTroopEntry = { code?: string, count?: number }
+type MoveTroopEntry = { code?: string, count?: number }
 
 const MOVEMENT_CATEGORIES_WITH_TROOPS = new Set([
   'explore',

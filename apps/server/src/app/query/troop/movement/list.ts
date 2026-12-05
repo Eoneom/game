@@ -26,7 +26,7 @@ export interface TroopMovementListEntry {
   leg: MovementLegInfo
 }
 
-export interface TroopMovementListQueryRequest {
+interface TroopMovementListQueryRequest {
   player_id: string
 }
 

@@ -2,11 +2,9 @@ import type { JobQueueContext } from '#adapter/job-queue/context'
 import type { PendingCityResourcesGather } from '#app/port/job-queue'
 
 export const CITY_RESOURCES_GATHER_QUEUE = 'city.resources.gather'
-export const CITY_RESOURCES_GATHER_SINGLETON_KEY = 'global'
+const CITY_RESOURCES_GATHER_SINGLETON_KEY = 'global'
 
 export type CityResourcesGatherJobData = Record<string, never>
-
-export type { PendingCityResourcesGather }
 
 export const scheduleCityResourcesGather = async (
   ctx: JobQueueContext,
@@ -16,7 +14,7 @@ export const scheduleCityResourcesGather = async (
 ): Promise<string | null> => {
   const data: CityResourcesGatherJobData = {}
 
-  ctx.logger.info('schedule city resources gather', { execute_at })
+  ctx.logger.debug('schedule city resources gather', { execute_at })
 
   return ctx.boss.send(CITY_RESOURCES_GATHER_QUEUE, data, {
     startAfter: new Date(execute_at),

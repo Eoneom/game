@@ -5,7 +5,7 @@ import { GenericQuery } from '#query/generic'
 import { CellEntity } from '#core/world/cell/entity'
 import { ResourceStockEntity } from '#core/resources/resource-stock/entity'
 
-export interface OutpostListQueryRequest {
+interface OutpostListQueryRequest {
   player_id: string
 }
 

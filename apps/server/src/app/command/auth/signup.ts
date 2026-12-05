@@ -5,14 +5,14 @@ import { assertPasswordAllowed } from '#core/auth/password'
 import { FactionService } from '#core/faction/service'
 import { hashPassword } from '#shared/password'
 
-export interface SignupAuthParams {
+interface SignupAuthParams {
   city_name: string
   player_name: string
   faction_code: string
   password: string
 }
 
-export interface SignupAuthResult {
+interface SignupAuthResult {
   player_id: string
   city_id: string
 }

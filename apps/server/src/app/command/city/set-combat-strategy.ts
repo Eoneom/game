@@ -3,7 +3,7 @@ import { runCommand } from '#command/run'
 import { CityError } from '#core/city/error'
 import { CombatStrategy } from '#core/combat/value/combat-strategy'
 
-export interface CitySetCombatStrategyParams {
+interface CitySetCombatStrategyParams {
   city_id: string
   player_id: string
   combat_strategy: CombatStrategy

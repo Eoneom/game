@@ -48,7 +48,7 @@ export type DockState = {
 }
 
 /** The state reads a condition needs, so an evaluation loads only those of the entries not yet revealed. */
-export type DockSource = 'buildings' | 'technologies' | 'troops' | 'counts' | 'world_entries' | 'guide' | 'alliance' | 'guild' | 'battles'
+type DockSource = 'buildings' | 'technologies' | 'troops' | 'counts' | 'world_entries' | 'guide' | 'alliance' | 'guild' | 'battles'
 
 export const EMPTY_DOCK_STATE: DockState = {
   building_levels: {},

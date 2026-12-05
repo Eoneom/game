@@ -19,19 +19,10 @@ export const RELATION_STYLES: Record<WorldMarkerRelation, RelationStyle> = {
 
 export const RELATION_ORDER: WorldMarkerRelation[] = [ 'mine', 'ally', 'faction', 'enemy', 'system' ]
 
-/** Glyph drawn inside a settlement marker (accessibility pass, WCAG 1.4.1): the relation is not told by colour alone. */
-export const RELATION_GLYPH_NAMES: Record<WorldMarkerRelation, string> = {
-  mine: 'point',
-  ally: 'plus',
-  faction: 'trait',
-  enemy: 'croix',
-  system: 'carré',
-}
-
 /** Markers smaller than this radius (px) carry no glyph: the dots of the far zoom levels. */
 export const RELATION_GLYPH_MIN_RADIUS = 7
 
-export interface RelationGlyph {
+interface RelationGlyph {
   /** Segments [x1, y1, x2, y2] to stroke. */
   lines: [ number, number, number, number ][]
   /** Radius of a filled dot at the centre, or null. */

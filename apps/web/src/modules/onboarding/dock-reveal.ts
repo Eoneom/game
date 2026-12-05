@@ -9,7 +9,7 @@ import { burstOnDock } from '#ui/shell/completion'
 export { DOCK_GROUPS } from '@eoneom/api-client'
 
 /** Which dock entries render, and which carry « Nouveau » (slice 066 §1–3). */
-export interface DockVisibility {
+interface DockVisibility {
   shows: (entry: DockEntryCode) => boolean
   isNew: (entry: DockEntryCode) => boolean
 }

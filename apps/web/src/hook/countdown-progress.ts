@@ -8,7 +8,7 @@ export interface UseCountdownProgressParams {
   tickDuration?: number
 }
 
-export interface UseCountdownProgressResult {
+interface UseCountdownProgressResult {
   remainingSeconds: number
   elapsedProgress: number
   reset: () => void

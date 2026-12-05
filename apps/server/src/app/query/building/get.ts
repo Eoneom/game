@@ -23,7 +23,7 @@ import { RelicService } from '#core/relic/service'
 import { TERRAFORM_TIERS } from '#core/terraform/constant'
 import { TerraformService } from '#core/terraform/service'
 
-export interface BuildingGetQueryRequest {
+interface BuildingGetQueryRequest {
   city_id: string
   building_code: BuildingCode
   player_id: string

@@ -23,9 +23,9 @@ export const WS_AUTH_TIMEOUT_MS = 5_000
 /** Largest incoming message; bigger ones close the socket (1009). Clients send nothing but the auth message. */
 export const WS_MAX_PAYLOAD_BYTES = 4 * 1024
 /** Close codes and reasons of the connection gate (slices 017, 062). */
-export const WS_UNAUTHORIZED_CLOSE_CODE = 4001
-export const WS_FORBIDDEN_CLOSE_CODE = 4003
-export const WS_ORIGIN_FORBIDDEN_REASON = 'origin:forbidden'
+const WS_UNAUTHORIZED_CLOSE_CODE = 4001
+const WS_FORBIDDEN_CLOSE_CODE = 4003
+const WS_ORIGIN_FORBIDDEN_REASON = 'origin:forbidden'
 
 const game_connections = new Map<string, WebSocket>()
 /** Faction of each connected player, for faction chat fan-out (slice 032). */
@@ -97,7 +97,7 @@ async function authorizeWsPlayerId(token: string): Promise<string> {
 }
 
 /** The token of a `{ "type": "auth", "token": "…" }` message, `null` for anything else. */
-export function parseWsAuthMessage(data: RawData | string): string | null {
+function parseWsAuthMessage(data: RawData | string): string | null {
   try {
     const message = JSON.parse(data.toString())
     if (message?.type !== 'auth' || typeof message.token !== 'string') {

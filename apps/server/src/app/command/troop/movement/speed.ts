@@ -5,7 +5,7 @@ import { TroopService } from '#core/troop/service'
 import type { Coordinates } from '#core/world/value/coordinates'
 
 /** Every speed factor of a departure (slice 068 §5.3 step 2), as `createTroopMovement` reads them. */
-export interface DepartureSpeed {
+interface DepartureSpeed {
   propulsion_level: number
   non_combat_speed_multiplier: number
   /** Relic (050, `city` scope only when leaving the holding city) × guild (056). */

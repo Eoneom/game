@@ -8,7 +8,7 @@ import { RequirementService } from '#core/requirement/service'
 import { Factory } from '#adapter/factory'
 import { TechnologyEntity } from '#core/technology/entity'
 
-export interface TechnologyGetQueryRequest {
+interface TechnologyGetQueryRequest {
   city_id: string
   technology_code: TechnologyCode
   player_id: string

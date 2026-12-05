@@ -3,7 +3,7 @@ import { runCommand } from '#command/run'
 import { AppService } from '#app/service'
 import { AppEvent } from '#core/events'
 
-export interface CityGatherRequest {
+interface CityGatherRequest {
   city_id: string
   player_id: string
   gather_at_time: number
@@ -79,5 +79,5 @@ export async function cityGather({
       city_id,
       player_id
     })
-  })
+  }, { pulse: true })
 }

@@ -70,10 +70,10 @@ export async function tickWorldEvents({
       }
     }
     await trackEnvironmentCoverage({ at }).catch(err => logger.error('coverage tracking failed', { err }))
-    await runCommand('world-event:plan', () => planWorldEvents({ at }))
+    await runCommand('world-event:plan', () => planWorldEvents({ at }), { pulse: true })
     const settings = await repository.world_event.getSettings()
     if (settings.scheduler_enabled) {
-      await runCommand('world-event:story-triggers', () => checkStoryTriggers({ at }))
+      await runCommand('world-event:story-triggers', () => checkStoryTriggers({ at }), { pulse: true })
     }
     await Factory.getWorldEventService().reloadModifiers()
   } catch (err) {

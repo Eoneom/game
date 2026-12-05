@@ -13,7 +13,7 @@ import { BuildingUpgradeQueueEntity } from '#core/building/upgrade-queue-entity'
 import { id } from '#shared/identification'
 import { now } from '#shared/time'
 
-export interface BuildingUpgradeRequest {
+interface BuildingUpgradeRequest {
   player_id: string
   city_id: string
   building_code: BuildingCode

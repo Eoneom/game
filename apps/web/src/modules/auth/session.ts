@@ -13,7 +13,7 @@ const INVALID_SESSION_ERROR_CODES = new Set([
   'player:not-found',
 ])
 
-export const EMPTY_CITY_SESSION_ERROR = 'there is no city here 😬'
+const EMPTY_CITY_SESSION_ERROR = 'there is no city here 😬'
 
 export const isInvalidSessionError = (message: string): boolean => {
   return INVALID_SESSION_ERROR_CODES.has(message) || message === EMPTY_CITY_SESSION_ERROR

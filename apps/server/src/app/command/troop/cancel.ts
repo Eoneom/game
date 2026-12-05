@@ -8,7 +8,7 @@ import { TroopEntity } from '#core/troop/entity'
 import { TroopService } from '#core/troop/service'
 import { now } from '#shared/time'
 
-export interface CancelTroopParams {
+interface CancelTroopParams {
   city_id: string
   player_id: string
 }

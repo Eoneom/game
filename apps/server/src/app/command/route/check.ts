@@ -248,7 +248,7 @@ export async function checkResourceRoute({
       kind: 'departed',
       movement_id,
     }
-  })
+  }, { pulse: true })
 }
 
 /** Every active route, each in its own transaction: one failing route never blocks the others. */

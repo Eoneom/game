@@ -94,9 +94,9 @@ async function isOwnOccupation({
 }
 
 /** Where the order comes from (slice 068 §5.2): a new movement, a redirection, or a departure from a post. */
-export type OrderContext = 'create' | 'redirect' | 'post'
+type OrderContext = 'create' | 'redirect' | 'post'
 
-export interface ValidatedOrder {
+interface ValidatedOrder {
   destination_known: boolean
   attack_target: ResolvedAttackTarget | null
   /** Slice 070: the attack mode of an attack on a city or a permanent outpost; `null` otherwise and for a liberation. */

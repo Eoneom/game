@@ -14,7 +14,7 @@ import { GUILD_MAX_LEVEL } from '#core/guild/constant/exclusive'
 import { GuildError } from '#core/guild/error'
 import { now } from '#shared/time'
 
-export interface ResearchTechnologyParams {
+interface ResearchTechnologyParams {
   player_id: string
   city_id: string
   technology_code: TechnologyCode

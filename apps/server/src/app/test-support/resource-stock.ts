@@ -1,8 +1,6 @@
-import { CityEntity } from '#core/city/entity'
 import { CellEntity } from '#core/world/cell/entity'
 import { ResourceStockEntity } from '#core/resources/resource-stock/entity'
 import { Terrain } from '#core/world/value/terrain'
-import { id } from '#shared/identification'
 
 export function testCityCell({
   cell_id = 'test-cell-id'
@@ -60,38 +58,4 @@ export function testResourceStock({
     last_plasma_gather,
     last_water_gather
   })
-}
-
-export function testCityWithStock({
-  player_id,
-  plastic,
-  mushroom,
-  plasma = 0
-}: {
-  player_id: string
-  plastic: number
-  mushroom: number
-  plasma?: number
-}): {
-  city: CityEntity
-  city_cell: CellEntity
-  stock: ResourceStockEntity
-} {
-  const city_cell = testCityCell({ cell_id: id() })
-  const city = CityEntity.initCity({
-    name: 'c',
-    player_id,
-    cell_id: city_cell.id
-  })
-  const stock = testResourceStock({
-    cell_id: city_cell.id,
-    plastic,
-    mushroom,
-    plasma
-  })
-  return {
-    city,
-    city_cell,
-    stock
-  }
 }

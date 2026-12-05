@@ -6,7 +6,7 @@ import { BuildingCode } from '#core/building/constant/code'
 import { PricingService } from '#core/pricing/service'
 import { TechnologyError } from '#core/technology/error'
 
-export interface CancelTechnologyParams {
+interface CancelTechnologyParams {
   player_id: string
 }
 

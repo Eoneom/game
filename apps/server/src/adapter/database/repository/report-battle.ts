@@ -1,7 +1,7 @@
 import type { DB } from '#adapter/database/types'
 import { Kysely } from 'kysely'
 
-export type ReportBattleMetadataRow = {
+type ReportBattleMetadataRow = {
   report_id: string
   battle_id: string
   movement_id: string

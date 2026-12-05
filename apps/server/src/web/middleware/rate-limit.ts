@@ -5,15 +5,15 @@ import {
 import { Factory } from '#adapter/factory'
 
 /** HTTP rate limits (slice 062), in real time. */
-export const AUTH_NAME_LIMIT = {
+const AUTH_NAME_LIMIT = {
   max: 10,
   window_ms: 15 * 60 * 1000
 }
-export const AUTH_IP_LIMIT = {
+const AUTH_IP_LIMIT = {
   max: 30,
   window_ms: 60 * 60 * 1000
 }
-export const API_LIMIT = {
+const API_LIMIT = {
   max: 300,
   window_ms: 60 * 1000
 }

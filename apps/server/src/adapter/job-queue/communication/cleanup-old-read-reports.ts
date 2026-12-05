@@ -2,11 +2,9 @@ import type { JobQueueContext } from '#adapter/job-queue/context'
 import type { PendingReportCleanup } from '#app/port/job-queue'
 
 export const REPORT_CLEANUP_QUEUE = 'communication.report.cleanup-old-read'
-export const REPORT_CLEANUP_SINGLETON_KEY = 'global'
+const REPORT_CLEANUP_SINGLETON_KEY = 'global'
 
 export type ReportCleanupJobData = Record<string, never>
-
-export type { PendingReportCleanup }
 
 export const scheduleReportCleanup = async (
   ctx: JobQueueContext,

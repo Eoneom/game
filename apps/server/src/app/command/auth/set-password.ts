@@ -4,7 +4,7 @@ import { assertPasswordAllowed } from '#core/auth/password'
 import { PlayerError } from '#core/player/error'
 import { hashPassword } from '#shared/password'
 
-export interface SetPlayerPasswordParams {
+interface SetPlayerPasswordParams {
   player_name: string
   password: string
 }

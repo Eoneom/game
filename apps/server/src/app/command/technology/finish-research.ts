@@ -5,7 +5,7 @@ import { AppEvent } from '#core/events'
 import { TechnologyCode } from '#core/technology/constant/code'
 import { now } from '#shared/time'
 
-export interface FinishTechnologyResearchParams {
+interface FinishTechnologyResearchParams {
   player_id: string
   city_id: string
   technology_id: string

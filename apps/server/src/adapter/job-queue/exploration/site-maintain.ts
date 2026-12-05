@@ -10,7 +10,7 @@ export const scheduleSiteMaintain = async (
   ctx: JobQueueContext,
   { execute_at }: { execute_at: number }
 ): Promise<string | null> => {
-  ctx.logger.info('schedule site maintain', { execute_at })
+  ctx.logger.debug('schedule site maintain', { execute_at })
   return ctx.boss.send(SITE_MAINTAIN_QUEUE, {}, {
     startAfter: new Date(execute_at),
     singletonKey: SITE_MAINTAIN_SINGLETON_KEY,

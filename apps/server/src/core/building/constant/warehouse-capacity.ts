@@ -1,6 +1,6 @@
 import { BuildingCode } from '#core/building/constant/code'
 
-export interface WarehouseCapacity {
+interface WarehouseCapacity {
   base: number
   multiplier: number
 }

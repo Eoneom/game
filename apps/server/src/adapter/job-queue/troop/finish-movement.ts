@@ -8,8 +8,6 @@ export type TroopMovementFinishJobData = {
   movement_id: string
 }
 
-export type { PendingTroopMovementFinish }
-
 export const scheduleTroopMovementFinish = async (
   ctx: JobQueueContext,
   {

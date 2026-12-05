@@ -31,7 +31,7 @@ import { resolveAttackTarget } from '#app/command/troop/movement/attack-target'
 import { BattleTargetKind } from '#core/combat/value/battle-target-kind'
 import type { OccupationRefusal } from '#core/occupation/constant'
 
-export interface TroopMovementEstimateQueryRequest {
+interface TroopMovementEstimateQueryRequest {
   origin: Coordinates
   /** Not needed for an `intercept`: the meeting cell is computed (slice 068 §6.2). */
   destination?: Coordinates
@@ -56,7 +56,7 @@ interface TroopMovementEstimateModifiers {
   relic_speed_multiplier: number
 }
 
-export interface TroopMovementEstimateQueryResponse {
+interface TroopMovementEstimateQueryResponse {
   distance: number
   /** Turn points of the fastest path, origin and destination included (slice 055 §4). */
   path: [number, number][]

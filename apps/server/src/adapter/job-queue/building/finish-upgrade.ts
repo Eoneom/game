@@ -12,8 +12,6 @@ export type BuildingUpgradeFinishJobData = {
   started_at?: number
 }
 
-export type { PendingBuildingUpgrade }
-
 export const scheduleBuildingUpgradeFinish = async (
   ctx: JobQueueContext,
   {

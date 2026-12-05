@@ -7,13 +7,13 @@ import {
   PVP_COMBAT_TROOP_CODES_BY_FACTION,
 } from './hooks'
 
-export type TroopCombatStatLine = {
+type TroopCombatStatLine = {
   attack: number
   defense: number
   life: number
 }
 
-export type SideCombatTotals = {
+type SideCombatTotals = {
   attack: number
   defense: number
   life: number
@@ -28,7 +28,7 @@ export const troopCombatStats = (troop_code: TroopCode): TroopCombatStatLine => 
   }
 }
 
-export const usedTroopCodes = (stacks: CombatSimulatorStackRow[]): Set<TroopCode> => {
+const usedTroopCodes = (stacks: CombatSimulatorStackRow[]): Set<TroopCode> => {
   return new Set(stacks.map(row => row.troop_code))
 }
 
@@ -77,7 +77,7 @@ export const computeSideCombatTotals = (stacks: CombatSimulatorStackRow[]): Side
   )
 }
 
-export const COMBAT_SIMULATOR_COUNT_PRESETS = [
+const COMBAT_SIMULATOR_COUNT_PRESETS = [
   1, 5, 10, 15, 20, 25, 30, 40, 50, 75, 100,
 ] as const
 

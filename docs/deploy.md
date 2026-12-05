@@ -61,6 +61,7 @@ chmod 600 .env
 POSTGRES_PASSWORD=...      # openssl rand -hex 32
 ADMIN_PLAYER_NAMES=...     # your commander name(s), comma-separated
 WORLD_SEED=                # optional integer; empty = random world
+LOG_LEVEL=                 # optional; empty = info (see « Status and logs »)
 ```
 
 The deploy adds `IMAGE_TAG` itself. The rest of the production settings (`WEB_ORIGIN=https://eoneom.kroustille.com`, `TRUST_PROXY=1`, `GAME_TIME_SCALE=1`, `NODE_ENV=production`, `HTTP_PORT=3000`, `WEB_DIST_DIR`) is in the compose file and the image.
@@ -91,6 +92,10 @@ cd ~/kroustille && docker compose logs --tail 100 caddy   # HTTPS, certificates,
 ```
 
 Docker keeps at most 50 MB of logs per service, oldest dropped first.
+
+**Log level** (slice 072). The server writes `info` and above by default: state changes (battles, movements, upgrades, migrations, boot steps), warnings and errors, plus one `run` line per request. The lines written on every pulse (the 5-second gathering, the system player, world event, route, site and occupation ticks, their job and event-bus lines) are `debug`. To see them for a while, set `LOG_LEVEL=debug` in `~/eoneom/.env`, then `docker compose up -d server`; set it back (empty or `info`) afterwards, since `debug` fills the 50 MB in a few hours. Accepted values: `trace`, `debug`, `info`, `warn`, `error`, `fatal`; anything else means `info`.
+
+At `info` the server writes about 2,000 lines per hour with the alpha's players (about 30,000 before slice 072), so the 50 MB keep about three days of history instead of six hours. Most of what remains is the `run` line of each request. Raising the rotation (`max-size`, `max-file` in `deploy/docker-compose.yml`) or shipping logs off the VPS is an ops choice; both are left as they are.
 
 ### Monitoring
 

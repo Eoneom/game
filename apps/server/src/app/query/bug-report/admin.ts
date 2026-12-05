@@ -78,7 +78,7 @@ export async function listAdminBugReports({
 }
 
 /** The full report with its context and who closed it. */
-export async function buildAdminBugReportDetail(report: BugReportEntity): Promise<AdminBugReportDetail> {
+async function buildAdminBugReportDetail(report: BugReportEntity): Promise<AdminBugReportDetail> {
   const players = await playersById([
     report.player_id,
     report.closed_by

@@ -4,7 +4,7 @@ import {
 } from 'express'
 import { Factory } from '#adapter/factory'
 
-export type HealthReadyResponse = {
+type HealthReadyResponse = {
   status: 'ok' | 'nok'
   checks: {
     database: boolean

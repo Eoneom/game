@@ -4,7 +4,7 @@ import {
   Response
 } from 'express'
 
-export type HealthResponse = {
+type HealthResponse = {
   status: 'ok'
 }
 

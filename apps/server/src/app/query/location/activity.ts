@@ -13,7 +13,7 @@ type Location =
   | { type: 'city'; city_id: string }
   | { type: 'outpost'; outpost_id: string }
 
-export interface LocationActivityRequest {
+interface LocationActivityRequest {
   player_id: string
   location: Location
 }

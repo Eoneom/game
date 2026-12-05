@@ -18,39 +18,39 @@ import { AppLogger } from '#app/port/logger'
 import type { InterceptionOutcome } from '#core/troop/interception/constant'
 import type { OccupationEndReason } from '#core/occupation/constant'
 
-export type CityResourcesGatheredPayload = {
+type CityResourcesGatheredPayload = {
   city_id: string
   player_id: string
 }
 
-export type BuildingUpgradeFinishedPayload = {
+type BuildingUpgradeFinishedPayload = {
   city_id: string
   player_id: string
 }
 
-export type BuildingQueueItemDroppedPayload = {
+type BuildingQueueItemDroppedPayload = {
   player_id: string
   city_id: string
   building_code: BuildingCode
   error_code: string
 }
 
-export type TechnologyResearchFinishedPayload = {
+type TechnologyResearchFinishedPayload = {
   player_id: string
 }
 
-export type TechnologyQueueItemDroppedPayload = {
+type TechnologyQueueItemDroppedPayload = {
   player_id: string
   city_id: string
   technology_code: TechnologyCode
   error_code: string
 }
 
-export type TroopMovementFinishedPayload = {
+type TroopMovementFinishedPayload = {
   player_id: string
 }
 
-export type BattleFinishedPayload = {
+type BattleFinishedPayload = {
   player_id: string
   report_id: string
   perspective: ReportPerspective
@@ -283,7 +283,7 @@ type WorldEventCoveragePayload = {
   coordinates: { x: number, y: number }
 }
 
-export type TroopRecruitmentUpdatedPayload = {
+type TroopRecruitmentUpdatedPayload = {
   city_id: string
   player_id: string
 }
@@ -307,29 +307,29 @@ type DefenseQueueItemDroppedPayload = {
   error_code: string
 }
 
-export type OutpostCreatedPayload = {
+type OutpostCreatedPayload = {
   player_id: string
 }
 
-export type OutpostDeletedPayload = {
+type OutpostDeletedPayload = {
   player_id: string
   outpost_id: string
 }
 
-export type OutpostResourcesGatheredPayload = {
+type OutpostResourcesGatheredPayload = {
   outpost_id: string
   player_id: string
 }
 
-export type SystemPlayerTickObservabilityOutcome = 'success' | 'partial' | 'idle' | 'error'
+type SystemPlayerTickObservabilityOutcome = 'success' | 'partial' | 'idle' | 'error'
 
-export type SystemPlayerTickCommittedActionPayload = {
+type SystemPlayerTickCommittedActionPayload = {
   category: SystemTickCategory
   goal?: string
   payload: Record<string, unknown>
 }
 
-export type SystemPlayerActionCommittedPayload = {
+type SystemPlayerActionCommittedPayload = {
   committed_at: number
   player_id: string
   player_name: string
@@ -342,7 +342,7 @@ export type SystemPlayerActionCommittedPayload = {
   payload?: Record<string, unknown>
 }
 
-export type SystemPlayerStatsUpdatedPayload = import('@eoneom/api-client/src/endpoints/admin/system-player-stats').AdminSystemPlayerStatsSnapshot
+type SystemPlayerStatsUpdatedPayload = import('@eoneom/api-client/src/endpoints/admin/system-player-stats').AdminSystemPlayerStatsSnapshot
 
 /** Slice 056. */
 type GuildBoostChangedPayload = {
@@ -522,7 +522,7 @@ type OccupationEndedPayload = {
   report_id: string | null
 }
 
-export type AppEventMap = {
+type AppEventMap = {
   [AppEvent.GuildBoostChanged]: GuildBoostChangedPayload
   [AppEvent.GuildJobUpdated]: GuildJobUpdatedPayload
   [AppEvent.GuildBoardUpdated]: GuildBoardUpdatedPayload
@@ -595,6 +595,17 @@ export type AppEventMap = {
   [AppEvent.SystemPlayerStatsUpdated]: SystemPlayerStatsUpdatedPayload
 }
 
+/**
+ * Slice 072 §2: events emitted on every pulse of a high-frequency job. Their bus line is `debug`;
+ * every other event keeps its `info` line.
+ */
+const PULSE_EVENTS: ReadonlySet<keyof AppEventMap> = new Set<keyof AppEventMap>([
+  AppEvent.CityResourcesGathered,
+  AppEvent.OutpostResourcesGathered,
+  // Emitted for every system player at every tick, idle ones included; the actions it commits log their own lines.
+  AppEvent.SystemPlayerActionCommitted,
+])
+
 export class AppEventBus extends EventEmitter {
   private logger: AppLogger
 
@@ -604,7 +615,11 @@ export class AppEventBus extends EventEmitter {
   }
 
   emit<K extends keyof AppEventMap>(event: K, payload: AppEventMap[K]): boolean {
-    this.logger.info(event, { payload })
+    if (PULSE_EVENTS.has(event)) {
+      this.logger.debug(event, { payload })
+    } else {
+      this.logger.info(event, { payload })
+    }
     return super.emit(event, payload)
   }
 

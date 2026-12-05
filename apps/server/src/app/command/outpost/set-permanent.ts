@@ -4,7 +4,7 @@ import { OutpostType } from '#core/outpost/constant/type'
 import { OutpostError } from '#core/outpost/error'
 import { now } from '#shared/time'
 
-export interface OutpostSetPermanentParams {
+interface OutpostSetPermanentParams {
   outpost_id: string
   player_id: string
 }

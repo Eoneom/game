@@ -1,10 +1,10 @@
 import { GenericQuery } from '#query/generic'
 
-export interface CommunicationCountUnreadReportQueryRequest {
+interface CommunicationCountUnreadReportQueryRequest {
   player_id: string
 }
 
-export interface CommunicationCountUnreadReportQueryResponse {
+interface CommunicationCountUnreadReportQueryResponse {
   count: number
 }
 

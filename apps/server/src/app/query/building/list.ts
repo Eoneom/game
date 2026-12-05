@@ -9,7 +9,7 @@ import { LevelCostValue } from '#core/pricing/value/level'
 import { RequirementService } from '#core/requirement/service'
 import { RequirementValue } from '#core/requirement/value/requirement'
 
-export interface ListBuildingRequest {
+interface ListBuildingRequest {
   city_id: string
   player_id: string
 }

@@ -10,7 +10,7 @@ const FOCUSABLE = [
 ].join(', ')
 
 /** Elements of `root` reachable with Tab, in document order. */
-export const focusableIn = (root: HTMLElement): HTMLElement[] =>
+const focusableIn = (root: HTMLElement): HTMLElement[] =>
   Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(element => !element.closest('[inert], [aria-hidden="true"]'))
 
 interface DialogFocusOptions {

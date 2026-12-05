@@ -25,19 +25,16 @@ export {
 
 export {
   CITY_RESOURCES_GATHER_QUEUE,
-  CITY_RESOURCES_GATHER_SINGLETON_KEY,
   type CityResourcesGatherJobData
 } from '#adapter/job-queue/city/gather'
 
 export {
   OUTPOST_RESOURCES_GATHER_QUEUE,
-  OUTPOST_RESOURCES_GATHER_SINGLETON_KEY,
   type OutpostResourcesGatherJobData
 } from '#adapter/job-queue/outpost/gather'
 
 export {
   REPORT_CLEANUP_QUEUE,
-  REPORT_CLEANUP_SINGLETON_KEY,
   type ReportCleanupJobData
 } from '#adapter/job-queue/communication/cleanup-old-read-reports'
 
@@ -58,7 +55,6 @@ export {
 
 export {
   SYSTEM_PLAYER_TICK_QUEUE,
-  SYSTEM_PLAYER_TICK_SINGLETON_KEY,
   type SystemPlayerTickJobData
 } from '#adapter/job-queue/player/system-tick'
 
@@ -118,14 +114,3 @@ export {
   JobQueue,
   createJobQueue
 } from '#adapter/job-queue/job-queue'
-
-export type {
-  PendingBuildingUpgrade,
-  PendingTechnologyResearch,
-  PendingTroopRecruitProgress,
-  PendingTroopMovementFinish,
-  PendingCityResourcesGather,
-  PendingOutpostResourcesGather,
-  PendingReportCleanup,
-  PendingSystemPlayerTick
-} from '#app/port/job-queue'

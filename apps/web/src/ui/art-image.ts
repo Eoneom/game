@@ -4,8 +4,8 @@
  * with `sizes` set to the displayed width, so the browser downloads the 256 px file for thumbnails and on most screens,
  * and the 512 px one only where a 128 px panel needs more pixels. Any other picture keeps its plain `src`.
  */
-export const ART_FULL_WIDTH = 512
-export const ART_SMALL_WIDTH = 256
+const ART_FULL_WIDTH = 512
+const ART_SMALL_WIDTH = 256
 
 export const artSmallSrc = (src: string): string => src.replace(/\.webp$/, `-${ART_SMALL_WIDTH}.webp`)
 

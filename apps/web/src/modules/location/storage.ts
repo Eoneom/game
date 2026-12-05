@@ -1,6 +1,6 @@
 const STORAGE_KEY = 'last-location'
 
-export interface StoredLocation {
+interface StoredLocation {
   kind: 'city' | 'outpost'
   id: string
 }

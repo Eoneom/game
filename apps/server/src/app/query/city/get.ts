@@ -10,7 +10,7 @@ import { ResourceStockEntity } from '#core/resources/resource-stock/entity'
 import { BuildingCode } from '#core/building/constant/code'
 import type { RelicProductionLine } from '#core/relic/modifiers'
 
-export interface CityGetQueryRequest {
+interface CityGetQueryRequest {
   city_id: string
   player_id: string
 }

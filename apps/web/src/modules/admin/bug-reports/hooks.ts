@@ -16,7 +16,7 @@ const unwrap = <T,>(res: GenericResponse<T>): T => {
   return res.data
 }
 
-export const adminBugReportKeys = {
+const adminBugReportKeys = {
   all: [ 'admin', 'bug-reports' ] as const,
   list: (status: AdminBugReportStatusFilter, page: number) => [ 'admin', 'bug-reports', 'list', status, page ] as const,
   detail: (report_id: string) => [ 'admin', 'bug-reports', 'detail', report_id ] as const,

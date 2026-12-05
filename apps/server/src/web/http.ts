@@ -23,9 +23,8 @@ import { AppEventBus } from '#app/event-bus'
 import { AppLogger } from '#app/port/logger'
 
 /** Every API route lives under this prefix (slice 062), so the web app's own routes never collide with it. */
-export const API_PREFIX = '/api'
-export const CANONICAL_HEALTH_PATH = `${API_PREFIX}/v1/health`
-export const READY_HEALTH_PATH = `${CANONICAL_HEALTH_PATH}/ready`
+const API_PREFIX = '/api'
+const CANONICAL_HEALTH_PATH = `${API_PREFIX}/v1/health`
 /** JSON bodies: mail bodies are the largest payload. */
 const JSON_BODY_LIMIT = '32kb'
 

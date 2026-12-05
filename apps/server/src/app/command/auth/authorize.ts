@@ -3,12 +3,12 @@ import { runCommand } from '#command/run'
 import { AuthError } from '#core/auth/error'
 import { hashToken } from '#shared/identification'
 
-export interface AuthorizeAuthParams {
+interface AuthorizeAuthParams {
   token: string
   action_at: number
 }
 
-export interface AuthorizeAuthResult {
+interface AuthorizeAuthResult {
   player_id: string
 }
 

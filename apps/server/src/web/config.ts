@@ -2,7 +2,7 @@
  * HTTP settings read from the environment (slice 062). Read at call time so tests can change `process.env`.
  */
 
-export const DEFAULT_WEB_ORIGIN = 'http://localhost:3001'
+const DEFAULT_WEB_ORIGIN = 'http://localhost:3001'
 
 /** `WEB_ORIGIN`: the origin(s) of the web app, comma-separated; CORS and the WebSocket Origin check accept only these. */
 export function webOrigins(raw: string | undefined = process.env.WEB_ORIGIN): string[] {

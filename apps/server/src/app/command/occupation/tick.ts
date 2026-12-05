@@ -218,7 +218,7 @@ async function tickOccupations({ at }: { at: number }): Promise<OccupationTickRe
           return null
         }
         return tickOccupation(occupation, at)
-      })
+      }, { pulse: true })
       if (result) {
         results.push(result)
       }

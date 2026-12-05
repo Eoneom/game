@@ -3,7 +3,7 @@ import type { Kysely } from 'kysely'
 import type { DB } from '#adapter/database/types'
 import { createDatabase } from '#adapter/database/client'
 
-export type DatabaseExecutor = Kysely<DB>
+type DatabaseExecutor = Kysely<DB>
 
 type AfterCommitCallback = () => void
 

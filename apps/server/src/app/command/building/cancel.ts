@@ -5,7 +5,7 @@ import { AppService } from '#app/service'
 import { BuildingError } from '#core/building/error'
 import { PricingService } from '#core/pricing/service'
 
-export interface BuildingCancelRequest {
+interface BuildingCancelRequest {
   city_id: string
   player_id: string
 }

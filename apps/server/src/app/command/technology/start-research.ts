@@ -125,7 +125,7 @@ export async function startTechnologyResearch({
   })
 }
 
-export async function tryStartTechnologyResearch({
+async function tryStartTechnologyResearch({
   player_id,
   city_id,
   technology_code,

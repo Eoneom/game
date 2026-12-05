@@ -11,7 +11,7 @@ import { TroopService } from '#core/troop/service'
 import { BARRACKS_RECRUIT_PER_LEVEL } from '#core/guild/constant/rules'
 import { now } from '#shared/time'
 
-export interface ProgressTroopRecruitmentParams {
+interface ProgressTroopRecruitmentParams {
   player_id: string
   city_id: string
   troop_id: string
@@ -21,7 +21,7 @@ export interface ProgressTroopRecruitmentParams {
   last_progress: number
 }
 
-export interface ProgressTroopRecruitmentResult {
+interface ProgressTroopRecruitmentResult {
   recruit_count: number
 }
 

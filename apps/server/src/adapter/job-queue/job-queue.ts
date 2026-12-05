@@ -175,6 +175,10 @@ import {
   ensureSessionPurgeScheduled,
   scheduleSessionPurge,
 } from '#adapter/job-queue/auth/purge-sessions'
+import {
+  JOB_MAINTENANCE_INTERVAL_SECONDS,
+  applyShortJobRetention,
+} from '#adapter/job-queue/retention'
 
 export class JobQueue implements JobQueuePort {
   private readonly ctx: JobQueueContext
@@ -189,7 +193,9 @@ export class JobQueue implements JobQueuePort {
   }) {
     const boss = new PgBoss({
       connectionString: resolveDatabaseUrl(connectionString),
-      schema: PGBOSS_SCHEMA
+      schema: PGBOSS_SCHEMA,
+      // Slice 072 §1: run the deletion of finished jobs every few minutes rather than once a day.
+      maintenanceIntervalSeconds: JOB_MAINTENANCE_INTERVAL_SECONDS
     })
 
     this.ctx = {
@@ -239,6 +245,7 @@ export class JobQueue implements JobQueuePort {
     for (const queue of Object.values(TERRAFORM_JOB_QUEUES)) {
       await this.ctx.boss.createQueue(queue)
     }
+    await applyShortJobRetention(this.ctx.boss, this.ctx.logger)
     this.started = true
     this.ctx.logger.info('pg-boss started', { schema: PGBOSS_SCHEMA })
   }

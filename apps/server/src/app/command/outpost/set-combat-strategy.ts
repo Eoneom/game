@@ -3,7 +3,7 @@ import { runCommand } from '#command/run'
 import { CombatStrategy } from '#core/combat/value/combat-strategy'
 import { OutpostError } from '#core/outpost/error'
 
-export interface OutpostSetCombatStrategyParams {
+interface OutpostSetCombatStrategyParams {
   outpost_id: string
   player_id: string
   combat_strategy: CombatStrategy

@@ -5,7 +5,7 @@ import { BuildingCode } from '#core/building/constant/code'
 import { CityError } from '#core/city/error'
 import { AppEvent } from '#core/events'
 
-export interface BuildingFinishUpgradeRequest {
+interface BuildingFinishUpgradeRequest {
   player_id: string
   city_id: string
   building_id: string
@@ -13,7 +13,7 @@ export interface BuildingFinishUpgradeRequest {
   upgraded_at: number
 }
 
-export type BuildingFinishUpgradeResult = {
+type BuildingFinishUpgradeResult = {
   code: BuildingCode
   upgraded_at: number
 } | null

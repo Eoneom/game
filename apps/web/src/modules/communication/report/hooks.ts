@@ -61,23 +61,6 @@ export const useGetReport = (reportId: string | null | undefined) => {
   })
 }
 
-export const useMarkReportAsRead = () => {
-  const { token } = useAuth()
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: async (reportId: string) => {
-      if (!token) throw new Error('empty token')
-      const res = await client.communication.markReport(token, { report_id: reportId, was_read: true })
-      if (isError(res)) throw new Error(res.error_code)
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['reports'] })
-    },
-    onError: (err: Error) => radioError(translateError(err.message)),
-  })
-}
-
 export const useMarkAllReportsAsRead = () => {
   const { token } = useAuth()
   const queryClient = useQueryClient()

@@ -1,6 +1,6 @@
 # Slice 072 — Performance et qualité
 
-**Status**: Planned.
+**Status**: Push 1 implemented on `main` (§1, §2, §3, §7); pushes 2–4 planned.
 
 ## Summary
 
@@ -45,12 +45,12 @@ There are **no gameplay, balance or text changes**: every number a player sees s
 
 The gather cost is linear in settlements: 100 players would multiply it by about 25 on the same single core.
 
-## Decisions (proposed, to confirm on review)
+## Decisions (locked)
 
 | Topic | Decision |
 | --- | --- |
 | Scope | Performance and tooling only. No gameplay, balance, text or API shape change. |
-| Delivery | Five pushes, in the order of §8, so a regression points at one part. |
+| Delivery | Four pushes, in the order of §8, so a regression points at one part. |
 | Gather | Bulk loading: a fixed number of queries per pulse, whatever the settlement count. Production stays recomputed at every pulse, with no rate cache to invalidate: the storm drifts (071) and the tribute (070) depends on the instant. |
 | Parity | The bulk pulse must give exactly the same stocks and tribute as today's per-settlement path. A parity test is written against the current code before it is replaced. |
 | Job retention | Finished jobs of high-frequency queues are deleted after 1 h; the other queues keep pg-boss's 7 days. |
@@ -244,10 +244,222 @@ Each push passes the full suite. After each deploy, the orchestrator samples pro
 - Raise the Docker log rotation, or ship logs off the VPS.
 - Revisit the pg-boss polling interval of rare queues (about 1,500 `job_common` accesses per minute come mostly from polling).
 
-## Numbers to confirm on review
+## Numbers confirmed on review
 
 1. 1 h retention for high-frequency queues; 7 days for the rest.
 2. Under 3,000 log lines per hour at `info`.
 3. Landing page ≤ 200 kB gzip of JavaScript.
 4. Gather: about 15 queries per pulse at most, recomputed every pulse, no rate cache.
 5. CI fails on any type error, lint error or knip finding.
+
+## Implementation notes — push 1
+
+Push 1 covers §1, §2, §3 and §7. Pushes 2–4 (gather pulse, web code splitting, type checking and lint in CI) are not started.
+
+### §1 Job retention
+
+`adapter/job-queue/retention.ts`, called by `JobQueue.start()` after every `createQueue`.
+
+**Queues with 1 h retention** (`SHORT_RETENTION_QUEUES`, pace at `GAME_TIME_SCALE=1`):
+
+| Queue | Pace | Finished rows in production (2026-12-05) |
+| --- | --- | --- |
+| `city.resources.gather` | every 5 s | 79,151 |
+| `outpost.resources.gather` | every 5 s | 79,172 |
+| `player.system.tick` | every minute | 7,927 |
+| `guild.tick` | every minute | 7,967 |
+| `world-event.tick` | every 5 min | 1,605 |
+| `route.check` | every 5 min | 1,605 |
+| `occupation.tick` | every 10 game minutes | 231 |
+| `world.sites.maintain` | every 30 min (the only other self-rescheduling queue running more than once an hour) | 268 |
+| `territory.passage` | one per movement crossing a territory | 0 |
+| `field.encounter` | one per crossing in the field | 0 |
+
+Every other queue keeps 7 days. Hourly (`ranking.compute`, `exchange.order.expire`) and daily (`communication.*.cleanup*`, `auth.session.purge`, `guild.boost-fade`) self-rescheduling queues run at most once an hour.
+
+**Deviations**
+
+- **Rows carry their own retention.** pg-boss copies `deleteAfterSeconds` into each job row when the job is created. `updateQueue` changes only the queue row, so the ~170,000 finished jobs already there would still wait their 7 days.
+  - At boot, one `UPDATE pgboss.job SET deletion_seconds = 3600` also covers the finished jobs (`state > 'active'`) of the listed queues that still carry more.
+  - pg-boss's own maintenance then deletes them.
+  - The update is idempotent: after the first boot it matches nothing.
+  - If it fails, boot goes on with a warning, and the old jobs age out after their 7 days.
+- **Maintenance interval.** pg-boss runs its deletion once every 24 h by default (`maintenanceIntervalSeconds`), which would keep a whole day of gather jobs whatever the retention. It is set to 300 s.
+  - At steady state, the table then holds about 70 minutes of high-frequency jobs (~2,000 rows at today's pace) plus 7 days of rare ones (~5,000).
+  - That is under the 10,000 target.
+- **`queued: true`.**
+  - The `cancel*` lookups already passed it.
+  - `getPendingRouteCheck` (created/retry only) now passes it.
+  - Every other `findJobs` also needs `active` (`getPending*`, `ensure*Scheduled`), so it keeps its filter.
+  - The partial index `job_common_i5` has `NOT blocked` in its predicate, which `findJobs` never sends. On a scratch copy the planner reads `job_common_pkey (name, id)` and filters the state.
+  - What makes these reads cheap is the retention: they read ~70 minutes of rows instead of 7 days.
+
+### §2 Logs
+
+**What changed**
+
+- `adapter/logger.ts` reads `LOG_LEVEL` (`trace` … `fatal`, case-insensitive; empty or unknown means `info`) for stdout.
+- The system tick file (`logs/system-tick.log`) keeps its `debug` stream whatever `LOG_LEVEL` says, so it holds the same lines as before.
+- `LOG_LEVEL` is documented in `apps/server/.env.example`, the README, `docs/deploy.md`, and passed through `deploy/docker-compose.yml` (`${LOG_LEVEL:-info}`).
+
+**Moved to `debug`**
+
+- `runCommand(name, fn, { pulse: true })` writes its « run » line at `debug`. It is used by `city:gather`, `outpost:gather`, both `progress-gather-all`, `route:check`, `occupation:tick`, `world-event:plan`, `world-event:story-triggers` and `site:maintain`.
+- The `progress-gather-all` lines.
+- The « processing … » worker lines of the city and outpost gather, the system tick, the world event tick and the site maintenance.
+- The « schedule … » lines of the city and outpost gather, the system tick and the site maintenance. The other high-frequency queues write no schedule line.
+- The per-player `system player tick` line.
+- The event-bus lines of `city:resources-gathered`, `outpost:resources-gathered` and `system-player:action-committed`. The last one is emitted for every system player at every tick, idle ones included; the actions it commits log their own lines.
+
+**Kept at `info`**
+
+- State changes, warnings and errors.
+- `sites maintained`.
+- `occupation:updated`: 6 per hour per occupation; it also carries the alerts.
+- `system-player:stats-updated`: only after an action.
+- The per-request « run » lines of queries and of `auth:authorize`. They are not pulse lines; they are most of what remains.
+
+**Lines per hour at `info`**
+
+| Source | Before | After |
+| --- | --- | --- |
+| City gather pulse: 4 lines + 2 per city, × 720 pulses | 8,640 (4 cities) | 0 |
+| Outpost gather pulse: 4 lines + 2 per permanent outpost, × 720 | 25,920 (16 outposts) | 0 |
+| System tick: 2 + 2 per system player, × 60 | 360 (2 system players) | 0 + one stats line per acting tick |
+| World event tick: 3 × 12 | 36 | 0 |
+| Route check: 1 per active route × 12 | 12 per route | 0 |
+| Occupation tick: 2 per occupation × 6 | 12 per occupation | 6 per occupation |
+| Site maintenance: 4 × 2 | 8 | 2 |
+| Requests and state changes (not pulse) | ~2,050 | ~2,050 |
+| **Total** | **~37,000 nominal** | **~2,100** |
+
+- On the last hour of production logs (29,827 lines; pulses ran ~600 times an hour, not 720), the same classification leaves **2,066 lines**. That is 7 % of the volume and under the 3,000 target.
+- The 50 MB rotation then holds about three days instead of six hours.
+- About 1,600 of the remaining lines are the per-request « run » lines of queries and of `auth:authorize`.
+
+### §3 Indexes
+
+Migration `00044_hot_indexes`: plain `CREATE INDEX IF NOT EXISTS` in the migrator's transaction; `down` drops them.
+
+**How the indexes were checked**
+
+- The scratch copy `eoneom_scratch072` was migrated to `00043`.
+- Synthetic rows were inserted with foreign keys off:
+  - 2,000 players and 4,000 cities;
+  - 100,000 `building`, 40,000 `technology` and 50,000 `troop` rows;
+  - 100,000 `report` rows (10 % unread) with 200,000 `report_troop` rows;
+  - 6,000 `movement` rows.
+- After `ANALYZE`, each repository query was run with `EXPLAIN ANALYZE`, as Kysely compiles it, before and after `up`.
+- The unread count was also run as a prepared statement with `$2 = false`, as node-pg sends it.
+
+| Index | Query (repository) | Before | After |
+| --- | --- | --- | --- |
+| `building_city_code_idx (city_id, code)` | `building.list` | Seq Scan, 3.5 ms | Bitmap Index Scan, 0.12 ms |
+| | `building.getLevel` / `getInCity` | Seq Scan, 2.6 ms | Index Scan, 0.018 ms |
+| | `building.getTotalLevels` | Seq Scan, 3.2 ms | Bitmap Index Scan, 0.032 ms |
+| | `guild.listRaisedCodes` | Seq Scan, 2.6 ms | Bitmap Index Scan, 0.021 ms |
+| `technology_player_code_idx (player_id, code)` | `technology.list` | Seq Scan, 1.3 ms | Bitmap Index Scan, 0.070 ms |
+| | `technology.getLevel` / `get` | Seq Scan, 0.97 ms | Index Scan, 0.013 ms |
+| `troop_cell_idx (cell_id)` | `troop.listAllInCell` | Seq Scan, 2.0 ms | Bitmap Index Scan, 0.054 ms |
+| | `troop.getInCell` / `listInCell` | Seq Scan, 1.4 ms | BitmapAnd of `troop_cell_idx` and `troop_player_idx`, 0.041 ms |
+| `troop_player_idx (player_id)` | `troop.sumCountsByCodeForPlayer` | Seq Scan, 1.7 ms | Bitmap Index Scan, 0.10 ms |
+| `troop_movement_idx (movement_id) WHERE movement_id IS NOT NULL` | `troop.listByMovement` | Seq Scan, 1.4 ms | Bitmap Index Scan, 0.033 ms |
+| `report_player_recorded_idx (player_id, recorded_at DESC)` | `report.list` page (`ORDER BY recorded_at DESC LIMIT`) | Seq Scan + sort, 4.1 ms | Index Scan, 0.11 ms |
+| | `report.list` total | Seq Scan, 2.8 ms | Index Only Scan, 0.025 ms |
+| `report_player_unread_idx (player_id) WHERE NOT was_read` | `report.count` (unread), literal and prepared | Seq Scan, 3.5 ms | Index Only Scan, 0.027 ms |
+| | `report.markAllAsRead` | Seq Scan, 3.9 ms | Bitmap Index Scan, 0.19 ms |
+| `report_troop_report_idx (report_id)` | troops of every report loaded (`loadEntity`, `syncTroops`) | Seq Scan, 6.6 ms | Bitmap Index Scan, 0.032 ms |
+| `movement_player_idx (player_id)` | `movement.list` | Seq Scan, 0.32 ms | Bitmap Index Scan, 0.034 ms |
+| | `movement.countByPlayer` | Seq Scan, 0.32 ms | Bitmap Index Scan, 0.018 ms |
+
+**Deviations from the candidate table**
+
+- **`defense (city_id, code)` left out.** It already exists as the unique constraint `defense_city_id_code_unique`.
+- **`report_troop (report_id)` added.** Every report loaded reads its troops by `report_id`, and the table had only its `id` key. In production it showed 4,166 sequential scans for 2,114 rows.
+- **Foreign keys already covered:**
+  - the queue tables, by their `(city_id | player_id, created_at)` indexes;
+  - `relic_copy`, by `relic_copy_player_idx` and `relic_copy_city_idx`;
+  - `cell_improvement`, by its primary key `(cell_id, resource)`;
+  - the `report_*` detail tables, by their `report_id` primary keys.
+- **Left out because no hot query needs them:**
+  - `report_battle (battle_id)`, read only by `listAttackerLootByBattleIds` (14 scans in production);
+  - `city`/`outpost (player_id)`, which hold a few rows per player.
+
+**Timings and locks**
+
+- On the scratch copy, migrator up / down / up took 1.17 s / 0.77 s / 1.05 s wall time, most of it `tsx` start-up.
+- The nine `CREATE INDEX` statements alone took 221 ms in total, the slowest being 59 ms (`report_troop`, 200,000 rows).
+- Production tables hold at most ~2,100 rows (`report`), so each lock lasts a few milliseconds.
+- Migrations run at boot before the HTTP server and the job workers start, so nothing writes to these tables meanwhile.
+
+### §7 Dead code
+
+**Knip before** (with this push's two new exported types):
+- 32 unused files: 30 migrations, `apps/web/src/helpers/url.ts` and `apps/web/src/reportWebVitals.ts`;
+- 3 unused dependencies and 2 unused devDependencies;
+- 2 unlisted dependencies;
+- 52 unused exports and 136 unused exported types;
+- 7 configuration hints.
+
+**Knip after:** nothing.
+
+**Removed**
+
+- **Files:** `apps/web/src/helpers/url.ts` and `apps/web/src/reportWebVitals.ts`. This also removes the 6 web type errors of `reportWebVitals.ts`: the web count goes from 49 to 43, and the other 43 are unchanged.
+- **Dependencies:**
+  - `web-vitals`;
+  - `@types/uuid` (`uuid` 14 ships its own types);
+  - `@tanstack/router-cli`: `scripts/router-generate.cjs` uses `@tanstack/router-generator` directly and nothing calls `tsr`.
+- **Added:** the unlisted `esbuild` (`apps/server/vite.config.ts` compiles the migrations with it) and `@vitest/coverage-v8` (web coverage), with the versions already installed (0.28.1, 4.1.5).
+
+**Exports and types**
+
+- Where the symbol is used in its own file, `export` was dropped: 156 declarations.
+- Where it is used nowhere, it was deleted:
+  - `ensureSystemPlayer` (deprecated);
+  - `testCityWithStock`, `isSystemUtilityBuildingCode`, `isCoreProductionBuildingCode`;
+  - `SIZE_PER_CELL`, `INITIAL_VIEWPORT_HALF_EXTENT`, `READY_HEALTH_PATH`;
+  - the `Database` alias;
+  - on the web, `RELATION_GLYPH_NAMES`, `useMarkReportAsRead` and `resetSystemPlayerObservabilityWsListenerForTests`.
+- The re-exports of the `Pending*` port types and the `*_SINGLETON_KEY` constants were removed from `adapter/job-queue/index.ts` and from the adapters.
+
+**Configuration (`knip.jsonc`)**
+
+- The file was renamed from `knip.json` so that each exception carries its reason as a comment.
+- **Server entries:**
+  - the migrations, which the Kysely migrator loads from their folder;
+  - `scripts/*`, which run with `tsx` or `node`.
+- **Web:** `scripts/*.cjs` is an entry. `src/index.tsx` comes from `index.html` through the Vite plugin, and the routes stay entries.
+- **`ignoreDependencies`:** `@fontsource/oxanium` and `tailwindcss`, both imported from `src/index.css`, which knip does not read.
+- **Removed:**
+  - the redundant `ignore` patterns (`*.spec.ts`, `*.test.ts`, `routeTree.gen.ts`);
+  - the bogus `"main": "index.js"` of `apps/server/package.json`.
+
+### Tests and checks
+
+**New tests**
+
+- `adapter/job-queue/retention.spec.ts`:
+  - the listed queues get `deleteAfterSeconds: 3600` after their `createQueue`, and the others are untouched;
+  - the old-job alignment;
+  - a second boot makes the same calls;
+  - a failed alignment still boots;
+  - the maintenance interval.
+- `adapter/logger.spec.ts`:
+  - `LOG_LEVEL` is parsed, with default `info`;
+  - the stdout level follows it, and the tick file stays at `debug`;
+  - errors are still written.
+- `app/command/gather-pulse-logs.spec.ts`:
+  - a city pulse and an outpost pulse that gather write no `info` line;
+  - other commands keep their `info` « run » line.
+- `app/event-bus.spec.ts`: pulse events go to `debug`, others to `info`.
+- `adapter/database/hot-indexes.spec.ts`: the migration's SQL, up and down.
+
+**Results**
+
+- `yarn client:build && yarn build` passes.
+- Server tests: 342 files, 2,371 passed, 2 skipped.
+- Web tests: 173 files, 1,074 passed.
+- Server `tsc`: 40 errors, the same list as before.
+- Web `tsc`: 43 errors, the previous list minus `reportWebVitals.ts`.
+- `yarn knip`: nothing reported.

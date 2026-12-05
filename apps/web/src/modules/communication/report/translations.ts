@@ -66,7 +66,7 @@ export const encounterLine = (
     : `${subject} ont été anéanties`
 }
 
-export type BattleResultKind = 'victory' | 'defeat' | 'draw'
+type BattleResultKind = 'victory' | 'defeat' | 'draw'
 
 /** A `reinforcement` perspective fought on the defender side (slice 033). */
 export const battleResultKind = ({

@@ -9,7 +9,7 @@ import { ResourceStockEntity } from '#core/resources/resource-stock/entity'
 import { Resource, WarehouseCapacity } from '#shared/resource'
 import { now } from '#shared/time'
 
-export interface OutpostGetQueryRequest {
+interface OutpostGetQueryRequest {
   player_id: string
   outpost_id: string
 }

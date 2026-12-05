@@ -11,7 +11,7 @@ import type { MovementEntity } from '#core/troop/movement/entity'
 import { WorldService } from '#core/world/service'
 import type { Coordinates } from '#core/world/value/coordinates'
 
-export interface RebaseTroopMovementParams {
+interface RebaseTroopMovementParams {
   player_id: string
   movement_id: string
   arrived_at: number

@@ -10,12 +10,12 @@ import { TechnologyCode } from '#core/technology/constant/code'
 import { TroopError } from '#core/troop/error'
 import { OngoingRecruitment } from '#core/troop/type'
 
-export interface TroopGetQueryRequest {
+interface TroopGetQueryRequest {
   troop_id: string
   player_id: string
 }
 
-export interface TroopGetQueryResponse {
+interface TroopGetQueryResponse {
   troop: TroopEntity
   cost: CountCostValue
   requirement: RequirementValue

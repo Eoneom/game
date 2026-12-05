@@ -269,7 +269,7 @@ export const registerJobWorkers = async (jobQueue: JobQueue = Factory.getJobQueu
     { includeMetadata: true },
     async (jobs) => {
       for (const job of jobs) {
-        logger.info('processing city resources gather', { job_id: job.id })
+        logger.debug('processing city resources gather', { job_id: job.id })
         await progressGatherAllCities()
       }
     }
@@ -280,7 +280,7 @@ export const registerJobWorkers = async (jobQueue: JobQueue = Factory.getJobQueu
     { includeMetadata: true },
     async (jobs) => {
       for (const job of jobs) {
-        logger.info('processing outpost resources gather', { job_id: job.id })
+        logger.debug('processing outpost resources gather', { job_id: job.id })
         await progressGatherAllPermanentOutposts()
       }
     }
@@ -338,7 +338,7 @@ export const registerJobWorkers = async (jobQueue: JobQueue = Factory.getJobQueu
     async (jobs) => {
       for (const job of jobs) {
         const tick_index = job.data?.tick_index ?? 0
-        tick_logger.info('processing system player tick', {
+        tick_logger.debug('processing system player tick', {
           job_id: job.id,
           tick_index
         })
@@ -400,7 +400,7 @@ export const registerJobWorkers = async (jobQueue: JobQueue = Factory.getJobQueu
     { includeMetadata: true },
     async (jobs) => {
       for (const job of jobs) {
-        logger.info('processing site maintenance', { job_id: job.id })
+        logger.debug('processing site maintenance', { job_id: job.id })
         await maintainSites({ at: job.startAfter.getTime() })
       }
     }
@@ -574,7 +574,7 @@ export const registerJobWorkers = async (jobQueue: JobQueue = Factory.getJobQueu
     { includeMetadata: true },
     async (jobs) => {
       for (const job of jobs) {
-        logger.info('processing world event tick', { job_id: job.id })
+        logger.debug('processing world event tick', { job_id: job.id })
         await tickWorldEvents({ at: Math.max(Date.now(), job.startAfter.getTime()) })
       }
     }

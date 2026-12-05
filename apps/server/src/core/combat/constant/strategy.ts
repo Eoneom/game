@@ -106,7 +106,7 @@ const siege_assault: RoundMultipliers = {
   5: siege_assault_round,
 }
 
-export const combat_strategy_tables: Record<CombatStrategy, RoundMultipliers | 'flat'> = {
+const combat_strategy_tables: Record<CombatStrategy, RoundMultipliers | 'flat'> = {
   [CombatStrategy.BALANCED]: 'flat',
   [CombatStrategy.OPENING_STRIKE]: opening_strike,
   [CombatStrategy.HOLD_THE_LINE]: hold_the_line,

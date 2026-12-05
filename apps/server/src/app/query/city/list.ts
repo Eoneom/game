@@ -3,7 +3,7 @@ import { CityEntity } from '#core/city/entity'
 import { CityService } from '#core/city/service'
 import { CellEntity } from '#core/world/cell/entity'
 
-export interface CityListQueryRequest {
+interface CityListQueryRequest {
   player_id: string
 }
 

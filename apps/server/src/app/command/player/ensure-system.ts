@@ -14,12 +14,12 @@ import {
 } from '#core/player/constant/system'
 import { Coordinates } from '#core/world/value/coordinates'
 
-export interface EnsureSystemPlayerResult {
+interface EnsureSystemPlayerResult {
   player_id: string
   created: boolean
 }
 
-export interface EnsureSystemPlayersResult {
+interface EnsureSystemPlayersResult {
   empires: EnsureSystemPlayerResult[]
 }
 
@@ -105,14 +105,4 @@ export async function ensureSystemPlayers(): Promise<EnsureSystemPlayersResult> 
     }
     return { empires }
   })
-}
-
-/** @deprecated Prefer `ensureSystemPlayers` — ensures Alpha only for legacy callers. */
-export async function ensureSystemPlayer(): Promise<EnsureSystemPlayerResult> {
-  const { empires } = await ensureSystemPlayers()
-  const alpha = empires[0]
-  if (!alpha) {
-    throw new Error('system:alpha-bootstrap-missing')
-  }
-  return alpha
 }

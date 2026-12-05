@@ -14,7 +14,7 @@ import { TroopService } from '#core/troop/service'
 import { id } from '#shared/identification'
 import { now } from '#shared/time'
 
-export interface RecruitTroopParams {
+interface RecruitTroopParams {
   city_id: string
   troop_code: TroopCode
   count: number

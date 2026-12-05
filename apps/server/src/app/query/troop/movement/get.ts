@@ -15,7 +15,7 @@ import {
   type MovementSiteInfo,
 } from '#app/query/troop/movement/site'
 
-export interface TroopMovementGetQueryRequest {
+interface TroopMovementGetQueryRequest {
   player_id: string
   movement_id: string
 }

@@ -10,14 +10,14 @@ import { getClientErrors } from '#communication/bug-report/error-buffer'
 const SECRET_PARAM = /token|password|secret|auth|key|session/i
 
 /** The web build id: the deployed commit (slice 062 « Nouvelle version disponible »), else `dev`. */
-export const webBuildId = (): string => {
+const webBuildId = (): string => {
   const defined = typeof __EONEOM_BUILD_ID__ === 'string' ? __EONEOM_BUILD_ID__ : ''
   const from_env = (import.meta.env as Record<string, string | undefined>).VITE_BUILD_ID ?? ''
   return defined || from_env || 'dev'
 }
 
 /** Current path and search params, without a parameter named like a token or a password, and without the hash. */
-export const currentPage = (location: Pick<Location, 'pathname' | 'search'> = window.location): string => {
+const currentPage = (location: Pick<Location, 'pathname' | 'search'> = window.location): string => {
   const params = new URLSearchParams(location.search)
   const kept = new URLSearchParams()
   params.forEach((value, key) => {

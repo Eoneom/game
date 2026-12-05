@@ -6,7 +6,7 @@ export type ProductionBuildingCode =
   | BuildingCode.CENTRAL_INDUCTOR
   | BuildingCode.WATER_PURIFIER
 
-export interface Earnings {
+interface Earnings {
   base: number
   multiplier: number
 }

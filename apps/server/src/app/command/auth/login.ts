@@ -8,12 +8,12 @@ import {
 } from '#shared/password'
 import { now } from '#shared/time'
 
-export interface LoginAuthParams {
+interface LoginAuthParams {
   player_name: string
   password: string
 }
 
-export interface LoginAuthResult {
+interface LoginAuthResult {
   token: string
 }
 

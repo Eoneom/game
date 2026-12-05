@@ -19,15 +19,33 @@ describe('AppEventBus', () => {
     bus = new AppEventBus({ logger })
   })
 
-  it('logs the event and payload when emit is called', () => {
+  it('logs the event and payload at info when emit is called', () => {
     const payload = {
       city_id: 'city-1',
-      player_id: 'player-1' 
+      player_id: 'player-1',
     }
 
-    bus.emit(AppEvent.CityResourcesGathered, payload)
+    bus.emit(AppEvent.BuildingUpgradeFinished, payload)
 
-    expect(logger.info).toHaveBeenCalledWith(AppEvent.CityResourcesGathered, { payload })
+    expect(logger.info).toHaveBeenCalledWith(AppEvent.BuildingUpgradeFinished, { payload })
+    expect(logger.debug).not.toHaveBeenCalled()
+  })
+
+  // Slice 072 §2: events emitted on every pulse stay out of the info logs.
+  it('logs the gather pulse events at debug, not info', () => {
+    bus.emit(AppEvent.CityResourcesGathered, {
+      city_id: 'city-1',
+      player_id: 'player-1',
+    })
+    bus.emit(AppEvent.OutpostResourcesGathered, {
+      outpost_id: 'outpost-1',
+      player_id: 'player-1',
+    })
+
+    expect(logger.info).not.toHaveBeenCalled()
+    expect(logger.debug).toHaveBeenCalledTimes(2)
+    expect(logger.debug).toHaveBeenCalledWith(AppEvent.CityResourcesGathered, expect.anything())
+    expect(logger.debug).toHaveBeenCalledWith(AppEvent.OutpostResourcesGathered, expect.anything())
   })
 
   it('delivers the payload to a registered listener', () => {

@@ -19,7 +19,7 @@ import {
   META_DOCK_BACKFILL_VERSION_COUNTER
 } from '#core/onboarding/constant'
 
-export interface BootstrapPlayerParams {
+interface BootstrapPlayerParams {
   city_name: string
   player_name: string
   faction_code: string
@@ -27,7 +27,7 @@ export interface BootstrapPlayerParams {
   city_first_cell?: CellEntity
 }
 
-export interface BootstrapPlayerResult {
+interface BootstrapPlayerResult {
   player_id: string
   city_id: string
 }

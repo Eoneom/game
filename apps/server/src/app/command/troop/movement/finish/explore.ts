@@ -25,13 +25,13 @@ import type { ArrivalMap } from '#core/world/fog/report'
 import { discCells } from '#core/world/fog/vision'
 import { decodePath } from '#core/world/path/encoding'
 
-export interface FinishTroopExploreMovementParams {
+interface FinishTroopExploreMovementParams {
   player_id: string
   movement_id: string
   arrived_at: number
 }
 
-export interface FinishTroopExploreMovementResult {
+interface FinishTroopExploreMovementResult {
   /** `null` while an expedition waits at its site for a choice (slice 049). */
   base_movement: MovementEntity | null
   base_arrive_at: number | null

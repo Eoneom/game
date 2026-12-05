@@ -3,7 +3,7 @@ import { webSocketUrl } from '#helpers/server-url'
 type WsEventHandler<T = unknown> = (payload: T) => void
 
 /** Game socket path; the token goes in the first message, never in the URL (slice 062). */
-export const GAME_WS_PATH = '/ws'
+const GAME_WS_PATH = '/ws'
 
 /** Close code the server sends for a missing or unknown token: reconnecting would fail the same way. */
 const UNAUTHORIZED_CLOSE_CODE = 4001

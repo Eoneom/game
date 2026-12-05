@@ -15,7 +15,7 @@ import { clearBugReportDraft, useBugReportDraft } from '#communication/bug-repor
 import { useSendBugReport } from '#communication/bug-report/hooks'
 import { IconButton } from '#ui/icon-button'
 
-export const BUG_REPORT_SENT_MESSAGE = 'Merci, rapport envoyé.'
+const BUG_REPORT_SENT_MESSAGE = 'Merci, rapport envoyé.'
 
 /**
  * « Signaler un bug » (slice 063 §1): a modal over the current page, so the page being reported stays as it was. One
