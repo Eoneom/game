@@ -6,6 +6,7 @@ import { JobQueue } from '#app/port/job-queue'
 import { Repository } from '#app/port/repository/generic'
 import { WorldEventPort } from '#app/port/world-event'
 import { AppService } from '#app/service'
+import { ProductionService } from '#app/service/production'
 import { testResourceStock } from '#app/test-support/resource-stock'
 import { testWreckageRepositories } from '#app/test-support/wreckage'
 import { ReportType } from '#core/communication/value/report-type'
@@ -157,7 +158,7 @@ describe('finishTroopCollectMovement', () => {
       non_combat_speed: 1
     })
     vi.spyOn(AppService, 'getTacticalPropulsionLevel').mockResolvedValue(0)
-    vi.spyOn(AppService, 'getCityWarehousesCapacity').mockResolvedValue({
+    vi.spyOn(ProductionService, 'getCityWarehousesCapacity').mockResolvedValue({
       plastic: 10_000,
       mushroom: 10_000,
     })

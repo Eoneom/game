@@ -1,5 +1,5 @@
 import { Factory } from '#adapter/factory'
-import { AppService } from '#app/service'
+import { ProductionService } from '#app/service/production'
 import {
   allianceIds,
   fullMilitiaOf,
@@ -74,11 +74,11 @@ async function buildOccupationView({
     repository.player.get(occupation.occupier_player_id),
     repository.occupation.getSettlementState(ref),
     occupation.location_kind === 'city'
-      ? AppService.getCityEarningsBySecond({
+      ? ProductionService.getCityEarningsBySecond({
         city_id: occupation.location_id,
         player_id: occupation.owner_player_id,
       })
-      : AppService.getOutpostEarningsBySecond({ outpost_id: occupation.location_id }),
+      : ProductionService.getOutpostEarningsBySecond({ outpost_id: occupation.location_id }),
   ])
   const resistance = resistanceAt({
     occupation,

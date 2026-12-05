@@ -1,5 +1,6 @@
 import { Factory } from '#adapter/factory'
 import { AppService } from '#app/service'
+import { ProductionService } from '#app/service/production'
 import { WorldCellCache } from '#app/query/world/world-cells'
 import { BuildingListQuery } from '#query/building/list'
 import { CityGetQuery } from '#query/city/get'
@@ -351,7 +352,7 @@ export async function collectAiState({
   ] = await Promise.all([
     new TechnologyListQuery().run({ player_id }),
     new OutpostListQuery().run({ player_id }),
-    AppService.getOutpostWarehousesCapacity({ player_id }),
+    ProductionService.getOutpostWarehousesCapacity({ player_id }),
     repository.movement.list({ player_id }),
     AppService.getMovementCapacity({ player_id }),
     repository.map_knowledge.get(player_id),

@@ -34,7 +34,10 @@ import { GuildError } from '#core/guild/error'
 import type { GuildCode } from '#core/guild/constant/code'
 import type { FactionCode } from '#core/faction/constant/code'
 import { guildName } from '#content/guilds/index'
-import { GuildService } from '#core/guild/service'
+import {
+  GuildService,
+  NEUTRAL_GUILD_BONUSES,
+} from '#core/guild/service'
 import type { GuildBonuses } from '#core/guild/type'
 import { TechnologyCode } from '#core/technology/constant/code'
 import { TroopCode } from '#core/troop/constant/code'
@@ -74,6 +77,38 @@ export class EngineGuildPort implements GuildPort {
       ])),
       at: now(),
     })
+  }
+
+  async bonusesOf({
+    players,
+    at,
+  }: { players: { player_id: string, technology_levels: Partial<Record<TechnologyCode, number>> }[], at: number }): Promise<Map<string, GuildBonuses>> {
+    const memberships = new Map((await Factory.getRepository().guild.listMemberships(players.map(({ player_id }) => player_id)))
+      .map(membership => [
+        membership.player_id,
+        membership,
+      ]))
+    return new Map(players.map(({
+      player_id,
+      technology_levels,
+    }) => {
+      const membership = memberships.get(player_id)
+      return [
+        player_id,
+        membership
+          ? GuildService.bonuses({
+            membership,
+            technology_levels: membership.guild_code === null
+              ? {}
+              : Object.fromEntries(GUILD_TECHNOLOGY_CODES.map(code => [
+                code,
+                technology_levels[code] ?? 0,
+              ])),
+            at,
+          })
+          : NEUTRAL_GUILD_BONUSES,
+      ]
+    }))
   }
 
   async membershipOf({ player_id }: { player_id: string }): Promise<{ faction_code: FactionCode, guild_code: GuildCode | null }> {

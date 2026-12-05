@@ -1,6 +1,7 @@
 import { Factory } from '#adapter/factory'
 import { nextTroopRecruitProgressAt } from '#app/scheduling/troop-recruit'
 import { AppService } from '#app/service'
+import { RequirementLevelsService } from '#app/service/requirement'
 import { BuildingCode } from '#core/building/constant/code'
 import { CityError } from '#core/city/error'
 import { DefenseCode } from '#core/defense/constant/code'
@@ -62,7 +63,7 @@ export async function startDefenseBuild({
       city_id,
       code: BuildingCode.CITY_WALL,
     }),
-    AppService.getDefenseRequirementLevels({
+    RequirementLevelsService.getDefenseRequirementLevels({
       city_id,
       player_id,
       defense_code,

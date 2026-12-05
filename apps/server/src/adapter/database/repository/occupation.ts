@@ -18,6 +18,7 @@ import type {
   OccupationEndReason,
   OccupationLocationKind,
   OccupationPolicy,
+  TributeStock,
 } from '#core/occupation/constant'
 import type { Occupation } from '#core/occupation/entity'
 import type {
@@ -26,9 +27,10 @@ import type {
 } from '#core/occupation/report'
 import { OutpostType } from '#core/outpost/constant/type'
 import type { TroopCode } from '#core/troop/constant/code'
-import type {
-  Kysely,
-  Selectable,
+import {
+  type Kysely,
+  type Selectable,
+  sql,
 } from 'kysely'
 
 const toOccupation = (row: Selectable<DB['occupation']>): Occupation => ({
@@ -131,6 +133,49 @@ export class PostgresOccupationRepository implements OccupationRepository {
       .orderBy('started_at')
       .execute()
     return rows.map(toOccupation)
+  }
+
+  async listOpenByOwners(player_ids: string[]): Promise<Occupation[]> {
+    if (player_ids.length === 0) {
+      return []
+    }
+    const rows = await this.db
+      .selectFrom('occupation')
+      .selectAll()
+      .where('owner_player_id', 'in', player_ids)
+      .where('ended_at', 'is', null)
+      .orderBy('started_at')
+      .execute()
+    return rows.map(toOccupation)
+  }
+
+  async listOpenAt(places: SettlementRef[]): Promise<Occupation[]> {
+    if (places.length === 0) {
+      return []
+    }
+    // City and outpost ids are uuids: the id alone picks the place; the kind is checked on the rows.
+    const wanted = new Set(places.map(place => `${place.kind}:${place.id}`))
+    const rows = await this.db
+      .selectFrom('occupation')
+      .selectAll()
+      .where('location_id', 'in', places.map(place => place.id))
+      .where('ended_at', 'is', null)
+      .execute()
+    return rows.map(toOccupation).filter(occupation => wanted.has(`${occupation.location_kind}:${occupation.location_id}`))
+  }
+
+  async saveTributes(rows: { id: string, tribute: TributeStock }[]): Promise<void> {
+    if (rows.length === 0) {
+      return
+    }
+    const values = sql.join(rows.map(row => sql`(${row.id}::uuid, ${row.tribute.plastic}::double precision, ${row.tribute.mushroom}::double precision, ${row.tribute.plasma}::double precision, ${row.tribute.water}::double precision)`))
+    await sql`update occupation set
+      tribute_plastic = collected.plastic,
+      tribute_mushroom = collected.mushroom,
+      tribute_plasma = collected.plasma,
+      tribute_water = collected.water
+    from (values ${values}) as collected (id, plastic, mushroom, plasma, water)
+    where occupation.id = collected.id`.execute(this.db)
   }
 
   async save(occupation: Occupation): Promise<void> {

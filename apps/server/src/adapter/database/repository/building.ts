@@ -83,6 +83,18 @@ export class PostgresBuildingRepository
     ]))
   }
 
+  async listByCityIds(city_ids: string[]): Promise<BuildingEntity[]> {
+    if (city_ids.length === 0) {
+      return []
+    }
+    const rows = await this.db
+      .selectFrom('building')
+      .selectAll()
+      .where('city_id', 'in', city_ids)
+      .execute()
+    return rows.map(row => this.buildFromRow(row))
+  }
+
   async list({
     city_id,
     codes

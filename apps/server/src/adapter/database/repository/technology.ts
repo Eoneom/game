@@ -38,6 +38,18 @@ export class PostgresTechnologyRepository
     return rows.map(row => this.buildFromRow(row))
   }
 
+  async listByPlayerIds(player_ids: string[]): Promise<TechnologyEntity[]> {
+    if (player_ids.length === 0) {
+      return []
+    }
+    const rows = await this.db
+      .selectFrom('technology')
+      .selectAll()
+      .where('player_id', 'in', player_ids)
+      .execute()
+    return rows.map(row => this.buildFromRow(row))
+  }
+
   async get(query: { player_id: string; code: TechnologyCode }): Promise<TechnologyEntity> {
     const row = await this.db
       .selectFrom('technology')

@@ -1,5 +1,6 @@
 import { Factory } from '#adapter/factory'
 import { AppService } from '#app/service'
+import { ProductionService } from '#app/service/production'
 import type { GuildTransportOutcome } from '#app/port/guild'
 import type { SpyReportEntry } from '#app/port/repository/report'
 import { planMovementRoute } from '#app/command/troop/movement/route'
@@ -67,7 +68,7 @@ async function depositInCity(city_id: string, resources: Resource): Promise<{ de
     warehouses_capacity,
   ] = await Promise.all([
     repository.resource_stock.getByCellId({ cell_id: city.cell_id }),
-    AppService.getCityWarehousesCapacity({ city_id }),
+    ProductionService.getCityWarehousesCapacity({ city_id }),
   ])
   const {
     stock: updated,

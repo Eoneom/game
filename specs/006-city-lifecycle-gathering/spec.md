@@ -32,17 +32,17 @@ Handler validation uses `RequestError` for missing ids/names where applicable (`
 | `city:no-settler-available` | No settler stack on target cell |
 | `city:cannot-settle-on-permanent-outpost` | Permanent outpost blocks settle |
 
-Tests: `apps/server/src/web/handler/city/{list,get,settle}.spec.ts`, `apps/server/src/app/command/city/settle.spec.ts`, `apps/server/src/app/command/city/gather.spec.ts`, `apps/server/src/app/query/city/*.spec.ts`.
+Tests: `apps/server/src/web/handler/city/{list,get,settle}.spec.ts`, `apps/server/src/app/command/city/settle.spec.ts`, `apps/server/src/app/command/gather/pulse.spec.ts`, `apps/server/src/app/command/gather-parity.spec.ts`, `apps/server/src/app/query/city/*.spec.ts`.
 
 ## Background jobs
 
 | Queue | Worker | Behavior |
 | --- | --- | --- |
-| `city.resources.gather` | `progressGatherAllCities` | For each city, runs `cityGather`; reschedules self on `CITY_RESOURCES_GATHER_INTERVAL_MS` |
+| `city.resources.gather` | `progressGatherAllCities` | Gathers every city in one bulk pass (since [`072`](../072-performance-and-quality/spec.md) §4); reschedules self on `CITY_RESOURCES_GATHER_INTERVAL_MS` |
 
 Boot: `index.ts` calls `ensureCityResourcesGatherScheduled`. Worker registration: `adapter/job-queue/register-workers.ts`.
 
-`cityGather` loads city, cell, resource stock; computes earnings via `AppService.getCityEarningsBySecond`; applies `ResourcesService.gatherResourceStock` (plasma and water uncapped; plastic/mushroom capped, and a stock already above capacity gains nothing and never shrinks, slice [`035`](../035-faction-exchange/spec.md)); persists stock; emits `AppEvent.CityResourcesGathered` when stock changes.
+Since [`072`](../072-performance-and-quality/spec.md) §4 the per-city `cityGather` command is gone. `progressGatherAllCities` loads the production inputs of every city once with `loadCityProductionInputs` (`app/service/production.ts`), and the stocks with `resource_stock.listByCellIds`. It computes earnings with the pure `cityEarningsPerSecond` and capacity with `cityWarehousesCapacity` (`core/production/city.ts`). `gatherSettlements` (`app/command/gather/pulse.ts`) applies `ResourcesService.gatherResourceStock` (plasma and water uncapped; plastic/mushroom capped, and a stock already above capacity gains nothing and never shrinks, slice [`035`](../035-faction-exchange/spec.md)); takes the occupation tribute (070); writes every changed stock with one `resource_stock.updateMany`; and emits `AppEvent.CityResourcesGathered` when the stock changes. HTTP reads use `ProductionService` (same loader, one city).
 
 ## Domain rules
 
@@ -74,7 +74,8 @@ The cell repository returns **effective** coefficients (`min(3.5, base + bonus)`
 | Area | Paths |
 | --- | --- |
 | Core | `apps/server/src/core/city/` |
-| Commands | `apps/server/src/app/command/city/{gather,settle,progress-gather-all}.ts` |
+| Commands | `apps/server/src/app/command/city/{settle,progress-gather-all}.ts`, `apps/server/src/app/command/gather/pulse.ts` |
+| Production | `apps/server/src/core/production/`, `apps/server/src/app/service/production.ts` |
 | Queries | `apps/server/src/app/query/city/` |
 | Jobs | `apps/server/src/adapter/job-queue/city/gather.ts` |
 | HTTP | `apps/server/src/web/handler/city/` |

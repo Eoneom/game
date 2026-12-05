@@ -1,5 +1,6 @@
 import { GenericQuery } from '#query/generic'
 import { AppService } from '#app/service'
+import { ProductionService } from '#app/service/production'
 import { Resource, WarehouseCapacity } from '#shared/resource'
 import { now } from '#shared/time'
 import { CellEntity } from '#core/world/cell/entity'
@@ -7,7 +8,6 @@ import { CityEntity } from '#core/city/entity'
 import { CityError } from '#core/city/error'
 import { ResourcesService } from '#core/resources/service'
 import { ResourceStockEntity } from '#core/resources/resource-stock/entity'
-import { BuildingCode } from '#core/building/constant/code'
 import type { RelicProductionLine } from '#core/relic/modifiers'
 
 interface CityGetQueryRequest {
@@ -57,37 +57,23 @@ export class CityGetQuery extends GenericQuery<CityGetQueryRequest, CityGetQuery
     }
 
     const [
-      production,
-      cell,
+      {
+        cell,
+        breakdown: production,
+        energy_consumption: energy_consumption_breakdown,
+        energy: energy_breakdown,
+        warehouses_capacity,
+      },
       maximum_building_levels,
-      warehouses_capacity,
       building_levels_used,
-      solar_panel_level,
-      energy_consumption_breakdown,
     ] = await Promise.all([
-      AppService.getCityProductionBreakdown({
+      ProductionService.getCityProduction({
         city_id: city.id,
         player_id
       }),
-      this.repository.cell.getById(city.cell_id),
       AppService.getCityMaximumBuildingLevels({ city_id: city.id }),
-      AppService.getCityWarehousesCapacity({ city_id: city.id }),
       this.repository.building.getTotalLevels({ city_id: city.id }),
-      this.repository.building.getLevel({
-        city_id: city.id,
-        code: BuildingCode.SOLAR_PANEL,
-      }),
-      AppService.getCityEnergyConsumptionBreakdown({
-        city_id: city.id,
-        player_id
-      }),
     ])
-
-    const energy_breakdown = await AppService.getCityEnergyBreakdown({
-      city_id: city.id,
-      player_id,
-      solar_panel_level,
-    })
 
     const stock_row = await this.repository.resource_stock.getByCellId({ cell_id: cell.id })
 

@@ -2,23 +2,12 @@ import { Factory } from '#adapter/factory'
 import type { JobQueue } from '#adapter/job-queue/job-queue'
 import { AppEventBus } from '#app/event-bus'
 import type { AppLogger } from '#app/port/logger'
-import { Repository } from '#app/port/repository/generic'
-import { AppService } from '#app/service'
+import { ProductionWorld } from '#app/test-support/production-world'
 import { progressGatherAllCities } from '#command/city/progress-gather-all'
 import { progressGatherAllPermanentOutposts } from '#command/outpost/progress-gather-all'
 import { runCommand } from '#command/run'
-import {
-  STARTING_MUSHROOM,
-  STARTING_PLASTIC
-} from '#core/city/constant'
-import { CityEntity } from '#core/city/entity'
-import { OutpostType } from '#core/outpost/constant/type'
-import { OutpostEntity } from '#core/outpost/entity'
-import { id } from '#shared/identification'
-import {
-  testCityCell,
-  testResourceStock
-} from '../test-support/resource-stock'
+import { BuildingCode } from '#core/building/constant/code'
+import { TroopCode } from '#core/troop/constant/code'
 
 type Line = { level: 'error' | 'warn' | 'info' | 'debug', component: string, message: string }
 
@@ -55,11 +44,15 @@ const recordLines = (): Line[] => {
 }
 
 describe('gather pulse logs (slice 072 §2)', () => {
-  const player_id = id()
   let lines: Line[]
+  let world: ProductionWorld
   let job_queue: { scheduleCityResourcesGather: ReturnType<typeof vi.fn>, scheduleOutpostResourcesGather: ReturnType<typeof vi.fn> }
 
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: [ 'Date' ] })
+    vi.setSystemTime(60_000)
+    world = new ProductionWorld()
+    world.install()
     lines = recordLines()
     job_queue = {
       scheduleCityResourcesGather: vi.fn().mockResolvedValue('job'),
@@ -69,107 +62,64 @@ describe('gather pulse logs (slice 072 §2)', () => {
   })
 
   afterEach(() => {
+    vi.useRealTimers()
     vi.restoreAllMocks()
   })
 
   it('a city pulse that gathers writes no info line', async () => {
-    const city_cell = testCityCell({ cell_id: id() })
-    const city = CityEntity.initCity({
-      name: 'dummy',
-      player_id,
-      cell_id: city_cell.id,
-    })
-    const stock = testResourceStock({
-      cell_id: city_cell.id,
-      plastic: STARTING_PLASTIC,
-      mushroom: STARTING_MUSHROOM,
-      plasma: 0,
-      last_plastic_gather: 0,
-      last_mushroom_gather: 0,
-    })
-    const updateOne = vi.fn().mockResolvedValue(undefined)
-    vi.spyOn(Factory, 'getRepository').mockReturnValue({
-      city: {
-        listAll: vi.fn().mockResolvedValue([ city ]),
-        get: vi.fn().mockResolvedValue(city),
+    const player = world.addPlayer({ name: 'alpha' })
+    world.addCity({
+      player,
+      name: 'city',
+      at: {
+        x: 1,
+        y: 1,
       },
-      cell: { getById: vi.fn().mockResolvedValue(city_cell) },
-      resource_stock: {
-        getByCellId: vi.fn().mockResolvedValue(stock),
-        updateOne,
+      buildings: {
+        [BuildingCode.MUSHROOM_FARM]: 2,
+        [BuildingCode.RECYCLING_PLANT]: 2,
+        [BuildingCode.SOLAR_PANEL]: 3,
       },
-    } as unknown as Repository)
-    vi.spyOn(AppService, 'getCityEarningsBySecond').mockResolvedValue({
-      plastic: 100,
-      mushroom: 100,
-      plasma: 0,
-    })
-    vi.spyOn(AppService, 'getCityWarehousesCapacity').mockResolvedValue({
-      plastic: 30000,
-      mushroom: 30000,
-      plasma: 0,
+      gathered_at: 0,
     })
 
     await progressGatherAllCities()
 
-    expect(updateOne).toHaveBeenCalledTimes(1)
+    expect(world.callCount('resource_stock.updateMany')).toBe(1)
     expect(job_queue.scheduleCityResourcesGather).toHaveBeenCalledTimes(1)
     expect(lines.filter(line => line.level === 'info')).toEqual([])
-    // The pulse is still traceable at debug: run lines, the summary line and the event.
+    // The pulse is still traceable at debug: the run line, the summary lines and the event.
     expect(lines.map(line => `${line.component} ${line.message}`)).toEqual(expect.arrayContaining([
       'app:command:city:progress-gather-all run',
       'app:command:city:progress-gather-all gathering resources for all cities',
-      'app:command:city:gather run',
+      'app:command:city:progress-gather-all resources gathered',
       'event-bus city:resources-gathered',
     ]))
   })
 
   it('an outpost pulse that gathers writes no info line', async () => {
-    const cell = testCityCell({ cell_id: id() })
-    const outpost = OutpostEntity.create({
-      id: id(),
-      player_id,
-      cell_id: cell.id,
-      type: OutpostType.PERMANENT,
-    })
-    const stock = testResourceStock({
-      cell_id: cell.id,
-      plastic: 100,
-      mushroom: 200,
-      plasma: 0,
-      last_plastic_gather: 0,
-      last_mushroom_gather: 0,
-    })
-    const updateOne = vi.fn().mockResolvedValue(undefined)
-    vi.spyOn(Factory, 'getRepository').mockReturnValue({
-      outpost: {
-        listPermanent: vi.fn().mockResolvedValue([ outpost ]),
-        getById: vi.fn().mockResolvedValue(outpost),
+    const player = world.addPlayer({ name: 'alpha' })
+    world.addOutpost({
+      player,
+      at: {
+        x: 2,
+        y: 2,
       },
-      cell: { getById: vi.fn().mockResolvedValue(cell) },
-      resource_stock: {
-        getByCellId: vi.fn().mockResolvedValue(stock),
-        updateOne,
+      troops: {
+        [TroopCode.FARMER]: 10,
+        [TroopCode.RECYCLER]: 10,
       },
-    } as unknown as Repository)
-    vi.spyOn(AppService, 'getOutpostEarningsBySecond').mockResolvedValue({
-      plastic: 100,
-      mushroom: 100,
-      plasma: 0,
-    })
-    vi.spyOn(AppService, 'getOutpostWarehousesCapacity').mockResolvedValue({
-      plastic: 2000,
-      mushroom: 1500,
-      plasma: 0,
+      gathered_at: 0,
     })
 
     await progressGatherAllPermanentOutposts()
 
-    expect(updateOne).toHaveBeenCalledTimes(1)
+    expect(world.callCount('resource_stock.updateMany')).toBe(1)
     expect(job_queue.scheduleOutpostResourcesGather).toHaveBeenCalledTimes(1)
     expect(lines.filter(line => line.level === 'info')).toEqual([])
     expect(lines.map(line => `${line.component} ${line.message}`)).toEqual(expect.arrayContaining([
-      'app:command:outpost:gather run',
+      'app:command:outpost:progress-gather-all run',
+      'app:command:outpost:progress-gather-all resources gathered',
       'event-bus outpost:resources-gathered',
     ]))
   })
@@ -178,7 +128,7 @@ describe('gather pulse logs (slice 072 §2)', () => {
     vi.spyOn(Factory, 'runInTransaction').mockImplementation(fn => fn())
 
     await runCommand('building:upgrade', async () => undefined)
-    await runCommand('city:gather', async () => undefined, { pulse: true })
+    await runCommand('city:progress-gather-all', async () => undefined, { pulse: true })
 
     expect(lines).toEqual([
       {
@@ -188,7 +138,7 @@ describe('gather pulse logs (slice 072 §2)', () => {
       },
       {
         level: 'debug',
-        component: 'app:command:city:gather',
+        component: 'app:command:city:progress-gather-all',
         message: 'run',
       },
     ])

@@ -1,6 +1,7 @@
 import type { MockInstance } from 'vitest'
 import { BuildingGetQuery } from '#app/query/building/get'
 import { AppService } from '#app/service'
+import { ProductionService } from '#app/service/production'
 import { Factory } from '#adapter/factory'
 import { Repository } from '#app/port/repository/generic'
 import { BuildingEntity } from '#core/building/entity'
@@ -82,7 +83,7 @@ describe('BuildingGetQuery', () => {
     }
     vi.spyOn(Factory, 'getRepository').mockReturnValue(repository as unknown as Repository)
     vi.spyOn(Factory, 'getJobQueue').mockReturnValue({ getPendingBuildingUpgrade: vi.fn().mockResolvedValue(null) } as unknown as import('#app/port/job-queue').JobQueue)
-    vi.spyOn(AppService, 'getCityEnergyConsumptionBreakdown').mockResolvedValue({
+    vi.spyOn(ProductionService, 'getCityEnergyConsumptionBreakdown').mockResolvedValue({
       energy_consumption: 60,
       non_production_consumption: 60,
       production_consumption: 0,
@@ -273,7 +274,7 @@ describe('BuildingGetQuery', () => {
   })
 
   it('returns energy upgrade warning when projected consumption exceeds supply', async () => {
-    vi.spyOn(AppService, 'getCityEnergyConsumptionBreakdown').mockResolvedValue({
+    vi.spyOn(ProductionService, 'getCityEnergyConsumptionBreakdown').mockResolvedValue({
       energy_consumption: 60,
       non_production_consumption: 60,
       production_consumption: 0,
@@ -374,12 +375,12 @@ describe('BuildingGetQuery', () => {
       level: 1
     })
     vi.mocked(repository.building.getInCity).mockResolvedValue(inductor)
-    vi.spyOn(AppService, 'getProductionTechnologyMultipliers').mockResolvedValue({
+    vi.spyOn(ProductionService, 'getProductionTechnologyMultipliers').mockResolvedValue({
       plastic: 1,
       mushroom: 1,
       plasma: 1.5
     })
-    vi.spyOn(AppService, 'getProductionFactionMultipliers').mockResolvedValue({
+    vi.spyOn(ProductionService, 'getProductionFactionMultipliers').mockResolvedValue({
       plastic: 1,
       mushroom: 1,
       plasma: 1,
@@ -403,13 +404,13 @@ describe('BuildingGetQuery', () => {
       level: 3
     })
     vi.mocked(repository.building.getInCity).mockResolvedValue(farm)
-    vi.spyOn(AppService, 'getProductionTechnologyMultipliers').mockResolvedValue({
+    vi.spyOn(ProductionService, 'getProductionTechnologyMultipliers').mockResolvedValue({
       plastic: 1,
       mushroom: 1.2,
       plasma: 1,
       water: 1
     })
-    vi.spyOn(AppService, 'getProductionFactionMultipliers').mockResolvedValue({
+    vi.spyOn(ProductionService, 'getProductionFactionMultipliers').mockResolvedValue({
       plastic: 0.9,
       mushroom: 1.1,
       plasma: 1,

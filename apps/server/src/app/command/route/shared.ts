@@ -1,6 +1,7 @@
 import { Factory } from '#adapter/factory'
 import { OccupationError } from '#core/occupation/error'
 import { AppService } from '#app/service'
+import { ProductionService } from '#app/service/production'
 import { CityError } from '#core/city/error'
 import { AppEvent } from '#core/events'
 import { ExchangeService } from '#core/exchange/service'
@@ -240,8 +241,8 @@ export async function availableRouteCarriers({
 /** Warehouses of the city or outpost (`water` absent = unlimited). */
 export async function endpointWarehouses(endpoint: ResolvedRouteEndpoint): Promise<WarehouseCapacity> {
   return endpoint.endpoint.kind === 'city'
-    ? AppService.getCityWarehousesCapacity({ city_id: endpoint.endpoint.id })
-    : AppService.getOutpostWarehousesCapacity({ player_id: endpoint.owner_player_id })
+    ? ProductionService.getCityWarehousesCapacity({ city_id: endpoint.endpoint.id })
+    : ProductionService.getOutpostWarehousesCapacity({ player_id: endpoint.owner_player_id })
 }
 
 /**

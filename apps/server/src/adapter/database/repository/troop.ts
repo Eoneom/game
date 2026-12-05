@@ -88,6 +88,19 @@ export class PostgresTroopRepository
     return rows.map(row => this.buildFromRow(row))
   }
 
+  async listByCellIds(cell_ids: string[]): Promise<TroopEntity[]> {
+    if (cell_ids.length === 0) {
+      return []
+    }
+    const rows = await this.db
+      .selectFrom('troop')
+      .selectAll()
+      .where('cell_id', 'in', cell_ids)
+      .execute()
+
+    return rows.map(row => this.buildFromRow(row))
+  }
+
   async getInCell({
     cell_id,
     player_id,

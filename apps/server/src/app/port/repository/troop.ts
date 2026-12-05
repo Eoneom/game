@@ -9,6 +9,8 @@ export type TroopRepository = GenericRepository<TroopEntity> & {
   listInCell(query: { cell_id: string, player_id: string }): Promise<TroopEntity[]>
   /** Every player's troops on a cell, reinforcements included (battle snapshot, system AI scoring). */
   listAllInCell(query: { cell_id: string }): Promise<TroopEntity[]>
+  /** Every player's troops on these cells in one query (outpost gathering pulse, slice 072). */
+  listByCellIds(cell_ids: string[]): Promise<TroopEntity[]>
   /** The player's own stack of `code` on a cell (several players can hold the same code there, slice 033). */
   getInCell(query: { cell_id: string, player_id: string, code: TroopCode }): Promise<TroopEntity>
 

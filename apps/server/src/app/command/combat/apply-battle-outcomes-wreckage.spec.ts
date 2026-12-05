@@ -7,6 +7,7 @@ import { JobQueue } from '#app/port/job-queue'
 import { Repository } from '#app/port/repository/generic'
 import { WorldEventPort } from '#app/port/world-event'
 import { AppService } from '#app/service'
+import { ProductionService } from '#app/service/production'
 import {
   testCityCell,
   testResourceStock
@@ -146,7 +147,7 @@ describe('applyBattleOutcomes wreckage (slice 048)', () => {
     } as unknown as JobQueue)
     vi.spyOn(Factory, 'getWorldEventPort').mockReturnValue({ onWreckageEmptied } as unknown as WorldEventPort)
     vi.spyOn(AppService, 'getTacticalPropulsionLevel').mockResolvedValue(0)
-    vi.spyOn(AppService, 'getCityWarehousesCapacity').mockResolvedValue({
+    vi.spyOn(ProductionService, 'getCityWarehousesCapacity').mockResolvedValue({
       plastic: warehouse,
       mushroom: warehouse,
     })

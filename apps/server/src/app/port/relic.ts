@@ -30,6 +30,8 @@ export interface RelicCaptureResult {
 export interface RelicPort {
   /** Every effect applying to the player now: passives (and drawbacks) of awake held copies, and live active effects. */
   activeEffects(args: { player_id: string, at: number }): Promise<ActiveRelicEffect[]>
+  /** `activeEffects` of several players at once, with a fixed number of queries (gathering pulse, slice 072). */
+  activeEffectsOf(args: { player_ids: string[], at: number }): Promise<Map<string, ActiveRelicEffect[]>>
   /** Relics held in a city when a spy arrives (tier ≥ 3); records them as seen by the spy's owner. */
   revealToSpy(args: { city_id: string, spy_player_id: string, at: number }): Promise<{ code: RelicCode, name: string }[]>
   /** Theft roll of every copy held (or rebuilt) in a captured city, after the ownership transfer. */

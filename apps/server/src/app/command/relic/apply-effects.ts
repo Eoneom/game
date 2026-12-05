@@ -7,7 +7,7 @@ import {
 } from '#app/command/relic/shared'
 import { spawnSite } from '#app/command/site/spawn'
 import { WorldCellCache } from '#app/query/world/world-cells'
-import { AppService } from '#app/service'
+import { ProductionService } from '#app/service/production'
 import type {
   RelicEffect,
   RelicPowerDefinition,
@@ -122,7 +122,7 @@ export async function applyInstantEffects({
   for (const effect of effects) {
     switch (effect.kind) {
     case 'grant_resources': {
-      const earnings = await AppService.getCityEarningsBySecond({
+      const earnings = await ProductionService.getCityEarningsBySecond({
         city_id,
         player_id,
       })
@@ -141,7 +141,7 @@ export async function applyInstantEffects({
           water: 0,
           [effect.resource]: amount,
         },
-        warehouses_capacity: await AppService.getCityWarehousesCapacity({ city_id }),
+        warehouses_capacity: await ProductionService.getCityWarehousesCapacity({ city_id }),
       })
       await repository.resource_stock.updateOne(next)
       summary.resources[effect.resource] = (summary.resources[effect.resource] ?? 0) + deposited[effect.resource]

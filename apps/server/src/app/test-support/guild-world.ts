@@ -4,7 +4,7 @@ import { EngineGuildPort } from '#adapter/guild/engine'
 import type { JobQueue } from '#app/port/job-queue'
 import type { GuildJobFilter } from '#app/port/repository/guild'
 import type { Repository } from '#app/port/repository/generic'
-import { AppService } from '#app/service'
+import { ProductionService } from '#app/service/production'
 import { CityEntity } from '#core/city/entity'
 import type { ReportEntity } from '#core/communication/report/entity'
 import { FactionCode } from '#core/faction/constant/code'
@@ -124,7 +124,7 @@ export class GuildWorld {
 
   install(): void {
     Factory.setGuildPort(new EngineGuildPort())
-    vi.spyOn(AppService, 'getCityWarehousesCapacity').mockResolvedValue({
+    vi.spyOn(ProductionService, 'getCityWarehousesCapacity').mockResolvedValue({
       plastic: 1_000_000,
       mushroom: 1_000_000,
       plasma: 1_000_000,

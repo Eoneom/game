@@ -2,7 +2,7 @@ import type { MockInstance } from 'vitest'
 import { researchTechnology } from './research'
 import { Factory } from '#adapter/factory'
 import { JobQueue } from '#app/port/job-queue'
-import { AppService } from '#app/service'
+import { RequirementLevelsService } from '#app/service/requirement'
 import { Repository } from '#app/port/repository/generic'
 import { BuildingCode } from '#core/building/constant/code'
 import { BuildingEntity } from '#core/building/entity'
@@ -97,7 +97,7 @@ describe('researchTechnology', () => {
       getPendingTechnologyResearch,
       scheduleTechnologyResearchFinish
     } as unknown as JobQueue)
-    vi.spyOn(AppService, 'getTechnologyRequirementLevels').mockResolvedValue({
+    vi.spyOn(RequirementLevelsService, 'getTechnologyRequirementLevels').mockResolvedValue({
       building: { [BuildingCode.RESEARCH_LAB]: 1 },
       technology: {}
     })
@@ -189,7 +189,7 @@ describe('researchTechnology', () => {
   })
 
   it('should prevent player to research if building requirements are not met', async () => {
-    vi.spyOn(AppService, 'getTechnologyRequirementLevels').mockResolvedValue({
+    vi.spyOn(RequirementLevelsService, 'getTechnologyRequirementLevels').mockResolvedValue({
       building: {},
       technology: {}
     })
@@ -215,7 +215,7 @@ describe('researchTechnology', () => {
       level: 2,
     })
     repository.technology.get = vi.fn().mockResolvedValue(technology_at_level_2)
-    vi.spyOn(AppService, 'getTechnologyRequirementLevels').mockResolvedValue({
+    vi.spyOn(RequirementLevelsService, 'getTechnologyRequirementLevels').mockResolvedValue({
       building: { [BuildingCode.RESEARCH_LAB]: 2 },
       technology: {}
     })
@@ -241,7 +241,7 @@ describe('researchTechnology', () => {
       level: 2,
     })
     repository.technology.get = vi.fn().mockResolvedValue(technology_at_level_2)
-    vi.spyOn(AppService, 'getTechnologyRequirementLevels').mockResolvedValue({
+    vi.spyOn(RequirementLevelsService, 'getTechnologyRequirementLevels').mockResolvedValue({
       building: { [BuildingCode.RESEARCH_LAB]: 3 },
       technology: {}
     })

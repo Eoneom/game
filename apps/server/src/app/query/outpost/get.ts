@@ -1,5 +1,5 @@
 import { GenericQuery } from '#query/generic'
-import { AppService } from '#app/service'
+import { ProductionService } from '#app/service/production'
 import { OutpostEntity } from '#core/outpost/entity'
 import { OutpostError } from '#core/outpost/error'
 import { OutpostType } from '#core/outpost/constant/type'
@@ -48,9 +48,9 @@ export class OutpostGetQuery extends GenericQuery<OutpostGetQueryRequest, Outpos
       warehouses_capacity
     ] = await Promise.all([
       this.repository.cell.getById(outpost.cell_id),
-      AppService.getOutpostProductionBreakdown({ outpost_id }),
+      ProductionService.getOutpostProductionBreakdown({ outpost_id }),
       this.repository.resource_stock.getByCellId({ cell_id: outpost.cell_id }),
-      AppService.getOutpostWarehousesCapacity({ player_id })
+      ProductionService.getOutpostWarehousesCapacity({ player_id })
     ])
 
     let resource_stock = stock_row

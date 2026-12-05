@@ -7,6 +7,7 @@ import { Repository } from '#app/port/repository/generic'
 import { JobQueue } from '#app/port/job-queue'
 import type { ObjectiveRecorder } from '#app/port/objective-recorder'
 import { AppService } from '#app/service'
+import { ProductionService } from '#app/service/production'
 import {
   testCityCell,
   testResourceStock,
@@ -157,7 +158,7 @@ describe('applyBattleOutcomes horde branch (slice 053)', () => {
       scheduleTroopMovementFinish: vi.fn(),
     } as unknown as JobQueue)
     vi.spyOn(AppService, 'getRelicEffects').mockResolvedValue([])
-    vi.spyOn(AppService, 'getCityWarehousesCapacity').mockResolvedValue({
+    vi.spyOn(ProductionService, 'getCityWarehousesCapacity').mockResolvedValue({
       plastic: 1_000_000,
       mushroom: 1_000_000,
     })

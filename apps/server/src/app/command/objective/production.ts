@@ -1,5 +1,5 @@
 import { Factory } from '#adapter/factory'
-import { AppService } from '#app/service'
+import { ProductionService } from '#app/service/production'
 
 /**
  * Hourly production of the player over its cities and outposts (slice 052 task rewards): base earnings with energy,
@@ -15,12 +15,12 @@ export async function hourlyProduction({ player_id }: { player_id: string }): Pr
     repository.outpost.list({ player_id }),
   ])
   const earnings = await Promise.all([
-    ...cities.map(city => AppService.getCityEarningsBySecond({
+    ...cities.map(city => ProductionService.getCityEarningsBySecond({
       city_id: city.id,
       player_id,
       world_events: false,
     })),
-    ...outposts.map(outpost => AppService.getOutpostEarningsBySecond({
+    ...outposts.map(outpost => ProductionService.getOutpostEarningsBySecond({
       outpost_id: outpost.id,
       world_events: false,
     })),

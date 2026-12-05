@@ -2,6 +2,7 @@ import type { MockInstance } from 'vitest'
 import assert from 'assert'
 import { finishTroopBaseMovement } from '#app/command/troop/movement/finish/base'
 import { AppService } from '#app/service'
+import { ProductionService } from '#app/service/production'
 import { Factory } from '#adapter/factory'
 import { Repository } from '#app/port/repository/generic'
 import { CityEntity } from '#core/city/entity'
@@ -451,7 +452,7 @@ describe('finishTroopBaseMovement', () => {
       updateOne: stockUpdateOne 
     } as unknown as Repository['resource_stock']
     vi.spyOn(Factory, 'getRepository').mockReturnValue(repository as unknown as Repository)
-    vi.spyOn(AppService, 'getCityWarehousesCapacity').mockResolvedValue({
+    vi.spyOn(ProductionService, 'getCityWarehousesCapacity').mockResolvedValue({
       plastic: 3000,
       mushroom: 4000,
       plasma: 0 

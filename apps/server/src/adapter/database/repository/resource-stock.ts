@@ -7,7 +7,8 @@ import type { DB } from '#adapter/database/types'
 import {
   Insertable,
   Kysely,
-  Selectable
+  Selectable,
+  sql
 } from 'kysely'
 import {
   fromTimestampRequired,
@@ -16,6 +17,9 @@ import {
 
 /** Rows per insert of a generated world's stocks (slice 055 §10). */
 const INSERT_BATCH = 4000
+
+/** Rows per bulk update: 9 parameters each, well under the 65 535 parameters of one statement. */
+const UPDATE_BATCH = 5000
 
 export class PostgresResourceStockRepository
   extends PostgreSQLGenericRepository<'resource_stock', ResourceStockEntity>
@@ -37,6 +41,40 @@ export class PostgresResourceStockRepository
     }
 
     return this.buildFromRow(row)
+  }
+
+  async listByCellIds(cell_ids: string[]): Promise<ResourceStockEntity[]> {
+    if (cell_ids.length === 0) {
+      return []
+    }
+    const rows = await this.db
+      .selectFrom('resource_stock')
+      .selectAll()
+      .where('cell_id', 'in', cell_ids)
+      .execute()
+
+    return rows.map(row => this.buildFromRow(row))
+  }
+
+  /**
+   * One `UPDATE … FROM (VALUES …)` per 5,000 stocks (slice 072 §4.2). Amounts are sent as `double precision`: the
+   * `integer` columns keep them rounded, as an assignment from a float does.
+   */
+  async updateMany(stocks: ResourceStockEntity[]): Promise<void> {
+    for (let start = 0; start < stocks.length; start += UPDATE_BATCH) {
+      const values = sql.join(stocks.slice(start, start + UPDATE_BATCH).map(stock => sql`(${stock.id}::uuid, ${stock.plastic}::double precision, ${stock.mushroom}::double precision, ${stock.plasma}::double precision, ${stock.water}::double precision, ${toTimestampRequired(stock.last_plastic_gather)}::timestamptz, ${toTimestampRequired(stock.last_mushroom_gather)}::timestamptz, ${toTimestampRequired(stock.last_plasma_gather)}::timestamptz, ${toTimestampRequired(stock.last_water_gather)}::timestamptz)`))
+      await sql`update resource_stock as stock set
+        plastic = gathered.plastic,
+        mushroom = gathered.mushroom,
+        plasma = gathered.plasma,
+        water = gathered.water,
+        last_plastic_gather = gathered.last_plastic_gather,
+        last_mushroom_gather = gathered.last_mushroom_gather,
+        last_plasma_gather = gathered.last_plasma_gather,
+        last_water_gather = gathered.last_water_gather
+      from (values ${values}) as gathered (id, plastic, mushroom, plasma, water, last_plastic_gather, last_mushroom_gather, last_plasma_gather, last_water_gather)
+      where stock.id = gathered.id`.execute(this.db)
+    }
   }
 
   async ensureWorldStockForCell({ cell_id }: { cell_id: string }): Promise<void> {

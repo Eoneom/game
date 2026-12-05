@@ -5,13 +5,6 @@ import type {
 } from '#core/occupation/view'
 import type { Resource } from '#shared/resource'
 
-const NOTHING: Resource = {
-  plastic: 0,
-  mushroom: 0,
-  plasma: 0,
-  water: 0,
-}
-
 /** No occupation and no militia (specs that do not test slice 070). */
 export class NeutralOccupationPort implements OccupationPort {
   async openAt(): Promise<null> {
@@ -27,6 +20,14 @@ export class NeutralOccupationPort implements OccupationPort {
   }
 
   async occupiedCityIds(): Promise<string[]> {
+    return []
+  }
+
+  async occupiedCityIdsOf(): Promise<Set<string>> {
+    return new Set()
+  }
+
+  async openAtPlaces(): Promise<[]> {
     return []
   }
 
@@ -78,7 +79,7 @@ export class NeutralOccupationPort implements OccupationPort {
     return []
   }
 
-  async collectTribute(): Promise<Resource> {
-    return { ...NOTHING }
+  async collectTributes(): Promise<Map<string, Resource>> {
+    return new Map()
   }
 }

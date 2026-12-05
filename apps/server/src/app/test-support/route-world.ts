@@ -2,6 +2,7 @@ import { vi } from 'vitest'
 import { Factory } from '#adapter/factory'
 import { EngineResourceRoutePort } from '#adapter/resource-route/engine'
 import { AppService } from '#app/service'
+import { ProductionService } from '#app/service/production'
 import type { JobQueue } from '#app/port/job-queue'
 import type { Repository } from '#app/port/repository/generic'
 import type { ResourceRouteRepository } from '#app/port/repository/resource-route'
@@ -556,11 +557,11 @@ export class RouteWorld {
       limit: this.movement_limit,
       posts: 0,
     }))
-    vi.spyOn(AppService, 'getCityWarehousesCapacity').mockResolvedValue({
+    vi.spyOn(ProductionService, 'getCityWarehousesCapacity').mockResolvedValue({
       plastic: ROUTE_WORLD_CITY_CAPACITY,
       mushroom: ROUTE_WORLD_CITY_CAPACITY,
     })
-    vi.spyOn(AppService, 'getOutpostWarehousesCapacity').mockResolvedValue({
+    vi.spyOn(ProductionService, 'getOutpostWarehousesCapacity').mockResolvedValue({
       plastic: ROUTE_WORLD_OUTPOST_CAPACITY,
       mushroom: ROUTE_WORLD_OUTPOST_CAPACITY,
       water: 0,

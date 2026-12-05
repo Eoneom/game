@@ -1,6 +1,6 @@
 import type { MockInstance } from 'vitest'
 import { processTroopRecruitQueue } from '#app/command/troop/start-recruit'
-import { AppService } from '#app/service'
+import { RequirementLevelsService } from '#app/service/requirement'
 import { Factory } from '#adapter/factory'
 import { AppEventBus } from '#app/event-bus'
 import { JobQueue } from '#app/port/job-queue'
@@ -83,7 +83,7 @@ describe('processTroopRecruitQueue', () => {
     } as unknown as Repository)
     vi.spyOn(Factory, 'getJobQueue').mockReturnValue({ scheduleTroopRecruitProgress } as unknown as JobQueue)
     vi.spyOn(Factory, 'getEventBus').mockReturnValue({ emit } as unknown as AppEventBus)
-    vi.spyOn(AppService, 'getTroopRequirementLevels').mockResolvedValue({
+    vi.spyOn(RequirementLevelsService, 'getTroopRequirementLevels').mockResolvedValue({
       building: { [BuildingCode.CLONING_FACTORY]: 1 },
       technology: {},
     })
@@ -187,7 +187,7 @@ describe('processTroopRecruitQueue', () => {
   })
 
   it('should drop a batch whose requirements are no longer met', async () => {
-    vi.spyOn(AppService, 'getTroopRequirementLevels').mockResolvedValue({
+    vi.spyOn(RequirementLevelsService, 'getTroopRequirementLevels').mockResolvedValue({
       building: {},
       technology: {},
     })

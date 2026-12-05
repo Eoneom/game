@@ -1,6 +1,6 @@
 # Slice 072 — Performance et qualité
 
-**Status**: Push 1 implemented on `main` (§1, §2, §3, §7); pushes 2–4 planned.
+**Status**: Pushes 1–2 implemented on `main` (§1, §2, §3, §4, §7); pushes 3–4 planned.
 
 ## Summary
 
@@ -462,4 +462,158 @@ Migration `00044_hot_indexes`: plain `CREATE INDEX IF NOT EXISTS` in the migrato
 - Web tests: 173 files, 1,074 passed.
 - Server `tsc`: 40 errors, the same list as before.
 - Web `tsc`: 43 errors, the previous list minus `reportWebVitals.ts`.
+- `yarn knip`: nothing reported.
+
+## Implementation notes — push 2
+
+Push 2 covers §4: the gather pulse and the `AppService` split. No migration. Pushes 3–4 (web code splitting, type checking and lint in CI) are not started.
+
+### Parity (§4.3)
+
+`app/command/gather-parity.spec.ts` was written and recorded **on the old code** before any production code changed, then kept unchanged.
+
+**The fixture world** (`app/test-support/production-world.ts`) is an in-memory repository behind the real engine relic, guild and occupation ports, with a real `WorldEventService` loaded with the storms. It holds:
+- five players of five factions, with varied technologies;
+- one player in « Marchands » with boost steps, and one in « Armée »;
+- a city under a storm that ends between two pulses;
+- a city holding two relics (a production effect), on an improved cell;
+- a city in energy deficit (ratio ≈ 0.659);
+- a city over its plastic warehouse and under its mushroom warehouse;
+- three cities occupied with the light, normal and heavy policies. One of them holds a suspended relic. One starts with a tribute already taken. One starts half a unit under the cap, so it fires the « tribute full » alert;
+- a permanent outpost under a drifting storm (in the storm for two pulses, out of it for the third);
+- an occupied outpost, a temporary camp and a full outpost.
+
+**What is stored**, as inline snapshots:
+- the HTTP reads of every city and outpost before the first pulse and after the last: earnings, pre-cell earnings, multipliers, relic lines, world event, energy and warehouses;
+- after each of three pulses (+60 s, +120 s, +1 h): every stock, every tribute and every event, including the occupation alerts.
+
+A last test checks that the first pulse adds `floor(60 × HTTP rate)` to each free city below its cap, so the pulse and the reads agree.
+
+**Result:** the snapshots recorded on the old code pass unchanged on the new code (`CI=true`, so no snapshot can be rewritten).
+- Rates match bitwise. The order of the floating-point operations was kept: faction × relic, then × storm; earnings × energy ratio, then rounding to the cent; the energy terms summed in the same order; the relic copies read in `acquired_at` order.
+- Stocks are compared as the `integer` column keeps them. The test repository rounds each written stock with `Math.round`, as Postgres does with a float.
+
+### What was built
+
+**Pure computation (`core/production/`)**
+- `multipliers.ts`: technology and faction production multipliers, the Marchands water boost, the storm line and rounding to the cent.
+- `city.ts`: city earnings per second, the production breakdown, the energy breakdown and consumption, and warehouses. The input is `CityProductionInput`: building and technology levels, the owner's « Stockage compressé », faction, guild water boost, relic effects, cell coefficients and the storm multiplier.
+- `outpost.ts`: outpost earnings, the breakdown and warehouses. The input is `OutpostProductionInput`.
+- These modules have no `Factory` and no I/O. They are tested in `city.spec.ts` and `outpost.spec.ts`, which port the old `AppService` production tests.
+
+**Bulk loader (`app/service/production.ts`)**
+- `loadCityProductionInputs` and `loadOutpostProductionInputs` build the inputs of a set of settlements, with one query per kind of data:
+  - buildings;
+  - technologies;
+  - players;
+  - guild memberships;
+  - relic copies, live effects and knowledge (cities only; knowledge only when a copy or live effect exists);
+  - cells and their improvements;
+  - troops (outposts only).
+- The storm is read from the in-memory cache at the pulse instant.
+- `ProductionService` holds the single-settlement reads. They use the same loader with one id: `getCityProduction` (breakdown, energy, consumption and warehouses from one load), `getCityEarningsBySecond`, `getCityEnergyConsumptionBreakdown`, `getCityWarehousesCapacity`, `getOutpostProductionBreakdown`, `getOutpostEarningsBySecond`, `getOutpostWarehousesCapacity`, `getProductionTechnologyMultipliers` and `getProductionFactionMultipliers`.
+
+**New repository and port methods**
+- Repository:
+  - `building.listByCityIds`, `technology.listByPlayerIds`, `cell.listByIds` and `troop.listByCellIds`;
+  - `resource_stock.listByCellIds` and `resource_stock.updateMany`, which runs one `UPDATE … FROM (VALUES …)` per 5,000 stocks;
+  - `guild.listMemberships`;
+  - `relic.listByPlayerIds`, `relic.listLiveEffectsByPlayerIds` and `relic.listKnowledgeByPlayerIds`;
+  - `occupation.listOpenByOwners`, `occupation.listOpenAt` and `occupation.saveTributes`, which runs one `UPDATE … FROM (VALUES …)` on the tribute columns.
+- Ports:
+  - `RelicPort.activeEffectsOf`, which calls `loadActiveRelicEffectsOf` in `app/query/relic/effects.ts`;
+  - `GuildPort.bonusesOf`;
+  - `OccupationPort.occupiedCityIdsOf` and `OccupationPort.openAtPlaces`;
+  - `OccupationPort.collectTributes`, which replaces `collectTribute`.
+
+**Pulse**
+- `progressGatherAllCities` and `progressGatherAllPermanentOutposts` work in this order:
+  1. list the settlements;
+  2. load the inputs;
+  3. read the stocks last, to keep the window between reading and writing them short;
+  4. hand everything to `gatherSettlements` (`app/command/gather/pulse.ts`).
+- `gatherSettlements` gathers each stock, reads the open occupations of the gathered places in one query, and takes tribute through `collectTributes` only when one is open. It then writes every changed stock with one `updateMany`.
+- The events, the push 1 debug lines and `runCommand(…, { pulse: true })` are unchanged.
+
+**`AppService` split**
+- `app/service.ts` went from 1,241 to 361 lines. Production, energy and warehouses moved to `ProductionService` and `core/production/`.
+- Requirement levels moved to `RequirementLevelsService` in `app/service/requirement.ts`. Its tests are in `requirement.spec.ts`.
+- These were deleted: `NEUTRAL_CELL_COEFFICIENTS`, `assertOutpostResourceStockContext` and the private loaders.
+- Every caller was updated: about 40 commands, queries, test worlds and specs.
+
+### Queries per pulse
+
+**After.** Counted by `app/command/gather/pulse-queries.spec.ts`. The test runs the real Postgres repositories and the engine ports against a scripted Kysely driver, and counts every compiled query through Kysely's `log`. The count is the same for 1, 10 and 50 settlements, with one occupied city and one awake relic.
+
+| Pulse | 1 | 10 | 50 |
+| --- | --- | --- | --- |
+| Cities, before | 48 | 471 | 2,351 |
+| Cities, after | 14 | 15 | 15 |
+| Outposts, before | 15 | 141 | 701 |
+| Outposts, after | 10 | 10 | 10 |
+
+- **The 15 city queries:**
+  - city;
+  - building;
+  - technology;
+  - player and guild membership;
+  - open occupations of the owners (for relics);
+  - relic copies and live effects;
+  - relic knowledge (only when a copy or effect exists, hence 14 for one city without a relic);
+  - cell and cell improvements;
+  - stocks;
+  - open occupations at the gathered places;
+  - one stock update;
+  - one tribute update (only when tribute is taken).
+- **Before:** counted on the old code in the same test world through its repository-call counter, without relics or guilds. Each `cell.getById` also reads the improvements. With relics and guilds the old path made more.
+- The test also checks the SQL shape: one `update resource_stock … from (values (…))` with one row per changed stock.
+- The same statement was run once on a temporary table in the local Postgres, with text parameters as node-pg sends them: two rows updated, timestamps kept.
+
+### Deviations
+
+- **Pulse instant.** Storm, relic and guild effects are read at the pulse instant for every settlement, not at a `Date.now()` taken per call a few milliseconds apart.
+- **Missing building or technology row.** It counts as level 0 in the bulk loader. Before, `getLevel` or `technology.get` threw and failed the whole pulse.
+- **Missing stock, owner or cell.** The settlement is skipped with a `warn` line and the others are gathered. Before, the whole pulse failed.
+- **Whole units.** Stocks are rounded to whole units after tribute (`Math.round`), and the amounts are sent as `double precision`.
+  - Before, a stock left fractional by a tribute was sent as a fractional text parameter to the `integer` column. Postgres rejects that (`invalid input syntax for type integer`), and the error aborted the whole pulse transaction.
+  - So, since slice 070, any occupied place that produced in a pulse probably blocked that pulse for every city or outpost. The production logs should show it.
+- **Tribute write.** Only the four tribute columns are written (`saveTributes`), not the whole occupation row.
+- **Removed commands.** The per-settlement `city:gather` and `outpost:gather` commands are gone, and with them their debug « run » lines. The pulse logs « gathering resources for all … » and « resources gathered » at `debug`.
+- **City read API.** `getCityProductionBreakdown` and `getCityEnergyBreakdown` are replaced by `ProductionService.getCityProduction`, which returns both from one load. `getOutpostWarehousesCapacity` still reads one technology level.
+- **Older specs.** Specs 015, 027, 050, 052 and 053 still name the old `AppService` production methods. The table below gives the new names; 006 and 070 were updated.
+
+### Files moved
+
+| Before | After |
+| --- | --- |
+| `AppService.getCityEarningsBySecond`, `getCityProductionBreakdown`, `getCityEnergyBreakdown`, `getCityEnergyConsumptionBreakdown`, `getCityWarehousesCapacity` | `core/production/city.ts` (pure), `ProductionService` in `app/service/production.ts` |
+| `AppService.getOutpostEarningsBySecond`, `getOutpostProductionBreakdown`, `getOutpostWarehousesCapacity` | `core/production/outpost.ts`, `ProductionService` |
+| `AppService.getProductionTechnologyMultipliers`, `getProductionFactionMultipliers` | `core/production/multipliers.ts`, `ProductionService` |
+| `AppService.get{Building,Technology,Troop,Defense}RequirementLevels` | `RequirementLevelsService` in `app/service/requirement.ts` |
+| `app/command/city/gather.ts`, `app/command/outpost/gather.ts` and their specs | `app/command/gather/pulse.ts`, `pulse.spec.ts`, `pulse-queries.spec.ts` and `gather-parity.spec.ts` |
+| `collectTribute` | `collectTributes` in `app/command/occupation/tribute.ts` |
+
+### Tests and checks
+
+**New tests**
+- `gather-parity.spec.ts` (§4.3).
+- `gather/pulse.spec.ts`:
+  - no write and no event when no time has passed;
+  - one bulk write for many cities;
+  - an idle city left alone;
+  - the warehouse cap;
+  - tribute only from the occupied city, with whole stocks;
+  - a city with no stock skipped with a warning;
+  - permanent outposts only.
+- `gather/pulse-queries.spec.ts`: the query count above.
+- `core/production/{city,outpost}.spec.ts`.
+- `app/service/requirement.spec.ts`.
+- `gather-pulse-logs.spec.ts`, `terraform/effective.spec.ts` and `query/city/get.spec.ts` now run on the bulk methods.
+
+**Results**
+- `yarn client:build && yarn build` passes.
+- Server tests: 346 files, 2,375 passed, 2 skipped.
+- Web tests: 173 files, 1,074 passed.
+- Server `tsc`: 40 errors, the same files as before; none is in a file this push touched.
+- Web `tsc`: 43 errors, the same list.
 - `yarn knip`: nothing reported.

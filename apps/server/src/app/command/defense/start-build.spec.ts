@@ -1,7 +1,7 @@
 import type { MockInstance } from 'vitest'
 import assert from 'assert'
 import { processDefenseBuildQueue } from '#app/command/defense/start-build'
-import { AppService } from '#app/service'
+import { RequirementLevelsService } from '#app/service/requirement'
 import { Factory } from '#adapter/factory'
 import { AppEventBus } from '#app/event-bus'
 import { JobQueue } from '#app/port/job-queue'
@@ -72,7 +72,7 @@ describe('processDefenseBuildQueue', () => {
     } as unknown as Repository)
     vi.spyOn(Factory, 'getJobQueue').mockReturnValue({ scheduleDefenseBuildProgress } as unknown as JobQueue)
     vi.spyOn(Factory, 'getEventBus').mockReturnValue({ emit } as unknown as AppEventBus)
-    vi.spyOn(AppService, 'getDefenseRequirementLevels').mockResolvedValue({
+    vi.spyOn(RequirementLevelsService, 'getDefenseRequirementLevels').mockResolvedValue({
       building: { [BuildingCode.CITY_WALL]: 2 },
       technology: {},
     })

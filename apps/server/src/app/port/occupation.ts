@@ -10,6 +10,13 @@ import type {
 import type { TroopCode } from '#core/troop/constant/code'
 import type { Resource } from '#shared/resource'
 
+/** One occupied place of a gathering pulse: its open occupation, what it produced this pulse and its rates. */
+export interface TributeEntry {
+  occupation: Occupation
+  produced: Resource
+  earnings_per_second: Resource
+}
+
 /**
  * What earlier slices ask the occupation rules of slice 070: the militia of a battle, the répit, the owner's
  * restrictions, the tribute of a gathering tick and the arrivals on an occupied place. Specs that do not test it bind a
@@ -24,6 +31,10 @@ export interface OccupationPort {
   openByOccupiers(player_ids: string[]): Promise<Occupation[]>
   /** The player's occupied cities (relic effects suspended there). */
   occupiedCityIds(player_id: string): Promise<string[]>
+  /** The occupied cities of any of these players, in one query (gathering pulse, slice 072). */
+  occupiedCityIdsOf(player_ids: string[]): Promise<Set<string>>
+  /** The open occupations of these places, in one query (gathering pulse, slice 072). */
+  openAtPlaces(places: SettlementRef[]): Promise<Occupation[]>
   /** Current militia of a city or a permanent outpost (0 for a camp). */
   militiaFor(place: SettlementRef, at: number): Promise<number>
   /** Full militia of a city (from its development) or a permanent outpost; 0 for a camp. */
@@ -50,6 +61,9 @@ export interface OccupationPort {
   viewsFor(args: { player_id: string, at: number }): Promise<OccupationView[]>
   /** Occupier and répit of the settlements in a map viewport (only the occupied ones and those in their répit). */
   mapMarks(args: { places: SettlementRef[], at: number }): Promise<OccupationMapMark[]>
-  /** The tribute a gathering tick of the place gives the occupier, taken out of `produced`. */
-  collectTribute(args: { place: SettlementRef, produced: Resource, earnings_per_second: Resource, at: number }): Promise<Resource>
+  /**
+   * The tribute a gathering pulse gives the occupier of each occupied place, taken out of what it `produced`; every
+   * changed tribute is written in one query. Returns what each stock gives up, by occupation id.
+   */
+  collectTributes(args: { entries: TributeEntry[], at: number }): Promise<Map<string, Resource>>
 }

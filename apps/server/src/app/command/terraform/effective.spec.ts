@@ -1,15 +1,14 @@
-import { AppService } from '#app/service'
+import { ProductionService } from '#app/service/production'
 import { Factory } from '#adapter/factory'
 import { EngineTerraformPort } from '#adapter/terraform/engine'
 import type { Repository } from '#app/port/repository/generic'
 import { BuildingCode } from '#core/building/constant/code'
+import { BuildingEntity } from '#core/building/entity'
 import { BuildingService } from '#core/building/service'
 import { CityEntity } from '#core/city/entity'
 import { FactionCode } from '#core/faction/constant/code'
 import { OutpostType } from '#core/outpost/constant/type'
 import { OutpostEntity } from '#core/outpost/entity'
-import { TechnologyCode } from '#core/technology/constant/code'
-import { TechnologyEntity } from '#core/technology/entity'
 import { TroopCode } from '#core/troop/constant/code'
 import { TroopService } from '#core/troop/service'
 import { CellEntity } from '#core/world/cell/entity'
@@ -47,16 +46,16 @@ describe('effective coefficients in production (slice 060)', () => {
 
   const bind = (repository: Partial<Repository>) => {
     vi.spyOn(Factory, 'getRepository').mockReturnValue({
-      player: { get: vi.fn().mockResolvedValue({ faction_code: FactionCode.THE_CONFEDERATION }) },
-      technology: {
-        get: vi.fn().mockResolvedValue(TechnologyEntity.create({
-          id: 'technology',
-          player_id: 'player',
-          code: TechnologyCode.PHOTOVOLTAIC_OPTIMIZATION,
-          level: 0,
-        })),
-        list: vi.fn().mockResolvedValue([]),
+      player: {
+        listByIds: vi.fn().mockResolvedValue([
+          {
+            id: 'player',
+            faction_code: FactionCode.THE_CONFEDERATION,
+          },
+        ]),
       },
+      technology: { listByPlayerIds: vi.fn().mockResolvedValue([]) },
+      cell: { listByIds: vi.fn().mockResolvedValue([ improved ]) },
       ...repository,
     } as unknown as Repository)
   }
@@ -68,10 +67,24 @@ describe('effective coefficients in production (slice 060)', () => {
   it('city production and the breakdown use base + bonus, capped at 3.5', async () => {
     bind({
       city: { get: vi.fn().mockResolvedValue(city) } as never,
-      cell: { getById: vi.fn().mockResolvedValue(improved) } as never,
-      building: { getLevel: vi.fn().mockImplementation(({ code }: { code: BuildingCode }) => Promise.resolve(code === BuildingCode.SOLAR_PANEL ? 10 : code === BuildingCode.RECYCLING_PLANT ? 1 : 0)) } as never,
+      building: {
+        listByCityIds: vi.fn().mockResolvedValue([
+          BuildingEntity.create({
+            id: 'solar',
+            city_id: city.id,
+            code: BuildingCode.SOLAR_PANEL,
+            level: 10,
+          }),
+          BuildingEntity.create({
+            id: 'recycling',
+            city_id: city.id,
+            code: BuildingCode.RECYCLING_PLANT,
+            level: 1,
+          }),
+        ]),
+      } as never,
     })
-    const breakdown = await AppService.getCityProductionBreakdown({
+    const { breakdown } = await ProductionService.getCityProduction({
       city_id: city.id,
       player_id: 'player',
     })
@@ -92,12 +105,20 @@ describe('effective coefficients in production (slice 060)', () => {
   it('city energy uses the effective solar coefficient', async () => {
     bind({
       city: { get: vi.fn().mockResolvedValue(city) } as never,
-      cell: { getById: vi.fn().mockResolvedValue(improved) } as never,
+      building: {
+        listByCityIds: vi.fn().mockResolvedValue([
+          BuildingEntity.create({
+            id: 'solar',
+            city_id: city.id,
+            code: BuildingCode.SOLAR_PANEL,
+            level: 3,
+          }),
+        ]),
+      } as never,
     })
-    const energy = await AppService.getCityEnergyBreakdown({
+    const { energy } = await ProductionService.getCityProduction({
       city_id: city.id,
       player_id: 'player',
-      solar_panel_level: 3,
     })
     expect(energy.cell_solar_coefficient).toBeCloseTo(1)
   })
@@ -111,17 +132,18 @@ describe('effective coefficients in production (slice 060)', () => {
     })
     bind({
       outpost: { getById: vi.fn().mockResolvedValue(outpost) } as never,
-      cell: { getById: vi.fn().mockResolvedValue(improved) } as never,
       troop: {
-        listInCell: vi.fn().mockResolvedValue([
+        listByCellIds: vi.fn().mockResolvedValue([
           {
             code: TroopCode.RECYCLER,
             count: 5,
+            cell_id: improved.id,
+            player_id: 'player',
           },
         ]),
       } as never,
     })
-    const breakdown = await AppService.getOutpostProductionBreakdown({ outpost_id: outpost.id })
+    const breakdown = await ProductionService.getOutpostProductionBreakdown({ outpost_id: outpost.id })
     expect(breakdown.earnings_per_second.plastic).toBeCloseTo(TroopService.getEarningsBySecond({
       code: TroopCode.RECYCLER,
       count: 5,

@@ -1,5 +1,6 @@
 import { Factory } from '#adapter/factory'
 import { AppService } from '#app/service'
+import { ProductionService } from '#app/service/production'
 import { MovementAction } from '#core/troop/constant/movement-action'
 import { TroopEntity } from '#core/troop/entity'
 import { MovementEntity } from '#core/troop/movement/entity'
@@ -184,8 +185,8 @@ export async function resolveOwnedDepositTarget({
   }
 
   const warehouses_capacity = owned_city
-    ? await AppService.getCityWarehousesCapacity({ city_id: owned_city.id })
-    : await AppService.getOutpostWarehousesCapacity({ player_id })
+    ? await ProductionService.getCityWarehousesCapacity({ city_id: owned_city.id })
+    : await ProductionService.getOutpostWarehousesCapacity({ player_id })
 
   return {
     cell_id: destination_cell.id,
@@ -230,7 +231,7 @@ export async function resolveRouteDepositTarget({
   return {
     kind: 'ally',
     cell_id: destination_cell.id,
-    warehouses_capacity: await AppService.getCityWarehousesCapacity({ city_id: city.id }),
+    warehouses_capacity: await ProductionService.getCityWarehousesCapacity({ city_id: city.id }),
     owner_player_id: city.player_id,
   }
 }

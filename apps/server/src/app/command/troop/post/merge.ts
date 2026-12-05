@@ -1,5 +1,5 @@
 import { Factory } from '#adapter/factory'
-import { AppService } from '#app/service'
+import { ProductionService } from '#app/service/production'
 import { createTripHome } from '#app/command/troop/movement/shared'
 import { isFreeForPost } from '#app/command/troop/post/cell'
 import {
@@ -93,8 +93,8 @@ export async function depositCargo({
   }
   const repository = Factory.getRepository()
   const warehouses_capacity = city_id
-    ? await AppService.getCityWarehousesCapacity({ city_id })
-    : await AppService.getOutpostWarehousesCapacity({ player_id })
+    ? await ProductionService.getCityWarehousesCapacity({ city_id })
+    : await ProductionService.getOutpostWarehousesCapacity({ player_id })
   let remaining: Resource = { ...cargo }
   try {
     const stock = await repository.resource_stock.getByCellId({ cell_id })

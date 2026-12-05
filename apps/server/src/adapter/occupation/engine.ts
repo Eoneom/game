@@ -1,5 +1,8 @@
 import { Factory } from '#adapter/factory'
-import type { OccupationPort } from '#app/port/occupation'
+import type {
+  OccupationPort,
+  TributeEntry,
+} from '#app/port/occupation'
 import type {
   OccupationMapMark,
   SettlementRef,
@@ -35,6 +38,18 @@ export class EngineOccupationPort implements OccupationPort {
   async occupiedCityIds(player_id: string): Promise<string[]> {
     const occupations = await Factory.getRepository().occupation.listOpenByOwner(player_id)
     return occupations.filter(occupation => occupation.location_kind === 'city').map(occupation => occupation.location_id)
+  }
+
+  async occupiedCityIdsOf(player_ids: string[]): Promise<Set<string>> {
+    if (player_ids.length === 0) {
+      return new Set()
+    }
+    const occupations = await Factory.getRepository().occupation.listOpenByOwners(player_ids)
+    return new Set(occupations.filter(occupation => occupation.location_kind === 'city').map(occupation => occupation.location_id))
+  }
+
+  async openAtPlaces(places: SettlementRef[]): Promise<Occupation[]> {
+    return places.length > 0 ? Factory.getRepository().occupation.listOpenAt(places) : []
   }
 
   async militiaFor(place: SettlementRef, at: number): Promise<number> {
@@ -114,8 +129,8 @@ export class EngineOccupationPort implements OccupationPort {
     return listMyOccupations(args)
   }
 
-  async collectTribute(args: { place: SettlementRef, produced: Resource, earnings_per_second: Resource, at: number }): Promise<Resource> {
-    const { collectTribute } = await import('#app/command/occupation/tribute')
-    return collectTribute(args)
+  async collectTributes(args: { entries: TributeEntry[], at: number }): Promise<Map<string, Resource>> {
+    const { collectTributes } = await import('#app/command/occupation/tribute')
+    return collectTributes(args)
   }
 }

@@ -1,5 +1,8 @@
 import type { MilitiaState } from '#core/city/militia'
-import type { OccupationLocationKind } from '#core/occupation/constant'
+import type {
+  OccupationLocationKind,
+  TributeStock,
+} from '#core/occupation/constant'
 import type { Occupation } from '#core/occupation/entity'
 import type {
   ReportOccupationMetadata,
@@ -35,6 +38,12 @@ export interface OccupationRepository {
   listOpenByOccupiers(player_ids: string[]): Promise<Occupation[]>
   /** Open occupations of the player's places. */
   listOpenByOwner(player_id: string): Promise<Occupation[]>
+  /** Open occupations of these players' places, in one query (relic effects of the gathering pulse, slice 072). */
+  listOpenByOwners(player_ids: string[]): Promise<Occupation[]>
+  /** The open occupations of these places, in one query (gathering pulse, slice 072). */
+  listOpenAt(places: SettlementRef[]): Promise<Occupation[]>
+  /** Writes only the tribute stock of these occupations, in one query (gathering pulse, slice 072). */
+  saveTributes(rows: { id: string, tribute: TributeStock }[]): Promise<void>
   /** Insert or update by id. */
   save(occupation: Occupation): Promise<void>
 

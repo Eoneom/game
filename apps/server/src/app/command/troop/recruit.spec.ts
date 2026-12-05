@@ -1,6 +1,6 @@
 import type { MockInstance } from 'vitest'
 import { recruitTroop } from '#app/command/troop/recruit'
-import { AppService } from '#app/service'
+import { RequirementLevelsService } from '#app/service/requirement'
 import { Factory } from '#adapter/factory'
 import { JobQueue } from '#app/port/job-queue'
 import { TROOP_RECRUIT_PROGRESS_MIN_INTERVAL_MS } from '#app/scheduling/troop-recruit'
@@ -106,7 +106,7 @@ describe('recruitTroop', () => {
       getPendingTroopRecruitProgress,
       scheduleTroopRecruitProgress
     } as unknown as JobQueue)
-    vi.spyOn(AppService, 'getTroopRequirementLevels').mockResolvedValue({
+    vi.spyOn(RequirementLevelsService, 'getTroopRequirementLevels').mockResolvedValue({
       building: { [BuildingCode.CLONING_FACTORY]: 1 },
       technology: {},
     })
@@ -220,7 +220,7 @@ describe('recruitTroop', () => {
 
     it('should enqueue without checking requirements or resources (loose validation)', async () => {
       command_center_level = 1
-      vi.spyOn(AppService, 'getTroopRequirementLevels').mockResolvedValue({
+      vi.spyOn(RequirementLevelsService, 'getTroopRequirementLevels').mockResolvedValue({
         building: {},
         technology: {},
       })
@@ -289,7 +289,7 @@ describe('recruitTroop', () => {
   })
 
   it('should prevent player to recruit if building requirements are not met', async () => {
-    vi.spyOn(AppService, 'getTroopRequirementLevels').mockResolvedValue({
+    vi.spyOn(RequirementLevelsService, 'getTroopRequirementLevels').mockResolvedValue({
       building: {},
       technology: {},
     })

@@ -22,6 +22,8 @@ export interface GuildJobFilter {
 /** Guild memberships, board jobs and guild reports (slice 056). */
 export interface GuildRepository {
   getMembership(player_id: string): Promise<GuildMembership>
+  /** Memberships of these players in one query (gathering pulse, slice 072); unknown ids are left out. */
+  listMemberships(player_ids: string[]): Promise<GuildMembership[]>
   saveMembership(membership: GuildMembership): Promise<void>
   listMembers(filter: { faction_code?: FactionCode, guild_code?: GuildCode }): Promise<GuildMembership[]>
   /** One step off every boost above zero (`guild.boost-fade`); returns the members whose boost changed. */

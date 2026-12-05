@@ -144,6 +144,18 @@ export class PostgresGuildRepository implements GuildRepository {
     return toMembership(row)
   }
 
+  async listMemberships(player_ids: string[]): Promise<GuildMembership[]> {
+    if (player_ids.length === 0) {
+      return []
+    }
+    const rows = await getDatabase()
+      .selectFrom('player')
+      .select(MEMBERSHIP_COLUMNS)
+      .where('id', 'in', player_ids)
+      .execute()
+    return rows.map(toMembership)
+  }
+
   async saveMembership(membership: GuildMembership): Promise<void> {
     await getDatabase()
       .updateTable('player')

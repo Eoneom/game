@@ -24,6 +24,8 @@ export type CellRepository = GenericRepository<CellEntity> & {
     max_y: number
   }): Promise<CellEntity[]>
   getById(id: string): Promise<CellEntity>
+  /** These cells with their effective coefficients, in two queries whatever their number (slice 072); missing ids are left out. */
+  listByIds(ids: string[]): Promise<CellEntity[]>
   getCell(query: { coordinates: Coordinates }): Promise<CellEntity>
 
   /** Bonus per resource of one cell, zeros when never improved (slice 060). */

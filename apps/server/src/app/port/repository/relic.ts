@@ -11,6 +11,8 @@ export type RelicRepository = {
   listCopies(): Promise<RelicCopyRecord[]>
   /** Every copy the player has, whatever its state but `unclaimed`. */
   listByPlayer(query: { player_id: string }): Promise<RelicCopyRecord[]>
+  /** `listByPlayer` for several players in one query, in the same order per player (slice 072). */
+  listByPlayerIds(player_ids: string[]): Promise<RelicCopyRecord[]>
   /** Copies held or reserved in a city. */
   listByCity(query: { city_id: string }): Promise<RelicCopyRecord[]>
   getById(copy_id: string): Promise<RelicCopyRecord | null>
@@ -28,12 +30,14 @@ export type RelicRepository = {
   createEffect(effect: RelicEffectRecord): Promise<void>
   /** Effects with `ends_at > at` of a player. */
   listLiveEffects(query: { player_id: string, at: number }): Promise<RelicEffectRecord[]>
+  listLiveEffectsByPlayerIds(query: { player_ids: string[], at: number }): Promise<RelicEffectRecord[]>
   listLiveEffectsByCopy(query: { copy_id: string, at: number }): Promise<RelicEffectRecord[]>
   getEffect(effect_id: string): Promise<RelicEffectRecord | null>
   /** Ends a copy's running effects (change of hands, dispersal, admin reset). */
   deleteEffectsByCopy(copy_id: string): Promise<void>
 
   listKnowledge(query: { player_id: string }): Promise<RelicKnowledgeRecord[]>
+  listKnowledgeByPlayerIds(player_ids: string[]): Promise<RelicKnowledgeRecord[]>
   /** `false` when already known. */
   addKnowledge(record: RelicKnowledgeRecord): Promise<boolean>
   listSeen(query: { player_id: string }): Promise<RelicCode[]>

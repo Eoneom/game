@@ -1,6 +1,7 @@
 import { Factory } from '#adapter/factory'
 import { resolveMovementArriveAt } from '#app/query/troop/movement/resolve-arrive-at'
 import { AppService } from '#app/service'
+import { ProductionService } from '#app/service/production'
 import { BuildingService } from '#core/building/service'
 import { CityEntity } from '#core/city/entity'
 import { OutpostEntity } from '#core/outpost/entity'
@@ -102,26 +103,18 @@ async function citySummary({
 }): Promise<AdminSystemPlayerStatsSnapshot['cities'][number]> {
   const repository = Factory.getRepository()
   const [
-    cell,
-    production,
-    warehouses_capacity,
-    solar_panel_level,
-    energy_consumption_breakdown,
+    {
+      cell,
+      breakdown: production,
+      warehouses_capacity,
+      energy_consumption: energy_consumption_breakdown,
+      energy: energy_breakdown,
+    },
     troops,
     pending_recruitment,
     defenses,
   ] = await Promise.all([
-    repository.cell.getById(city.cell_id),
-    AppService.getCityProductionBreakdown({
-      city_id: city.id,
-      player_id,
-    }),
-    AppService.getCityWarehousesCapacity({ city_id: city.id }),
-    repository.building.getLevel({
-      city_id: city.id,
-      code: BuildingCode.SOLAR_PANEL,
-    }),
-    AppService.getCityEnergyConsumptionBreakdown({
+    ProductionService.getCityProduction({
       city_id: city.id,
       player_id,
     }),
@@ -136,12 +129,6 @@ async function citySummary({
     }),
     defensesInCity({ city_id: city.id }),
   ])
-
-  const energy_breakdown = await AppService.getCityEnergyBreakdown({
-    city_id: city.id,
-    player_id,
-    solar_panel_level,
-  })
 
   const stock_row = await repository.resource_stock.getByCellId({ cell_id: cell.id })
   AppService.assertResourceStockMatchesCityCell({
@@ -270,8 +257,8 @@ async function outpostSummary({
       production,
       outpost_warehouses_capacity,
     ] = await Promise.all([
-      AppService.getOutpostProductionBreakdown({ outpost_id: outpost.id }),
-      AppService.getOutpostWarehousesCapacity({ player_id }),
+      ProductionService.getOutpostProductionBreakdown({ outpost_id: outpost.id }),
+      ProductionService.getOutpostWarehousesCapacity({ player_id }),
     ])
     warehouses_capacity = outpost_warehouses_capacity
     earnings_per_second = production.earnings_per_second

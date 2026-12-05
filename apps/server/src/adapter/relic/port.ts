@@ -8,7 +8,10 @@ import type {
   RelicCaptureResult,
   RelicPort,
 } from '#app/port/relic'
-import { loadActiveRelicEffects } from '#app/query/relic/effects'
+import {
+  loadActiveRelicEffects,
+  loadActiveRelicEffectsOf,
+} from '#app/query/relic/effects'
 import type { RelicCode } from '#core/journal/constant/arc'
 import type { ActiveRelicEffect } from '#core/relic/type'
 import type { Coordinates } from '#core/world/value/coordinates'
@@ -17,6 +20,10 @@ import type { Coordinates } from '#core/world/value/coordinates'
 export class EngineRelicPort implements RelicPort {
   async activeEffects(args: { player_id: string, at: number }): Promise<ActiveRelicEffect[]> {
     return loadActiveRelicEffects(args)
+  }
+
+  async activeEffectsOf(args: { player_ids: string[], at: number }): Promise<Map<string, ActiveRelicEffect[]>> {
+    return loadActiveRelicEffectsOf(args)
   }
 
   async revealToSpy({

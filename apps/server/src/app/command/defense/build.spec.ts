@@ -1,7 +1,7 @@
 import type { MockInstance } from 'vitest'
 import assert from 'assert'
 import { buildDefense } from '#app/command/defense/build'
-import { AppService } from '#app/service'
+import { RequirementLevelsService } from '#app/service/requirement'
 import { Factory } from '#adapter/factory'
 import {
   JobQueue, PendingDefenseBuildProgress 
@@ -102,7 +102,7 @@ describe('buildDefense', () => {
       getPendingDefenseBuildProgress: vi.fn().mockImplementation(async () => pending),
       scheduleDefenseBuildProgress,
     } as unknown as JobQueue)
-    vi.spyOn(AppService, 'getDefenseRequirementLevels').mockResolvedValue({
+    vi.spyOn(RequirementLevelsService, 'getDefenseRequirementLevels').mockResolvedValue({
       building: {
         [BuildingCode.CITY_WALL]: 5,
         [BuildingCode.CENTRAL_INDUCTOR]: 1,
@@ -371,7 +371,7 @@ describe('buildDefense', () => {
     })
 
     it('does not check requirements or resources when enqueuing', async () => {
-      vi.spyOn(AppService, 'getDefenseRequirementLevels').mockResolvedValue({
+      vi.spyOn(RequirementLevelsService, 'getDefenseRequirementLevels').mockResolvedValue({
         building: {},
         technology: {},
       })

@@ -15,6 +15,9 @@ export type BuildingRepository = GenericRepository<BuildingEntity> & {
 
   getTotalLevels(query: { city_id: string }): Promise<number>
 
+  /** Every building row of these cities in one query (gathering pulse, slice 072). */
+  listByCityIds(city_ids: string[]): Promise<BuildingEntity[]>
+
   /** Total building levels per city, Enceinte included, in one grouped query (map size hint, slice 044). */
   sumLevelsByCityIds(city_ids: string[]): Promise<{ city_id: string, total: number }[]>
 

@@ -11,6 +11,13 @@ export class NeutralRelicPort implements RelicPort {
     return []
   }
 
+  async activeEffectsOf({ player_ids }: { player_ids: string[] }): Promise<Map<string, ActiveRelicEffect[]>> {
+    return new Map(player_ids.map(player_id => [
+      player_id,
+      [],
+    ]))
+  }
+
   async revealToSpy(): Promise<{ code: RelicCode, name: string }[]> {
     return []
   }

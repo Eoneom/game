@@ -25,6 +25,7 @@ import {
 import { DefenseCode } from '#core/defense/constant/code'
 import { JobQueue } from '#app/port/job-queue'
 import { AppService } from '#app/service'
+import { ProductionService } from '#app/service/production'
 import { testWreckageRepositories } from '#app/test-support/wreckage'
 import { testBattleRecordRepository } from '#app/test-support/battle-record'
 import { MovementAction } from '#core/troop/constant/movement-action'
@@ -151,11 +152,11 @@ describe('applyBattleOutcomes loot', () => {
       scheduleTroopMovementFinish,
     } as unknown as JobQueue)
     vi.spyOn(AppService, 'getTacticalPropulsionLevel').mockResolvedValue(0)
-    vi.spyOn(AppService, 'getCityWarehousesCapacity').mockResolvedValue({
+    vi.spyOn(ProductionService, 'getCityWarehousesCapacity').mockResolvedValue({
       plastic: 1_000_000,
       mushroom: 1_000_000,
     })
-    vi.spyOn(AppService, 'getOutpostWarehousesCapacity').mockResolvedValue({
+    vi.spyOn(ProductionService, 'getOutpostWarehousesCapacity').mockResolvedValue({
       plastic: 1_000_000,
       mushroom: 1_000_000,
       water: 0,

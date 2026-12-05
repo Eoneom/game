@@ -25,7 +25,7 @@ import { AppEvent } from '#core/events'
 import { FactionCode } from '#core/faction/constant/code'
 import { TroopCode } from '#core/troop/constant/code'
 import { TroopEntity } from '#core/troop/entity'
-import { AppService } from '#app/service'
+import { ProductionService } from '#app/service/production'
 import { testWreckageRepositories } from '#app/test-support/wreckage'
 import { testBattleRecordRepository } from '#app/test-support/battle-record'
 
@@ -122,7 +122,7 @@ describe('battle outcomes with reinforcements (slice 033)', () => {
       mushroom: 1000,
     }))
     stockUpdateOne = vi.fn().mockResolvedValue(undefined)
-    vi.spyOn(AppService, 'getCityWarehousesCapacity').mockResolvedValue({
+    vi.spyOn(ProductionService, 'getCityWarehousesCapacity').mockResolvedValue({
       plastic: 1_000_000,
       mushroom: 1_000_000,
     })

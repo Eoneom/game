@@ -1,5 +1,6 @@
 import { Factory } from '#adapter/factory'
 import { AppService } from '#app/service'
+import { RequirementLevelsService } from '#app/service/requirement'
 import { BuildingCode } from '#core/building/constant/code'
 import { CityError } from '#core/city/error'
 import { AppEvent } from '#core/events'
@@ -66,7 +67,7 @@ export async function startTechnologyResearch({
     throw new Error(GuildError.MAX_LEVEL)
   }
 
-  const levels = await AppService.getTechnologyRequirementLevels({
+  const levels = await RequirementLevelsService.getTechnologyRequirementLevels({
     city_id,
     player_id,
     technology_code,

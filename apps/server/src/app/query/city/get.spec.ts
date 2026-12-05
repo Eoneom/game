@@ -1,8 +1,12 @@
 import { CityGetQuery } from '#app/query/city/get'
 import { AppService } from '#app/service'
+import { ProductionService } from '#app/service/production'
 import { Factory } from '#adapter/factory'
 import { Repository } from '#app/port/repository/generic'
+import { BuildingCode } from '#core/building/constant/code'
+import { BuildingEntity } from '#core/building/entity'
 import { CityEntity } from '#core/city/entity'
+import { FactionCode } from '#core/faction/constant/code'
 import { CellEntity } from '#core/world/cell/entity'
 import { Terrain } from '#core/world/value/terrain'
 import { TechnologyCode } from '#core/technology/constant/code'
@@ -17,7 +21,8 @@ describe('CityGetQuery', () => {
   const cell_id = id()
   let city: CityEntity
   let cell: CellEntity
-  let repository: Pick<Repository, 'building' | 'city' | 'cell' | 'resource_stock' | 'technology'>
+  let repository: Pick<Repository, 'building' | 'city' | 'cell' | 'player' | 'resource_stock' | 'technology'>
+  let technology_levels: TechnologyEntity[]
   let nowSpy: MockInstance
 
   beforeEach(() => {
@@ -41,12 +46,29 @@ describe('CityGetQuery', () => {
       cell_id: cell.id
     })
 
+    technology_levels = []
     repository = {
       building: {
         getTotalLevels: vi.fn().mockResolvedValue(7),
-        getLevel: vi.fn().mockResolvedValue(2) } as unknown as Repository['building'],
+        listByCityIds: vi.fn().mockResolvedValue([
+          BuildingEntity.create({
+            id: id(),
+            city_id: city.id,
+            code: BuildingCode.SOLAR_PANEL,
+            level: 2,
+          }),
+        ]),
+      } as unknown as Repository['building'],
       city: { get: vi.fn().mockResolvedValue(city) } as unknown as Repository['city'],
-      cell: { getById: vi.fn().mockResolvedValue(cell) } as unknown as Repository['cell'],
+      cell: { listByIds: vi.fn().mockResolvedValue([ cell ]) } as unknown as Repository['cell'],
+      player: {
+        listByIds: vi.fn().mockResolvedValue([
+          {
+            id: player_id,
+            faction_code: FactionCode.THE_CONFEDERATION,
+          },
+        ]),
+      } as unknown as Repository['player'],
       resource_stock: {
         getByCellId: vi.fn().mockResolvedValue(testResourceStock({
           cell_id: cell.id,
@@ -54,51 +76,37 @@ describe('CityGetQuery', () => {
           mushroom: 0,
           plasma: 0
         })) } as unknown as Repository['resource_stock'],
-      technology: {
-        get: vi.fn().mockResolvedValue(TechnologyEntity.create({
-          id: id(),
-          player_id,
-          code: TechnologyCode.PHOTOVOLTAIC_OPTIMIZATION,
-          level: 0
-        }))
-      } as unknown as Repository['technology'] }
+      technology: { listByPlayerIds: vi.fn().mockImplementation(async () => technology_levels) } as unknown as Repository['technology'] }
 
     vi.spyOn(Factory, 'getRepository').mockReturnValue(repository as unknown as Repository)
-    vi.spyOn(AppService, 'getCityProductionBreakdown').mockResolvedValue({
-      earnings_per_second: {
-        plastic: 1,
-        mushroom: 2 ,
-        plasma: 0
-      },
-      pre_cell_earnings_per_second: {
-        plastic: 1,
-        mushroom: 2 ,
-        plasma: 0
-      },
-      cell_resource_coefficient: {
-        plastic: 1,
-        mushroom: 1,
-        plasma: 1
-      },
-      technology_production_multiplier: {
-        plastic: 1,
-        mushroom: 1,
-        plasma: 1,
-      },
-      production_energy_ratio: 1
-    })
-    vi.spyOn(AppService, 'getCityEnergyConsumptionBreakdown').mockResolvedValue({
-      energy_consumption: 4,
-      non_production_consumption: 0,
-      production_consumption: 4,
-      production_energy_ratio: 1,
-      energy_supply: 120
+    // Energy is computed for real from the solar panel; production, consumption and warehouses are pinned.
+    const getCityProduction = ProductionService.getCityProduction.bind(ProductionService)
+    vi.spyOn(ProductionService, 'getCityProduction').mockImplementation(async args => {
+      const production = await getCityProduction(args)
+      return {
+        ...production,
+        breakdown: {
+          ...production.breakdown,
+          earnings_per_second: {
+            plastic: 1,
+            mushroom: 2,
+            plasma: 0
+          },
+        },
+        energy_consumption: {
+          energy_consumption: 4,
+          non_production_consumption: 0,
+          production_consumption: 4,
+          production_energy_ratio: 1,
+          energy_supply: 120
+        },
+        warehouses_capacity: {
+          plastic: 100,
+          mushroom: 100
+        },
+      }
     })
     vi.spyOn(AppService, 'getCityMaximumBuildingLevels').mockResolvedValue(42)
-    vi.spyOn(AppService, 'getCityWarehousesCapacity').mockResolvedValue({
-      plastic: 100,
-      mushroom: 100
-    })
   })
 
   afterEach(() => {
@@ -146,12 +154,14 @@ describe('CityGetQuery', () => {
   })
 
   it('returns boosted energy when photovoltaic optimization is researched', async () => {
-    ;(repository.technology.get as MockInstance).mockResolvedValue(TechnologyEntity.create({
-      id: id(),
-      player_id,
-      code: TechnologyCode.PHOTOVOLTAIC_OPTIMIZATION,
-      level: 1
-    }))
+    technology_levels = [
+      TechnologyEntity.create({
+        id: id(),
+        player_id,
+        code: TechnologyCode.PHOTOVOLTAIC_OPTIMIZATION,
+        level: 1
+      }),
+    ]
 
     const result = await new CityGetQuery().run({
       city_id: city.id,

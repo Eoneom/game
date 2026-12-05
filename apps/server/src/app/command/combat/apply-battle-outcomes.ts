@@ -8,6 +8,7 @@ import {
   survivingCarriers,
 } from '#app/command/wreckage/battle'
 import { AppService } from '#app/service'
+import { ProductionService } from '#app/service/production'
 import { runCommand } from '#command/run'
 import { combat_loot_ratio } from '#core/combat/constant/loot'
 import { combatRoleFor } from '#core/combat/troop-combat'
@@ -373,8 +374,8 @@ async function locationWarehouses({
   owner_player_id: string
 }) {
   return battle.target_kind === BattleTargetKind.CITY && battle.target_id
-    ? AppService.getCityWarehousesCapacity({ city_id: battle.target_id })
-    : AppService.getOutpostWarehousesCapacity({ player_id: owner_player_id })
+    ? ProductionService.getCityWarehousesCapacity({ city_id: battle.target_id })
+    : ProductionService.getOutpostWarehousesCapacity({ player_id: owner_player_id })
 }
 
 /**

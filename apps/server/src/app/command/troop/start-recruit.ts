@@ -1,6 +1,7 @@
 import { Factory } from '#adapter/factory'
 import { nextTroopRecruitProgressAt } from '#app/scheduling/troop-recruit'
 import { AppService } from '#app/service'
+import { RequirementLevelsService } from '#app/service/requirement'
 import { BuildingCode } from '#core/building/constant/code'
 import { CityError } from '#core/city/error'
 import { AppEvent } from '#core/events'
@@ -69,7 +70,7 @@ export async function startTroopRecruitment({
       player_id,
       code: TechnologyCode.REPLICATION_CATALYST,
     }),
-    AppService.getTroopRequirementLevels({
+    RequirementLevelsService.getTroopRequirementLevels({
       city_id,
       player_id,
       troop_code,

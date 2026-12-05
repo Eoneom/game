@@ -1,5 +1,6 @@
 import { Factory } from '#adapter/factory'
 import { AppService } from '#app/service'
+import { RequirementLevelsService } from '#app/service/requirement'
 import { assertBuildingDiscovered } from '#app/command/building/discovery'
 import { BuildingCode } from '#core/building/constant/code'
 import { isBelowMaxLevel } from '#core/building/constant/max-level'
@@ -77,7 +78,7 @@ export async function startBuildingUpgrade({
       city_id,
       code: building_code
     }),
-    AppService.getBuildingRequirementLevels({
+    RequirementLevelsService.getBuildingRequirementLevels({
       city_id,
       player_id,
       building_code

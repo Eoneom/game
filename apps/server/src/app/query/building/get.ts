@@ -1,5 +1,6 @@
 import { Factory } from '#adapter/factory'
 import { AppService } from '#app/service'
+import { ProductionService } from '#app/service/production'
 import { GenericQuery } from '#query/generic'
 import { BuildingEntity } from '#core/building/entity'
 import { PricingService } from '#core/pricing/service'
@@ -134,12 +135,12 @@ export class BuildingGetQuery extends GenericQuery<BuildingGetQueryRequest, Buil
         technology_production_multiplier,
         faction_production_multiplier
       ] = await Promise.all([
-        AppService.getCityEnergyConsumptionBreakdown({
+        ProductionService.getCityEnergyConsumptionBreakdown({
           city_id: building.city_id,
           player_id
         }),
-        AppService.getProductionTechnologyMultipliers({ player_id }),
-        AppService.getProductionFactionMultipliers({ player_id })
+        ProductionService.getProductionTechnologyMultipliers({ player_id }),
+        ProductionService.getProductionFactionMultipliers({ player_id })
       ])
       const resource = building.code === BuildingCode.RECYCLING_PLANT
         ? 'plastic'
@@ -317,7 +318,7 @@ export class BuildingGetQuery extends GenericQuery<BuildingGetQueryRequest, Buil
       current_building_consumption,
       next_building_consumption
     ] = await Promise.all([
-      AppService.getCityEnergyConsumptionBreakdown({
+      ProductionService.getCityEnergyConsumptionBreakdown({
         city_id: building.city_id,
         player_id
       }),

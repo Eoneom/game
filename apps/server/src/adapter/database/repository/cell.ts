@@ -70,6 +70,19 @@ export class PostgresCellRepository
     return this.findByIdOrThrow(id)
   }
 
+  async listByIds(ids: string[]): Promise<CellEntity[]> {
+    if (ids.length === 0) {
+      return []
+    }
+    const rows = await this.db
+      .selectFrom('cell')
+      .selectAll()
+      .where('id', 'in', ids)
+      .execute()
+
+    return this.withImprovements(rows)
+  }
+
   async getCell({ coordinates }: { coordinates: Coordinates }): Promise<CellEntity> {
     const row = await this.db
       .selectFrom('cell')

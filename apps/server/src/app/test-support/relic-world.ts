@@ -5,7 +5,7 @@ import type { JobQueue } from '#app/port/job-queue'
 import type { RandomSource } from '#app/port/random'
 import type { Repository } from '#app/port/repository/generic'
 import type { WorldEventPort } from '#app/port/world-event'
-import { AppService } from '#app/service'
+import { ProductionService } from '#app/service/production'
 import { WorldCellCache } from '#app/query/world/world-cells'
 import { fixedRandom } from '#app/test-support/expedition-world'
 import { testWreckageRepositories } from '#app/test-support/wreckage'
@@ -257,13 +257,13 @@ export class RelicWorld {
     } as never)
     Factory.setRandomSource(random)
     Factory.setRelicPort(new EngineRelicPort())
-    vi.spyOn(AppService, 'getCityEarningsBySecond').mockResolvedValue({
+    vi.spyOn(ProductionService, 'getCityEarningsBySecond').mockResolvedValue({
       plastic: 1,
       mushroom: 2,
       plasma: 0.5,
       water: 0.1,
     })
-    vi.spyOn(AppService, 'getCityWarehousesCapacity').mockResolvedValue({
+    vi.spyOn(ProductionService, 'getCityWarehousesCapacity').mockResolvedValue({
       plastic: 1_000_000,
       mushroom: 1_000_000,
     })

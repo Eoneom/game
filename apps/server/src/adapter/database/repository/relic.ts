@@ -24,6 +24,14 @@ import {
   Selectable,
 } from 'kysely'
 
+const toKnowledge = (row: Selectable<DB['relic_knowledge']>): RelicKnowledgeRecord => ({
+  player_id: row.player_id,
+  relic_code: row.relic_code as RelicCode,
+  power_id: row.power_id,
+  revealed_at: fromTimestampRequired(row.revealed_at),
+  source: row.source as RelicKnowledgeSource,
+})
+
 const toCopy = (row: Selectable<DB['relic_copy']>): RelicCopyRecord => ({
   id: row.id,
   relic_code: row.relic_code as RelicCode,
@@ -83,6 +91,18 @@ export class PostgresRelicRepository implements RelicRepository {
   async listByPlayer({ player_id }: { player_id: string }): Promise<RelicCopyRecord[]> {
     const rows = await this.db.selectFrom('relic_copy').selectAll()
       .where('player_id', '=', player_id)
+      .where('state', '<>', 'unclaimed')
+      .orderBy('acquired_at')
+      .execute()
+    return rows.map(toCopy)
+  }
+
+  async listByPlayerIds(player_ids: string[]): Promise<RelicCopyRecord[]> {
+    if (player_ids.length === 0) {
+      return []
+    }
+    const rows = await this.db.selectFrom('relic_copy').selectAll()
+      .where('player_id', 'in', player_ids)
       .where('state', '<>', 'unclaimed')
       .orderBy('acquired_at')
       .execute()
@@ -215,6 +235,20 @@ export class PostgresRelicRepository implements RelicRepository {
     return rows.map(toEffect)
   }
 
+  async listLiveEffectsByPlayerIds({
+    player_ids,
+    at,
+  }: { player_ids: string[], at: number }): Promise<RelicEffectRecord[]> {
+    if (player_ids.length === 0) {
+      return []
+    }
+    const rows = await this.db.selectFrom('relic_effect').selectAll()
+      .where('player_id', 'in', player_ids)
+      .where('ends_at', '>', new Date(at))
+      .execute()
+    return rows.map(toEffect)
+  }
+
   async listLiveEffectsByCopy({
     copy_id,
     at,
@@ -237,13 +271,15 @@ export class PostgresRelicRepository implements RelicRepository {
 
   async listKnowledge({ player_id }: { player_id: string }): Promise<RelicKnowledgeRecord[]> {
     const rows = await this.db.selectFrom('relic_knowledge').selectAll().where('player_id', '=', player_id).execute()
-    return rows.map(row => ({
-      player_id: row.player_id,
-      relic_code: row.relic_code as RelicCode,
-      power_id: row.power_id,
-      revealed_at: fromTimestampRequired(row.revealed_at),
-      source: row.source as RelicKnowledgeSource,
-    }))
+    return rows.map(toKnowledge)
+  }
+
+  async listKnowledgeByPlayerIds(player_ids: string[]): Promise<RelicKnowledgeRecord[]> {
+    if (player_ids.length === 0) {
+      return []
+    }
+    const rows = await this.db.selectFrom('relic_knowledge').selectAll().where('player_id', 'in', player_ids).execute()
+    return rows.map(toKnowledge)
   }
 
   async addKnowledge(record: RelicKnowledgeRecord): Promise<boolean> {

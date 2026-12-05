@@ -1,7 +1,7 @@
 import type { MockInstance } from 'vitest'
 import { OutpostGetQuery } from '#app/query/outpost/get'
 import { Factory } from '#adapter/factory'
-import { AppService } from '#app/service'
+import { ProductionService } from '#app/service/production'
 import { Repository } from '#app/port/repository/generic'
 import { OutpostEntity } from '#core/outpost/entity'
 import { OutpostType } from '#core/outpost/constant/type'
@@ -76,8 +76,8 @@ describe('OutpostGetQuery', () => {
       resource_stock: { getByCellId: vi.fn().mockResolvedValue(stock) } as unknown as Repository['resource_stock']
     }
     vi.spyOn(Factory, 'getRepository').mockReturnValue(repository as unknown as Repository)
-    vi.spyOn(AppService, 'getOutpostProductionBreakdown').mockResolvedValue(production)
-    vi.spyOn(AppService, 'getOutpostWarehousesCapacity').mockResolvedValue({
+    vi.spyOn(ProductionService, 'getOutpostProductionBreakdown').mockResolvedValue(production)
+    vi.spyOn(ProductionService, 'getOutpostWarehousesCapacity').mockResolvedValue({
       plastic: 2000,
       mushroom: 1500
     })
@@ -142,7 +142,7 @@ describe('OutpostGetQuery', () => {
     })
     repository.resource_stock.getByCellId = vi.fn().mockResolvedValue(seeded)
 
-    vi.spyOn(AppService, 'getOutpostProductionBreakdown').mockResolvedValue({
+    vi.spyOn(ProductionService, 'getOutpostProductionBreakdown').mockResolvedValue({
       ...production,
       earnings_per_second: {
         plastic: 1,

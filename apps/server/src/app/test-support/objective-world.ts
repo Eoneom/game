@@ -12,7 +12,7 @@ import { ObjectiveBackfillSources } from '#app/port/repository/player-counter'
 import { NewPlayerObjective } from '#app/port/repository/player-objective'
 import { StoryGrantPort } from '#app/port/story-grant'
 import { StoryStatePort } from '#app/port/story-state'
-import { AppService } from '#app/service'
+import { ProductionService } from '#app/service/production'
 import { testResourceStock } from '#app/test-support/resource-stock'
 import { BuildingCode } from '#core/building/constant/code'
 import { CityEntity } from '#core/city/entity'
@@ -475,8 +475,8 @@ export class ObjectiveWorld {
       },
     }
     vi.spyOn(Factory, 'getEventBus').mockReturnValue(event_bus as unknown as AppEventBus)
-    vi.spyOn(AppService, 'getCityEarningsBySecond').mockImplementation(async () => this.earnings_per_second)
-    vi.spyOn(AppService, 'getOutpostEarningsBySecond').mockImplementation(async () => this.earnings_per_second)
+    vi.spyOn(ProductionService, 'getCityEarningsBySecond').mockImplementation(async () => this.earnings_per_second)
+    vi.spyOn(ProductionService, 'getOutpostEarningsBySecond').mockImplementation(async () => this.earnings_per_second)
     return this
   }
 }

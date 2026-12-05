@@ -3,6 +3,7 @@ import { Factory } from '#adapter/factory'
 import type { JobQueue } from '#app/port/job-queue'
 import type { Repository } from '#app/port/repository/generic'
 import { AppService } from '#app/service'
+import { ProductionService } from '#app/service/production'
 import type { BattleEntity } from '#core/combat/entity/battle'
 import { NEUTRAL_COMBAT_MODIFIERS } from '#core/combat/type/battle-stack'
 import type { CombatStrategy } from '#core/combat/value/combat-strategy'
@@ -69,11 +70,11 @@ export class FieldWorld extends MapWorld {
       scheduleTerritoryPassage: job('territory.passage'),
       getPendingTroopMovementFinish: vi.fn(async () => null),
     } as unknown as JobQueue)
-    vi.spyOn(AppService, 'getCityWarehousesCapacity').mockResolvedValue({
+    vi.spyOn(ProductionService, 'getCityWarehousesCapacity').mockResolvedValue({
       plastic: 1_000_000,
       mushroom: 1_000_000,
     })
-    vi.spyOn(AppService, 'getOutpostWarehousesCapacity').mockResolvedValue({
+    vi.spyOn(ProductionService, 'getOutpostWarehousesCapacity').mockResolvedValue({
       plastic: 1_000_000,
       mushroom: 1_000_000,
     })

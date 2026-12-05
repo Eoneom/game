@@ -11,6 +11,13 @@ export class NeutralGuildPort implements GuildPort {
     return NEUTRAL_GUILD_BONUSES
   }
 
+  async bonusesOf({ players }: { players: { player_id: string }[] }): Promise<Map<string, GuildBonuses>> {
+    return new Map(players.map(({ player_id }) => [
+      player_id,
+      NEUTRAL_GUILD_BONUSES,
+    ]))
+  }
+
   async membershipOf(): Promise<null> {
     return null
   }

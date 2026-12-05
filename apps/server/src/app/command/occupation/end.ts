@@ -9,7 +9,7 @@ import {
 } from '#app/command/occupation/shared'
 import { createTripHome } from '#app/command/troop/movement/shared'
 import { nearestHome } from '#app/command/troop/post/shared'
-import { AppService } from '#app/service'
+import { ProductionService } from '#app/service/production'
 import { nextTroopRecruitProgressAt } from '#app/scheduling/troop-recruit'
 import {
   OCCUPATION_IMMUNITY_MS,
@@ -35,8 +35,8 @@ async function returnTribute(occupation: Occupation): Promise<TributeStock> {
   const repository = Factory.getRepository()
   const stock = await repository.resource_stock.getByCellId({ cell_id: occupation.cell_id })
   const warehouses_capacity = occupation.location_kind === 'city'
-    ? await AppService.getCityWarehousesCapacity({ city_id: occupation.location_id })
-    : await AppService.getOutpostWarehousesCapacity({ player_id: occupation.owner_player_id })
+    ? await ProductionService.getCityWarehousesCapacity({ city_id: occupation.location_id })
+    : await ProductionService.getOutpostWarehousesCapacity({ player_id: occupation.owner_player_id })
   const whole = {
     plastic: Math.floor(occupation.tribute.plastic),
     mushroom: Math.floor(occupation.tribute.mushroom),

@@ -6,6 +6,7 @@ import type { GuildExclusiveKind } from '#core/guild/constant/exclusive'
 import type { GuildBonuses } from '#core/guild/type'
 import type { GuildCode } from '#core/guild/constant/code'
 import type { FactionCode } from '#core/faction/constant/code'
+import type { TechnologyCode } from '#core/technology/constant/code'
 import type { TroopEntity } from '#core/troop/entity'
 import type { MovementEntity } from '#core/troop/movement/entity'
 import type { Coordinates } from '#core/world/value/coordinates'
@@ -24,6 +25,11 @@ export type GuildTransportOutcome =
  */
 export interface GuildPort {
   bonuses(args: { player_id: string }): Promise<GuildBonuses>
+  /**
+   * `bonuses` of several players in one query (gathering pulse, slice 072), from technology levels the caller already
+   * loaded; a player without a membership row gets the neutral bonuses.
+   */
+  bonusesOf(args: { players: { player_id: string, technology_levels: Partial<Record<TechnologyCode, number>> }[], at: number }): Promise<Map<string, GuildBonuses>>
   /** The player's faction and guild, for the exclusive badges of the catalogues (`null`: no guild engine). */
   membershipOf(args: { player_id: string }): Promise<{ faction_code: FactionCode, guild_code: GuildCode | null } | null>
   /** Public guild facts of a profile (slice 054): the guild in the player's faction name and the jobs delivered. */
