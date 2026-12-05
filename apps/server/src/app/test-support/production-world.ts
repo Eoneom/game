@@ -580,6 +580,8 @@ export class ProductionWorld {
       guild: {
         getMembership: async (player_id: string) => this.playerOrThrow(player_id).membership,
         listMemberships: async (player_ids: string[]) => player_ids.flatMap(player_id => this.players.get(player_id)?.membership ?? []),
+        // No « Surélévation » in this world: the city read leaves no level out of the cap.
+        listRaisedCodes: async () => [],
       },
       relic: {
         listByPlayer: async ({ player_id }: { player_id: string }) => this.copies.filter(copy => copy.player_id === player_id && copy.state !== 'unclaimed'),

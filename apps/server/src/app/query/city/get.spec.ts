@@ -124,6 +124,18 @@ describe('CityGetQuery', () => {
     expect(repository.building.getTotalLevels).toHaveBeenCalledWith({ city_id: city.id })
   })
 
+  it('leaves « Surélévation » levels out of building_levels_used, as the upgrade check does', async () => {
+    const raisedCodes = vi.spyOn(Factory.getGuildPort(), 'raisedCodes').mockResolvedValue([ BuildingCode.RESEARCH_LAB ])
+
+    const result = await new CityGetQuery().run({
+      city_id: city.id,
+      player_id
+    })
+
+    expect(raisedCodes).toHaveBeenCalledWith({ city_id: city.id })
+    expect(result.building_levels_used).toBe(6)
+  })
+
   it('returns warehouse_full_in_seconds after 50s of accrual', async () => {
     nowSpy.mockReturnValue(50_000)
 

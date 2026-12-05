@@ -67,7 +67,8 @@ export class CityGetQuery extends GenericQuery<CityGetQueryRequest, CityGetQuery
         warehouses_capacity,
       },
       maximum_building_levels,
-      building_levels_used,
+      total_building_levels,
+      raised_codes,
     ] = await Promise.all([
       ProductionService.getCityProduction({
         city_id: city.id,
@@ -75,7 +76,10 @@ export class CityGetQuery extends GenericQuery<CityGetQueryRequest, CityGetQuery
       }),
       AppService.getCityMaximumBuildingLevels({ city_id: city.id }),
       this.repository.building.getTotalLevels({ city_id: city.id }),
+      // Slice 056: « Surélévation » levels sit outside the city's level cap, as in `startBuildingUpgrade`.
+      Factory.getGuildPort().raisedCodes({ city_id: city.id }),
     ])
+    const building_levels_used = total_building_levels - raised_codes.length
 
     const stock_row = await this.repository.resource_stock.getByCellId({ cell_id: cell.id })
 
