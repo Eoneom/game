@@ -15,7 +15,7 @@ interface Props {
 }
 
 export const AuthProvider: React.FC<Props> = ({ children }) => {
-  const [token, setTokenState] = useState<string | null>(() => {
+  const [ token, setTokenState ] = useState<string | null>(() => {
     return window.localStorage.getItem('token')
   })
 

@@ -21,7 +21,8 @@ export const SharedRoot: React.FC<Props> = ({ children }) => {
     if (!cities.length) return
     const stored = readStoredLocation()
     const cityId = stored?.kind === 'city' && cities.some(city => city.id === stored.id) ? stored.id : cities[0].id
-    navigate({ to: `/city/${cityId}/base`, replace: true })
+    // `void`: the router reports a failed navigation itself (error component); nothing waits for it.
+    void navigate({ to: `/city/${cityId}/base`, replace: true })
   }, [ citiesData, navigate ])
 
   return children ? <>{children}</> : <Outlet />

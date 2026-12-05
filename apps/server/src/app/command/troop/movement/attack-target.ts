@@ -150,7 +150,7 @@ export function stacksToBattleStacks(troops: TroopEntity[]): { code: TroopEntity
     }
     map.set(troop.code, (map.get(troop.code) ?? 0) + troop.count)
   }
-  return Array.from(map.entries()).map(([code, count]) => ({
+  return Array.from(map.entries()).map(([ code, count ]) => ({
     code: code as TroopEntity['code'],
     count,
   }))

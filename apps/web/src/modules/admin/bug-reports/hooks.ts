@@ -10,7 +10,7 @@ import { client } from '#helpers/api'
 import { isError } from '#helpers/assertion'
 import { useAdminSession } from '#admin/session'
 
-const unwrap = <T,>(res: GenericResponse<T>): T => {
+const unwrap = <T>(res: GenericResponse<T>): T => {
   if (isError(res)) throw new Error(res.error_code)
   if (!res.data) throw new Error('no data')
   return res.data

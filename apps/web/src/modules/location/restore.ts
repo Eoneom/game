@@ -30,6 +30,6 @@ export const useRestoreLocation = (): void => {
     } else {
       setOutpost(restored.id)
     }
-    // Setters are recreated on every render by the provider; the ids and lists drive this effect.
-  },[cityId, outpostId, citiesData, outpostsData, outpostsPending])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- setters are recreated on every render by the provider; the ids and lists drive this effect.
+  }, [ cityId, outpostId, citiesData, outpostsData, outpostsPending ])
 }

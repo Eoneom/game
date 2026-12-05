@@ -3,6 +3,7 @@ import type { SystemPlayerObservabilityEvent } from './types'
 import {
   TICK_CATEGORY_LABEL,
   type ObservabilityTickCategory,
+  tickCategoryLabel,
   translateBuildingCode,
   translateTechnologyCode,
   translateTroopCode,
@@ -25,10 +26,10 @@ function formatCoordinatesPair(payload: Record<string, unknown>): string | null 
 
 function formatSuccessSummary(event: SystemPlayerObservabilityEvent): string {
   const first_action = event.committed_actions?.[0]
-  const category = first_action?.category as ObservabilityTickCategory | undefined
-  if (!category) {
+  if (!first_action?.category) {
     return event.summary
   }
+  const category = first_action.category as ObservabilityTickCategory
 
   const payload = first_action.payload ?? {}
   const head = `Joueur système ${event.player_name} — ${TICK_CATEGORY_LABEL[category] ?? category}`
@@ -84,7 +85,7 @@ function formatSuccessSummary(event: SystemPlayerObservabilityEvent): string {
 function formatIdleSummary(event: SystemPlayerObservabilityEvent): string {
   const tried = event.attempts
     .filter(attempt => attempt.result !== 'skipped')
-    .map(attempt => TICK_CATEGORY_LABEL[attempt.category] ?? attempt.category)
+    .map(attempt => tickCategoryLabel(attempt.category))
   if (tried.length === 0) {
     return `Joueur système ${event.player_name} — Aucune action réussie`
   }

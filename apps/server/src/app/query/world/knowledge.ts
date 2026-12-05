@@ -88,15 +88,15 @@ async function listVisionSources(player_ids: string[]): Promise<VisionSource[]> 
       kind,
       cell_id,
     ] of [
-      ...cities.map(city => [
-        'city',
-        city.cell_id,
-      ] as const),
-      ...outposts.map(outpost => [
-        'outpost',
-        outpost.cell_id,
-      ] as const),
-    ]) {
+        ...cities.map(city => [
+          'city',
+          city.cell_id,
+        ] as const),
+        ...outposts.map(outpost => [
+          'outpost',
+          outpost.cell_id,
+        ] as const),
+      ]) {
       const cell = world.by_id.get(cell_id)
       if (cell) {
         sources.push({

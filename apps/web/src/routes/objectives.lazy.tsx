@@ -7,10 +7,11 @@ const ObjectivesRoute: React.FC = () => {
   const search = Route.useSearch()
   const navigate = Route.useNavigate()
 
+  // `void`: the router reports a failed navigation itself (error component); nothing waits for it.
   return (
     <ObjectivesPage
       tab={search.tab ?? 'guide'}
-      onTabChange={tab => navigate({ search: { tab: tab === 'guide' ? undefined : tab }, replace: true })}
+      onTabChange={tab => { void navigate({ search: { tab: tab === 'guide' ? undefined : tab }, replace: true }) }}
     />
   )
 }

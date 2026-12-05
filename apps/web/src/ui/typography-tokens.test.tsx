@@ -25,7 +25,7 @@ describe('typography tokens on shared components (040)', () => {
     render(<QueuePanel title="Construction" depth="1/3" active={<span>actif</span>} queue={<span>suivant</span>} />)
     expect(screen.getByRole('heading', { name: 'Construction' })).toHaveClass('text-heading')
     expect(screen.getByText('1/3')).toHaveClass('text-caption')
-    expect(screen.getByRole('heading', { name: "File d'attente" })).toHaveClass('text-caption', 'uppercase')
+    expect(screen.getByRole('heading', { name: 'File d\'attente' })).toHaveClass('text-caption', 'uppercase')
   })
 
   it('CountdownProgress uses text-meta for the summary and text-body for the time', () => {

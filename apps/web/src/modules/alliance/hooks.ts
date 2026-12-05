@@ -7,14 +7,14 @@ import { translateError } from '#helpers/error-translations'
 import { useAuth } from '#auth/context'
 
 export const allianceKeys = {
-  all: ['alliance'] as const,
-  mine: ['alliance', 'mine'] as const,
-  search: (q: string) => ['alliance', 'search', q] as const,
-  details: (allianceId: string) => ['alliance', 'details', allianceId] as const,
-  invitations: ['alliance', 'invitations'] as const,
-  applications: ['alliance', 'applications'] as const,
-  reinforcements: (cityId: string) => ['reinforcements', 'city', cityId] as const,
-  reinforcementsAbroad: ['reinforcements', 'abroad'] as const,
+  all: [ 'alliance' ] as const,
+  mine: [ 'alliance', 'mine' ] as const,
+  search: (q: string) => [ 'alliance', 'search', q ] as const,
+  details: (allianceId: string) => [ 'alliance', 'details', allianceId ] as const,
+  invitations: [ 'alliance', 'invitations' ] as const,
+  applications: [ 'alliance', 'applications' ] as const,
+  reinforcements: (cityId: string) => [ 'reinforcements', 'city', cityId ] as const,
+  reinforcementsAbroad: [ 'reinforcements', 'abroad' ] as const,
 }
 
 type ApiResult<T> = { status: 'ok'; data?: T } | { status: 'nok'; error_code: string; detail?: string }
@@ -115,8 +115,8 @@ export const useAllianceAction = <V>(
     onSuccess: () => {
       if (success) radioInfo(success)
       queryClient.invalidateQueries({ queryKey: allianceKeys.all })
-      queryClient.invalidateQueries({ queryKey: ['reinforcements'] })
-      queryClient.invalidateQueries({ queryKey: ['chat'] })
+      queryClient.invalidateQueries({ queryKey: [ 'reinforcements' ] })
+      queryClient.invalidateQueries({ queryKey: [ 'chat' ] })
       onSuccess?.()
     },
     onError: (err: Error) => radioError(translateError(err.message)),

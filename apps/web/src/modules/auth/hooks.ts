@@ -177,6 +177,7 @@ export const useInitStoredToken = () => {
   useEffect(() => {
     if (!token) return
     connectRealtime(token)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once at mount, for a stored session; a login connects the socket itself.
   }, [])
 }
 
@@ -184,5 +185,5 @@ export const useClearInvalidSession = (error: Error | null) => {
   useEffect(() => {
     if (!error || !isInvalidSessionError(error.message)) return
     invalidateSession()
-  }, [error])
+  }, [ error ])
 }

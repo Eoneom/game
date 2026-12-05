@@ -11,7 +11,7 @@ import { TroopListQuery } from '#query/troop/list'
 import { troopListResponseMapper } from '#web/handler/troop/list/mapper'
 
 export const troopListOutpostHandler = async (
-  req: Request,
+  req: Request<{ outpost_id: string }>,
   res: Response<TroopListResponse>,
   next: NextFunction
 ) => {

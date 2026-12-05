@@ -10,9 +10,9 @@ import { cityKeys } from '#city/hooks'
 import { playerKeys } from '#player/hooks'
 
 export const objectiveKeys = {
-  all: ['objective'] as const,
-  overview: ['objective', 'overview'] as const,
-  achievements: ['objective', 'achievement'] as const,
+  all: [ 'objective' ] as const,
+  overview: [ 'objective', 'overview' ] as const,
+  achievements: [ 'objective', 'achievement' ] as const,
 }
 
 const unwrap = <T>(res: GenericResponse<T>): T => {
@@ -78,7 +78,7 @@ export const useClaimObjective = () => {
     (token, input: { objective_id: string, city_id: string }) => client.objective.claim(token, input),
     () => {
       queryClient.invalidateQueries({ queryKey: cityKeys.all })
-      queryClient.invalidateQueries({ queryKey: ['city'] })
+      queryClient.invalidateQueries({ queryKey: [ 'city' ] })
     }
   )
 }
@@ -90,7 +90,7 @@ export const useClaimAllObjectives = () => {
     (token, input: { city_id: string }) => client.objective.claimAll(token, input),
     () => {
       queryClient.invalidateQueries({ queryKey: cityKeys.all })
-      queryClient.invalidateQueries({ queryKey: ['city'] })
+      queryClient.invalidateQueries({ queryKey: [ 'city' ] })
     }
   )
 }
@@ -108,6 +108,8 @@ export const useSetTitle = () => {
   const queryClient = useQueryClient()
   return useObjectiveMutation(
     (token, achievement_code: AchievementCode | null) => client.objective.setTitle(token, { achievement_code }),
-    () => queryClient.invalidateQueries({ queryKey: playerKeys.profiles })
+    () => {
+      queryClient.invalidateQueries({ queryKey: playerKeys.profiles })
+    }
   )
 }

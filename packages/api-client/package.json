@@ -17,7 +17,8 @@
   },
   "scripts": {
     "build": "rm -rf dist && tsc --pretty && node ./scripts/flatten-dist.mjs",
-    "build:watch": "tsc --watch"
+    "build:watch": "tsc --watch",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "keywords": [],
   "author": "",

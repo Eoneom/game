@@ -66,16 +66,16 @@ const lossVisual = (loss: AdminCombatSimulatorResultStackWire): { key: string, s
   'militia' in loss
     ? { key: 'militia', src: null, name: 'Milice' }
     : 'defense_code' in loss
-    ? {
-      key: loss.defense_code,
-      src: defenseImageSrc(loss.defense_code),
-      name: DefenseTranslations[loss.defense_code].name,
-    }
-    : {
-      key: loss.troop_code,
-      src: troopImageSrc(loss.troop_code),
-      name: TroopTranslations[loss.troop_code].name,
-    }
+      ? {
+        key: loss.defense_code,
+        src: defenseImageSrc(loss.defense_code),
+        name: DefenseTranslations[loss.defense_code].name,
+      }
+      : {
+        key: loss.troop_code,
+        src: troopImageSrc(loss.troop_code),
+        name: TroopTranslations[loss.troop_code].name,
+      }
 
 const TroopLossList: React.FC<{
   losses: AdminCombatSimulatorResultStackWire[]

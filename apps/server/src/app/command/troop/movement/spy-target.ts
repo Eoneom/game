@@ -46,7 +46,7 @@ export async function resolveSpyTarget({
     })
   } catch (err) {
     if ((err as Error).message === CombatError.NO_VALID_TARGET) {
-      throw new Error(IntelError.NO_VALID_TARGET)
+      throw new Error(IntelError.NO_VALID_TARGET, { cause: err })
     }
     throw err
   }

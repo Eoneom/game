@@ -26,8 +26,8 @@ export const BuildingList: React.FC<Props> = ({ cityId, selectedCode, onSelect }
   const { data: city } = useGetCity(cityId)
   const evaluate = useRequirementEvaluator(cityId)
 
-  const buildings = useMemo(() => data?.buildings ?? [], [data])
-  const upgradeQueue = useMemo(() => data?.upgrade_queue ?? [], [data])
+  const buildings = useMemo(() => data?.buildings ?? [], [ data ])
+  const upgradeQueue = useMemo(() => data?.upgrade_queue ?? [], [ data ])
 
   const inProgress = buildings.find(
     (b): b is Extract<BuildingItem, { upgrade_at: number }> => 'upgrade_at' in b
@@ -36,7 +36,7 @@ export const BuildingList: React.FC<Props> = ({ cityId, selectedCode, onSelect }
 
   const queued = useMemo(
     () => summarizeQueuedBuildings(projectUpgradeQueueLevels({ buildings, upgrade_queue: upgradeQueue })),
-    [buildings, upgradeQueue]
+    [ buildings, upgradeQueue ]
   )
 
   // The Enceinte lives in the Défense tab (slice 029); its upgrades still share this queue.
@@ -51,7 +51,7 @@ export const BuildingList: React.FC<Props> = ({ cityId, selectedCode, onSelect }
       city,
       evaluate,
     })),
-  })), [buildings, inProgress?.code, countdown, queued, upgradeQueue.length, city, evaluate])
+  })), [ buildings, inProgress?.code, countdown, queued, upgradeQueue.length, city, evaluate ])
 
   return (
     <CatalogueGrid

@@ -42,6 +42,7 @@ export const useWorldTerritory = (range: ViewportBounds | null) => {
     }
     const timer = setTimeout(() => setBounds(paddedBounds(range)), TERRITORY_DEBOUNCE_MS)
     return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the range is compared by its bounds, not by object identity.
   }, [ range?.min_x, range?.max_x, range?.min_y, range?.max_y, bounds ])
 
   return useQuery({

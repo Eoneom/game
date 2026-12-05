@@ -213,7 +213,6 @@ export class EngineFogPort implements FogPort {
   }
 
   async onBattleFinished({
-    attacker_player_id,
     defender_player_id,
     origin,
     destination,

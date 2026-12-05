@@ -209,12 +209,12 @@ describe('abandonOutpost (slice 058)', () => {
 
   it('is refused while own troops travel to it or an improvement is under way', async () => {
     movements = [
- {
-   destination: {
-     x: 10,
-     y: 10,
-   } 
- } as MovementEntity 
+      {
+        destination: {
+          x: 10,
+          y: 10,
+        }
+      } as MovementEntity
     ]
     await assert.rejects(() => abandonOutpost({
       player_id: 'player',

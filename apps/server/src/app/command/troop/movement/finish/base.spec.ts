@@ -415,7 +415,6 @@ describe('finishTroopBaseMovement', () => {
 
   it('should unload remaining cargo into owned city stock', async () => {
     const { ResourceStockEntity } = await import('#core/resources/resource-stock/entity')
-    const { AppService } = await import('#app/service')
 
     movement = MovementEntity.create({
       ...movement,

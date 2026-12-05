@@ -235,7 +235,7 @@ describe('TroopService', () => {
       assert.strictEqual(TroopService.getEarningsBySecond({
         code: TroopCode.FARMER,
         count: 0,
-        coefficients: { plastic: 1, mushroom: 1.5 , plasma: 0}
+        coefficients: { plastic: 1, mushroom: 1.5, plasma: 0 }
       }), 0)
     })
 
@@ -243,7 +243,7 @@ describe('TroopService', () => {
       assert.strictEqual(TroopService.getEarningsBySecond({
         code: TroopCode.FARMER,
         count: 10,
-        coefficients: { plastic: 2, mushroom: 1.5 , plasma: 0}
+        coefficients: { plastic: 2, mushroom: 1.5, plasma: 0 }
       }), 3)
     })
 
@@ -251,7 +251,7 @@ describe('TroopService', () => {
       assert.strictEqual(TroopService.getEarningsBySecond({
         code: TroopCode.RECYCLER,
         count: 10,
-        coefficients: { plastic: 1.5, mushroom: 2 , plasma: 0}
+        coefficients: { plastic: 1.5, mushroom: 2, plasma: 0 }
       }), 3.6)
     })
 
@@ -443,7 +443,7 @@ describe('TroopService', () => {
             plasma: 3,
             water: 0,
           },
-          move_troops: [{ code: TroopCode.EXPLORER, count: 1 }],
+          move_troops: [ { code: TroopCode.EXPLORER, count: 1 } ],
         }),
         new RegExp(TroopError.TRANSPORT_CAPACITY_EXCEEDED)
       )
@@ -458,7 +458,7 @@ describe('TroopService', () => {
           plasma: 2,
           water: 0,
         },
-        move_troops: [{ code: TroopCode.EXPLORER, count: 1 }],
+        move_troops: [ { code: TroopCode.EXPLORER, count: 1 } ],
       }))
     })
 

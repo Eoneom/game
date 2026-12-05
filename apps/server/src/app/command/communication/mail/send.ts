@@ -27,7 +27,7 @@ const getRecipient = async (recipient_name: unknown): Promise<PlayerEntity> => {
     return await Factory.getRepository().player.getByName(recipient_name.trim())
   } catch (err) {
     if (err instanceof Error && err.message === PlayerError.NOT_FOUND) {
-      throw new Error(CommunicationError.RECIPIENT_NOT_FOUND)
+      throw new Error(CommunicationError.RECIPIENT_NOT_FOUND, { cause: err })
     }
     throw err
   }

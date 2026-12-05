@@ -25,7 +25,7 @@ export const DefenseDetails: React.FC<Props> = ({ cityId, defense }) => {
   const { data: city } = useGetCity(cityId)
   const { data } = useCityDefenses(cityId)
   const build = useBuildDefense(cityId)
-  const [count, setCount] = useState(1)
+  const [ count, setCount ] = useState(1)
   const { isRequirementMet } = useRequirement({ cityId, requirement: defense.requirement })
 
   const { name, description, effect } = DefenseTranslations[defense.code]

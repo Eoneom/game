@@ -13,11 +13,11 @@ interface Props {
 
 export const RequirementTechnology: React.FC<Props> = ({ cityId, requirement }) => {
   const { data } = useListTechnologies({ cityId })
-  const technologies = data?.technologies ?? []
+  const technologies = useMemo(() => data?.technologies ?? [], [ data?.technologies ])
 
   const requiredTechnologyLevel = useMemo(() => {
     return technologies.find(technology => technology.code === requirement.code)?.level ?? 0
-  }, [technologies, requirement.code])
+  }, [ technologies, requirement.code ])
 
   const isMet = requiredTechnologyLevel >= requirement.level
 

@@ -28,9 +28,9 @@ interface TechnologyListEntryBase {
 
 export type TechnologyListEntry =
   | (TechnologyListEntryBase & {
-      research_at: number
-      research_started_at: number
-    })
+    research_at: number
+    research_started_at: number
+  })
   | TechnologyListEntryBase
 
 export interface TechnologyResearchQueueEntry {

@@ -931,7 +931,7 @@ describe('createTroopMovement', () => {
         cell_id,
         movement_id: null,
       })
-      listInCell = vi.fn().mockResolvedValue([legionnaire])
+      listInCell = vi.fn().mockResolvedValue([ legionnaire ])
       repository.troop = {
         ...repository.troop,
         listInCell,
@@ -998,7 +998,7 @@ describe('createTroopMovement', () => {
           origin,
           destination,
           action: MovementAction.ATTACK,
-          move_troops: [{ code: TroopCode.LEGIONNAIRE, count: 1 }],
+          move_troops: [ { code: TroopCode.LEGIONNAIRE, count: 1 } ],
         }),
         new RegExp(CombatError.STRATEGY_REQUIRED),
       )

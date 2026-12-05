@@ -6,9 +6,9 @@ import { useAuth } from '#auth/context'
 import { useLocation } from '#location/context'
 
 export const activityKeys = {
-  all: ['activity'] as const,
-  city: (cityId: string) => ['activity', 'city', cityId] as const,
-  outpost: (outpostId: string) => ['activity', 'outpost', outpostId] as const,
+  all: [ 'activity' ] as const,
+  city: (cityId: string) => [ 'activity', 'city', cityId ] as const,
+  outpost: (outpostId: string) => [ 'activity', 'outpost', outpostId ] as const,
 }
 
 /**

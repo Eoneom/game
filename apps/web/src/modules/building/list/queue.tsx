@@ -27,8 +27,8 @@ interface Props {
 /** « Construction » queue panel above the building grid (slice 007); cancel buttons live here. */
 export const BuildingQueuePanel: React.FC<Props> = ({ cityId }) => {
   const { data } = useListBuildings(cityId)
-  const buildings = data?.buildings ?? []
-  const upgradeQueue = data?.upgrade_queue ?? []
+  const buildings = useMemo(() => data?.buildings ?? [], [ data?.buildings ])
+  const upgradeQueue = useMemo(() => data?.upgrade_queue ?? [], [ data?.upgrade_queue ])
   const cancelUpgrade = useCancelBuildingUpgrade(cityId)
   const cancelQueued = useCancelQueuedBuildingUpgrade(cityId)
   const reorderQueue = useReorderBuildingQueue(cityId)
@@ -42,7 +42,7 @@ export const BuildingQueuePanel: React.FC<Props> = ({ cityId }) => {
       buildings,
       upgrade_queue: upgradeQueue
     }),
-    [buildings, upgradeQueue]
+    [ buildings, upgradeQueue ]
   )
 
   const { remainingSeconds, elapsedProgress, reset } = useCountdownProgress({

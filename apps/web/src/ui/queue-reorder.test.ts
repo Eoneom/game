@@ -12,8 +12,8 @@ const byCode = (row: { code: string }) => row.code
 
 describe('queue reordering helpers', () => {
   it('moves one id to a new index', () => {
-    expect(moveId(['a', 'b', 'c', 'd'], 0, 2)).toEqual(['b', 'c', 'a', 'd'])
-    expect(moveId(['a', 'b', 'c', 'd'], 3, 1)).toEqual(['a', 'd', 'b', 'c'])
+    expect(moveId([ 'a', 'b', 'c', 'd' ], 0, 2)).toEqual([ 'b', 'c', 'a', 'd' ])
+    expect(moveId([ 'a', 'b', 'c', 'd' ], 3, 1)).toEqual([ 'a', 'd', 'b', 'c' ])
   })
 
   it('refuses a move that passes a row of the same group, or goes nowhere', () => {
@@ -28,10 +28,10 @@ describe('queue reordering helpers', () => {
   })
 
   it('applies an order, and keeps the rows when the ids are stale', () => {
-    expect(applyOrder(rows, ['d', 'a', 'b', 'c']).map(row => row.id)).toEqual(['d', 'a', 'b', 'c'])
-    expect(applyOrder(rows, ['d', 'a', 'b'])).toBe(rows)
-    expect(applyOrder(rows, ['d', 'a', 'b', 'x'])).toBe(rows)
-    expect(applyOrder(rows, ['a', 'a', 'b', 'c'])).toBe(rows)
+    expect(applyOrder(rows, [ 'd', 'a', 'b', 'c' ]).map(row => row.id)).toEqual([ 'd', 'a', 'b', 'c' ])
+    expect(applyOrder(rows, [ 'd', 'a', 'b' ])).toBe(rows)
+    expect(applyOrder(rows, [ 'd', 'a', 'b', 'x' ])).toBe(rows)
+    expect(applyOrder(rows, [ 'a', 'a', 'b', 'c' ])).toBe(rows)
   })
 
   it('chains the schedule again from the first start', () => {

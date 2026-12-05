@@ -95,18 +95,18 @@ export const useWorldSightings = () => {
 export const useWorldExploration = () => useExplorationQuery(selectExplored)
 
 const selectExplored = (data: WorldExplorationDataResponse): Map<string, ExploredCell> => new Map(data.cells.map(([ x, y, plastic, mushroom, solar, water, improvement ]) => [
-      cellKey({ x, y }),
-      improvement
-        ? {
-          plastic,
-          mushroom,
-          solar,
-          water: water ?? 1,
-          // `[plastic, mushroom, solar, water]` bonuses of a terraformed cell (slice 060).
-          improvement: { plastic: improvement[0], mushroom: improvement[1], solar: improvement[2], water: improvement[3] },
-        }
-        : { plastic, mushroom, solar, water: water ?? 1 },
-    ]))
+  cellKey({ x, y }),
+  improvement
+    ? {
+      plastic,
+      mushroom,
+      solar,
+      water: water ?? 1,
+      // `[plastic, mushroom, solar, water]` bonuses of a terraformed cell (slice 060).
+      improvement: { plastic: improvement[0], mushroom: improvement[1], solar: improvement[2], water: improvement[3] },
+    }
+    : { plastic, mushroom, solar, water: water ?? 1 },
+]))
 
 export const cellKey = ({ x, y }: Coordinates): string => `${x}:${y}`
 
@@ -130,6 +130,7 @@ export const useWorldMarkers = (range: ViewportBounds | null) => {
     }
     const timer = setTimeout(() => setBounds(paddedBounds(range)), MARKERS_DEBOUNCE_MS)
     return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the range is compared by its bounds, not by object identity.
   }, [ range?.min_x, range?.max_x, range?.min_y, range?.max_y, bounds ])
 
   return useQuery({
@@ -174,6 +175,7 @@ export const useWorldTargets = (enabled: boolean) => {
 /** Latest spy summary of one cell, for a selected settlement outside the targets list. */
 export const useCellIntel = (coordinates: Coordinates | null) => {
   const { token } = useAuth()
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the coordinates are compared by value, not by object identity.
   const key = useMemo(() => coordinates, [ coordinates?.x, coordinates?.y ])
   return useQuery({
     queryKey: mapKeys.intel(key ?? { x: 0, y: 0 }),

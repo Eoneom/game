@@ -13,9 +13,9 @@ export function registerTechnologyWsListeners(): void {
     pushRadio(researchFinishedRadio())
     notifyCompletion('technologies', finishedResearchCode())
     queryClient.invalidateQueries({ queryKey: technologyKeys.all })
-    queryClient.invalidateQueries({ queryKey: ['technology'] })
-    queryClient.invalidateQueries({ queryKey: ['building'] })
-    queryClient.invalidateQueries({ queryKey: ['troop'] })
+    queryClient.invalidateQueries({ queryKey: [ 'technology' ] })
+    queryClient.invalidateQueries({ queryKey: [ 'building' ] })
+    queryClient.invalidateQueries({ queryKey: [ 'troop' ] })
     queryClient.invalidateQueries({ queryKey: activityKeys.all })
   })
 

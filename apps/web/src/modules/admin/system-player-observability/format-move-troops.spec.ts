@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest'
 import { TroopCode } from '@eoneom/api-client'
 
 import {
@@ -17,7 +18,7 @@ describe('formatMoveTroops', () => {
 
   it('ignores invalid or zero-count entries', () => {
     expect(formatMoveTroops([])).toBeNull()
-    expect(formatMoveTroops([{ code: TroopCode.EXPLORER, count: 0 }])).toBeNull()
+    expect(formatMoveTroops([ { code: TroopCode.EXPLORER, count: 0 } ])).toBeNull()
     expect(formatMoveTroops(null)).toBeNull()
   })
 })

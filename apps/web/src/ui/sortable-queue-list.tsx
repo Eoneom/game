@@ -204,8 +204,8 @@ export const SortableQueueList = <T,>({
   renderActions,
 }: Props<T>): React.ReactElement => {
   const baseId = useId()
-  const [activeId, setActiveId] = useState<UniqueIdentifier | null>(null)
-  const [overId, setOverId] = useState<UniqueIdentifier | null>(null)
+  const [ activeId, setActiveId ] = useState<UniqueIdentifier | null>(null)
+  const [ overId, setOverId ] = useState<UniqueIdentifier | null>(null)
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })

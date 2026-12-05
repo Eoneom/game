@@ -36,43 +36,43 @@ export const moveInCatalogueGrid = (
   const flatIndex = all.findIndex(position => position.group === from.group && position.index === from.index)
 
   switch (key) {
-    case 'ArrowLeft':
-      return flatIndex > 0 ? all[flatIndex - 1] : null
-    case 'ArrowRight':
-      return flatIndex >= 0 && flatIndex < all.length - 1 ? all[flatIndex + 1] : null
-    case 'Home':
-      return all[0]
-    case 'End':
-      return all[all.length - 1]
-    case 'ArrowDown': {
-      const below = from.index + cols
-      if (below < counts[from.group]) {
-        return { group: from.group, index: below }
-      }
-      const lastRowStart = Math.floor((counts[from.group] - 1) / cols) * cols
-      if (from.index < lastRowStart) {
-        // Partial last row: drop to its last card.
-        return { group: from.group, index: counts[from.group] - 1 }
-      }
-      const next = findGroup(counts, from.group, 1)
-      if (next < 0) {
-        return null
-      }
-      return { group: next, index: Math.min(from.index % cols, counts[next] - 1) }
+  case 'ArrowLeft':
+    return flatIndex > 0 ? all[flatIndex - 1] : null
+  case 'ArrowRight':
+    return flatIndex >= 0 && flatIndex < all.length - 1 ? all[flatIndex + 1] : null
+  case 'Home':
+    return all[0]
+  case 'End':
+    return all[all.length - 1]
+  case 'ArrowDown': {
+    const below = from.index + cols
+    if (below < counts[from.group]) {
+      return { group: from.group, index: below }
     }
-    case 'ArrowUp': {
-      if (from.index - cols >= 0) {
-        return { group: from.group, index: from.index - cols }
-      }
-      const previous = findGroup(counts, from.group, -1)
-      if (previous < 0) {
-        return null
-      }
-      const lastRowStart = Math.floor((counts[previous] - 1) / cols) * cols
-      return { group: previous, index: Math.min(lastRowStart + (from.index % cols), counts[previous] - 1) }
+    const lastRowStart = Math.floor((counts[from.group] - 1) / cols) * cols
+    if (from.index < lastRowStart) {
+      // Partial last row: drop to its last card.
+      return { group: from.group, index: counts[from.group] - 1 }
     }
-    default:
+    const next = findGroup(counts, from.group, 1)
+    if (next < 0) {
       return null
+    }
+    return { group: next, index: Math.min(from.index % cols, counts[next] - 1) }
+  }
+  case 'ArrowUp': {
+    if (from.index - cols >= 0) {
+      return { group: from.group, index: from.index - cols }
+    }
+    const previous = findGroup(counts, from.group, -1)
+    if (previous < 0) {
+      return null
+    }
+    const lastRowStart = Math.floor((counts[previous] - 1) / cols) * cols
+    return { group: previous, index: Math.min(lastRowStart + (from.index % cols), counts[previous] - 1) }
+  }
+  default:
+    return null
   }
 }
 

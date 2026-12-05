@@ -24,14 +24,14 @@ export const useCountdownProgress = ({
   onTick,
   tickDuration
 }: UseCountdownProgressParams): UseCountdownProgressResult => {
-  const [remainingSeconds, setRemainingSeconds] = useState(() => {
+  const [ remainingSeconds, setRemainingSeconds ] = useState(() => {
     if (!endAt) {
       return 0
     }
     const ms = endAt - Date.now()
     return ms <= 0 ? 0 : Math.ceil(ms / 1000)
   })
-  const [elapsedProgress, setElapsedProgress] = useState(() => {
+  const [ elapsedProgress, setElapsedProgress ] = useState(() => {
     if (!endAt || startAt == null || endAt <= startAt) {
       return 0
     }
@@ -129,7 +129,7 @@ export const useCountdownProgress = ({
 
     rafId = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(rafId)
-  }, [endAt, startAt, tickDuration, reset])
+  }, [ endAt, startAt, tickDuration, reset ])
 
   return {
     remainingSeconds,

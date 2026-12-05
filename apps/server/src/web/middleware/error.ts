@@ -45,7 +45,6 @@ const bodyParserErrorCode = (err: unknown): RequestError | null => {
  * `internal:error` (HTTP 500), so internal messages (SQL, stack, file paths) never leak.
  */
 export const createErrorMiddleware = (log: AppLogger) => {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   return (err: Error, req: Request, res: Response<ErrorResponse>, _next: NextFunction) => {
     const request_error = bodyParserErrorCode(err)
     let error_code: string

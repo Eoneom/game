@@ -342,7 +342,7 @@ describe('upgradeBuilding', () => {
       return building
     })
     repository.building_upgrade_queue.listByCity = vi.fn()
-      .mockResolvedValueOnce([queued])
+      .mockResolvedValueOnce([ queued ])
       .mockResolvedValueOnce([])
     repository.building_upgrade_queue.delete = vi.fn().mockResolvedValue(undefined)
 

@@ -133,11 +133,14 @@ export const TerrainLayer: React.FC<Props> = ({ view, grid, vision }) => (
           ctx.imageSmoothingEnabled = false
           const width = range.max_x - range.min_x + 1
           const height = range.max_y - range.min_y + 1
+          // One line for the source rectangle, one for the destination rectangle.
+          /* eslint-disable @stylistic/function-call-argument-newline */
           ctx.drawImage(
             image.canvas,
             range.min_x - 1, size - range.max_y, width, height,
             px(range.min_x - 0.5), py(range.max_y + 0.5), width * cell, height * cell
           )
+          /* eslint-enable @stylistic/function-call-argument-newline */
         }
 
         const strokeSegments = (segments: Float32Array, color: string, width: number, dash: number[] = []) => {
@@ -177,11 +180,14 @@ export const TerrainLayer: React.FC<Props> = ({ view, grid, vision }) => (
         if (wash) {
           const width = range.max_x - range.min_x + 1
           const height = range.max_y - range.min_y + 1
+          // One line for the source rectangle, one for the destination rectangle.
+          /* eslint-disable @stylistic/function-call-argument-newline */
           ctx.drawImage(
             wash,
             range.min_x - 1, size - range.max_y, width, height,
             px(range.min_x - 0.5), py(range.max_y + 0.5), width * cell, height * cell
           )
+          /* eslint-enable @stylistic/function-call-argument-newline */
         }
 
         if (cell < GRID_MIN_CELL_PX) return

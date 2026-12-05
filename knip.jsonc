@@ -1,6 +1,8 @@
 // Slice 072 §7: `yarn knip` must report nothing. Every exception below says why it is not dead code.
 {
   "$schema": "https://unpkg.com/knip@5/schema.json",
+  // Local Claude Code hooks and skills: run by the tool, never imported by the game.
+  "ignore": [".claude/**"],
   "workspaces": {
     "apps/web": {
       // `src/index.tsx` comes from `index.html` through the Vite plugin. Routes are entries too: the router tree

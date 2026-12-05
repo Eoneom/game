@@ -72,7 +72,7 @@ Feature specs live under `specs/<slice>-<name>/spec.md`. Status reflects **imple
 | 069 | Landing page for logged-out visitors | Implemented | [spec](./069-landing-page/spec.md) |
 | 070 | Occupation, milice et révolte: settlements are occupied, never taken; tribute, resistance, revolts and a civil militia | Implemented | [spec](./070-occupation/spec.md) |
 | 071 | Nuages mobiles: storms and mists drift along a track, with their effects following the cloud | Implemented | [spec](./071-drifting-weather/spec.md) |
-| 072 | Performance et qualité: lighter gather pulse, job retention, indexes, logs, web code splitting, typecheck, lint and knip in CI | Pushes 1–3 implemented; push 4 planned | [spec](./072-performance-and-quality/spec.md) |
+| 072 | Performance et qualité: lighter gather pulse, job retention, indexes, logs, web code splitting, typecheck, lint and knip in CI | Implemented | [spec](./072-performance-and-quality/spec.md) |
 
 **Merged slices** (stubs point to canonical spec): **003** → [002](./003-player-registration-signup/spec.md); **020** → [021](./020-system-player-observability/spec.md); **023** → [008](./023-technology-research-queue/spec.md).
 

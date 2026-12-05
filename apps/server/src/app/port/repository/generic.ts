@@ -49,7 +49,7 @@ import { OccupationRepository } from '#app/port/repository/occupation'
 
 export interface GenericRepository<Entity extends BaseEntity> {
   create(entity: Entity | Omit<Entity, 'id'>): Promise<string>
-  updateOne(entity: Entity, options?: { upsert: boolean}): Promise<void>
+  updateOne(entity: Entity, options?: { upsert: boolean }): Promise<void>
   delete(id: string): Promise<void>
 }
 

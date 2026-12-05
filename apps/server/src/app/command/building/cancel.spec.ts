@@ -172,7 +172,7 @@ describe('cancelBuilding', () => {
       created_at: now()
     })
     queueListByCity
-      .mockResolvedValueOnce([queued])
+      .mockResolvedValueOnce([ queued ])
       .mockResolvedValueOnce([])
 
     // After refund, give enough resources for the next start

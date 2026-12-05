@@ -119,7 +119,7 @@ export async function activateRelicPower({
     await repository.relic.update(cooled)
 
     let summary: InstantEffectSummary
-    let revealed = false
+    let revealed: boolean
     let ends_at: number | null = null
     if (is_world) {
       revealed = power.hidden && !(await repository.relic.listKnowledge({ player_id }))

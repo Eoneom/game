@@ -197,7 +197,7 @@ describe('finishBuildingUpgrade', () => {
       created_at: now()
     })
     queueListByCity
-      .mockResolvedValueOnce([queued])
+      .mockResolvedValueOnce([ queued ])
       .mockResolvedValueOnce([])
 
     await finishBuildingUpgrade({
@@ -244,7 +244,7 @@ describe('finishBuildingUpgrade', () => {
       created_at: now()
     })
     queueListByCity
-      .mockResolvedValueOnce([queued])
+      .mockResolvedValueOnce([ queued ])
       .mockResolvedValueOnce([])
 
     await finishBuildingUpgrade({
@@ -269,7 +269,7 @@ describe('finishBuildingUpgrade', () => {
       created_at: now()
     })
     queueListByCity
-      .mockResolvedValueOnce([queued])
+      .mockResolvedValueOnce([ queued ])
       .mockResolvedValueOnce([])
 
     const result = await finishBuildingUpgrade({
@@ -304,8 +304,8 @@ describe('finishBuildingUpgrade', () => {
     repository.technology.list = vi.fn().mockResolvedValue([])
 
     queueListByCity
-      .mockResolvedValueOnce([failing, succeeding])
-      .mockResolvedValueOnce([succeeding])
+      .mockResolvedValueOnce([ failing, succeeding ])
+      .mockResolvedValueOnce([ succeeding ])
       .mockResolvedValueOnce([])
 
     await finishBuildingUpgrade({

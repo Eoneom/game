@@ -25,13 +25,15 @@ export function registerAllianceWsListeners(): void {
 
   const refreshAlliance = () => {
     queryClient.invalidateQueries({ queryKey: allianceKeys.all })
-    queryClient.invalidateQueries({ queryKey: ['reinforcements'] })
+    queryClient.invalidateQueries({ queryKey: [ 'reinforcements' ] })
   }
 
   wsClient.on(AppEvent.AllianceUpdated, refreshAlliance)
 
   // Stationed troops change when a reinforce or recall movement finishes, or after a battle.
-  const refreshReinforcements = () => queryClient.invalidateQueries({ queryKey: ['reinforcements'] })
+  const refreshReinforcements = () => {
+    queryClient.invalidateQueries({ queryKey: [ 'reinforcements' ] })
+  }
   wsClient.on(AppEvent.TroopMovementFinished, refreshReinforcements)
   wsClient.on(AppEvent.BattleFinished, refreshReinforcements)
 
@@ -54,14 +56,14 @@ export function registerAllianceWsListeners(): void {
     radioInfo(LEFT_MESSAGES[reason])
     refreshAlliance()
     queryClient.removeQueries({ queryKey: [ 'chat', 'alliance' ] })
-    queryClient.invalidateQueries({ queryKey: ['movements'] })
+    queryClient.invalidateQueries({ queryKey: [ 'movements' ] })
   })
 
   wsClient.on<ReinforcementArrivedEventPayload>(AppEvent.ReinforcementArrived, ({ city_id }) => {
     radioInfo('Des renforts alliés sont arrivés dans votre ville')
     queryClient.invalidateQueries({ queryKey: allianceKeys.reinforcements(city_id) })
     queryClient.invalidateQueries({ queryKey: reportKeys.unreadCount })
-    queryClient.invalidateQueries({ queryKey: ['reports'] })
+    queryClient.invalidateQueries({ queryKey: [ 'reports' ] })
   })
 
   wsClient.on<ReinforcementRecalledEventPayload>(AppEvent.ReinforcementRecalled, ({ city_id }) => {

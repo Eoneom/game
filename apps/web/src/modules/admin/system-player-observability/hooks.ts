@@ -73,6 +73,7 @@ export const useSystemPlayerStats = (is_admin: boolean | undefined) => {
       if (isError(res)) {
         throw new Error(res.error_code)
       }
+      if (!res.data) throw new Error('no data')
       replaceSystemPlayerStatsSnapshots(res.data.players)
       return res.data.players
     },
@@ -85,7 +86,7 @@ export const useSystemPlayerStats = (is_admin: boolean | undefined) => {
   }
 }
 
-export const useForceSystemPlayerTick = (is_admin: boolean | undefined) => {
+export const useForceSystemPlayerTick = () => {
   const { token } = useAuth()
 
   return useMutation({
@@ -97,6 +98,7 @@ export const useForceSystemPlayerTick = (is_admin: boolean | undefined) => {
       if (isError(res)) {
         throw new Error(res.error_code)
       }
+      if (!res.data) throw new Error('no data')
       return res.data
     },
     onSuccess: data => {

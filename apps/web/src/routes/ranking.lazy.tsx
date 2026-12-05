@@ -7,7 +7,8 @@ const RankingRoute: React.FC = () => {
   const search = Route.useSearch()
   const navigate = Route.useNavigate()
 
-  return <RankingPage search={search} onNavigate={(next) => navigate({ search: next })} />
+  // `void`: the router reports a failed navigation itself (error component); nothing waits for it.
+  return <RankingPage search={search} onNavigate={(next) => { void navigate({ search: next }) }} />
 }
 
 export const Route = createLazyFileRoute('/ranking')({

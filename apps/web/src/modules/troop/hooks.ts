@@ -14,13 +14,13 @@ import { useQueueReorderMutation } from '#hook/queue-reorder'
 import { applyOrder } from '#ui/queue-reorder'
 
 export const troopKeys = {
-  cityList: (cityId: string) => ['troops', 'city', cityId] as const,
-  outpostList: (outpostId: string) => ['troops', 'outpost', outpostId] as const,
-  detail: (troopId: string) => ['troop', troopId] as const,
-  movements: ['movements'] as const,
-  movementCapacity: ['movements', 'capacity'] as const,
-  incomingMovements: ['movements', 'incoming'] as const,
-  movement: (id: string) => ['movement', id] as const,
+  cityList: (cityId: string) => [ 'troops', 'city', cityId ] as const,
+  outpostList: (outpostId: string) => [ 'troops', 'outpost', outpostId ] as const,
+  detail: (troopId: string) => [ 'troop', troopId ] as const,
+  movements: [ 'movements' ] as const,
+  movementCapacity: [ 'movements', 'capacity' ] as const,
+  incomingMovements: [ 'movements', 'incoming' ] as const,
+  movement: (id: string) => [ 'movement', id ] as const,
 }
 
 /** Shared by the city troop list and its recruitment queue (one request, two selections). */
@@ -249,9 +249,9 @@ export const useCreateMovement = () => {
       radioInfo('Les troupes sont en route')
       queryClient.invalidateQueries({ queryKey: troopKeys.movements })
       queryClient.invalidateQueries({ queryKey: outpostKeys.all })
-      queryClient.invalidateQueries({ queryKey: ['outpost'] })
+      queryClient.invalidateQueries({ queryKey: [ 'outpost' ] })
       queryClient.invalidateQueries({ queryKey: cityKeys.all })
-      queryClient.invalidateQueries({ queryKey: ['city'] })
+      queryClient.invalidateQueries({ queryKey: [ 'city' ] })
       queryClient.invalidateQueries({ queryKey: activityKeys.all })
       triggerFxBurst()
     },

@@ -25,7 +25,8 @@ const OutpostStatusCard: React.FC<{ outpostId: string }> = ({ outpostId }) => {
   const setPermanent = useSetOutpostPermanent(outpostId)
   const settleCity = useSettleCity()
   const navigate = useNavigate()
-  const abandon = useAbandonOutpost(outpostId, () => navigate({ to: '/' }))
+  // `void`: the router reports a failed navigation itself (error component); nothing waits for it.
+  const abandon = useAbandonOutpost(outpostId, () => { void navigate({ to: '/' }) })
   const permanent = outpost?.type === OutpostType.PERMANENT
 
   return (

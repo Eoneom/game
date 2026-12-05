@@ -7,7 +7,8 @@ const ExchangeRoute: React.FC = () => {
   const search = Route.useSearch()
   const navigate = Route.useNavigate()
 
-  return <ExchangePage search={search} onNavigate={(next) => navigate({ search: next, replace: true })} />
+  // `void`: the router reports a failed navigation itself (error component); nothing waits for it.
+  return <ExchangePage search={search} onNavigate={(next) => { void navigate({ search: next, replace: true }) }} />
 }
 
 export const Route = createLazyFileRoute('/exchange')({

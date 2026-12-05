@@ -57,8 +57,8 @@ describe('groupByTechnologyBranch', () => {
   })
 
   it('drops empty branches', () => {
-    expect(groupByTechnologyBranch([{ code: TechnologyCode.AGRONOMY }]).map(group => group.branch))
-      .toEqual([TechnologyBranch.ECONOMY])
+    expect(groupByTechnologyBranch([ { code: TechnologyCode.AGRONOMY } ]).map(group => group.branch))
+      .toEqual([ TechnologyBranch.ECONOMY ])
   })
 })
 

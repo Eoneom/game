@@ -53,11 +53,11 @@ const FactionPicture: React.FC<{ code: FactionCode }> = ({ code }) => {
 }
 
 export const AuthSignupForm: React.FC<Props> = ({ onGoToLogin, onBack }) => {
-  const [playerName, setPlayerName] = useState('')
-  const [cityName, setCityName] = useState('')
-  const [password, setPassword] = useState('')
-  const [passwordConfirmation, setPasswordConfirmation] = useState('')
-  const [factionCode, setFactionCode] = useState<FactionCode>(FactionCode.THE_CONFEDERATION)
+  const [ playerName, setPlayerName ] = useState('')
+  const [ cityName, setCityName ] = useState('')
+  const [ password, setPassword ] = useState('')
+  const [ passwordConfirmation, setPasswordConfirmation ] = useState('')
+  const [ factionCode, setFactionCode ] = useState<FactionCode>(FactionCode.THE_CONFEDERATION)
   const { mutate: signup } = useSignup()
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -69,7 +69,7 @@ export const AuthSignupForm: React.FC<Props> = ({ onGoToLogin, onBack }) => {
       return
     }
 
-    const passwordLength = [...password].length
+    const passwordLength = [ ...password ].length
     if (passwordLength < PASSWORD_MIN_LENGTH) {
       radioError(`Le mot de passe doit contenir au moins ${PASSWORD_MIN_LENGTH} caractères`)
       return

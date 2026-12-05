@@ -43,11 +43,11 @@ describe('accessibility guards', () => {
   it('content dimmed with opacity stays at opacity-80 or more (every text token keeps 4.5:1, see palette test)', () => {
     /** Decorative layers, pictures and drag ghosts: no text read through them. Key: file, then a snippet of the line. */
     const allowed: [ string, string ][] = [
-      [ 'ui/catalogue/card.tsx', "dimmed && 'opacity-60'" ], // the card picture only
+      [ 'ui/catalogue/card.tsx', 'dimmed && \'opacity-60\'' ], // the card picture only
       [ 'ui/fx/index.tsx', 'fx-layer' ], // particle layer, hidden under reduced motion
       [ 'modules/auth/screen.tsx', 'pointer-events-none fixed inset-0 opacity-40' ], // backdrop texture, aria-hidden
       [ 'ui/sortable-queue-list.tsx', 'isDragging &&' ], // placeholder left behind while its copy is dragged
-      [ 'modules/movement/send/step-order.tsx', "disabled && 'opacity-50'" ], // label of a disabled radio (inactive control)
+      [ 'modules/movement/send/step-order.tsx', 'disabled && \'opacity-50\'' ], // label of a disabled radio (inactive control)
     ]
     const hits = scan(/(?:^|[\s'"`])((?:[a-z-]+:)*opacity-(\d+))(?=[\s'"`]|$)/g)
       .filter(hit => {
@@ -73,7 +73,7 @@ describe('accessibility guards', () => {
 
   describe('index.css motion', () => {
     const css = fs.readFileSync(INDEX_CSS, 'utf8')
-    const reduced = [ ...css.matchAll(/@media \(prefers-reduced-motion: reduce\)\s*\{([\s\S]*?)\n  \}/g) ].map(match => match[1]).join('\n')
+    const reduced = [ ...css.matchAll(/@media \(prefers-reduced-motion: reduce\)\s*\{([\s\S]*?)\n {2}\}/g) ].map(match => match[1]).join('\n')
 
     /** `.class { animation: name 2.4s … infinite; }` declarations of the utilities layer. */
     const animations = [ ...css.matchAll(/\.([\w-]+)\s*\{\s*animation:\s*([\w-]+)\s+(\d+(?:\.\d+)?)(ms|s)\b([^;]*);/g) ].map(match => ({

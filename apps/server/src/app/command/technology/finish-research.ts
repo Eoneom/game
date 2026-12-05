@@ -15,7 +15,6 @@ interface FinishTechnologyResearchParams {
 
 export async function finishTechnologyResearch({
   player_id,
-  city_id,
   technology_id,
   level,
   researched_at,

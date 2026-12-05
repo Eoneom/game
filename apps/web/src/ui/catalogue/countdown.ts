@@ -11,7 +11,7 @@ export interface CatalogueCountdown {
  * per-frame `useCountdownProgress`, the grid only needs the badge time and the 4 px bar.
  */
 export const useCatalogueCountdown = (startAt?: number, endAt?: number): CatalogueCountdown | null => {
-  const [now, setNow] = useState(() => Date.now())
+  const [ now, setNow ] = useState(() => Date.now())
 
   useEffect(() => {
     if (!endAt) {
@@ -20,7 +20,7 @@ export const useCatalogueCountdown = (startAt?: number, endAt?: number): Catalog
     setNow(Date.now())
     const timer = window.setInterval(() => setNow(Date.now()), 1000)
     return () => window.clearInterval(timer)
-  }, [endAt])
+  }, [ endAt ])
 
   if (!endAt) {
     return null

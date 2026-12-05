@@ -178,7 +178,8 @@ function winnerWire(winner: BattleWinner | null): AdminCombatSimulatorDataRespon
 }
 
 export const adminCombatSimulatorPostHandler = async (
-  req: Request<AdminCombatSimulatorRequest>,
+  // No route params; the body is untrusted until each field is parsed below.
+  req: Request<object, AdminCombatSimulatorResponse, Partial<Record<keyof AdminCombatSimulatorRequest, unknown>>>,
   res: Response<AdminCombatSimulatorResponse>,
   next: NextFunction,
 ) => {

@@ -55,7 +55,7 @@ const SystemPlayerObservabilityContent: React.FC<{
   const {
     mutate: force_tick,
     isPending: force_tick_pending,
-  } = useForceSystemPlayerTick(session.is_admin)
+  } = useForceSystemPlayerTick()
 
   const filtered_events = useMemo(() => {
     if (!filter) {
@@ -95,7 +95,8 @@ const SystemPlayerObservabilityContent: React.FC<{
         <button
           type="button"
           className="rounded-sm border border-rust/60 bg-chrome-3 px-2 py-1 text-meta text-amber shadow-[0_1px_3px_rgba(0,0,0,0.2)] hover:border-amber/50"
-          onClick={() => refetch_stats()}
+          // `void`: React Query keeps a failed refetch in the query state; nothing waits for it.
+          onClick={() => { void refetch_stats() }}
         >
           Actualiser les stats
         </button>

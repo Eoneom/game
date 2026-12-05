@@ -72,12 +72,12 @@ export function emitSystemPlayerTickObservability({
     })
     error_payload = safe.code
       ? {
-          error_code: safe.code,
-          error_message: safe.message,
-        }
+        error_code: safe.code,
+        error_message: safe.message,
+      }
       : {
-          error_message: safe.message,
-        }
+        error_message: safe.message,
+      }
   }
 
   Factory.getEventBus().emit(AppEvent.SystemPlayerActionCommitted, {

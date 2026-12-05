@@ -13,8 +13,8 @@ import { useQueueReorderMutation } from '#hook/queue-reorder'
 import { applyOrder, rechainSchedule } from '#ui/queue-reorder'
 
 export const buildingKeys = {
-  list: (cityId: string) => ['buildings', cityId] as const,
-  detail: (cityId: string, code: BuildingCode) => ['building', cityId, code] as const,
+  list: (cityId: string) => [ 'buildings', cityId ] as const,
+  detail: (cityId: string, code: BuildingCode) => [ 'building', cityId, code ] as const,
 }
 
 export const useListBuildings = (cityId: string) => {

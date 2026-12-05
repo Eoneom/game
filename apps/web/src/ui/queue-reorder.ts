@@ -6,8 +6,8 @@
 
 /** `ids` with the entry at `from` moved to `to` (indices in the list before the move). */
 export const moveId = (ids: string[], from: number, to: number): string[] => {
-  const next = [...ids]
-  const [moved] = next.splice(from, 1)
+  const next = [ ...ids ]
+  const [ moved ] = next.splice(from, 1)
   next.splice(to, 0, moved)
   return next
 }
@@ -29,7 +29,7 @@ export const isMoveAllowed = <T>(
     return true
   }
   const group = groupOf(items[from])
-  const [low, high] = from < to ? [from + 1, to] : [to, from - 1]
+  const [ low, high ] = from < to ? [ from + 1, to ] : [ to, from - 1 ]
   for (let index = low; index <= high; index++) {
     if (groupOf(items[index]) === group) {
       return false
@@ -40,7 +40,7 @@ export const isMoveAllowed = <T>(
 
 /** `items` in the order of `ids`; unchanged when `ids` is not exactly the set of item ids (stale cache). */
 export const applyOrder = <T extends { id: string }>(items: T[], ids: string[]): T[] => {
-  const byId = new Map(items.map(item => [item.id, item]))
+  const byId = new Map(items.map(item => [ item.id, item ]))
   if (ids.length !== items.length || new Set(ids).size !== ids.length || ids.some(id => !byId.has(id))) {
     return items
   }

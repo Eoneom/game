@@ -10,16 +10,16 @@ interface Props {
 }
 
 export const OutpostSettle: React.FC<Props> = ({ outpostId, onSettle }) => {
-  const [cityName, setCityName] = useState('')
+  const [ cityName, setCityName ] = useState('')
   const { data: troops = [] } = useListOutpostTroops(outpostId)
 
   const founder = useMemo(() => {
     return troops.find(troop => troop_role[troop.code] === TroopRole.FOUNDER)
-  }, [troops])
+  }, [ troops ])
 
   const disabled = useMemo(() => {
     return (founder?.count ?? 0) === 0
-  }, [founder])
+  }, [ founder ])
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()

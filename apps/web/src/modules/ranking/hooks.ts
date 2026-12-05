@@ -6,9 +6,9 @@ import { isError } from '#helpers/assertion'
 import { useAuth } from '#auth/context'
 
 const rankingKeys = {
-  all: ['ranking'] as const,
-  list: (category: RankingCategory, kind: RankingKind, page: number) => ['ranking', 'list', category, kind, page] as const,
-  me: ['ranking', 'me'] as const,
+  all: [ 'ranking' ] as const,
+  list: (category: RankingCategory, kind: RankingKind, page: number) => [ 'ranking', 'list', category, kind, page ] as const,
+  me: [ 'ranking', 'me' ] as const,
 }
 
 /** Snapshots are hourly: no need to refetch more often than every minute. */

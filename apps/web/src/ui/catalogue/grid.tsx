@@ -65,10 +65,10 @@ export const CatalogueGrid: React.FC<Props> = ({
   lockedFilter = true,
 }) => {
   const hasAbsentFilter = absentFilterDefault !== undefined
-  const [hideLocked, setHideLocked] = useCatalogueFlag(scope, 'hide_locked', false)
-  const [hideAbsent, setHideAbsent] = useCatalogueFlag(scope, 'hide_absent', absentFilterDefault ?? false)
-  const [collapsed, setCollapsed] = useCatalogueCollapsedGroups(scope)
-  const [activeCode, setActiveCode] = useState<string | null>(null)
+  const [ hideLocked, setHideLocked ] = useCatalogueFlag(scope, 'hide_locked', false)
+  const [ hideAbsent, setHideAbsent ] = useCatalogueFlag(scope, 'hide_absent', absentFilterDefault ?? false)
+  const [ collapsed, setCollapsed ] = useCatalogueCollapsedGroups(scope)
+  const [ activeCode, setActiveCode ] = useState<string | null>(null)
   const cardRefs = useRef(new Map<string, HTMLDivElement>())
   const listRefs = useRef(new Map<string, HTMLDivElement>())
 
@@ -98,14 +98,14 @@ export const CatalogueGrid: React.FC<Props> = ({
         hiddenLocked,
         hiddenAbsent,
       }
-    }), [groups, selectedCode, lockedFilter, hideLocked, hideAbsent, hasAbsentFilter, collapsed])
+    }), [ groups, selectedCode, lockedFilter, hideLocked, hideAbsent, hasAbsentFilter, collapsed ])
 
   /** Cards reachable with the keyboard, per group (collapsed groups have none). */
   const navigable = useMemo(
     () => visibleGroups.map(entry => (entry.collapsed ? [] : entry.visible)),
-    [visibleGroups]
+    [ visibleGroups ]
   )
-  const navigableCodes = useMemo(() => navigable.flat().map(card => card.code), [navigable])
+  const navigableCodes = useMemo(() => navigable.flat().map(card => card.code), [ navigable ])
 
   const tabbableCode = activeCode && navigableCodes.includes(activeCode)
     ? activeCode
@@ -144,7 +144,7 @@ export const CatalogueGrid: React.FC<Props> = ({
     const code = navigable[target.group][target.index].code
     setActiveCode(code)
     cardRefs.current.get(code)?.focus()
-  }, [navigable, visibleGroups, onSelect])
+  }, [ navigable, visibleGroups, onSelect ])
 
   return (
     <div className="catalogue-grid space-y-3">

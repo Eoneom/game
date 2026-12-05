@@ -5,8 +5,8 @@ import { isError } from '#helpers/assertion'
 import { useAuth } from '#auth/context'
 
 export const playerKeys = {
-  profiles: ['player', 'profile'] as const,
-  profile: (playerId: string) => ['player', 'profile', playerId] as const,
+  profiles: [ 'player', 'profile' ] as const,
+  profile: (playerId: string) => [ 'player', 'profile', playerId ] as const,
 }
 
 /** Ranks change hourly and the battle record at each battle: a minute is fresh enough (slice 054). */

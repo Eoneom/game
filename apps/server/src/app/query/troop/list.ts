@@ -17,7 +17,7 @@ import { CarrierReservation } from '#core/exchange/type'
 import { RequirementService } from '#core/requirement/service'
 import { RequirementValue } from '#core/requirement/value/requirement'
 
-type Location = { type: 'city', city_id: string} | { type: 'outpost', outpost_id: string }
+type Location = { type: 'city', city_id: string } | { type: 'outpost', outpost_id: string }
 
 interface TroopListQueryRequest {
   location: Location

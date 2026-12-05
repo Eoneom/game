@@ -129,7 +129,7 @@ describe('links to profiles (slice 054)', () => {
         onDeleted={vi.fn()}
       />
     )
-    expect(screen.getByText("L'équipe d'Eoneom")).toBeInTheDocument()
+    expect(screen.getByText('L\'équipe d\'Eoneom')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Répondre' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Signaler' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Supprimer' })).toBeInTheDocument()

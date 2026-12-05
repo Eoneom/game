@@ -22,10 +22,10 @@ describe('adminCombatSimulatorPostHandler', () => {
           attacker_life_pool: 8,
           defender_life_pool: 4,
           attacker_losses: [],
-          defender_losses: [{ code: TroopCode.DISRUPTOR, count: 1 }],
+          defender_losses: [ { code: TroopCode.DISRUPTOR, count: 1 } ],
         },
       ],
-      final_attacker_stacks: [{ code: TroopCode.INTERCEPTOR, count: 50 }],
+      final_attacker_stacks: [ { code: TroopCode.INTERCEPTOR, count: 50 } ],
       final_defender_stacks: [],
     })
 
@@ -35,8 +35,8 @@ describe('adminCombatSimulatorPostHandler', () => {
     await adminCombatSimulatorPostHandler(
       {
         body: {
-          attacker_stacks: [{ troop_code: TroopCode.INTERCEPTOR, count: 50 }],
-          defender_stacks: [{ troop_code: TroopCode.DISRUPTOR, count: 1 }],
+          attacker_stacks: [ { troop_code: TroopCode.INTERCEPTOR, count: 50 } ],
+          defender_stacks: [ { troop_code: TroopCode.DISRUPTOR, count: 1 } ],
           attacker_strategy: CombatStrategy.OPENING_STRIKE,
           defender_strategy: CombatStrategy.BALANCED,
         },
@@ -57,10 +57,10 @@ describe('adminCombatSimulatorPostHandler', () => {
             attacker_life_pool: 8,
             defender_life_pool: 4,
             attacker_losses: [],
-            defender_losses: [{ troop_code: TroopCode.DISRUPTOR, count: 1 }],
+            defender_losses: [ { troop_code: TroopCode.DISRUPTOR, count: 1 } ],
           },
         ],
-        final_attacker_stacks: [{ troop_code: TroopCode.INTERCEPTOR, count: 50 }],
+        final_attacker_stacks: [ { troop_code: TroopCode.INTERCEPTOR, count: 50 } ],
         final_defender_stacks: [],
       },
     })
@@ -78,7 +78,7 @@ describe('adminCombatSimulatorPostHandler', () => {
             { troop_code: TroopCode.INTERCEPTOR, count: 1 },
             { troop_code: TroopCode.INTERCEPTOR, count: 2 },
           ],
-          defender_stacks: [{ troop_code: TroopCode.DISRUPTOR, count: 1 }],
+          defender_stacks: [ { troop_code: TroopCode.DISRUPTOR, count: 1 } ],
           attacker_strategy: CombatStrategy.BALANCED,
           defender_strategy: CombatStrategy.BALANCED,
         },
@@ -102,7 +102,7 @@ describe('adminCombatSimulatorPostHandler', () => {
     await adminCombatSimulatorPostHandler(
       {
         body: {
-          attacker_stacks: [{ troop_code: 'invalid', count: 1 }],
+          attacker_stacks: [ { troop_code: 'invalid', count: 1 } ],
           defender_stacks: [],
           attacker_strategy: CombatStrategy.BALANCED,
           defender_strategy: CombatStrategy.BALANCED,

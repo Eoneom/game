@@ -1,6 +1,5 @@
 import { Factory } from '#adapter/factory'
 import { runCommand } from '#command/run'
-import { AppService } from '#app/service'
 import { BuildingService } from '#core/building/service'
 import { DefenseService } from '#core/defense/service'
 import { CityEntity } from '#core/city/entity'

@@ -23,7 +23,7 @@ type TroopWithRecruitment = TroopItem & { ongoing_recruitment: NonNullable<Troop
 const TroopDetailsAction: React.FC<{ cityId: string, troop: Troop }> = ({ cityId, troop }) => {
   const { data: city } = useGetCity(cityId)
   const { data: troops = [] } = useListCityTroops(cityId)
-  const [count, setCount] = useState(1)
+  const [ count, setCount ] = useState(1)
 
   const numberCount = Number.isNaN(count) ? 1 : count
   // Slice 070 §3.3: combat units cost double in an occupied city; they stay hidden from the occupier.

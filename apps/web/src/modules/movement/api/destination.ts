@@ -93,22 +93,22 @@ const describeKind = (info: DestinationInfo): string => {
   const faction = info.settlement ? FactionTranslations[info.settlement.faction_code].name : ''
   const name = tagged(info.settlement)
   switch (info.kind) {
-    case 'unknown':
-      return FOG_COPY.unknownCell
-    case 'empty':
-      return 'Case vide'
-    case 'own_city':
-      return `Votre ville ${info.settlement?.name ?? ''}`.trim()
-    case 'own_outpost':
-      return 'Votre avant-poste'
-    case 'allied_city':
-      return `Ville alliée ${name}`.trim()
-    case 'friendly':
-      return [ info.settlement?.name ? 'Ville de votre faction' : 'Avant-poste de votre faction', name ].filter(Boolean).join(' ')
-    case 'enemy_city':
-      return `${[ 'Ville ennemie', name ].filter(Boolean).join(' ')} — ${faction}`
-    case 'enemy_outpost':
-      return `${[ 'Avant-poste ennemi', name ].filter(Boolean).join(' ')} — ${faction}`
+  case 'unknown':
+    return FOG_COPY.unknownCell
+  case 'empty':
+    return 'Case vide'
+  case 'own_city':
+    return `Votre ville ${info.settlement?.name ?? ''}`.trim()
+  case 'own_outpost':
+    return 'Votre avant-poste'
+  case 'allied_city':
+    return `Ville alliée ${name}`.trim()
+  case 'friendly':
+    return [ info.settlement?.name ? 'Ville de votre faction' : 'Avant-poste de votre faction', name ].filter(Boolean).join(' ')
+  case 'enemy_city':
+    return `${[ 'Ville ennemie', name ].filter(Boolean).join(' ')} — ${faction}`
+  case 'enemy_outpost':
+    return `${[ 'Avant-poste ennemi', name ].filter(Boolean).join(' ')} — ${faction}`
   }
 }
 

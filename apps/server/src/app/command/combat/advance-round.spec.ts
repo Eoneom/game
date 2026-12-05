@@ -49,8 +49,8 @@ describe('advanceCombatRound', () => {
       status: 'in_progress',
       winner: null,
       state_json: {
-        attacker_stacks: [{ code: TroopCode.LEGIONNAIRE, count: 10 }],
-        defender_stacks: [{ code: TroopCode.WAR_MACHINE, count: 1 }],
+        attacker_stacks: [ { code: TroopCode.LEGIONNAIRE, count: 10 } ],
+        defender_stacks: [ { code: TroopCode.WAR_MACHINE, count: 1 } ],
         attacker_origin: { x: 0, y: 0 },
         cumulative_attacker_losses: [],
         cumulative_defender_losses: [],
@@ -88,7 +88,7 @@ describe('advanceCombatRound', () => {
     assert.strictEqual(scheduleCombatRoundAdvance.mock.calls.length, 0)
     const updated = battleUpdate.mock.calls[0][0]
     assert.strictEqual(updated.current_round, 1)
-    assert.deepStrictEqual(updated.round_summaries.map((r: { round: number }) => r.round), [1])
+    assert.deepStrictEqual(updated.round_summaries.map((r: { round: number }) => r.round), [ 1 ])
     assert.strictEqual('round_summaries' in updated.state_json, false)
     assert.strictEqual(emit.mock.calls.length, 2)
     assert.strictEqual(emit.mock.calls[0][0], AppEvent.BattleFinished)
@@ -150,8 +150,8 @@ describe('advanceCombatRound', () => {
           status: 'in_progress',
           winner: null,
           state_json: {
-            attacker_stacks: [{ code: TroopCode.LEGIONNAIRE, count: 50 }],
-            defender_stacks: [{ code: TroopCode.WAR_MACHINE, count: 50 }],
+            attacker_stacks: [ { code: TroopCode.LEGIONNAIRE, count: 50 } ],
+            defender_stacks: [ { code: TroopCode.WAR_MACHINE, count: 50 } ],
             attacker_origin: { x: 0, y: 0 },
             cumulative_attacker_losses: [],
             cumulative_defender_losses: [],

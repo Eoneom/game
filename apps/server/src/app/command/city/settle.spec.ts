@@ -1,7 +1,6 @@
 import type { MockInstance } from 'vitest'
 import { citySettle } from './settle'
 import { Factory } from '#adapter/factory'
-import { AppService } from '#app/service'
 import { Repository } from '#app/port/repository/generic'
 import { BuildingCode } from '#core/building/constant/code'
 import { CityError } from '#core/city/error'
@@ -27,16 +26,6 @@ describe('citySettle', () => {
   const city_name = 'city_name'
   const outpost_id = id()
   const troop_id = id()
-
-  const default_cell_params = {
-    terrain: Terrain.FOREST,
-    resource_coefficient: {
-      plastic: 1,
-      mushroom: 1,
-      plasma: 0
-    },
-    solar_coefficient: 1
-  }
 
   let settler_troop: TroopEntity
   let outpost: OutpostEntity

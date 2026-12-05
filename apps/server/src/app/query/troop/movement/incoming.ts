@@ -204,28 +204,28 @@ export class TroopMovementIncomingQuery extends GenericQuery<TroopMovementIncomi
       }
       const owner = await this.repository.player.get(owner_id)
       const base = IntelService.toIncomingAttackView({
-          detection_level,
-          attack: {
-            id,
-            target: {
-              kind: BattleTargetKind.FIELD,
-              id: null,
-              name: null,
-              coordinates: cell,
-            },
-            arrive_at: meet_at,
-            origin,
-            ...(path ? { path } : {}),
-            departure_at,
-            attacker: {
-              name: owner.name,
-              faction_code: owner.faction_code,
-            },
-            troops,
-            world_event_id: null,
-            horde_wave: null,
+        detection_level,
+        attack: {
+          id,
+          target: {
+            kind: BattleTargetKind.FIELD,
+            id: null,
+            name: null,
+            coordinates: cell,
           },
-        })
+          arrive_at: meet_at,
+          origin,
+          ...(path ? { path } : {}),
+          departure_at,
+          attacker: {
+            name: owner.name,
+            faction_code: owner.faction_code,
+          },
+          troops,
+          world_event_id: null,
+          horde_wave: null,
+        },
+      })
       return base
         ? {
           ...base,

@@ -127,7 +127,7 @@ export class RequirementService {
   }: {
     requirement: RequirementValue,
     levels: Levels
-   }): void {
+  }): void {
     requirement.buildings.forEach((requirement) => {
       const level = levels.building[requirement.code]
       if (!level || level < requirement.level) {

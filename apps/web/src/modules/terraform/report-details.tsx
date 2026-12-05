@@ -1,5 +1,5 @@
 import React from 'react'
-import type { ReportTerraformMetadata } from '@eoneom/api-client'
+import type { Coordinates, ReportTerraformMetadata } from '@eoneom/api-client'
 
 import { CoordinatesLink } from '#ui/coordinates-link'
 import { LayoutDetailsContent } from '#ui/layout/details/content'
@@ -12,7 +12,6 @@ import {
   formatTerraformBonus,
   formatTerraformCoefficient,
 } from '#terraform/format'
-import type { Coordinates } from '@eoneom/api-client'
 
 const REASONS: Record<NonNullable<ReportTerraformMetadata['reason']>, string> = {
   captured: 'La place a été prise : les travaux sont perdus.',

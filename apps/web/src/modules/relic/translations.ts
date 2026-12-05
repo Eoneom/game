@@ -1,4 +1,4 @@
-import type { Resource, RelicAcquiredVia, RelicPowerView } from '@eoneom/api-client'
+import type { RelicAcquiredVia, RelicPowerView } from '@eoneom/api-client'
 
 import { formatDuration } from '#helpers/duration'
 

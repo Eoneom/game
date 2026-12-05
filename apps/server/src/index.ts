@@ -34,7 +34,8 @@ import { ensureTerritoryBuilt } from '#app/command/territory/ensure-built'
 import { ensureFieldPosts } from '#app/command/troop/post/ensure'
 import { ensureMilitiaFull } from '#app/command/occupation/ensure-militia'
 
-(async () => {
+// `void`: a failed boot stays an unhandled rejection on purpose, so Node prints it and exits with code 1.
+void (async () => {
   const repository = Factory.getRepository()
   const jobQueue = Factory.getJobQueue()
   const logger = Factory.getLogger('index')

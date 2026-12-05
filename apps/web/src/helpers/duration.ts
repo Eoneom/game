@@ -23,19 +23,19 @@ export const formatDuration = (seconds: number, style: DurationStyle = 'compact'
   const rest = total % MINUTE
 
   switch (style) {
-    case 'clock':
-      if (days > 0) return `${days} j ${pad(hours)}:${pad(minutes)}`
-      if (hours > 0) return `${hours}:${pad(minutes)}:${pad(rest)}`
-      return `${pad(minutes)}:${pad(rest)}`
-    case 'precise':
-      if (days > 0) return `${days} j ${pad(hours)} h ${pad(minutes)} min`
-      if (hours > 0) return `${hours} h ${pad(minutes)} min ${pad(rest)} s`
-      if (minutes > 0) return `${minutes} min ${pad(rest)} s`
-      return `${rest} s`
-    case 'compact':
-      if (days > 0) return `${days} j ${pad(hours)} h`
-      if (hours > 0) return `${hours} h ${pad(minutes)}`
-      if (minutes > 0) return `${minutes} min`
-      return `${rest} s`
+  case 'clock':
+    if (days > 0) return `${days} j ${pad(hours)}:${pad(minutes)}`
+    if (hours > 0) return `${hours}:${pad(minutes)}:${pad(rest)}`
+    return `${pad(minutes)}:${pad(rest)}`
+  case 'precise':
+    if (days > 0) return `${days} j ${pad(hours)} h ${pad(minutes)} min`
+    if (hours > 0) return `${hours} h ${pad(minutes)} min ${pad(rest)} s`
+    if (minutes > 0) return `${minutes} min ${pad(rest)} s`
+    return `${rest} s`
+  case 'compact':
+    if (days > 0) return `${days} j ${pad(hours)} h`
+    if (hours > 0) return `${hours} h ${pad(minutes)}`
+    if (minutes > 0) return `${minutes} min`
+    return `${rest} s`
   }
 }

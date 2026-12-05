@@ -1,4 +1,5 @@
 /// <reference types="node" />
+/* eslint-disable no-template-curly-in-string -- the cases are source code samples, template literals included. */
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -151,14 +152,14 @@ describe('consistency guard (067)', () => {
     { rule: 3, file: 'modules/x.ts', bad: 'return `${amount} plastique`', good: 'return formatResources({ plastic: amount })' },
     { rule: 3, file: 'modules/x.tsx', bad: '<p>{count} champignons</p>', good: '<ResourceAmount resource="mushroom" amount={count} />' },
     { rule: 3, file: 'modules/x.tsx', bad: '<span>{price}&nbsp;eau</span>', good: '<p>Le plastique se négocie ici</p>' },
-    { rule: 4, file: 'modules/x.ts', bad: "const glyph = '▣'", good: "const glyph = '☼'" },
-    { rule: 5, file: 'modules/x.tsx', bad: "if (window.confirm('Supprimer ?')) remove()", good: '<ConfirmButton onConfirm={remove}>Supprimer</ConfirmButton>' },
+    { rule: 4, file: 'modules/x.ts', bad: 'const glyph = \'▣\'', good: 'const glyph = \'☼\'' },
+    { rule: 5, file: 'modules/x.tsx', bad: 'if (window.confirm(\'Supprimer ?\')) remove()', good: '<ConfirmButton onConfirm={remove}>Supprimer</ConfirmButton>' },
     { rule: 6, file: 'modules/x.tsx', bad: '<td>{transformDecimals(stock)}</td>', good: '<td title={formatInteger(stock)}>{formatCompact(stock)}</td>' },
     { rule: 6, file: 'ui/x.tsx', bad: '/ {formatCompactAmount(capacity)}', good: '/ {formatCompact(capacity)}' },
-    { rule: 7, file: 'modules/x.tsx', bad: "{route.capacity.toLocaleString('fr-FR')}", good: '{formatInteger(route.capacity)}' },
-    { rule: 7, file: 'modules/x.ts', bad: "const integer = new Intl.NumberFormat('fr-FR')", good: "ratio.toLocaleString('fr-FR', { maximumFractionDigits: 2 })" },
+    { rule: 7, file: 'modules/x.tsx', bad: '{route.capacity.toLocaleString(\'fr-FR\')}', good: '{formatInteger(route.capacity)}' },
+    { rule: 7, file: 'modules/x.ts', bad: 'const integer = new Intl.NumberFormat(\'fr-FR\')', good: 'ratio.toLocaleString(\'fr-FR\', { maximumFractionDigits: 2 })' },
     { rule: 7, file: 'modules/x.tsx', bad: '{new Date(at).toLocaleString()}', good: '<GameTime at={at} />' },
-    { rule: 8, file: 'modules/x.tsx', bad: '{formatTime(remaining)}', good: "{formatDuration(remaining, 'precise')}" },
+    { rule: 8, file: 'modules/x.tsx', bad: '{formatTime(remaining)}', good: '{formatDuration(remaining, \'precise\')}' },
     { rule: 8, file: 'modules/x.ts', bad: 'return formatCompactDuration(seconds)', good: 'return formatDuration(seconds)' },
     { rule: 9, file: 'modules/x.tsx', bad: 'Envoyée le {formatDate(created_at)}', good: 'Envoyée <GameTime at={created_at} />' },
   ]
@@ -174,6 +175,6 @@ describe('consistency guard (067)', () => {
     expect(scanSource('ui/resource/format.ts', 'return `${amount} plastique`')).toEqual([])
     expect(scanSource('modules/map/hover-card.tsx', '<p>{formatCoordinates(c)}</p>')).toEqual([])
     expect(scanSource('modules/x.ts', 'const label = formatCoordinates(c)')).toEqual([])
-    expect(scanSource('helpers/number.ts', "const integerFormat = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 })")).toEqual([])
+    expect(scanSource('helpers/number.ts', 'const integerFormat = new Intl.NumberFormat(\'fr-FR\', { maximumFractionDigits: 0 })')).toEqual([])
   })
 })

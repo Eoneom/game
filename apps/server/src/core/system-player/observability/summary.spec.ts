@@ -28,7 +28,7 @@ describe('formatSystemPlayerActionSummary', () => {
       player_name: 'Alpha',
       category: 'explore',
       payload: {
-        move_troops: [{ code: TroopCode.EXPLORER, count: 1 }],
+        move_troops: [ { code: TroopCode.EXPLORER, count: 1 } ],
         origin: { x: 1, y: 2 },
         destination: { x: 3, y: 4 },
       },
@@ -43,7 +43,7 @@ describe('formatSystemPlayerActionSummary', () => {
       player_name: 'Beta',
       category: 'transport',
       payload: {
-        move_troops: [{ code: TroopCode.LIGHT_TRANSPORTER, count: 1 }],
+        move_troops: [ { code: TroopCode.LIGHT_TRANSPORTER, count: 1 } ],
         resources: { plastic: 50, mushroom: 10 },
         origin: { x: 0, y: 0 },
         destination: { x: 5, y: 5 },

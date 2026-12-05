@@ -313,7 +313,7 @@ function isRailgunDoubled({
 function dominantClass(class_attack: Map<CombatTroopClass, number>): CombatTroopClass | null {
   let best: CombatTroopClass | null = null
   let best_val = -1
-  for (const [cls, val] of class_attack) {
+  for (const [ cls, val ] of class_attack) {
     if (val > best_val) {
       best_val = val
       best = cls

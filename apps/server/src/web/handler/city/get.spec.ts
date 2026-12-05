@@ -22,19 +22,19 @@ const queryResult = {
   building_levels_used: 3,
   earnings_per_second: {
     plastic: 1.5,
-    mushroom: 2.0 ,
+    mushroom: 2.0,
     plasma: 0,
     water: 0.05
   },
   pre_cell_earnings_per_second: {
     plastic: 1.0,
-    mushroom: 1.5 ,
+    mushroom: 1.5,
     plasma: 0,
     water: 0.05
   },
   cell_resource_coefficient: {
     plastic: 1.2,
-    mushroom: 1.0 ,
+    mushroom: 1.0,
     plasma: 0
   },
   technology_production_multiplier: {
@@ -56,7 +56,7 @@ const queryResult = {
   },
   resource_stock: {
     plastic: 500,
-    mushroom: 300 ,
+    mushroom: 300,
     plasma: 0,
     water: 42
   },
@@ -143,13 +143,13 @@ describe('cityGetHandler', () => {
         building_levels_used: 3,
         earnings_per_second: {
           plastic: 1.5,
-          mushroom: 2.0 ,
+          mushroom: 2.0,
           plasma: 0,
           water: 0.05
         },
         pre_cell_earnings_per_second: {
           plastic: 1.0,
-          mushroom: 1.5 ,
+          mushroom: 1.5,
           plasma: 0,
           water: 0.05
         },

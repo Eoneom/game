@@ -103,7 +103,7 @@ export const connectLand = ({
         if (neighbour < 0) {
           continue
         }
-        let step = 0
+        let step: number
         if (in_main[neighbour] || (passable(neighbour) && labels[neighbour] === label)) {
           step = 0
         } else if (terrain[neighbour] === PEAK) {

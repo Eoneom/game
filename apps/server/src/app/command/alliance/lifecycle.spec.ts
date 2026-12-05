@@ -52,7 +52,7 @@ function createAllianceStore(): AllianceRepository & {
   members: AllianceMember[]
   invitations: AllianceInvitation[]
   applications: AllianceApplication[]
-  } {
+} {
   const store = {
     alliances: [] as AllianceEntity[],
     members: [] as AllianceMember[],

@@ -54,12 +54,12 @@ const useCatalogueSetting = <T>(
   fallback: T,
   isValid: (value: unknown) => value is T
 ): [T, (value: T) => void] => {
-  const [value, setValue] = useState<T>(() => readCatalogueSetting(scope, setting, fallback, isValid))
+  const [ value, setValue ] = useState<T>(() => readCatalogueSetting(scope, setting, fallback, isValid))
   const update = useCallback((next: T) => {
     setValue(next)
     writeCatalogueSetting(scope, setting, next)
-  }, [scope, setting])
-  return [value, update]
+  }, [ scope, setting ])
+  return [ value, update ]
 }
 
 /** « Masquer les verrouillés » / « Masquer les unités absentes » checkbox state. */

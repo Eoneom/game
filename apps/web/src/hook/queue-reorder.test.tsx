@@ -15,14 +15,14 @@ interface Data {
   queue: { id: string }[]
 }
 
-const KEY = ['queue-test']
+const KEY = [ 'queue-test' ]
 
 describe('useQueueReorderMutation', () => {
   let queryClient: QueryClient
 
   beforeEach(() => {
     queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
-    queryClient.setQueryData<Data>(KEY, { queue: [{ id: 'a' }, { id: 'b' }] })
+    queryClient.setQueryData<Data>(KEY, { queue: [ { id: 'a' }, { id: 'b' } ] })
     radioError.mockClear()
   })
 
@@ -47,9 +47,9 @@ describe('useQueueReorderMutation', () => {
     }))
     const { result } = renderReorder(send)
 
-    act(() => result.current.mutate(['b', 'a']))
-    await waitFor(() => expect(queryClient.getQueryData<Data>(KEY)?.queue.map(row => row.id)).toEqual(['b', 'a']))
-    expect(send).toHaveBeenCalledWith('token', ['b', 'a'])
+    act(() => result.current.mutate([ 'b', 'a' ]))
+    await waitFor(() => expect(queryClient.getQueryData<Data>(KEY)?.queue.map(row => row.id)).toEqual([ 'b', 'a' ]))
+    expect(send).toHaveBeenCalledWith('token', [ 'b', 'a' ])
 
     await act(async () => resolve({ status: 'ok' }))
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
@@ -59,9 +59,9 @@ describe('useQueueReorderMutation', () => {
   it('goes back to the previous order and reports the refusal', async () => {
     const { result } = renderReorder(async () => ({ status: 'nok', error_code: 'building:queue-order-invalid' }))
 
-    act(() => result.current.mutate(['b', 'a']))
+    act(() => result.current.mutate([ 'b', 'a' ]))
     await waitFor(() => expect(result.current.isError).toBe(true))
-    expect(queryClient.getQueryData<Data>(KEY)?.queue.map(row => row.id)).toEqual(['a', 'b'])
+    expect(queryClient.getQueryData<Data>(KEY)?.queue.map(row => row.id)).toEqual([ 'a', 'b' ])
     expect(radioError).toHaveBeenCalledWith('Les niveaux d’un même bâtiment gardent leur ordre dans la file')
   })
 })

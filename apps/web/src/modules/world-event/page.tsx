@@ -292,11 +292,11 @@ const WorldEventCard: React.FC<{ event: WorldEventView, now: number, expanded?: 
               : <>Lieu : <CoordinatesLink coordinates={where} /></>}
           </span>
           <Button
-              variant="ghost"
-              onClick={() => showOnMap(where)}
-            >
-              {WORLD_EVENT_COPY.viewOnMap}
-            </Button>
+            variant="ghost"
+            onClick={() => showOnMap(where)}
+          >
+            {WORLD_EVENT_COPY.viewOnMap}
+          </Button>
         </div>
       ) : null}
       {driftLine(event) && event.status !== 'finished' && event.status !== 'cancelled' ? <p className="m-0 text-meta text-ink">{driftLine(event)}</p> : null}

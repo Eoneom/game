@@ -255,17 +255,17 @@ export async function writeCaptureRelicReports({
         role,
         battle_report_id,
       ] of [
-        [
-          line.new_player_id,
-          'thief',
-          attacker_report_id,
-        ],
-        [
-          line.previous_player_id,
-          'victim',
-          defender_report_id,
-        ],
-      ] as const) {
+          [
+            line.new_player_id,
+            'thief',
+            attacker_report_id,
+          ],
+          [
+            line.previous_player_id,
+            'victim',
+            defender_report_id,
+          ],
+        ] as const) {
         await writeRelicReport({
           player_id,
           copy,

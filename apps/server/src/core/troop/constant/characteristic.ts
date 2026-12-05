@@ -1,6 +1,6 @@
-import { CombatTroopClass } from '#core/combat/value/combat-troop-class'
-import { CombatRole } from '#core/troop/constant/combat-role'
-import { TroopCode } from '#core/troop/constant/code'
+import { CombatTroopClass } from '../../combat/value/combat-troop-class'
+import { CombatRole } from './combat-role'
+import { TroopCode } from './code'
 
 interface TroopCharacteristic {
   speed: number

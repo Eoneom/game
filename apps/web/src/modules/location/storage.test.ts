@@ -6,7 +6,7 @@ describe('pickRestoredLocation', () => {
   it('restores the stored city when the player still owns it', () => {
     expect(pickRestoredLocation({
       stored: { kind: 'city', id: 'c2' },
-      cityIds: ['c1', 'c2'],
+      cityIds: [ 'c1', 'c2' ],
       outpostIds: [],
     })).toEqual({ kind: 'city', id: 'c2' })
   })
@@ -14,26 +14,26 @@ describe('pickRestoredLocation', () => {
   it('restores the stored outpost when the player still owns it', () => {
     expect(pickRestoredLocation({
       stored: { kind: 'outpost', id: 'o1' },
-      cityIds: ['c1'],
-      outpostIds: ['o1'],
+      cityIds: [ 'c1' ],
+      outpostIds: [ 'o1' ],
     })).toEqual({ kind: 'outpost', id: 'o1' })
   })
 
   it('falls back to the first city when the stored location is gone', () => {
     expect(pickRestoredLocation({
       stored: { kind: 'city', id: 'lost' },
-      cityIds: ['c1', 'c2'],
+      cityIds: [ 'c1', 'c2' ],
       outpostIds: [],
     })).toEqual({ kind: 'city', id: 'c1' })
     expect(pickRestoredLocation({
       stored: { kind: 'outpost', id: 'lost' },
-      cityIds: ['c1'],
-      outpostIds: ['o1'],
+      cityIds: [ 'c1' ],
+      outpostIds: [ 'o1' ],
     })).toEqual({ kind: 'city', id: 'c1' })
   })
 
   it('falls back to the first city when nothing is stored, and to nothing without cities', () => {
-    expect(pickRestoredLocation({ stored: null, cityIds: ['c1'], outpostIds: null })).toEqual({ kind: 'city', id: 'c1' })
+    expect(pickRestoredLocation({ stored: null, cityIds: [ 'c1' ], outpostIds: null })).toEqual({ kind: 'city', id: 'c1' })
     expect(pickRestoredLocation({ stored: null, cityIds: [], outpostIds: null })).toBeNull()
   })
 })

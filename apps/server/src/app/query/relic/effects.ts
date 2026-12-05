@@ -112,15 +112,15 @@ function foldRelicEffects({
         source,
         list,
       ] of [
-        [
-          'passive',
-          power.effects,
-        ],
-        [
-          'drawback',
-          power.drawbacks ?? [],
-        ],
-      ] as const) {
+          [
+            'passive',
+            power.effects,
+          ],
+          [
+            'drawback',
+            power.drawbacks ?? [],
+          ],
+        ] as const) {
         for (const effect of list) {
           effects.push({
             relic_code: relic.code,

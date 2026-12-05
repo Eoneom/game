@@ -32,16 +32,16 @@ type Props = CatalogueEntry & {
 /** The catalogue panel and detail of an entry; the Enceinte (a building) lives in the Défense panel (slice 043). */
 const target = (entry: CatalogueEntry): { to: string, detail: string } => {
   switch (entry.kind) {
-    case 'technology':
-      return { to: '/city/$cityId/base/technology', detail: formatDetail('technology', entry.code) }
-    case 'troop':
-      return { to: '/city/$cityId/base/troop', detail: formatDetail('troop', entry.code) }
-    case 'defense':
-      return { to: '/city/$cityId/base/defense', detail: formatDetail('defense', entry.code) }
-    case 'building':
-      return entry.code === BuildingCode.CITY_WALL
-        ? { to: '/city/$cityId/base/defense', detail: formatDetail('defense', entry.code) }
-        : { to: '/city/$cityId/base/building', detail: formatDetail('building', entry.code) }
+  case 'technology':
+    return { to: '/city/$cityId/base/technology', detail: formatDetail('technology', entry.code) }
+  case 'troop':
+    return { to: '/city/$cityId/base/troop', detail: formatDetail('troop', entry.code) }
+  case 'defense':
+    return { to: '/city/$cityId/base/defense', detail: formatDetail('defense', entry.code) }
+  case 'building':
+    return entry.code === BuildingCode.CITY_WALL
+      ? { to: '/city/$cityId/base/defense', detail: formatDetail('defense', entry.code) }
+      : { to: '/city/$cityId/base/building', detail: formatDetail('building', entry.code) }
   }
 }
 

@@ -33,6 +33,13 @@ export const TICK_CATEGORY_LABEL = {
 
 export type ObservabilityTickCategory = keyof typeof TICK_CATEGORY_LABEL
 
+/** Label of a tick category as the server sends it (a plain string); an unknown category is shown as is. */
+export function tickCategoryLabel(category: string): string {
+  return Object.hasOwn(TICK_CATEGORY_LABEL, category)
+    ? TICK_CATEGORY_LABEL[category as ObservabilityTickCategory]
+    : category
+}
+
 export function translateBuildingCode(code: BuildingCode): string {
   return BuildingTranslations[code]?.name ?? code
 }

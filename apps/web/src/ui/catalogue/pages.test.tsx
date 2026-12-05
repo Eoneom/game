@@ -125,8 +125,8 @@ describe('catalogue pages (043)', () => {
       .toEqual([ BuildingCode.TRADING_POST, BuildingCode.RESEARCH_LAB ])
     expect(screen.queryByRole('option', { name: 'Enceinte' })).not.toBeInTheDocument()
     expect(screen.getByRole('option', { name: 'Centre de recyclage' })).toHaveTextContent('Améliorable')
-    expect(screen.getByRole('option', { name: "Entrepôt de plastique" })).toHaveTextContent('Ressources insuffisantes · dans 6 min')
-    expect(screen.getByRole('option', { name: "Comptoir d'échange" })).toHaveTextContent('Requiert : Laboratoire de recherche niv. 2')
+    expect(screen.getByRole('option', { name: 'Entrepôt de plastique' })).toHaveTextContent('Ressources insuffisantes · dans 6 min')
+    expect(screen.getByRole('option', { name: 'Comptoir d\'échange' })).toHaveTextContent('Requiert : Laboratoire de recherche niv. 2')
   })
 
   it('hides an undiscovered Reliquaire from the list and from a detail URL (slice 050 « Discovery »)', () => {
@@ -152,7 +152,7 @@ describe('catalogue pages (043)', () => {
     })
     renderWithCache(<BuildingPage cityId="c1" selectedCode={BuildingCode.TRADING_POST} onSelect={() => undefined} />)
 
-    expect(screen.getByRole('option', { name: "Comptoir d'échange" })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('option', { name: 'Comptoir d\'échange' })).toHaveAttribute('aria-selected', 'true')
     const action = screen.getByRole('region', { name: 'Action' })
     expect(within(action).getByText('Pré-requis')).toBeInTheDocument()
     expect(within(action).getByText('Coût')).toBeInTheDocument()

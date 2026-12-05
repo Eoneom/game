@@ -1,3 +1,4 @@
+import { vi } from 'vitest'
 import type { Repository } from '#app/port/repository/generic'
 
 /**

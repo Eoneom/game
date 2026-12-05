@@ -128,9 +128,9 @@ describe('typography guard (040)', () => {
     { rule: 1, file: 'ui/x.tsx', bad: '<p className="text~-[11px]">', good: '<p className="max-w-[72ch] text-caption">' },
     { rule: 1, file: 'ui/x.tsx', bad: '<p className="text~-[0.65rem] uppercase">', good: '<p className="tracking-wider text-caption uppercase">' },
     { rule: 2, file: 'ui/x.tsx', bad: '<p className="lg:text-sm">', good: '<p className="max-w-xs sm:grid-cols-2 text-meta">' },
-    { rule: 2, file: 'ui/x.tsx', bad: "'[&_h3]:text-base !text-xs'", good: "'text-body context-sm'" },
+    { rule: 2, file: 'ui/x.tsx', bad: '\'[&_h3]:text-base !text-xs\'', good: '\'text-body context-sm\'' },
     { rule: 3, file: 'map/x.tsx', bad: 'fontSize={emphasized ? 13 : 11}', good: 'fontSize={emphasized ? 14 : 12}' },
-    { rule: 3, file: 'map/x.tsx', bad: "style={{ fontSize: '0.6rem' }}", good: "style={{ fontSize: '0.75rem' }}" },
+    { rule: 3, file: 'map/x.tsx', bad: 'style={{ fontSize: \'0.6rem\' }}', good: 'style={{ fontSize: \'0.75rem\' }}' },
     { rule: 4, file: 'x.css', bad: '  font-size: 10px;', good: '  font-size: 0.75rem;' },
     { rule: 4, file: 'x.css', bad: '  font-size: 0.65rem;', good: '  font-size: 12px;' },
     { rule: 5, file: 'App.tsx', bad: '<main className="surface-inset scanlines">', good: '<main className="surface-panel bg-chrome">' },
@@ -147,7 +147,7 @@ describe('typography guard (040)', () => {
   it('honours the texture allowlist', () => {
     const css = [
       '@theme {',
-      "  --background-image-tex-rust: url('/ui/tex-rust-noise.webp');",
+      '  --background-image-tex-rust: url(\'/ui/tex-rust-noise.webp\');',
       '}',
       '@layer base {',
       '  body {',
@@ -161,7 +161,7 @@ describe('typography guard (040)', () => {
     expect(scanSource('index.css', css).map(v => v.line)).toEqual([ 9 ])
     expect(scanSource('other.css', css).map(v => v.line)).toEqual([ 6, 9 ])
 
-    const backdrop = "  'linear-gradient(180deg, #000, #111), var(--background-image-tex-metal)',"
+    const backdrop = '  \'linear-gradient(180deg, #000, #111), var(--background-image-tex-metal)\','
     expect(scanSource('modules/auth/screen.tsx', backdrop)).toEqual([])
     expect(scanSource('modules/auth/screen.tsx', '<div className="scanlines">')).toHaveLength(1)
     expect(scanSource('modules/auth/login-form.tsx', backdrop)).toHaveLength(1)

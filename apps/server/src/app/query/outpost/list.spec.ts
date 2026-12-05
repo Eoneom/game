@@ -49,7 +49,7 @@ describe('OutpostListQuery', () => {
       terrain: Terrain.FOREST,
       resource_coefficient: {
         plastic: 1,
-        mushroom: 1 ,
+        mushroom: 1,
         plasma: 0
       },
       solar_coefficient: 1

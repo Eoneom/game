@@ -57,15 +57,15 @@ describe('SortableQueueList', () => {
     const onReorder = renderList()
 
     await user.click(within(rowOf('Usine niveau 4')).getByRole('button', { name: 'Monter' }))
-    expect(onReorder).toHaveBeenLastCalledWith(['b', 'a', 'c'])
+    expect(onReorder).toHaveBeenLastCalledWith([ 'b', 'a', 'c' ])
 
     await user.click(within(rowOf('Usine niveau 4')).getByRole('button', { name: 'Descendre' }))
-    expect(onReorder).toHaveBeenLastCalledWith(['a', 'c', 'b'])
+    expect(onReorder).toHaveBeenLastCalledWith([ 'a', 'c', 'b' ])
   })
 
   it('shows a move past a level of the same building as not allowed, with the reason', async () => {
     const user = userEvent.setup()
-    const onReorder = renderList([rows[0], rows[2], rows[1]])
+    const onReorder = renderList([ rows[0], rows[2], rows[1] ])
 
     const down = within(rowOf('Ferme niveau 2')).getByRole('button', { name: 'Descendre' })
     expect(down).toBeDisabled()
@@ -79,7 +79,7 @@ describe('SortableQueueList', () => {
   })
 
   it('shows no move controls for a single waiting row', () => {
-    renderList([rows[0]])
+    renderList([ rows[0] ])
     expect(screen.queryByRole('button', { name: 'Monter' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Déplacer/ })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Annuler' })).toBeInTheDocument()

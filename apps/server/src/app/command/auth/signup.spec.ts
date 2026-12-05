@@ -29,8 +29,6 @@ describe('signupAuth', () => {
   const city_name = 'city_name'
   const password = 'a strong password'
   const faction_code = FactionCode.THE_CONFEDERATION
-  const cell_id_3 = id()
-  const cell_id_4 = id()
   const default_cell_params = {
     terrain: Terrain.FOREST,
     resource_coefficient: {

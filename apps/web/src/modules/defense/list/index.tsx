@@ -40,8 +40,8 @@ export const DefenseList: React.FC<Props> = ({ cityId, selectedCode, onSelect })
   const ongoing = data?.ongoing_build ?? null
   const defenseCountdown = useCatalogueCountdown(ongoing?.started_at, ongoing?.finish_at)
 
-  const buildings = useMemo(() => buildingsData?.buildings ?? [], [buildingsData])
-  const upgradeQueue = useMemo(() => buildingsData?.upgrade_queue ?? [], [buildingsData])
+  const buildings = useMemo(() => buildingsData?.buildings ?? [], [ buildingsData ])
+  const upgradeQueue = useMemo(() => buildingsData?.upgrade_queue ?? [], [ buildingsData ])
   const upgrading = buildings.find(
     (b): b is Extract<BuildingItem, { upgrade_at: number }> => 'upgrade_at' in b
   )
@@ -109,7 +109,7 @@ export const DefenseList: React.FC<Props> = ({ cityId, selectedCode, onSelect })
       ...(wallCard ? [ { id: DefenseGroup.CITY_WALL, title: DefenseGroupLabels[DefenseGroup.CITY_WALL], cards: [ wallCard ] } ] : []),
       ...defenseGroups,
     ]
-  }, [buildings, upgradeQueue, upgrading?.code, wallCountdown, city, evaluate, data, ongoing, defenseCountdown])
+  }, [ buildings, upgradeQueue, upgrading?.code, wallCountdown, city, evaluate, data, ongoing, defenseCountdown ])
 
   return (
     <CatalogueGrid

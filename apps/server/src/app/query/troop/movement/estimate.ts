@@ -18,14 +18,13 @@ import type { SiteKind } from '#core/site/constant/type'
 import { SiteService } from '#core/site/service'
 import { now } from '#shared/time'
 import { scaleGameDurationMs } from '#shared/game-time-scale'
-import { FIELD_POST_LOCAL_EXPLORE_MS } from '#core/troop/post/constant'
+import { FIELD_POST_LOCAL_EXPLORE_MS, REDIRECT_REGROUP_MS } from '#core/troop/post/constant'
 import { visibleTerritoryAt } from '#app/query/world/territory'
 import {
   planInterception,
   resolveInterceptTarget,
 } from '#app/command/troop/movement/intercept'
 import { loadMovementTimeline } from '#app/command/troop/movement/timeline'
-import { REDIRECT_REGROUP_MS } from '#core/troop/post/constant'
 import { TroopError } from '#core/troop/error'
 import { resolveAttackTarget } from '#app/command/troop/movement/attack-target'
 import { BattleTargetKind } from '#core/combat/value/battle-target-kind'

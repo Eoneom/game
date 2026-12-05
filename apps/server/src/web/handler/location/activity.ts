@@ -3,7 +3,7 @@ import {
   Request,
   Response
 } from 'express'
-import { LocationActivityResponse, RequestError} from '@eoneom/api-client'
+import { LocationActivityResponse, RequestError } from '@eoneom/api-client'
 import { getPlayerIdFromContext } from '#web/helpers'
 import { LocationActivityQuery } from '#query/location/activity'
 import { locationActivityResponseMapper } from '#web/handler/location/activity.mapper'

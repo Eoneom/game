@@ -6,12 +6,8 @@ import { AppEvent } from '#core/events'
 import {
   MAX_TERRITORY_RADIUS,
   TerritoryService,
-  territoryRadius,
 } from '#core/territory/service'
-import type {
-  TerritoryCell,
-  TerritoryLocationKind,
-} from '#core/territory/type'
+import type { TerritoryCell } from '#core/territory/type'
 import { WORLD_SIZE } from '#core/world/constant/size'
 import { discCells } from '#core/world/fog/vision'
 import type { Coordinates } from '#core/world/value/coordinates'

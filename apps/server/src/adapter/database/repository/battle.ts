@@ -53,7 +53,7 @@ export class PostgresBattleRepository implements BattleRepository {
     await this.db
       .insertInto('battle_round')
       .values(battle.round_summaries.map(summary => this.toRoundRow(battle.id, summary)))
-      .onConflict(oc => oc.columns(['battle_id', 'round']).doNothing())
+      .onConflict(oc => oc.columns([ 'battle_id', 'round' ]).doNothing())
       .execute()
   }
 

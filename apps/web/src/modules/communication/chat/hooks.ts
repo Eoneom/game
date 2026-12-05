@@ -14,7 +14,7 @@ import { useAuth } from '#auth/context'
 const CHAT_HISTORY_PAGE_SIZE = 50
 
 const chatKeys = {
-  history: (channel: ChatChannel) => ['chat', channel] as const,
+  history: (channel: ChatChannel) => [ 'chat', channel ] as const,
 }
 
 type ChatHistory = InfiniteData<CommunicationChatHistoryDataResponse, string | undefined>

@@ -54,12 +54,12 @@ export const unmetRequirementName = (unmet: UnmetRequirement): string =>
 export const useRequirementEvaluator = (cityId: string) => {
   const { data: buildingsData } = useListBuildings(cityId)
   const { data: technologiesData } = useListTechnologies({ cityId })
-  const buildings = useMemo(() => buildingsData?.buildings ?? [], [buildingsData])
-  const technologies = useMemo(() => technologiesData?.technologies ?? [], [technologiesData])
+  const buildings = useMemo(() => buildingsData?.buildings ?? [], [ buildingsData ])
+  const technologies = useMemo(() => technologiesData?.technologies ?? [], [ technologiesData ])
 
   return useCallback(
     (requirement: Requirement) => listUnmetRequirements({ requirement, buildings, technologies }),
-    [buildings, technologies]
+    [ buildings, technologies ]
   )
 }
 
@@ -71,7 +71,7 @@ export const useRequirement = ({
   requirement: Requirement
 }) => {
   const evaluate = useRequirementEvaluator(cityId)
-  const isRequirementMet = useMemo(() => evaluate(requirement).length === 0, [evaluate, requirement])
+  const isRequirementMet = useMemo(() => evaluate(requirement).length === 0, [ evaluate, requirement ])
 
   return { isRequirementMet }
 }

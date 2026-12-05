@@ -17,8 +17,8 @@ interface Props {
 }
 
 export const LocationProvider: React.FC<Props> = ({ children }) => {
-  const [cityId, setCityId] = useState<string | null>(null)
-  const [outpostId, setOutpostId] = useState<string | null>(null)
+  const [ cityId, setCityId ] = useState<string | null>(null)
+  const [ outpostId, setOutpostId ] = useState<string | null>(null)
 
   const setCity = (id: string) => {
     setCityId(id)

@@ -1,6 +1,6 @@
 # Slice 072 — Performance et qualité
 
-**Status**: Pushes 1–3 implemented on `main` (§1, §2, §3, §4, §5, §7); push 4 planned.
+**Status**: Implemented on `main` (slice 072, pushes 1–4).
 
 ## Summary
 
@@ -803,3 +803,180 @@ The script gzips the files on disk with Node's default level, so its numbers are
 - the `modulepreload`s `useNavigate-*.js`, `coordinates-*.js`, `number-*.js` and `search-*.js`;
 - `index-*.css`;
 - then the `/_shared` layout `route.lazy-*.js`.
+
+## Implementation notes — push 4
+
+Push 4 covers §6: type checking, lint and knip in CI. No migration, no gameplay change.
+
+### Type errors fixed
+
+Before: server 40, web 43, api-client 0. After: 0 in all three (`yarn typecheck`).
+
+| Category | Where | Fix |
+| --- | --- | --- |
+| Vitest names not imported | server `app/test-support/exploration.ts` (32); web `combat-simulator/stack-utils.spec.ts` (21) and `system-player-observability/format-move-troops.spec.ts` (10) | `import { vi } from 'vitest'` / `import { describe, expect, it } from 'vitest'`, as the other specs do |
+| Missing imports | server `adapter/database/repository/index.ts` (2) | `TechnologyResearchQueueRepository` and `BattleRepository` imported |
+| Route params typed by Express 5 as `string \| string[]` | server `building/list.ts`, `communication/report/get.ts`, `troop/list/city.ts`, `troop/list/outpost.ts`, `troop/movement/get.ts` (5) | `Request<{ city_id: string }>` and so on, the pattern the other handlers use |
+| Body typed as route params | server `admin/combat-simulator/post.ts`, seen in `router.ts` (1) | `Request<object, AdminCombatSimulatorResponse, Partial<Record<keyof AdminCombatSimulatorRequest, unknown>>>`: the body is untrusted until each field is parsed, as the parsers already assume |
+| Server code seen through the web config | `../server/src/core/troop/constant/characteristic.ts` (3) | its three imports are relative, as core files the web imports through `@server-core` must be (the web has no `#core` path) |
+| Optional `data` | web `system-player-observability/hooks.ts` (5) | `if (!res.data) throw new Error('no data')`, as the other hooks do |
+| Narrowing and indexing | web `format-event.ts` (2) | the first action is checked before its category is read; `tickCategoryLabel(category: string)` in `labels.ts` reads a label with `Object.hasOwn` |
+| Route path | web `routes/city/$cityId/index.tsx` (2) | redirect `to: '/city/$cityId/base'`. The router drops the trailing slash (`trailingSlash: 'never'`), so the URL is unchanged |
+
+- No `any`, `@ts-ignore` or `@ts-expect-error` was added.
+- **No real bug.** The closest: `useForceSystemPlayerTick` read `data.tick_index` from an optional `data`; an empty answer now shows the error message instead of a `TypeError`.
+- **Server specs stay out of `tsc`.** `apps/server/tsconfig.json` excludes `*.spec.ts`, as before. Without the vitest global types they show about 10,000 errors; with `vitest/globals` 488. Checking them is a follow-up.
+
+### Scripts
+
+- `typecheck` (`tsc --noEmit -p tsconfig.json`) in `apps/server`, `packages/api-client` and `apps/web`. The web one runs `router:generate` first.
+- `lint` (`eslint --max-warnings 0 ./src`) in `apps/server` and `apps/web`. `lint:fix` stays on the server.
+- Root `yarn typecheck` (api-client, server, web) and `yarn lint` (server, web).
+- About 14 s and 28 s locally.
+
+### Lint config
+
+One flat config, `eslint.config.js` at the root, with ESLint 10.2.1, typescript-eslint 8.59.0 with type information (`projectService`), `@stylistic/eslint-plugin` 5.10.0 and `eslint-plugin-react-hooks` 7.1.1.
+
+- **Base:** `@eslint/js` recommended and typescript-eslint recommended, as the old configs extended.
+- **Correctness rules:**
+  - `@typescript-eslint/no-floating-promises`, with React Query's `invalidateQueries` as a known safe call: it never rejects (failed refetches are caught unless `throwOnError`, which no call passes);
+  - `@typescript-eslint/no-misused-promises`;
+  - `@typescript-eslint/await-thenable`;
+  - `@typescript-eslint/no-unused-vars`, with a leading `_` allowed;
+  - `react-hooks/rules-of-hooks` and `react-hooks/exhaustive-deps` on the web, as errors.
+- **Old style rules kept** (the old `apps/server/.eslintrc.js`, `apps/web/.eslintrc.js`; ESLint 10 no longer reads them, and they are removed), through `@stylistic` because the core formatting rules are deprecated:
+  - `array-bracket-spacing` always, `arrow-spacing`, `block-spacing`, `brace-style` 1tbs, `comma-dangle` only-multiline, `comma-spacing`, `computed-property-spacing`, `dot-location`, `eol-last`, `function-call-spacing`, `function-call-argument-newline` consistent, `indent` 2, `keyword-spacing`, `linebreak-style` unix, `no-multi-spaces`, `object-curly-spacing` always, `quotes` single, `semi` never, `template-curly-spacing`;
+  - core `no-constant-binary-expression`, `no-duplicate-imports`, `no-self-compare`, `no-template-curly-in-string`, `no-unmodified-loop-condition`.
+- **Options adjusted:**
+  - `indent` keeps the old `SwitchCase: 0`; `@stylistic` defaults to 1, which would have flagged 2,111 lines instead of 414;
+  - `brace-style` allows one-line blocks (`onSubmit={event => { event.preventDefault(); submit() }}`, 56 in tests and JSX);
+  - `comma-dangle` ignores generics: a `.tsx` arrow function needs `<T,>`, and the fix broke 7 files;
+  - `no-duplicate-imports` allows a separate `import type`;
+  - `no-irregular-whitespace` skips strings, templates, regexps, JSX text and comments: French typography puts no-break spaces there on purpose.
+- **Ignored:** the generated `routeTree.gen.ts` and Kysely `types.ts`.
+- **Server specs** are outside `apps/server/tsconfig.json`, so they are linted without type information and `no-explicit-any` is off for them (`as any` in mocks that nothing type-checks).
+  - A one-off typed run of the three promise rules on them, through a temporary tsconfig with the vitest types, found **0** findings.
+
+### Rules kept off
+
+| Rule | Findings | Why |
+| --- | --- | --- |
+| `object-curly-newline` (minProperties 2) | 14,438 | Purely stylistic; the code is not written that way. |
+| `object-property-newline` | 8,181 | Same. |
+| `array-bracket-newline` (minItems 2) | 2,296 | Same. |
+| `array-element-newline` (minItems 2) | 1,928 | Same. |
+| `implicit-arrow-linebreak` | 218 | Its fix joins `=>` and a wrapped body: 196 of the 218 fixed lines would exceed 120 characters. |
+| `function-paren-newline` (multiline) | 252 | Its fix joins wrapped arguments into long lines and leaves `fn(a,)` behind. |
+| React Compiler rules of `eslint-plugin-react-hooks` 7 (`refs` 15, `set-state-in-effect` 9, `purity` 3, `globals` 2, `preserve-manual-memoization` 2) | 31 | The web does not use the React Compiler. These rules reject patterns it uses on purpose: latest-value refs written during render, a state reset in an effect, `Date.now()` in render. They are not the rules of hooks. |
+
+### Violations fixed
+
+Counted before any fix, with the style rules above and the React Compiler rules still on: 1,310 findings (1,284 errors, 26 warnings) on 226 files.
+
+| Rule | Found | Fix |
+| --- | --- | --- |
+| `@stylistic/array-bracket-spacing` | 468 | `--fix` |
+| `@stylistic/indent` | 414 | `--fix` (whitespace only) |
+| `@typescript-eslint/no-floating-promises` | 213 | see below |
+| `react-hooks/exhaustive-deps` | 25 | see below |
+| `@stylistic/quotes` | 21 | `--fix` |
+| `no-duplicate-imports` | 18 | 12 were an `import type` beside a value import, now allowed; 6 merged |
+| `@stylistic/comma-spacing` | 17 | `--fix` |
+| `@typescript-eslint/no-unused-vars` | 16 | removed: unused imports (`AppService` ×3, `Coordinates`, `BuildingCode`, `territoryRadius`, `TerritoryLocationKind`, `NextFunction`, `Resource`), unused spec locals, the unused `tributeShare` helper (and its now unused import), two destructured parameters never read (`attacker_player_id` in `FogEngine.onBattleFinished`, `city_id` in `finishTechnologyResearch`), the ignored `is_admin` argument of `useForceSystemPlayerTick` |
+| `@typescript-eslint/no-misused-promises` | 16 | see below |
+| `@stylistic/object-curly-spacing` | 10 | `--fix` |
+| `@stylistic/comma-dangle` | 8 | `--fix`; the 7 `<T,>` it removed in `.tsx` files were restored, and generics are now ignored |
+| `no-irregular-whitespace` | 8 | config: no-break spaces of French typography, in templates and regexps |
+| `no-template-curly-in-string` | 6 | `ui/consistency-guard.test.ts`: turned off for the file, with a comment: the cases are source code samples |
+| `no-useless-assignment` | 5 | `let x: T` without the dead initial value (`revolt.ts`, `activate.ts`, `caravan.ts`, `terraform/outpost.ts`, `connectivity.ts`); `tsc` confirms every path assigns |
+| `preserve-caught-error` | 3 | `{ cause: err }` on the error rethrown in `mail/send.ts`, `guild/shared.ts`, `spy-target.ts` |
+| `@stylistic/no-multi-spaces`, `no-regex-spaces`, unused directive | 3 | `--fix` (`/ {2}/` in `a11y-guard.test.ts`; a stale `eslint-disable` in `web/middleware/error.ts`) |
+| `@typescript-eslint/no-explicit-any` | 28 | all in server spec mocks: off for server specs (above) |
+
+**Floating promises (213)**
+- **206** were `queryClient.invalidateQueries(…)` in mutation callbacks and WebSocket listeners. They are allowed by name (above), so the 40 calls of `troop/ws-listener.ts` and the others stay as they are.
+- **6** were `navigate(…)` in web effects and handlers. Each is now `void navigate(…)`, with the reason: the router reports a failed navigation itself, and nothing waits for it.
+- **1** was the server boot (`src/index.ts`). It is now `void (async () => { … })()`, with the reason: a failed boot stays an unhandled rejection on purpose, so Node prints it and exits with code 1, as before.
+- **No job worker or event-bus handler** had a floating promise.
+
+**Misused promises (16)**
+- **Server `web/ws.ts` (3).** The game and admin WebSocket `connection` listeners, and the auth `message` listener, were `async` functions handed to an emitter that ignores their promise. An exception after the auth gate (a `send` on a dead socket, say) became an unhandled rejection, and Node's default for that is to stop the process.
+  - The two connection listeners now call their async body and `.catch` it with `logger.error('game connection failed' | 'admin observability connection failed', { err })`.
+  - The auth message listener is `void`: its failures are already caught and close the socket.
+  - `ws.spec.ts` now waits one macrotask instead of the listener's promise. A new test checks that a failing connection is logged.
+- **Web (13).**
+  - `navigate(…)` returned to a `() => void` prop, in 6 route files and the outpost dashboard: now `{ void navigate(…) }`, with the reason.
+  - `invalidateQueries` returned to a `() => void` callback: `reinforcements.tsx`, `alliance/ws-listener.ts` ×2 and `objective/hooks.ts`. Their bodies are now blocks; React Query did not await these callbacks.
+  - `fetchNextPage()` in the chat and `refetch()` on the admin page, in `onClick`: now `void`, with the reason. React Query keeps a failure in the query state.
+
+**`exhaustive-deps` (25)**
+- **5** `data?.list ?? []` lists rebuilt on every render and used as memo dependencies: wrapped in `useMemo`, with the same values (`building/list/queue.tsx`, `technology/list/queue.tsx`, `requirement/technology/index.tsx`).
+- **20** dependency lists that are deliberate keep their behaviour, with a `// eslint-disable-next-line react-hooks/exhaustive-deps -- <reason>` each. The reasons:
+  - values compared by content (coordinates, map ranges, debounce keys, the planned path);
+  - once-only effects (landing, unmount cleanup, socket connection at mount);
+  - setters recreated by the provider;
+  - callbacks from the parent that must not re-run the effect.
+
+  Four of them already had the reason as a plain comment.
+
+### CI
+
+- **A new `checks` job** in `.github/workflows/ci.yml`: install, then `yarn typecheck`, `yarn lint`, `yarn knip`.
+  - It reads the sources only (the API client through the tsconfig paths), so it needs no build and runs alongside `api-client`, `server` and `web`.
+  - Checked locally with `packages/api-client/dist` moved away: the three commands pass.
+- **Deploy.** `deploy.yml`'s `build` job `needs: ci`, the whole called workflow, so deploy now waits for `checks` too. No change there.
+- **Failing on purpose.** Checked once by hand, then reverted:
+  - a `const x: number = 'not a number'` in a new server file: `yarn typecheck` exits 2 (`TS2322`);
+  - a bare `Promise.resolve(1)` in a function, on the server and on the web: `yarn lint` and `yarn workspace @eoneom/web lint` exit 1 (`no-floating-promises`);
+  - `export const deliberate072UnusedExport = 1` appended to `apps/web/src/helpers/duration.ts`: `yarn knip` exits 1 (« Unused exports (1) »).
+- **Warnings fail too:** `--max-warnings 0`.
+- **knip:**
+  - `knip.jsonc` now ignores `.claude/**`: the Claude Code hook committed on `main` (`.claude/hooks/block-env-commit.mjs`) is run by the tool, and knip otherwise reports it as an unused file;
+  - the old `.eslintrc.js` files were reported once ESLint became a root dependency, and are removed;
+  - `@typescript-eslint/eslint-plugin`, `@typescript-eslint/parser` (server 5.62 and web 8.59) and `eslint-plugin-react` left the workspaces. `eslint-plugin-react` 7.37.5 does not support ESLint 10, and its recommended rules were not among the old style rules.
+  - ESLint and its plugins are root dev dependencies; `eslint` stays in the server and web for their `lint` scripts.
+
+### Deviations
+
+- **`invalidateQueries` allowed by name** instead of 206 `void` markers. The reason is written once, in the config.
+- **Server specs** are linted without type information and stay out of `tsc` (above).
+- **React Compiler rules** of `eslint-plugin-react-hooks` 7 are left out; the rules of hooks are on.
+- **`brace-style`, `comma-dangle`, `indent` and `no-duplicate-imports`** options are adjusted as listed above; the six newline rules are off.
+- **`ws.spec.ts`** waits a macrotask (`node:timers/promises`), which fake timers do not stop.
+
+### Deploy risks
+
+- **WebSocket connections.** An unexpected error after the auth gate is now logged at `error` (« game connection failed ») instead of an unhandled rejection that would stop the server. With today's code no path is known to throw there.
+- **Error causes.** Three rethrown errors carry `cause`. The message, the HTTP answer and the error code are unchanged; a log line may show the cause.
+- **Everything else is unchanged at runtime:**
+  - whitespace, quotes and commas from `--fix`;
+  - `void` markers;
+  - memoised lists with the same values;
+  - removed dead code;
+  - the dashboard redirect normalised to the same URL.
+- **Bundle:** the landing page loads 146.75 kB gzip of JavaScript, under the 200 kB budget.
+- **CI:** the `checks` job runs in parallel with the others (locally: typecheck 14 s, lint 28 s, knip a few seconds). A type error, lint error or warning, or knip finding now blocks the deploy.
+
+### Files
+
+- **New:** `eslint.config.js`.
+- **Removed:** `apps/server/.eslintrc.js`, `apps/web/.eslintrc.js`.
+- **Changed:**
+  - `package.json` (scripts, lint dependencies), the three workspace `package.json`, `yarn.lock`;
+  - `.github/workflows/ci.yml` (`checks` job), `knip.jsonc`;
+  - the type fixes and lint fixes above, in about 180 source files, most of them whitespace from `--fix`;
+  - `README.md` (scripts and CI).
+
+### Results
+
+- `yarn client:build && yarn build` passes; the budget prints 146.75 kB.
+- Server tests: 346 files, 2,376 passed, 2 skipped (one new `ws.spec.ts` case).
+- Web tests: 175 files, 1,089 passed, guard tests included.
+- `yarn typecheck`: 0 errors in api-client, server and web.
+- `yarn lint`: 0 errors, 0 warnings.
+- `yarn knip`: nothing reported.
+
+### Follow-ups
+
+- Type-check the server specs (`vitest/globals` types; 488 errors today) and lint them with type information.

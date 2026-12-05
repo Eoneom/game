@@ -96,42 +96,42 @@ type BannerTone = 'warning' | 'danger' | 'info'
 /** One banner line (slice 053 « Shell banner ») and its tone. */
 export const bannerLine = (event: WorldEventView, now: number, touched = false): { text: string, tone: BannerTone } => {
   switch (event.kind) {
-    case 'horde':
-      if (event.status === 'announced') {
-        return { text: `Nuit des cendres dans ${formatCountdown(event.starts_at - now)} — préparez vos défenses`, tone: 'warning' }
-      }
-      return {
-        text: [
-          event.horde
-            ? `Nuit des cendres — vague ${Math.min(event.horde.wave + 1, event.horde.wave_count)}/${event.horde.wave_count}${event.horde.next_wave_at ? ` dans ${formatClockCountdown(event.horde.next_wave_at - now)}` : ''}`
-            : 'Nuit des cendres',
-          event.horde ? `Repoussées ${formatPercent(event.horde.destroyed_ratio)} (${HORDE_TIER_LABELS[event.horde.tier]})` : null,
-        ].filter(Boolean).join(' · '),
-        tone: 'danger',
-      }
-    case 'environment': {
-      const name = WORLD_EVENT_NAMES[event.code] ?? ''
-      const when = event.status === 'announced' ? `dans ${formatCountdown(event.starts_at - now)}` : `encore ${formatCountdown(event.ends_at - now)}`
-      return {
-        text: `${name} sur ${at(event.region?.current_center ?? event.region?.center)} — ${when}${touched ? ' · vos emplacements sont touchés' : ''}`,
-        tone: 'warning',
-      }
+  case 'horde':
+    if (event.status === 'announced') {
+      return { text: `Nuit des cendres dans ${formatCountdown(event.starts_at - now)} — préparez vos défenses`, tone: 'warning' }
     }
-    case 'opportunity': {
-      if (event.code === 'merchant_caravan' && event.caravan) {
-        return {
-          text: `Caravane marchande en ${at(event.point)} : achète ${CARAVAN_RESOURCE_NAMES[event.caravan.resource]} ${formatResourceAmount('water', event.caravan.price)} / lot — ${formatCountdown((event.status === 'announced' ? event.starts_at : event.ends_at) - now)}`,
-          tone: 'info',
-        }
-      }
-      const name = WORLD_EVENT_NAMES[event.code] ?? ''
+    return {
+      text: [
+        event.horde
+          ? `Nuit des cendres — vague ${Math.min(event.horde.wave + 1, event.horde.wave_count)}/${event.horde.wave_count}${event.horde.next_wave_at ? ` dans ${formatClockCountdown(event.horde.next_wave_at - now)}` : ''}`
+          : 'Nuit des cendres',
+        event.horde ? `Repoussées ${formatPercent(event.horde.destroyed_ratio)} (${HORDE_TIER_LABELS[event.horde.tier]})` : null,
+      ].filter(Boolean).join(' · '),
+      tone: 'danger',
+    }
+  case 'environment': {
+    const name = WORLD_EVENT_NAMES[event.code] ?? ''
+    const when = event.status === 'announced' ? `dans ${formatCountdown(event.starts_at - now)}` : `encore ${formatCountdown(event.ends_at - now)}`
+    return {
+      text: `${name} sur ${at(event.region?.current_center ?? event.region?.center)} — ${when}${touched ? ' · vos emplacements sont touchés' : ''}`,
+      tone: 'warning',
+    }
+  }
+  case 'opportunity': {
+    if (event.code === 'merchant_caravan' && event.caravan) {
       return {
-        text: event.point ? `${name} en ${at(event.point)} — encore ${formatCountdown(event.ends_at - now)}` : `${name} dans ${formatCountdown(event.starts_at - now)}`,
+        text: `Caravane marchande en ${at(event.point)} : achète ${CARAVAN_RESOURCE_NAMES[event.caravan.resource]} ${formatResourceAmount('water', event.caravan.price)} / lot — ${formatCountdown((event.status === 'announced' ? event.starts_at : event.ends_at) - now)}`,
         tone: 'info',
       }
     }
-    default:
-      return { text: `${WORLD_EVENT_COPY.storyPrefix} : ${event.story?.title ?? ''}`, tone: 'info' }
+    const name = WORLD_EVENT_NAMES[event.code] ?? ''
+    return {
+      text: event.point ? `${name} en ${at(event.point)} — encore ${formatCountdown(event.ends_at - now)}` : `${name} dans ${formatCountdown(event.starts_at - now)}`,
+      tone: 'info',
+    }
+  }
+  default:
+    return { text: `${WORLD_EVENT_COPY.storyPrefix} : ${event.story?.title ?? ''}`, tone: 'info' }
   }
 }
 

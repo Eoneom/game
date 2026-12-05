@@ -145,7 +145,8 @@ const HiddenJournal: React.FC = () => {
   const location = useOptionalLocation()
   const target = location?.cityId ? `/city/${location.cityId}/base` : '/'
   useEffect(() => {
-    navigate({ to: target, replace: true })
+    // `void`: the router reports a failed navigation itself (error component); nothing waits for it.
+    void navigate({ to: target, replace: true })
   }, [ navigate, target ])
   return null
 }

@@ -1,3 +1,4 @@
+import { setImmediate as nextMacrotask } from 'node:timers/promises'
 import { RequestError } from '@eoneom/api-client'
 import {
   vi, type MockInstance 
@@ -35,12 +36,10 @@ import { Server } from 'http'
 const WEB_ORIGIN = 'http://localhost:3001'
 
 function makeMockWs(readyState: number = WebSocket.OPEN) {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const handlers: Map<string, (...args: any[]) => any> = new Map()
   return {
     close: vi.fn(),
     send: vi.fn(),
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     on: vi.fn((event: string, handler: (...args: any[]) => any) => {
       handlers.set(event, handler)
     }),
@@ -69,20 +68,26 @@ describe('setupWebSocketServer', () => {
   let mockLogger: { info: MockInstance; error: MockInstance; warn: MockInstance; debug: MockInstance; child: MockInstance }
   let capturedEventListeners: Map<string, (payload: unknown) => void>
   let upgradeHandler: (request: { url: string }, socket: { write: MockInstance, destroy: MockInstance }, head: Buffer) => void
-  let rawGameConnectionHandler: (ws: ReturnType<typeof makeMockWs>, req: TestRequest) => Promise<void>
-  let rawAdminConnectionHandler: (ws: ReturnType<typeof makeMockWs>, req: TestRequest) => Promise<void>
+  let rawGameConnectionHandler: (ws: ReturnType<typeof makeMockWs>, req: TestRequest) => void
+  let rawAdminConnectionHandler: (ws: ReturnType<typeof makeMockWs>, req: TestRequest) => void
+
+  /**
+   * The socket listeners return nothing (slice 072 §6: their promise is handled inside), so a test waits one macrotask:
+   * every mocked promise of the connection has settled by then.
+   */
+  const settle = () => nextMacrotask()
 
   /** Opens the socket, sends the auth message, waits for the gate; forgets the `auth:ok` reply so tests count events. */
-  const connectWith = (handler: () => (ws: ReturnType<typeof makeMockWs>, req: TestRequest) => Promise<void>) => async (ws: ReturnType<typeof makeMockWs>, req: TestRequest) => {
-    const pending = handler()(ws, req)
+  const connectWith = (handler: () => (ws: ReturnType<typeof makeMockWs>, req: TestRequest) => void) => async (ws: ReturnType<typeof makeMockWs>, req: TestRequest) => {
+    handler()(ws, req)
     const on_message = ws._handlers.get('message')
     if (on_message) {
-      await on_message(Buffer.from(JSON.stringify(req.auth_token === null ? { type: 'auth' } : {
+      on_message(Buffer.from(JSON.stringify(req.auth_token === null ? { type: 'auth' } : {
         type: 'auth',
         token: req.auth_token
       })))
     }
-    await pending
+    await settle()
     ws.send.mockClear()
   }
   const gameConnectionHandler = connectWith(() => rawGameConnectionHandler)
@@ -165,7 +170,8 @@ describe('setupWebSocketServer', () => {
     it('refuses an upgrade from a foreign Origin with 4003', async () => {
       const mockWs = makeMockWs()
 
-      await rawGameConnectionHandler(mockWs, authRequest('valid-token', 'https://evil.example'))
+      rawGameConnectionHandler(mockWs, authRequest('valid-token', 'https://evil.example'))
+      await settle()
 
       expect(mockWs.close).toHaveBeenCalledWith(4003, 'origin:forbidden')
       expect(mockWs._handlers.has('message')).toBe(false)
@@ -176,7 +182,7 @@ describe('setupWebSocketServer', () => {
     it('refuses an upgrade without Origin, on the admin socket too', async () => {
       const mockWs = makeMockWs()
 
-      await rawAdminConnectionHandler(mockWs, {
+      rawAdminConnectionHandler(mockWs, {
         ...authRequest('valid-token'),
         headers: {}
       })
@@ -196,10 +202,10 @@ describe('setupWebSocketServer', () => {
 
     it('closes with 4001 when the first message is not the auth message', async () => {
       const mockWs = makeMockWs()
-      const pending = rawGameConnectionHandler(mockWs, authRequest('valid-token'))
+      rawGameConnectionHandler(mockWs, authRequest('valid-token'))
 
-      await mockWs._handlers.get('message')?.(Buffer.from('{"type":"chat","body":"hi"}'))
-      await pending
+      mockWs._handlers.get('message')?.(Buffer.from('{"type":"chat","body":"hi"}'))
+      await settle()
 
       expect(mockWs.close).toHaveBeenCalledWith(4001, RequestError.TOKEN_NOT_FOUND)
       expect(authorizeAuth).not.toHaveBeenCalled()
@@ -208,10 +214,9 @@ describe('setupWebSocketServer', () => {
     it('closes with 4001 when no auth message arrives in time', async () => {
       vi.useFakeTimers()
       const mockWs = makeMockWs()
-      const pending = rawGameConnectionHandler(mockWs, authRequest('valid-token'))
+      rawGameConnectionHandler(mockWs, authRequest('valid-token'))
 
       vi.advanceTimersByTime(WS_AUTH_TIMEOUT_MS)
-      await pending
 
       expect(mockWs.close).toHaveBeenCalledWith(4001, RequestError.TOKEN_NOT_FOUND)
     })
@@ -219,18 +224,19 @@ describe('setupWebSocketServer', () => {
     it('replies auth:ok and ignores every later client message', async () => {
       (authorizeAuth as MockInstance).mockResolvedValue({ player_id: 'player-gate' })
       const mockWs = makeMockWs()
-      const pending = rawGameConnectionHandler(mockWs, authRequest('valid-token'))
+      rawGameConnectionHandler(mockWs, authRequest('valid-token'))
       const on_message = mockWs._handlers.get('message')
 
-      await on_message?.(Buffer.from(JSON.stringify({
+      on_message?.(Buffer.from(JSON.stringify({
         type: 'auth',
         token: 'valid-token'
       })))
-      await pending
-      await on_message?.(Buffer.from(JSON.stringify({
+      await settle()
+      on_message?.(Buffer.from(JSON.stringify({
         type: 'auth',
         token: 'other-token'
       })))
+      await settle()
 
       expect(authorizeAuth).toHaveBeenCalledTimes(1)
       expect(vi.mocked(authorizeAuth).mock.calls[0][0]).toEqual(expect.objectContaining({ token: 'valid-token' }))
@@ -248,6 +254,24 @@ describe('setupWebSocketServer', () => {
 
       expect(socket.write).toHaveBeenCalledWith(expect.stringContaining('404'))
       expect(socket.destroy).toHaveBeenCalled()
+    })
+
+    it('logs a connection that fails after the gate instead of leaving the rejection unhandled (slice 072)', async () => {
+      (authorizeAuth as MockInstance).mockResolvedValueOnce({ player_id: 'player-failing' })
+      const failure = new Error('socket gone')
+      const game_ws = makeMockWs()
+      game_ws.send.mockImplementationOnce(() => {
+        throw failure
+      })
+      await gameConnectionHandler(game_ws, authRequest('valid-token'))
+
+      expect(mockLogger.error).toHaveBeenCalledWith('game connection failed', { err: failure })
+
+      // The failed socket stays registered (it threw before its close listener): a new one replaces it, then leaves.
+      ;(authorizeAuth as MockInstance).mockResolvedValueOnce({ player_id: 'player-failing' })
+      const replacement = makeMockWs()
+      await gameConnectionHandler(replacement, authRequest('valid-token'))
+      replacement._handlers.get('close')?.()
     })
   })
 

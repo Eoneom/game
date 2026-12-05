@@ -354,7 +354,7 @@ export async function fightRevolt({
   ]) ]
 
   let ended: OccupationEndReason | null = null
-  let resistance_after = resistance
+  let resistance_after: number
   let cooldown_until: number | null = occupation.revolt_cooldown_until
   if (insurgents_won) {
     ended = liberation ? 'liberated' : 'revolt'

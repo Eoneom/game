@@ -1,5 +1,5 @@
 import type {
-  NextFunction, Request, Response 
+  Request, Response
 } from 'express'
 import { adminMiddleware } from './admin'
 import { AdminError } from '#core/admin/error'

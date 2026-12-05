@@ -76,59 +76,59 @@ const TabEmptyState: React.FC<{
   technologyCityId: string | null
 }> = ({ tab, origin, detectionLevel, technologyCityId }) => {
   switch (tab) {
-    case 'sortants':
-      return (
-        <EmptyState>
-          <p className="m-0">Aucun déplacement en cours.</p>
-          <AnyLink to={movementSendPath(origin)} className={primaryLinkClass}>Envoyer des troupes</AnyLink>
-        </EmptyState>
-      )
-    case 'entrants':
-      return detectionLevel < 1 ? (
-        <EmptyState>
-          <p className="m-0">
-            {technologyCityId ? (
-              <AnyLink
-                to={`/city/${technologyCityId}/base/technology`}
-                search={{ detail: formatDetail('technology', TechnologyCode.DETECTION) }}
-                className={textLinkClass}
-              >
-                Recherchez la Détection
-              </AnyLink>
-            ) : 'Recherchez la Détection'}{' '}
-            pour être prévenu des attaques entrantes.
-          </p>
-        </EmptyState>
-      ) : (
-        <EmptyState><p className="m-0">Aucune attaque détectée.</p></EmptyState>
-      )
-    case 'retours':
-      return <EmptyState><p className="m-0">Aucune troupe sur le chemin du retour.</p></EmptyState>
-    case 'convois':
-      return (
-        <EmptyState>
-          <p className="m-0">Aucun convoi de bourse en route.</p>
-          <AnyLink to="/exchange" className={textLinkClass}>Ouvrir la bourse</AnyLink>
-        </EmptyState>
-      )
-    case 'terrain':
-      return (
-        <EmptyState>
-          <p className="m-0">Aucune troupe sur le terrain. Des éclaireurs envoyés seuls explorer une case y restent 24 h et voient alentour ; « Halte » arrête un mouvement sur la dernière case atteinte.</p>
-        </EmptyState>
-      )
-    case 'routes':
-      return (
-        <EmptyState>
-          <p className="m-0">Aucune route. Une route envoie un transport tout seul, toutes les X heures ou quand un seuil est atteint.</p>
-        </EmptyState>
-      )
-    case 'occupations':
-      return (
-        <EmptyState>
-          <p className="m-0">Aucune occupation. Une attaque « Occuper » victorieuse sur une ville ou un avant-poste permanent y installe votre garnison, qui prélève un tribut.</p>
-        </EmptyState>
-      )
+  case 'sortants':
+    return (
+      <EmptyState>
+        <p className="m-0">Aucun déplacement en cours.</p>
+        <AnyLink to={movementSendPath(origin)} className={primaryLinkClass}>Envoyer des troupes</AnyLink>
+      </EmptyState>
+    )
+  case 'entrants':
+    return detectionLevel < 1 ? (
+      <EmptyState>
+        <p className="m-0">
+          {technologyCityId ? (
+            <AnyLink
+              to={`/city/${technologyCityId}/base/technology`}
+              search={{ detail: formatDetail('technology', TechnologyCode.DETECTION) }}
+              className={textLinkClass}
+            >
+              Recherchez la Détection
+            </AnyLink>
+          ) : 'Recherchez la Détection'}{' '}
+          pour être prévenu des attaques entrantes.
+        </p>
+      </EmptyState>
+    ) : (
+      <EmptyState><p className="m-0">Aucune attaque détectée.</p></EmptyState>
+    )
+  case 'retours':
+    return <EmptyState><p className="m-0">Aucune troupe sur le chemin du retour.</p></EmptyState>
+  case 'convois':
+    return (
+      <EmptyState>
+        <p className="m-0">Aucun convoi de bourse en route.</p>
+        <AnyLink to="/exchange" className={textLinkClass}>Ouvrir la bourse</AnyLink>
+      </EmptyState>
+    )
+  case 'terrain':
+    return (
+      <EmptyState>
+        <p className="m-0">Aucune troupe sur le terrain. Des éclaireurs envoyés seuls explorer une case y restent 24 h et voient alentour ; « Halte » arrête un mouvement sur la dernière case atteinte.</p>
+      </EmptyState>
+    )
+  case 'routes':
+    return (
+      <EmptyState>
+        <p className="m-0">Aucune route. Une route envoie un transport tout seul, toutes les X heures ou quand un seuil est atteint.</p>
+      </EmptyState>
+    )
+  case 'occupations':
+    return (
+      <EmptyState>
+        <p className="m-0">Aucune occupation. Une attaque « Occuper » victorieuse sur une ville ou un avant-poste permanent y installe votre garnison, qui prélève un tribut.</p>
+      </EmptyState>
+    )
   }
 }
 

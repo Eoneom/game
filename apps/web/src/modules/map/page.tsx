@@ -269,6 +269,7 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
     if (landed.current || stage.height === 0) return
     landed.current = true
     jumpTo(home)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- lands once, when the stage first has a height.
   }, [ stage.height ])
 
   // « Le brouillard est tombé » (slice 064 §13): once for the players of the alpha, remembered by this browser.
@@ -291,6 +292,7 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
     if (px > occludedLeft + view.cellSize && px < stage.width - view.cellSize) return
     interacted.current = true
     jumpTo(detailCell)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- recentres when another cell opens or the panels move, not when the view pans.
   }, [ detailCell?.x, detailCell?.y, occludedLeft ])
 
   // URL: x, y, zoom once the view settles after a player action; layers at once.
@@ -303,6 +305,7 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
       onSearchChange({ x, y, zoom: zoom === DEFAULT_ZOOM_LEVEL ? undefined : zoom })
     }, URL_WRITE_DELAY_MS)
     return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- writes the URL when the view settles, not when the stage or the callback changes.
   }, [ view.center.x, view.center.y, zoom ])
 
   // External focus (alliance links while the map is open): centre and select the cell.
@@ -314,6 +317,7 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
     jumpTo(target)
     setSelected(target)
     setPulseToken(token => token + 1)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- follows the URL coordinates only.
   }, [ search.x, search.y ])
 
   const navigateView = useCallback(<A extends unknown[]>(action: (...args: A) => void) => (...args: A) => {
@@ -738,6 +742,7 @@ const MapSendWizard: React.FC<{
   onRouteChange: (path: [number, number][] | null) => void
 }> = ({ origin, destination, action, onSent, onCancel, onRouteChange }) => {
   const [ state, setState ] = useState(() => parseMovementSendSearch({ step: 'ordre', x: destination.x, y: destination.y, action }))
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- clears the route once, on unmount.
   useEffect(() => () => onRouteChange(null), [])
   return (
     <MovementSendWizard

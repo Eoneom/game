@@ -12,7 +12,7 @@ import { withGuildInfo } from '#web/handler/guild/exclusive-info'
 import { withRelicDiscovery } from '#web/handler/building/discovery'
 
 export const buildingListHandler = async (
-  req: Request,
+  req: Request<{ city_id: string }>,
   res: Response<BuildingListResponse>,
   next: NextFunction
 ) => {

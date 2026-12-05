@@ -25,51 +25,51 @@ const plural = (count: number, word: string): string => `${count} ${word}${count
 /** French copy and tone of a card state (slice 043); `null` for read-only cards. */
 export const catalogueBadge = (state: CatalogueCardState): CatalogueBadgeCopy | null => {
   switch (state.kind) {
-    case 'in_progress':
-      return {
-        text: 'En cours',
-        detail: state.remaining_units !== undefined
-          ? plural(state.remaining_units, 'restant')
-          : state.remaining_seconds !== undefined
-            ? formatDuration(state.remaining_seconds)
-            : undefined,
-        tone: 'amber',
-      }
-    case 'queued':
-      return {
-        text: [
-          'En file',
-          state.count > 1 ? `×${state.count}` : null,
-          state.target_level !== undefined ? `→ niv. ${state.target_level}` : null,
-        ].filter(Boolean).join(' '),
-        tone: 'amber_outline',
-      }
-    case 'missing_requirement':
-      return {
-        text: `Requiert : ${state.first.name} niv. ${state.first.level}${state.more > 0 ? ` +${state.more}` : ''}`,
-        tone: 'red_outline',
-      }
-    case 'capped':
-      return {
-        text: state.reason === 'building_levels' ? 'Plafond de niveaux atteint' : 'Capacité de défense pleine',
-        tone: 'grey',
-      }
-    case 'queue_full':
-      return { text: 'File pleine', tone: 'grey' }
-    case 'insufficient_resources':
-      return {
-        text: 'Ressources insuffisantes',
-        detail: state.warehouse_too_small
-          ? 'Entrepôt trop petit'
-          : state.affordable_in_seconds !== undefined
-            ? `dans ${formatDuration(state.affordable_in_seconds)}`
-            : undefined,
-        tone: 'red',
-      }
-    case 'available':
-      return { text: available_label[state.catalogue], tone: 'green' }
-    case 'none':
-      return null
+  case 'in_progress':
+    return {
+      text: 'En cours',
+      detail: state.remaining_units !== undefined
+        ? plural(state.remaining_units, 'restant')
+        : state.remaining_seconds !== undefined
+          ? formatDuration(state.remaining_seconds)
+          : undefined,
+      tone: 'amber',
+    }
+  case 'queued':
+    return {
+      text: [
+        'En file',
+        state.count > 1 ? `×${state.count}` : null,
+        state.target_level !== undefined ? `→ niv. ${state.target_level}` : null,
+      ].filter(Boolean).join(' '),
+      tone: 'amber_outline',
+    }
+  case 'missing_requirement':
+    return {
+      text: `Requiert : ${state.first.name} niv. ${state.first.level}${state.more > 0 ? ` +${state.more}` : ''}`,
+      tone: 'red_outline',
+    }
+  case 'capped':
+    return {
+      text: state.reason === 'building_levels' ? 'Plafond de niveaux atteint' : 'Capacité de défense pleine',
+      tone: 'grey',
+    }
+  case 'queue_full':
+    return { text: 'File pleine', tone: 'grey' }
+  case 'insufficient_resources':
+    return {
+      text: 'Ressources insuffisantes',
+      detail: state.warehouse_too_small
+        ? 'Entrepôt trop petit'
+        : state.affordable_in_seconds !== undefined
+          ? `dans ${formatDuration(state.affordable_in_seconds)}`
+          : undefined,
+      tone: 'red',
+    }
+  case 'available':
+    return { text: available_label[state.catalogue], tone: 'green' }
+  case 'none':
+    return null
   }
 }
 

@@ -7,9 +7,9 @@ import { translateError } from '#helpers/error-translations'
 import { useAuth } from '#auth/context'
 
 export const reportKeys = {
-  list: (page: number, was_read?: boolean) => ['reports', page, was_read] as const,
-  unreadCount: ['reports', 'unread-count'] as const,
-  detail: (reportId: string) => ['report', reportId] as const,
+  list: (page: number, was_read?: boolean) => [ 'reports', page, was_read ] as const,
+  unreadCount: [ 'reports', 'unread-count' ] as const,
+  detail: (reportId: string) => [ 'report', reportId ] as const,
 }
 
 export const useListReports = (page: number, was_read?: boolean) => {
@@ -51,7 +51,7 @@ export const useGetReport = (reportId: string | null | undefined) => {
           was_read: true,
         })
         if (isError(markRes)) throw new Error(markRes.error_code)
-        queryClient.invalidateQueries({ queryKey: ['reports'] })
+        queryClient.invalidateQueries({ queryKey: [ 'reports' ] })
         return { ...res.data, was_read: true }
       }
 
@@ -72,7 +72,7 @@ export const useMarkAllReportsAsRead = () => {
       if (isError(res)) throw new Error(res.error_code)
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['reports'] })
+      queryClient.invalidateQueries({ queryKey: [ 'reports' ] })
     },
     onError: (err: Error) => radioError(translateError(err.message)),
   })

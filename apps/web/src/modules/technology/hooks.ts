@@ -13,10 +13,10 @@ import { useQueueReorderMutation } from '#hook/queue-reorder'
 import { applyOrder, rechainSchedule } from '#ui/queue-reorder'
 
 export const technologyKeys = {
-  all: ['technologies'] as const,
+  all: [ 'technologies' ] as const,
   /** With a city (slice 043): entries carry `research_cost` priced with its research lab. */
-  list: (cityId?: string) => (cityId ? ['technologies', cityId] as const : ['technologies'] as const),
-  detail: (cityId: string, code: TechnologyCode) => ['technology', cityId, code] as const,
+  list: (cityId?: string) => (cityId ? [ 'technologies', cityId ] as const : [ 'technologies' ] as const),
+  detail: (cityId: string, code: TechnologyCode) => [ 'technology', cityId, code ] as const,
 }
 
 /** `GET /technology[?city_id=]`; invalidating `technologyKeys.all` refreshes every variant. */

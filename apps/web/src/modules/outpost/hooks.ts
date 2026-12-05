@@ -8,8 +8,8 @@ import { translateError } from '#helpers/error-translations'
 import { useAuth } from '#auth/context'
 
 export const outpostKeys = {
-  all: ['outposts'] as const,
-  detail: (outpostId: string) => ['outpost', outpostId] as const,
+  all: [ 'outposts' ] as const,
+  detail: (outpostId: string) => [ 'outpost', outpostId ] as const,
 }
 
 export const useListOutposts = () => {
@@ -93,7 +93,7 @@ export const useAbandonOutpost = (outpostId: string, onAbandoned?: () => void) =
     onSuccess: () => {
       queryClient.removeQueries({ queryKey: outpostKeys.detail(outpostId) })
       queryClient.invalidateQueries({ queryKey: outpostKeys.all })
-      queryClient.invalidateQueries({ queryKey: ['movements'] })
+      queryClient.invalidateQueries({ queryKey: [ 'movements' ] })
       radioInfo('Avant-poste abandonné : ses troupes rentrent à la ville la plus proche.')
       onAbandoned?.()
     },

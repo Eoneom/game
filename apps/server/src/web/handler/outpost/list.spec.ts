@@ -32,7 +32,7 @@ const queryResult = {
     {
       cell_id: 'cell1',
       plastic: 200,
-      mushroom: 100 ,
+      mushroom: 100,
       plasma: 0
     } 
   ],

@@ -145,7 +145,7 @@ function authenticateWsConnection(ws: WebSocket, req: IncomingMessage): Promise<
       }
     }, WS_AUTH_TIMEOUT_MS)
 
-    ws.on('message', async (data: RawData) => {
+    const onAuthMessage = async (data: RawData) => {
       if (state !== 'waiting') {
         return
       }
@@ -166,6 +166,10 @@ function authenticateWsConnection(ws: WebSocket, req: IncomingMessage): Promise<
           reason: 'unauthorized'
         })
       }
+    }
+    // `void`: a failed authorization is caught above and closes the socket; nothing else in it rejects.
+    ws.on('message', (data: RawData) => {
+      void onAuthMessage(data)
     })
   })
 }
@@ -206,7 +210,7 @@ export function setupWebSocketServer(
     })
   })
 
-  game_wss.on('connection', async (ws: WebSocket, req: IncomingMessage) => {
+  const onGameConnection = async (ws: WebSocket, req: IncomingMessage) => {
     const player_id = await authenticateWsConnection(ws, req)
     if (!player_id) {
       return
@@ -237,9 +241,14 @@ export function setupWebSocketServer(
         err
       })
     }
+  }
+  game_wss.on('connection', (ws: WebSocket, req: IncomingMessage) => {
+    onGameConnection(ws, req).catch((err: unknown) => {
+      logger.error('game connection failed', { err })
+    })
   })
 
-  admin_observability_wss.on('connection', async (ws: WebSocket, req: IncomingMessage) => {
+  const onAdminObservabilityConnection = async (ws: WebSocket, req: IncomingMessage) => {
     const player_id = await authenticateWsConnection(ws, req)
     if (!player_id) {
       return
@@ -265,6 +274,11 @@ export function setupWebSocketServer(
     } catch {
       ws.close(WS_UNAUTHORIZED_CLOSE_CODE, 'unauthorized')
     }
+  }
+  admin_observability_wss.on('connection', (ws: WebSocket, req: IncomingMessage) => {
+    onAdminObservabilityConnection(ws, req).catch((err: unknown) => {
+      logger.error('admin observability connection failed', { err })
+    })
   })
 
 

@@ -55,7 +55,7 @@ export async function finishTroopCaravanMovement({
 
     let sold = 0
     let price = 0
-    let carried_lots = 0
+    let carried_lots: number
     if (open && resource) {
       const lot = exchange_lot_size[resource]
       carried_lots = Math.floor(movement.resources[resource] / lot)

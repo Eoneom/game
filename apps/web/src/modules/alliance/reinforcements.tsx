@@ -74,7 +74,7 @@ export const ReinforcementsAbroad: React.FC<{ cityId: string }> = ({ cityId }) =
                   destination: city.coordinates,
                   troops: reinforcement.troops,
                 }, {
-                  onSuccess: () => queryClient.invalidateQueries({ queryKey: allianceKeys.reinforcementsAbroad }),
+                  onSuccess: () => { queryClient.invalidateQueries({ queryKey: allianceKeys.reinforcementsAbroad }) },
                 })
               }}
             >

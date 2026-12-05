@@ -13,8 +13,8 @@ import { useQueueReorderMutation } from '#hook/queue-reorder'
 import { applyOrder } from '#ui/queue-reorder'
 
 export const defenseKeys = {
-  all: ['defenses'] as const,
-  list: (cityId: string) => ['defenses', cityId] as const,
+  all: [ 'defenses' ] as const,
+  list: (cityId: string) => [ 'defenses', cityId ] as const,
 }
 
 /** `GET /city/:city_id/defense`: Enceinte level, capacity, defenses, active batch and queue. */

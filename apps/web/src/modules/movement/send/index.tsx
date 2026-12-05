@@ -197,7 +197,9 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
   const routeKey = plannedPath ? plannedPath.join(';') : ''
   useEffect(() => {
     onRouteChange?.(plannedPath)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the path is compared by its key, not by array identity.
   }, [ routeKey ])
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- clears the route once, on unmount.
   useEffect(() => () => onRouteChange?.(null), [])
   const transportCapacity = estimate?.transport_capacity ?? 0
   const fitted = carriesCargo ? fitCargo({ cargo: state.cargo, stock, capacity: transportCapacity }) : EMPTY_CARGO
@@ -238,6 +240,7 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
     if (state.step && state.step !== step) {
       onStateChange({ ...state, step }, { push: false })
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- corrects the step only when the step or its correction changes.
   }, [ state.step, step ])
 
   // Keyboard and screen reader users land on the current step when the wizard opens and on every step change: the

@@ -68,6 +68,7 @@ export const MovementSendStepDestination: React.FC<Props> = ({
   // A quick pick or a deep link moves the destination: the inputs follow.
   useEffect(() => {
     if (destination) setDraft({ x: destination.x, y: destination.y })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the destination is compared by value, not by object identity.
   }, [ destination?.x, destination?.y ])
 
   const updateDraft = (next: { x: number | ''; y: number | '' }) => {

@@ -154,7 +154,7 @@ describe('AppService', () => {
       terrain: Terrain.RUINS,
       resource_coefficient: {
         plastic: 1,
-        mushroom: 0.5 ,
+        mushroom: 0.5,
         plasma: 0
       },
       solar_coefficient: 1
@@ -165,7 +165,7 @@ describe('AppService', () => {
       terrain: Terrain.PLAIN,
       resource_coefficient: {
         plastic: 1,
-        mushroom: 1 ,
+        mushroom: 1,
         plasma: 0
       },
       solar_coefficient: 1

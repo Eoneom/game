@@ -44,7 +44,7 @@ const incomingLink = (movement_id: string) => {
 export function registerTroopWsListeners(): void {
   wsClient.on(AppEvent.TroopMovementFinished, () => {
     queryClient.invalidateQueries({ queryKey: troopKeys.movements })
-    queryClient.invalidateQueries({ queryKey: ['movement'] })
+    queryClient.invalidateQueries({ queryKey: [ 'movement' ] })
     queryClient.invalidateQueries({ queryKey: reportKeys.unreadCount })
     queryClient.invalidateQueries({ queryKey: activityKeys.all })
     // Map (slice 044): explore / spy successes explore cells, spy reports feed the targets, settlements may change.
@@ -57,10 +57,10 @@ export function registerTroopWsListeners(): void {
 
   wsClient.on(AppEvent.BattleFinished, () => {
     queryClient.invalidateQueries({ queryKey: troopKeys.movements })
-    queryClient.invalidateQueries({ queryKey: ['movement'] })
-    queryClient.invalidateQueries({ queryKey: ['troops'] })
+    queryClient.invalidateQueries({ queryKey: [ 'movement' ] })
+    queryClient.invalidateQueries({ queryKey: [ 'troops' ] })
     queryClient.invalidateQueries({ queryKey: reportKeys.unreadCount })
-    queryClient.invalidateQueries({ queryKey: ['reports'] })
+    queryClient.invalidateQueries({ queryKey: [ 'reports' ] })
     queryClient.invalidateQueries({ queryKey: activityKeys.all })
     queryClient.invalidateQueries({ queryKey: mapKeys.targets })
     queryClient.invalidateQueries({ queryKey: mapKeys.markers })

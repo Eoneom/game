@@ -95,7 +95,7 @@ export class BattleEntity extends BaseEntity {
       id: this.id,
       current_round: round_summary.round,
       state_json,
-      round_summaries: [...this.round_summaries, round_summary],
+      round_summaries: [ ...this.round_summaries, round_summary ],
     })
   }
 

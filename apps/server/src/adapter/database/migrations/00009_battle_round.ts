@@ -15,7 +15,7 @@ export async function up(db: Kysely<unknown>): Promise<void> {
     .addColumn('defender_life_pool', 'double precision', (col) => col.notNull())
     .addColumn('attacker_losses', 'jsonb', (col) => col.notNull())
     .addColumn('defender_losses', 'jsonb', (col) => col.notNull())
-    .addPrimaryKeyConstraint('battle_round_pkey', ['battle_id', 'round'])
+    .addPrimaryKeyConstraint('battle_round_pkey', [ 'battle_id', 'round' ])
     .execute()
 
   await sql`

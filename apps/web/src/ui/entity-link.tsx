@@ -15,19 +15,19 @@ import { EntityThumb } from '#ui/entity-thumb'
 /** The French name of a catalogue entry. */
 export const entityName = (entry: CatalogueEntry): string => {
   switch (entry.kind) {
-    case 'building': return BuildingTranslations[entry.code]?.name ?? entry.code
-    case 'technology': return TechnologyTranslations[entry.code]?.name ?? entry.code
-    case 'troop': return TroopTranslations[entry.code]?.name ?? entry.code
-    case 'defense': return DefenseTranslations[entry.code]?.name ?? entry.code
+  case 'building': return BuildingTranslations[entry.code]?.name ?? entry.code
+  case 'technology': return TechnologyTranslations[entry.code]?.name ?? entry.code
+  case 'troop': return TroopTranslations[entry.code]?.name ?? entry.code
+  case 'defense': return DefenseTranslations[entry.code]?.name ?? entry.code
   }
 }
 
 const entityImageSrc = (entry: CatalogueEntry): string => {
   switch (entry.kind) {
-    case 'building': return buildingImageSrc(entry.code)
-    case 'technology': return technologyImageSrc(entry.code)
-    case 'troop': return troopImageSrc(entry.code)
-    case 'defense': return defenseImageSrc(entry.code)
+  case 'building': return buildingImageSrc(entry.code)
+  case 'technology': return technologyImageSrc(entry.code)
+  case 'troop': return troopImageSrc(entry.code)
+  case 'defense': return defenseImageSrc(entry.code)
   }
 }
 

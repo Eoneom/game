@@ -7,9 +7,10 @@ import { AdminBugReportsPage } from '#admin/bug-reports/page'
 const AdminBugReportsRoute: React.FC = () => {
   const search = Route.useSearch()
   const navigate = Route.useNavigate()
+  // `void`: the router reports a failed navigation itself (error component); nothing waits for it.
   return (
     <AdminRouteGate>
-      {() => <AdminBugReportsPage search={search} onNavigate={(next) => navigate({ search: next })} />}
+      {() => <AdminBugReportsPage search={search} onNavigate={(next) => { void navigate({ search: next }) }} />}
     </AdminRouteGate>
   )
 }

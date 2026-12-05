@@ -61,12 +61,12 @@ export const formatInterval = (ms: number): string => {
 /** « Toutes les 6 h », « Départ ≥ 80 % plein », « Destination < 5 000 champignon ». */
 export const formatRule = (rule: RouteRule): string => {
   switch (rule.kind) {
-    case 'interval':
-      return `Toutes les ${formatInterval(rule.every_ms)}`
-    case 'origin_fill':
-      return `Départ ≥ ${rule.percent} % plein`
-    case 'destination_below':
-      return `Destination < ${formatResourceAmount(rule.resource, rule.amount)}`
+  case 'interval':
+    return `Toutes les ${formatInterval(rule.every_ms)}`
+  case 'origin_fill':
+    return `Départ ≥ ${rule.percent} % plein`
+  case 'destination_below':
+    return `Destination < ${formatResourceAmount(rule.resource, rule.amount)}`
   }
 }
 

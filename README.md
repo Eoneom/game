@@ -115,7 +115,7 @@ yarn workspace @eoneom/server start
 yarn workspace @eoneom/server test
 ```
 
-Additional scripts (lint, watch build, coverage) are defined only on `apps/server/package.json` — use `yarn workspace @eoneom/server <script>` for those.
+Additional scripts (`lint`, `lint:fix`, `typecheck`, watch build, coverage) are defined on `apps/server/package.json` — use `yarn workspace @eoneom/server <script>` for those. At the root, `yarn lint` runs the server and web `lint`, and `yarn typecheck` every package's `typecheck`.
 
 ## Launch the web app (from root scripts)
 
@@ -149,7 +149,7 @@ yarn workspace @eoneom/web build
 yarn workspace @eoneom/web test:ci
 ```
 
-Additional scripts (coverage, eject) are defined only on `apps/web/package.json` — use `yarn workspace @eoneom/web <script>` for those.
+Additional scripts (`lint`, `typecheck`, coverage, `budget`) are defined on `apps/web/package.json` — use `yarn workspace @eoneom/web <script>` for those.
 
 ## Other root scripts
 
@@ -158,11 +158,13 @@ Additional scripts (coverage, eject) are defined only on `apps/web/package.json`
 | `yarn dev`          | Build api-client + server, start API and web   |
 | `yarn build`        | Production build: api-client, server, and web  |
 | `yarn client:build` | Build `@eoneom/api-client` (shared package)    |
+| `yarn typecheck`    | `tsc --noEmit` in api-client, server and web   |
+| `yarn lint`         | ESLint on server and web (`eslint.config.js`)  |
 | `yarn knip`         | Unused files, deps and exports (`knip.jsonc`)  |
 
 ### Continuous integration
 
-GitHub Actions workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on pull requests and pushes to `main`: `yarn install`, `yarn client:build`, `yarn server:test`, `yarn web:test` (`test:ci`), and `yarn build`.
+GitHub Actions workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on pull requests and pushes to `main`: `yarn install`, `yarn client:build`, `yarn server:test`, `yarn web:test` (`test:ci`), and `yarn build`. Its `checks` job runs `yarn typecheck`, `yarn lint` and `yarn knip`, and fails on any type error, lint error or warning, or knip finding; deploy waits for it like the other jobs.
 
 Typical full-stack local setup: Postgres running and migrated, then `yarn dev` (or `yarn server:start` and `yarn web:start` in separate terminals).
 

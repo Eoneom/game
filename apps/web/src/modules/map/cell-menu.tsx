@@ -264,6 +264,7 @@ export const MapCellMenu: React.FC<MapCellMenuProps> = ({
   const ref = useRef<HTMLDivElement>(null)
   const [ size, setSize ] = useState({ width: 220, height: 160 })
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- measures after every render; the size check stops the loop.
   useLayoutEffect(() => {
     const element = ref.current
     if (element && (element.offsetWidth !== size.width || element.offsetHeight !== size.height)) {

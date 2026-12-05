@@ -9,8 +9,8 @@ import { useAuth } from '#auth/context'
 import { useLocation } from '#location/context'
 
 export const cityKeys = {
-  all: ['cities'] as const,
-  detail: (cityId: string) => ['city', cityId] as const,
+  all: [ 'cities' ] as const,
+  detail: (cityId: string) => [ 'city', cityId ] as const,
 }
 
 export const useListCities = () => {
@@ -62,7 +62,7 @@ export const useSettleCity = () => {
     },
     onSuccess: (newCityId) => {
       queryClient.invalidateQueries({ queryKey: cityKeys.all })
-      queryClient.invalidateQueries({ queryKey: ['outposts'] })
+      queryClient.invalidateQueries({ queryKey: [ 'outposts' ] })
       queryClient.invalidateQueries({ queryKey: cityKeys.detail(newCityId) })
     },
     onError: (err: Error) => radioError(translateError(err.message)),

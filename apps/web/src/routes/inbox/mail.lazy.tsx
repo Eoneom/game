@@ -8,7 +8,8 @@ const InboxMailRoute: React.FC = () => {
   const navigate = Route.useNavigate()
 
   // Opening a letter adds a history entry, so Back closes it (slice 057); switching letters replaces it.
-  return <MailPage search={search} onNavigate={(next) => navigate({ search: next, replace: Boolean(search.detail && next.detail) })} />
+  // `void`: the router reports a failed navigation itself (error component); nothing waits for it.
+  return <MailPage search={search} onNavigate={(next) => { void navigate({ search: next, replace: Boolean(search.detail && next.detail) }) }} />
 }
 
 export const Route = createLazyFileRoute('/inbox/mail')({

@@ -337,7 +337,7 @@ describe('applyBattleOutcomes loot', () => {
   it('hauls 10 % more with Confederation carriers (slice 039)', async () => {
     const lootWith = async (attacker_faction_code: FactionCode) => {
       vi.mocked(createBattleReports).mockClear()
-    vi.mocked(afterSettlementBattle).mockClear()
+      vi.mocked(afterSettlementBattle).mockClear()
       setup({
         stock: testResourceStock({
           cell_id: destination_cell.id,

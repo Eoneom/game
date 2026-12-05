@@ -13,7 +13,7 @@ import {
 } from '#query/troop/movement/get'
 
 export const troopGetMovementHandler = async (
-  req: Request,
+  req: Request<{ movement_id: string }>,
   res: Response<TroopGetMovementResponse>,
   next: NextFunction
 ) => {

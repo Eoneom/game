@@ -25,82 +25,82 @@ const drawIcon = (ctx: Ctx, type: string, cx: number, cy: number, size: number) 
   ctx.strokeStyle = ICON_COLOR
   ctx.lineWidth = Math.max(1, size / 8)
   switch (type) {
-    case 'bunker': // door
-      ctx.moveTo(cx - h * 0.5, cy + h)
-      ctx.lineTo(cx - h * 0.5, cy - h * 0.2)
-      ctx.arc(cx, cy - h * 0.2, h * 0.5, Math.PI, 0)
-      ctx.lineTo(cx + h * 0.5, cy + h)
-      ctx.closePath()
-      ctx.fill()
-      break
-    case 'convoy': // truck
-      ctx.fillRect(cx - h, cy - h * 0.5, h * 1.2, h)
-      ctx.fillRect(cx + h * 0.3, cy - h * 0.2, h * 0.7, h * 0.7)
-      ctx.arc(cx - h * 0.5, cy + h * 0.6, h * 0.25, 0, Math.PI * 2)
-      ctx.arc(cx + h * 0.6, cy + h * 0.6, h * 0.25, 0, Math.PI * 2)
-      ctx.fill()
-      break
-    case 'tower': // broken tower
-      ctx.moveTo(cx - h * 0.4, cy + h)
-      ctx.lineTo(cx - h * 0.1, cy - h)
-      ctx.lineTo(cx + h * 0.3, cy - h * 0.6)
-      ctx.lineTo(cx + h * 0.4, cy + h)
-      ctx.closePath()
-      ctx.fill()
-      break
-    case 'laboratory': // flask
-      ctx.moveTo(cx - h * 0.2, cy - h)
-      ctx.lineTo(cx + h * 0.2, cy - h)
-      ctx.lineTo(cx + h * 0.2, cy - h * 0.2)
-      ctx.lineTo(cx + h * 0.8, cy + h)
-      ctx.lineTo(cx - h * 0.8, cy + h)
-      ctx.lineTo(cx - h * 0.2, cy - h * 0.2)
-      ctx.closePath()
-      ctx.fill()
-      break
-    case 'grove': // leaf
-      ctx.ellipse(cx, cy, h * 0.45, h * 0.9, Math.PI / 4, 0, Math.PI * 2)
-      ctx.fill()
-      break
-    case 'depot': // crate
-      ctx.strokeRect(cx - h * 0.8, cy - h * 0.8, h * 1.6, h * 1.6)
-      ctx.moveTo(cx - h * 0.8, cy - h * 0.8)
-      ctx.lineTo(cx + h * 0.8, cy + h * 0.8)
-      ctx.moveTo(cx + h * 0.8, cy - h * 0.8)
-      ctx.lineTo(cx - h * 0.8, cy + h * 0.8)
-      ctx.stroke()
-      break
-    case 'ash_altar': // flame
-      ctx.moveTo(cx, cy - h)
-      ctx.quadraticCurveTo(cx + h, cy, cx, cy + h)
-      ctx.quadraticCurveTo(cx - h, cy, cx, cy - h)
-      ctx.fill()
-      break
-    case 'spring': // droplet
-      ctx.moveTo(cx, cy - h)
-      ctx.lineTo(cx + h * 0.6, cy + h * 0.2)
-      ctx.arc(cx, cy + h * 0.3, h * 0.6, 0, Math.PI)
-      ctx.closePath()
-      ctx.fill()
-      break
-    case 'dig': // pick
-      ctx.moveTo(cx - h * 0.8, cy + h * 0.8)
-      ctx.lineTo(cx + h * 0.5, cy - h * 0.5)
-      ctx.moveTo(cx - h * 0.2, cy - h * 0.9)
-      ctx.quadraticCurveTo(cx + h * 0.6, cy - h * 0.6, cx + h * 0.9, cy + h * 0.2)
-      ctx.stroke()
-      break
-    default: // trace: ✦
-      for (let point = 0; point < 8; point += 1) {
-        const radius = point % 2 === 0 ? h : h * 0.35
-        const angle = (Math.PI / 4) * point - Math.PI / 2
-        const x = cx + Math.cos(angle) * radius
-        const y = cy + Math.sin(angle) * radius
-        if (point === 0) ctx.moveTo(x, y)
-        else ctx.lineTo(x, y)
-      }
-      ctx.closePath()
-      ctx.fill()
+  case 'bunker': // door
+    ctx.moveTo(cx - h * 0.5, cy + h)
+    ctx.lineTo(cx - h * 0.5, cy - h * 0.2)
+    ctx.arc(cx, cy - h * 0.2, h * 0.5, Math.PI, 0)
+    ctx.lineTo(cx + h * 0.5, cy + h)
+    ctx.closePath()
+    ctx.fill()
+    break
+  case 'convoy': // truck
+    ctx.fillRect(cx - h, cy - h * 0.5, h * 1.2, h)
+    ctx.fillRect(cx + h * 0.3, cy - h * 0.2, h * 0.7, h * 0.7)
+    ctx.arc(cx - h * 0.5, cy + h * 0.6, h * 0.25, 0, Math.PI * 2)
+    ctx.arc(cx + h * 0.6, cy + h * 0.6, h * 0.25, 0, Math.PI * 2)
+    ctx.fill()
+    break
+  case 'tower': // broken tower
+    ctx.moveTo(cx - h * 0.4, cy + h)
+    ctx.lineTo(cx - h * 0.1, cy - h)
+    ctx.lineTo(cx + h * 0.3, cy - h * 0.6)
+    ctx.lineTo(cx + h * 0.4, cy + h)
+    ctx.closePath()
+    ctx.fill()
+    break
+  case 'laboratory': // flask
+    ctx.moveTo(cx - h * 0.2, cy - h)
+    ctx.lineTo(cx + h * 0.2, cy - h)
+    ctx.lineTo(cx + h * 0.2, cy - h * 0.2)
+    ctx.lineTo(cx + h * 0.8, cy + h)
+    ctx.lineTo(cx - h * 0.8, cy + h)
+    ctx.lineTo(cx - h * 0.2, cy - h * 0.2)
+    ctx.closePath()
+    ctx.fill()
+    break
+  case 'grove': // leaf
+    ctx.ellipse(cx, cy, h * 0.45, h * 0.9, Math.PI / 4, 0, Math.PI * 2)
+    ctx.fill()
+    break
+  case 'depot': // crate
+    ctx.strokeRect(cx - h * 0.8, cy - h * 0.8, h * 1.6, h * 1.6)
+    ctx.moveTo(cx - h * 0.8, cy - h * 0.8)
+    ctx.lineTo(cx + h * 0.8, cy + h * 0.8)
+    ctx.moveTo(cx + h * 0.8, cy - h * 0.8)
+    ctx.lineTo(cx - h * 0.8, cy + h * 0.8)
+    ctx.stroke()
+    break
+  case 'ash_altar': // flame
+    ctx.moveTo(cx, cy - h)
+    ctx.quadraticCurveTo(cx + h, cy, cx, cy + h)
+    ctx.quadraticCurveTo(cx - h, cy, cx, cy - h)
+    ctx.fill()
+    break
+  case 'spring': // droplet
+    ctx.moveTo(cx, cy - h)
+    ctx.lineTo(cx + h * 0.6, cy + h * 0.2)
+    ctx.arc(cx, cy + h * 0.3, h * 0.6, 0, Math.PI)
+    ctx.closePath()
+    ctx.fill()
+    break
+  case 'dig': // pick
+    ctx.moveTo(cx - h * 0.8, cy + h * 0.8)
+    ctx.lineTo(cx + h * 0.5, cy - h * 0.5)
+    ctx.moveTo(cx - h * 0.2, cy - h * 0.9)
+    ctx.quadraticCurveTo(cx + h * 0.6, cy - h * 0.6, cx + h * 0.9, cy + h * 0.2)
+    ctx.stroke()
+    break
+  default: // trace: ✦
+    for (let point = 0; point < 8; point += 1) {
+      const radius = point % 2 === 0 ? h : h * 0.35
+      const angle = (Math.PI / 4) * point - Math.PI / 2
+      const x = cx + Math.cos(angle) * radius
+      const y = cy + Math.sin(angle) * radius
+      if (point === 0) ctx.moveTo(x, y)
+      else ctx.lineTo(x, y)
+    }
+    ctx.closePath()
+    ctx.fill()
   }
 }
 

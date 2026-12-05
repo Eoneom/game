@@ -18,7 +18,7 @@ export class TechnologyService {
     return technologies
   }
 
-  static sortTechnologies({ technologies }: {technologies: TechnologyEntity[]}): TechnologyEntity[] {
+  static sortTechnologies({ technologies }: { technologies: TechnologyEntity[] }): TechnologyEntity[] {
     return technologies.sort((a, b ) => technology_order[a.code] - technology_order[b.code])
   }
 

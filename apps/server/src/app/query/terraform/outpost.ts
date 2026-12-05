@@ -69,7 +69,7 @@ async function sourceCity({
       tier,
       resource: 'plastic',
     })
-    let carriers: { code: TroopCode, count: number }[] | null = null
+    let carriers: { code: TroopCode, count: number }[] | null
     try {
       carriers = TerraformService.pickCarriers({
         load: TroopService.getTransportLoad({ resources: cost }),

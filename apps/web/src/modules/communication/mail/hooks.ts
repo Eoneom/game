@@ -8,11 +8,11 @@ import { translateError } from '#helpers/error-translations'
 import { useAuth } from '#auth/context'
 
 export const mailKeys = {
-  all: ['mails'] as const,
-  list: (box: CommunicationMailBox, page: number) => ['mails', 'list', box, page] as const,
-  unreadCount: ['mails', 'unread-count'] as const,
-  detail: (mailId: string) => ['mails', 'detail', mailId] as const,
-  playerSearch: (q: string) => ['player-search', q] as const,
+  all: [ 'mails' ] as const,
+  list: (box: CommunicationMailBox, page: number) => [ 'mails', 'list', box, page ] as const,
+  unreadCount: [ 'mails', 'unread-count' ] as const,
+  detail: (mailId: string) => [ 'mails', 'detail', mailId ] as const,
+  playerSearch: (q: string) => [ 'player-search', q ] as const,
 }
 
 export const useListMail = (box: CommunicationMailBox, page: number) => {
@@ -43,7 +43,7 @@ export const useGetMail = (mailId: string | null | undefined) => {
       const res = await client.communication.getMail(token, { mail_id: mailId })
       if (isError(res)) throw new Error(res.error_code)
       if (!res.data) throw new Error('no data')
-      queryClient.invalidateQueries({ queryKey: ['mails', 'list'] })
+      queryClient.invalidateQueries({ queryKey: [ 'mails', 'list' ] })
       queryClient.invalidateQueries({ queryKey: mailKeys.unreadCount })
       return res.data
     },
@@ -98,7 +98,7 @@ export const useMarkMailUnread = () => {
       if (isError(res)) throw new Error(res.error_code)
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['mails', 'list'] })
+      queryClient.invalidateQueries({ queryKey: [ 'mails', 'list' ] })
       queryClient.invalidateQueries({ queryKey: mailKeys.unreadCount })
     },
     onError: (err: Error) => radioError(translateError(err.message)),
@@ -117,7 +117,7 @@ export const useDeleteMail = ({ onSuccess }: { onSuccess?: () => void } = {}) =>
     },
     onSuccess: () => {
       radioInfo('Lettre supprimée')
-      queryClient.invalidateQueries({ queryKey: ['mails', 'list'] })
+      queryClient.invalidateQueries({ queryKey: [ 'mails', 'list' ] })
       queryClient.invalidateQueries({ queryKey: mailKeys.unreadCount })
       onSuccess?.()
     },

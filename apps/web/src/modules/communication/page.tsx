@@ -14,8 +14,8 @@ export const ReportPage: React.FC<{
   selectedReportId: string | null
   onReportSelect: (reportId: string) => void
 }> = ({ selectedReportId, onReportSelect }) => {
-  const [currentPage, setCurrentPage] = useState(1)
-  const [wasReadFilter, setWasReadFilter] = useState<ReportReadFilter>(undefined)
+  const [ currentPage, setCurrentPage ] = useState(1)
+  const [ wasReadFilter, setWasReadFilter ] = useState<ReportReadFilter>(undefined)
 
   const { data: reportsData } = useListReports(currentPage, wasReadFilter)
   const { data: report } = useGetReport(selectedReportId)

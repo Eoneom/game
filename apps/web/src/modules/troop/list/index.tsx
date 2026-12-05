@@ -81,7 +81,7 @@ export const TroopList: React.FC<Props> = ({ cityId, selectedCode, onSelect }) =
         progress: recruitment && countdown ? { elapsed: countdown.elapsed } : undefined,
       }
     })
-  }, [troops, recruitQueue, city, evaluate, inProgress, countdown])
+  }, [ troops, recruitQueue, city, evaluate, inProgress, countdown ])
 
   return (
     <CatalogueGrid
@@ -112,7 +112,7 @@ export const OutpostTroopList: React.FC<OutpostProps> = ({ outpostId, selectedCo
     image: troopImageSrc(troop.code),
     amount: { kind: 'count', value: troop.count },
     state: { kind: 'none' },
-  })), [troops])
+  })), [ troops ])
 
   return (
     <CatalogueGrid

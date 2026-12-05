@@ -12,8 +12,8 @@ interface Props {
 }
 
 export const AuthLoginForm: React.FC<Props> = ({ onGoToSignup, onBack }) => {
-  const [playerName, setPlayerName] = useState('')
-  const [password, setPassword] = useState('')
+  const [ playerName, setPlayerName ] = useState('')
+  const [ password, setPassword ] = useState('')
   const { mutate: login } = useLogin()
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {

@@ -355,7 +355,8 @@ export const ChatPanel: React.FC = () => {
                   type="button"
                   className="mb-1 text-meta text-amber-dim underline hover:text-amber disabled:opacity-40"
                   disabled={history.isFetchingNextPage}
-                  onClick={() => history.fetchNextPage()}
+                  // `void`: React Query keeps a failed page in the query state; nothing waits for it.
+                  onClick={() => { void history.fetchNextPage() }}
                 >
                   charger plus
                 </button>
@@ -375,11 +376,12 @@ export const ChatPanel: React.FC = () => {
                     onToggleMenu={() => setMenuMessageId(current => current === message.id ? null : message.id)}
                     onProfile={() => {
                       setMenuMessageId(null)
-                      navigate({ to: '/player/$playerId', params: { playerId: (message as PlayerChatMessage).author.id } })
+                      // `void`: the router reports a failed navigation itself (error component); nothing waits for it.
+                      void navigate({ to: '/player/$playerId', params: { playerId: (message as PlayerChatMessage).author.id } })
                     }}
                     onWrite={() => {
                       setMenuMessageId(null)
-                      navigate({ to: '/inbox/mail', search: { view: 'compose', to: (message as PlayerChatMessage).author.name } })
+                      void navigate({ to: '/inbox/mail', search: { view: 'compose', to: (message as PlayerChatMessage).author.name } })
                     }}
                     onBlock={() => {
                       setMenuMessageId(null)

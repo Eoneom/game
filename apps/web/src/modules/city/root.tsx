@@ -12,7 +12,7 @@ export const CityRoot: React.FC<Props> = ({ cityId }) => {
 
   useEffect(() => {
     setCity(cityId)
-  }, [cityId, setCity])
+  }, [ cityId, setCity ])
 
   return <Outlet />
 }

@@ -25,9 +25,9 @@ interface BuildingListEntryBase {
 
 export type BuildingListEntry =
   | (BuildingListEntryBase & {
-      upgrade_at: number
-      upgrade_started_at: number
-    })
+    upgrade_at: number
+    upgrade_started_at: number
+  })
   | BuildingListEntryBase
 
 export interface BuildingUpgradeQueueEntry {

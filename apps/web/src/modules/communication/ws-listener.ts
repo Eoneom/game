@@ -37,7 +37,7 @@ export function registerCommunicationWsListeners(): void {
       link: { to: '/inbox/mail', search: { detail: formatDetail('mail', mail_id) } },
     })
     queryClient.invalidateQueries({ queryKey: mailKeys.unreadCount })
-    queryClient.invalidateQueries({ queryKey: ['mails', 'list'] })
+    queryClient.invalidateQueries({ queryKey: [ 'mails', 'list' ] })
   })
 
   registerChatWsListeners()

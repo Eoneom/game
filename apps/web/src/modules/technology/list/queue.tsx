@@ -27,8 +27,8 @@ interface Props {
 /** « Recherche » queue panel above the technology grid (player-wide, city name per row). */
 export const TechnologyQueuePanel: React.FC<Props> = ({ cityId }) => {
   const { data } = useListTechnologies({ cityId })
-  const technologies = data?.technologies ?? []
-  const researchQueue = data?.research_queue ?? []
+  const technologies = useMemo(() => data?.technologies ?? [], [ data?.technologies ])
+  const researchQueue = useMemo(() => data?.research_queue ?? [], [ data?.research_queue ])
   const cancelTechnology = useCancelTechnology()
   const cancelQueued = useCancelQueuedTechnologyResearch()
   const reorderQueue = useReorderTechnologyQueue()
@@ -42,7 +42,7 @@ export const TechnologyQueuePanel: React.FC<Props> = ({ cityId }) => {
       technologies,
       research_queue: researchQueue
     }),
-    [technologies, researchQueue]
+    [ technologies, researchQueue ]
   )
 
   const { remainingSeconds, elapsedProgress } = useCountdownProgress({

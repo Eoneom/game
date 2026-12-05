@@ -121,7 +121,7 @@ describe('BuildingListQuery', () => {
       building_code: BuildingCode.RESEARCH_LAB,
       created_at: 1
     }
-    ;(repository.building_upgrade_queue.listByCity as unknown as MockInstance).mockResolvedValue([queue_item])
+    ;(repository.building_upgrade_queue.listByCity as unknown as MockInstance).mockResolvedValue([ queue_item ])
 
     const result = await new BuildingListQuery().run({
       city_id: city.id,

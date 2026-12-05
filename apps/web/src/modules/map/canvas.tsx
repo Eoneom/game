@@ -65,6 +65,7 @@ export const MapCanvas: React.FC<Props> = ({
 
   useEffect(() => {
     onResize(size)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reports a new size only; a new `onResize` from the parent is not a resize.
   }, [ size.width, size.height ])
 
   useEffect(() => {

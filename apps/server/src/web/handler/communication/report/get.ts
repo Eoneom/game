@@ -15,7 +15,7 @@ import {
 } from '#query/communication/report/get'
 
 export const communicationGetReportHandler = async (
-  req: Request,
+  req: Request<{ report_id: string }>,
   res: Response<CommunicationGetReportResponse>,
   next: NextFunction
 ) => {

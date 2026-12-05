@@ -10,8 +10,8 @@ import {
 /** Destination stance and « Espionner » gating moved to the send wizard matrix (`send/actions.test.ts`, slice 045). */
 describe('spy movement helpers (slice 030)', () => {
   it('accepts scouts-only selections', () => {
-    expect(isScoutOnlySelection([{ code: TroopCode.EXPLORER, count: 2 }, { code: TroopCode.SEEKER, count: 1 }])).toBe(true)
-    expect(isScoutOnlySelection([{ code: TroopCode.EXPLORER, count: 2 }, { code: TroopCode.LEGIONNAIRE, count: 1 }])).toBe(false)
+    expect(isScoutOnlySelection([ { code: TroopCode.EXPLORER, count: 2 }, { code: TroopCode.SEEKER, count: 1 } ])).toBe(true)
+    expect(isScoutOnlySelection([ { code: TroopCode.EXPLORER, count: 2 }, { code: TroopCode.LEGIONNAIRE, count: 1 } ])).toBe(false)
     expect(isScoutOnlySelection([])).toBe(false)
   })
 

@@ -1,6 +1,7 @@
 name: CI
 
-# Tests and builds. Runs on pull requests; on main, the deploy workflow calls it before deploying.
+# Tests, builds and checks (type checking, lint, knip). Runs on pull requests; on main, the deploy workflow calls it
+# before deploying.
 on:
   pull_request:
     branches: [main]
@@ -13,6 +14,23 @@ permissions:
   contents: read
 
 jobs:
+  # Slice 072 §6: type checking, lint and dead code, all three packages. Fails on any finding. Reads the sources only
+  # (the API client through its tsconfig paths), so it runs alongside the builds.
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: yarn
+          cache-dependency-path: yarn.lock
+      - run: corepack enable
+      - run: yarn install --immutable
+      - run: yarn typecheck
+      - run: yarn lint
+      - run: yarn knip
+
   api-client:
     runs-on: ubuntu-latest
     steps:

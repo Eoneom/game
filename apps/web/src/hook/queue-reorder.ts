@@ -38,7 +38,7 @@ export const useQueueReorderMutation = <TData>({ queryKey, scope, send, apply }:
       return { previous }
     },
     onError: (err: Error, _ids, context) => {
-      for (const [key, data] of context?.previous ?? []) {
+      for (const [ key, data ] of context?.previous ?? []) {
         queryClient.setQueryData(key, data)
       }
       radioError(translateError(err.message))

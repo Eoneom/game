@@ -32,7 +32,7 @@ const Harness: React.FC<{
   onSelect?: (code: string) => void
   absentFilterDefault?: boolean
 }> = ({ groups: input, initial = null, onSelect, absentFilterDefault }) => {
-  const [selected, setSelected] = useState<string | null>(initial)
+  const [ selected, setSelected ] = useState<string | null>(initial)
   return (
     <CatalogueGrid
       scope="building"

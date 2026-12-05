@@ -73,7 +73,7 @@ describe('listOngoingMovementsForPlayer', () => {
       action: MovementAction.TRANSPORT,
       arrive_at,
       resources: { plastic: 10, mushroom: 0, plasma: 0 },
-      troops: [{ code: TroopCode.EXPLORER, count: 2 }],
+      troops: [ { code: TroopCode.EXPLORER, count: 2 } ],
     })
   })
 })

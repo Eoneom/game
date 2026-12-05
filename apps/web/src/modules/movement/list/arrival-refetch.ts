@@ -37,6 +37,6 @@ export const useArrivalRefetch = ({
       timer.current = null
       void queryClient.invalidateQueries({ queryKey })
     }, ARRIVAL_REFETCH_DELAY_MS)
-    // `queryKey` is a constant tuple per caller.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `queryKey` is a constant tuple per caller and `queryClient` is stable.
   }, [ due ])
 }

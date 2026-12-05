@@ -9,12 +9,12 @@ import { translateError } from '#helpers/error-translations'
 import { useAuth } from '#auth/context'
 
 export const exchangeKeys = {
-  all: ['exchange'] as const,
-  book: (resource: ExchangeResource) => ['exchange', 'book', resource] as const,
-  trades: (resource: ExchangeResource) => ['exchange', 'trades', resource] as const,
-  mine: ['exchange', 'mine'] as const,
-  summary: ['exchange', 'summary'] as const,
-  estimate: (input: ExchangeOrderInput) => ['exchange', 'estimate', input] as const,
+  all: [ 'exchange' ] as const,
+  book: (resource: ExchangeResource) => [ 'exchange', 'book', resource ] as const,
+  trades: (resource: ExchangeResource) => [ 'exchange', 'trades', resource ] as const,
+  mine: [ 'exchange', 'mine' ] as const,
+  summary: [ 'exchange', 'summary' ] as const,
+  estimate: (input: ExchangeOrderInput) => [ 'exchange', 'estimate', input ] as const,
 }
 
 type ApiResult<T> = { status: 'ok'; data?: T } | { status: 'nok'; error_code: string; detail?: string }
@@ -90,7 +90,7 @@ const useDebouncedInput = (input: ExchangeOrderInput | null, delay: number): Exc
   useEffect(() => {
     const timeout = setTimeout(() => setDebounced(input), delay)
     return () => clearTimeout(timeout)
-    // The serialised key stands for the input: a new object with the same content does not restart the delay.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the serialised key stands for the input: a new object with the same content does not restart the delay.
   }, [ key, delay ])
 
   return debounced
@@ -107,7 +107,7 @@ export const useExchangeEstimate = (input: ExchangeOrderInput | null) => {
   const current = JSON.stringify(input) === JSON.stringify(debounced)
 
   const query = useQuery({
-    queryKey: debounced ? exchangeKeys.estimate(debounced) : ['exchange', 'estimate', 'none'],
+    queryKey: debounced ? exchangeKeys.estimate(debounced) : [ 'exchange', 'estimate', 'none' ],
     queryFn: async () => {
       if (!token || !debounced) throw new Error('empty token or input')
       const data = unwrap(await client.exchange.estimateOrder(token, debounced))
@@ -132,9 +132,9 @@ const useRefreshAfterOrder = () => {
   const queryClient = useQueryClient()
   return () => {
     queryClient.invalidateQueries({ queryKey: exchangeKeys.all })
-    queryClient.invalidateQueries({ queryKey: ['city'] })
-    queryClient.invalidateQueries({ queryKey: ['troops'] })
-    queryClient.invalidateQueries({ queryKey: ['movements'] })
+    queryClient.invalidateQueries({ queryKey: [ 'city' ] })
+    queryClient.invalidateQueries({ queryKey: [ 'troops' ] })
+    queryClient.invalidateQueries({ queryKey: [ 'movements' ] })
   }
 }
 

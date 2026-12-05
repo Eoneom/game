@@ -104,19 +104,19 @@ async function waterValue(faction_code: FactionCode, cost: Resource): Promise<nu
     key,
     exchange,
   ] of [
-    [
-      'plastic',
-      ExchangeResource.PLASTIC,
-    ],
-    [
-      'mushroom',
-      ExchangeResource.MUSHROOM,
-    ],
-    [
-      'plasma',
-      ExchangeResource.PLASMA,
-    ],
-  ] as const) {
+      [
+        'plastic',
+        ExchangeResource.PLASTIC,
+      ],
+      [
+        'mushroom',
+        ExchangeResource.MUSHROOM,
+      ],
+      [
+        'plasma',
+        ExchangeResource.PLASMA,
+      ],
+    ] as const) {
     if (cost[key] <= 0) {
       continue
     }

@@ -33,7 +33,7 @@ const useDebouncedValue = <T>(value: T, delay: number): T => {
   useEffect(() => {
     const timeout = setTimeout(() => setDebounced(value), delay)
     return () => clearTimeout(timeout)
-    // The serialised key stands for the value: a new object with the same content does not restart the delay.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the serialised key stands for the value: a new object with the same content does not restart the delay.
   }, [ key, delay ])
 
   return debounced

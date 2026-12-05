@@ -67,7 +67,7 @@ export async function takeFromCity({
     await repository.resource_stock.updateOne(stock.purchase({ resource }))
   } catch (err) {
     if (water_only && (err as Error).message === CityError.NOT_ENOUGH_RESOURCES) {
-      throw new Error(GuildError.NOT_ENOUGH_WATER)
+      throw new Error(GuildError.NOT_ENOUGH_WATER, { cause: err })
     }
     throw err
   }

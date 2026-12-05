@@ -47,7 +47,8 @@ const App: React.FC = () => {
   const navigate = useNavigate()
   const previousToken = useRef(token)
   useEffect(() => {
-    if (!previousToken.current && token) navigate({ to: '/', search: { x: undefined, y: undefined, detail: undefined }, replace: true })
+    // `void`: the router reports a failed navigation itself (error component); nothing waits for it.
+    if (!previousToken.current && token) void navigate({ to: '/', search: { x: undefined, y: undefined, detail: undefined }, replace: true })
     previousToken.current = token
   }, [ token, navigate ])
 

@@ -29,8 +29,8 @@ export const TechnologyList: React.FC<Props> = ({ cityId, selectedCode, onSelect
   const { data: city } = useGetCity(cityId)
   const evaluate = useRequirementEvaluator(cityId)
 
-  const technologies = useMemo(() => data?.technologies ?? [], [data])
-  const researchQueue = useMemo(() => data?.research_queue ?? [], [data])
+  const technologies = useMemo(() => data?.technologies ?? [], [ data ])
+  const researchQueue = useMemo(() => data?.research_queue ?? [], [ data ])
 
   const inProgress = technologies.find(
     (t): t is Extract<TechnologyItem, { research_at: number }> => 'research_at' in t
@@ -44,7 +44,7 @@ export const TechnologyList: React.FC<Props> = ({ cityId, selectedCode, onSelect
       summary.set(item.technology_code, { count: (previous?.count ?? 0) + 1, target_level: item.level })
     }
     return summary
-  }, [technologies, researchQueue])
+  }, [ technologies, researchQueue ])
 
   // Guild technologies only for members of their guild: a dormant technology has no effect.
   const groups = useMemo(() => groupByTechnologyBranch(technologies.filter(technology => isGuildExclusiveListed(technology))).map(({ branch, items }) => ({
@@ -76,7 +76,8 @@ export const TechnologyList: React.FC<Props> = ({ cityId, selectedCode, onSelect
         progress: isActive && countdown ? { elapsed: countdown.elapsed } : undefined,
       }
     }),
-  })), [technologies, inProgress?.code, countdown, queued, researchQueue.length, city, evaluate])
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the research in progress is compared by its code.
+  })), [ technologies, inProgress?.code, countdown, queued, researchQueue.length, city, evaluate ])
 
   return (
     <CatalogueGrid

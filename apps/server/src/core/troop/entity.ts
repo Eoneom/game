@@ -60,7 +60,7 @@ export class TroopEntity extends BaseEntity {
     })
   }
 
-  assignToCell({ cell_id }: {cell_id: string}): TroopEntity {
+  assignToCell({ cell_id }: { cell_id: string }): TroopEntity {
     return TroopEntity.create({
       ...this,
       cell_id,

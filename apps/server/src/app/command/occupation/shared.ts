@@ -12,7 +12,6 @@ import { OccupationError } from '#core/occupation/error'
 import { RelicModifiers } from '#core/relic/modifiers'
 import {
   MILITIA_RECOVERY_MS,
-  OCCUPATION_POLICY_RULES,
   type OccupationEndReason,
   type TributeStock,
 } from '#core/occupation/constant'
@@ -231,8 +230,6 @@ export async function readOccupation(occupation: Occupation, at: number): Promis
     hidden,
   }
 }
-
-const tributeShare = (occupation: Occupation): number => OCCUPATION_POLICY_RULES[occupation.policy].share
 
 /** Players who hear about an occupation starting or ending: both sides and their alliances. */
 export async function occupationAudience(occupation: Occupation): Promise<string[]> {

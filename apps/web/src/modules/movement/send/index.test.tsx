@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   CombatStrategy,
+  FactionCode,
   MovementAction,
   TechnologyCode,
   TroopCode,
@@ -20,7 +21,6 @@ import { outpostKeys } from '#outpost/hooks'
 import { allianceKeys } from '#alliance/hooks'
 import { destinationKeys, DestinationInfo } from '#movement/api/destination'
 import { formatArrivalClock } from '#movement/clock'
-import { FactionCode } from '@eoneom/api-client'
 import { wreckageKey } from '#map/wreckage'
 
 /** Slice 045: the send wizard with the URL store (props) and a local-state store (map drawer host). */
