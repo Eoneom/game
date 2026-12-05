@@ -4,7 +4,7 @@ import {
   isKnownTo,
   type ViewerKnowledge,
 } from '#app/port/fog'
-import type { WorldSite } from '@eoneom/api-client/src/endpoints/world/sites'
+import type { WorldSite } from '#core/site/view'
 import { SiteService } from '#core/site/service'
 import type { Site } from '#core/site/type'
 import { now } from '#shared/time'

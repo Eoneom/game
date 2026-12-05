@@ -1,4 +1,4 @@
-import type { OnboardingDataResponse } from '@eoneom/api-client/src/endpoints/onboarding/shared'
+import type { OnboardingView } from '#core/onboarding/view'
 import { Factory } from '#adapter/factory'
 import type {
   DockEntryRow,
@@ -15,7 +15,7 @@ import {
 import { revealedDockEntries } from '#core/onboarding/service'
 
 /** The answer of `GET /player/onboarding` from the player row and the stored reveals, in dock order. */
-function toOnboardingResponse(player: OnboardingPlayer, rows: DockEntryRow[]): OnboardingDataResponse {
+function toOnboardingResponse(player: OnboardingPlayer, rows: DockEntryRow[]): OnboardingView {
   const stored = new Map(rows.map(row => [
     row.entry,
     row,
@@ -75,7 +75,7 @@ export async function getOnboardingOverview({
 }: {
   player_id: string
   at: number
-}): Promise<OnboardingDataResponse> {
+}): Promise<OnboardingView> {
   const repository = Factory.getRepository()
   const [
     player,

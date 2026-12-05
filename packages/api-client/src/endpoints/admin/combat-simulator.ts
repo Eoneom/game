@@ -1,59 +1,22 @@
 import { CombatStrategy } from '@server-core/combat/value/combat-strategy'
 import type { Terrain } from '@server-core/world/value/terrain'
-import { DefenseCode } from '@server-core/defense/constant/code'
-import { TroopCode } from '@server-core/troop/constant/code'
+import type {
+  AdminCombatSimulatorDefenseStackWire,
+  AdminCombatSimulatorStackWire,
+  AdminCombatSimulatorTechnologyLevelsWire,
+  AdminCombatSimulatorView,
+} from '@server-core/combat/simulator-view'
 import { GenericResponse } from '../../response'
 
-export type AdminCombatSimulatorStackWire = {
-  troop_code: TroopCode
-  count: number
-}
-
-/** City defense stack on the defender side (slice 029). */
-export type AdminCombatSimulatorDefenseStackWire = {
-  defense_code: DefenseCode
-  count: number
-}
-
-/** A settlement's militia line (slice 070). */
-export type AdminCombatSimulatorMilitiaStackWire = {
-  militia: true
-  count: number
-}
-
-/** Result line: troops carry `troop_code`, defenses `defense_code`, the militia `militia`. */
-export type AdminCombatSimulatorResultStackWire =
-  | AdminCombatSimulatorStackWire
-  | AdminCombatSimulatorDefenseStackWire
-  | AdminCombatSimulatorMilitiaStackWire
-
-export type AdminCombatSimulatorRoundSummaryWire = {
-  round: number
-  attacker_attack_pool: number
-  defender_attack_pool: number
-  attacker_life_pool: number
-  defender_life_pool: number
-  attacker_losses: AdminCombatSimulatorResultStackWire[]
-  defender_losses: AdminCombatSimulatorResultStackWire[]
-  defender_plasma_spent?: number
-  shield_reduction?: number
-  /** Spore clouds (slice 036), 0–0.15; never above 0.40 with `shield_reduction`. */
-  spore_reduction?: number
-  /** Barbed wire (slice 037), 0–0.10 in round 1 and 0–0.05 in round 2; within the 0.40 combined cap. */
-  barbed_wire_reduction?: number
-  /** Defender losses absorbed by holo decoys (slice 039), rounds 1–2 only. */
-  decoy_absorbed?: number
-  /** The defender's railguns fired doubled against a siege (slice 039). */
-  railgun_doubled?: boolean
-}
-
-/** Arsenal levels applied to one side's `combat`-role stacks (slice 027); omitted = 0. */
-export type AdminCombatSimulatorTechnologyLevelsWire = {
-  ballistic_alloys?: number
-  organic_plating?: number
-  /** Defender defenses only (slice 029). */
-  fortification?: number
-}
+/** The combat simulator read models live in the server core (slice 073). */
+export type {
+  AdminCombatSimulatorDefenseStackWire,
+  AdminCombatSimulatorMilitiaStackWire,
+  AdminCombatSimulatorResultStackWire,
+  AdminCombatSimulatorRoundSummaryWire,
+  AdminCombatSimulatorStackWire,
+  AdminCombatSimulatorTechnologyLevelsWire,
+} from '@server-core/combat/simulator-view'
 
 export type AdminCombatSimulatorRequest = {
   attacker_stacks: AdminCombatSimulatorStackWire[]
@@ -74,12 +37,7 @@ export type AdminCombatSimulatorRequest = {
   attacker_militia?: number
 }
 
-export type AdminCombatSimulatorDataResponse = {
-  winner: 'attacker' | 'defender' | 'draw' | null
-  round_summaries: AdminCombatSimulatorRoundSummaryWire[]
-  final_attacker_stacks: AdminCombatSimulatorResultStackWire[]
-  final_defender_stacks: AdminCombatSimulatorResultStackWire[]
-}
+export type AdminCombatSimulatorDataResponse = AdminCombatSimulatorView
 
 export type AdminCombatSimulatorResponse =
   GenericResponse<AdminCombatSimulatorDataResponse>

@@ -1,4 +1,4 @@
-import type { WorldEventView } from '@eoneom/api-client/src/endpoints/world-event/shared'
+import type { WorldEventView } from '#core/world-event/view'
 import { Factory } from '#adapter/factory'
 import { STORY_EVENT_TEXTS } from '#content/world-events/story-texts'
 import type { FactionCode } from '#core/faction/constant/code'

@@ -1,7 +1,7 @@
 import { Factory } from '#adapter/factory'
 import { GenericQuery } from '#query/generic'
 import { isKnownTo } from '#app/port/fog'
-import { WorldWreckageDataResponse } from '@eoneom/api-client/src/endpoints/world/wreckage'
+import { WorldWreckageView } from '#core/wreckage/view'
 
 interface WorldWreckageQueryRequest {
   player_id: string
@@ -11,12 +11,12 @@ interface WorldWreckageQueryRequest {
  * The viewer's wreckage knowledge (slice 048): every record (a snapshot, « vu il y a … »), plus the visible event
  * wreckage (slice 053) on cells the viewer knows (Cartographié, own ∪ allies, slice 064), with live amounts. A visible entry replaces a record on its cell.
  */
-export class WorldWreckageQuery extends GenericQuery<WorldWreckageQueryRequest, WorldWreckageDataResponse> {
+export class WorldWreckageQuery extends GenericQuery<WorldWreckageQueryRequest, WorldWreckageView> {
   constructor() {
     super({ name: 'world:wreckage:get' })
   }
 
-  protected async get({ player_id }: WorldWreckageQueryRequest): Promise<WorldWreckageDataResponse> {
+  protected async get({ player_id }: WorldWreckageQueryRequest): Promise<WorldWreckageView> {
     // The Ombres see every wreckage on the cells they know, with live amounts (slice 056).
     const [
       { hidden_wreckage_visible },

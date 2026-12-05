@@ -11,7 +11,7 @@ import type {
   GuildJobParamsView,
   GuildJobView,
   GuildPlaceView,
-} from '@eoneom/api-client/src/endpoints/guild/shared'
+} from '#core/guild/view'
 
 interface Viewer {
   player_id: string

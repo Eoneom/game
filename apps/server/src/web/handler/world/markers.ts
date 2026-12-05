@@ -10,8 +10,6 @@ import { WorldMarkersQuery } from '#query/world/markers'
 import { DescribedSettlements } from '#query/world/settlements'
 import { getPlayerIdFromContext } from '#web/helpers'
 import { parseIntegerParam } from '#web/handler/world/query-number'
-import { Factory } from '#adapter/factory'
-import { now } from '#shared/time'
 
 export const worldMarkersHandler = async (
   req: Request,
@@ -41,37 +39,10 @@ export const worldMarkersHandler = async (
     })
     return res.json({
       status: 'ok',
-      data: response_mapper(hideInMist(result, now()))
+      data: response_mapper(result)
     })
   } catch (err) {
     next(err)
-  }
-}
-
-/** Mist (slice 053): markers inside a mist region that are neither the viewer's nor an ally's lose name, owner and tag. */
-const UNKNOWN = 'Inconnu'
-const hideInMist = (result: DescribedSettlements, at: number): DescribedSettlements => {
-  const world_events = Factory.getWorldEventService()
-  const hidden = (relation: string, coordinates: { x: number, y: number }) => relation !== 'mine' && relation !== 'ally' && world_events.isMisted(coordinates, at)
-  return {
-    ...result,
-    cities: result.cities.map(city => hidden(city.relation, city.coordinates)
-      ? {
-        ...city,
-        name: UNKNOWN,
-        owner_name: UNKNOWN,
-        alliance_tag: null,
-        occupation: city.occupation ? { ...city.occupation, occupier_name: UNKNOWN } : city.occupation,
-      }
-      : city),
-    outposts: result.outposts.map(outpost => hidden(outpost.relation, outpost.coordinates)
-      ? {
-        ...outpost,
-        owner_name: UNKNOWN,
-        alliance_tag: null,
-        occupation: outpost.occupation ? { ...outpost.occupation, occupier_name: UNKNOWN } : outpost.occupation,
-      }
-      : outpost),
   }
 }
 

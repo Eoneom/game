@@ -3,25 +3,19 @@ import type {
   TutorialOutcome,
   TutorialState,
 } from '@server-core/onboarding/constant'
+import type {
+  OnboardingTutorial,
+  OnboardingView,
+} from '@server-core/onboarding/view'
 import { GenericResponse } from '../../response'
 
 export type { DockEntryCode, TutorialOutcome, TutorialState }
 
-/** The tutorial « Premiers pas » of the player (slice 066). */
-export interface OnboardingTutorial {
-  state: TutorialState
-  closed_at: number | null
-  /** Step shown when it ended (0 = none could be shown), `null` while pending or for alpha players. */
-  closed_step: number | null
-}
+/** The onboarding read models live in the server core (slice 073). */
+export type { OnboardingTutorial } from '@server-core/onboarding/view'
 
 /** `GET /player/onboarding` (slice 066): the player, their tutorial and their revealed dock entries. */
-export interface OnboardingDataResponse {
-  player: { id: string, name: string }
-  tutorial: OnboardingTutorial
-  /** Revealed entries only, in dock order. Always-entries come with `revealed_at` = player creation and `seen: true`. */
-  dock: { entry: DockEntryCode, revealed_at: number, seen: boolean }[]
-}
+export type OnboardingDataResponse = OnboardingView
 
 export type OnboardingResponse = GenericResponse<OnboardingDataResponse>
 

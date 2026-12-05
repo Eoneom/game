@@ -342,7 +342,7 @@ type SystemPlayerActionCommittedPayload = {
   payload?: Record<string, unknown>
 }
 
-type SystemPlayerStatsUpdatedPayload = import('@eoneom/api-client/src/endpoints/admin/system-player-stats').AdminSystemPlayerStatsSnapshot
+type SystemPlayerStatsUpdatedPayload = import('#core/system-player/observability/view').AdminSystemPlayerStatsSnapshot
 
 /** Slice 056. */
 type GuildBoostChangedPayload = {

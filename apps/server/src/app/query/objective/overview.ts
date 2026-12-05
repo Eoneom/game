@@ -1,4 +1,4 @@
-import { ObjectiveOverviewDataResponse } from '@eoneom/api-client/src/endpoints/objective/overview'
+import { ObjectiveOverviewView } from '#core/objective/view'
 import { Factory } from '#adapter/factory'
 import { isClaimableNow } from '#app/command/objective/evaluate'
 import {
@@ -24,7 +24,7 @@ export async function getObjectiveOverview({
 }: {
   player_id: string
   at: number
-}): Promise<ObjectiveOverviewDataResponse> {
+}): Promise<ObjectiveOverviewView> {
   const repository = Factory.getRepository()
   const daily = objectivePeriod({
     at,

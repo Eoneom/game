@@ -2,7 +2,7 @@ import {
   NextFunction, Request, Response
 } from 'express'
 import { TechnologyListResponse } from '@eoneom/api-client/src/endpoints/technology/list'
-import { withGuildInfo } from '#web/handler/guild/exclusive-info'
+import { withGuildInfo } from '#app/query/guild/exclusive-info'
 import { getPlayerIdFromContext } from '#web/helpers'
 import { TechnologyListQuery } from '#query/technology/list'
 import { technologyListResponseMapper } from '#web/handler/technology/list.mapper'

@@ -1,5 +1,5 @@
 import assert from 'assert'
-import { TroopCode } from '@eoneom/api-client'
+import { TroopCode } from '../../troop/constant/code'
 import {
   formatSystemPlayerActionSummary,
   formatSystemPlayerIdleSummary,

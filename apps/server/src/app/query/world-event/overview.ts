@@ -1,8 +1,8 @@
 import type {
-  HordeDetailDataResponse,
-  WorldEventListDataResponse,
+  HordeDetailView,
+  WorldEventListView,
   WorldEventView,
-} from '@eoneom/api-client/src/endpoints/world-event/shared'
+} from '#core/world-event/view'
 import { Factory } from '#adapter/factory'
 import { sizeHordeFor } from '#app/query/world-event/horde-sizing'
 import {
@@ -43,7 +43,7 @@ export async function listWorldEvents({
 }: {
   player_id: string
   at: number
-}): Promise<WorldEventListDataResponse> {
+}): Promise<WorldEventListView> {
   const repository = Factory.getRepository()
   const [
     current,
@@ -89,7 +89,7 @@ export async function getHordeDetail({
 }: {
   player_id: string
   world_event_id: string
-}): Promise<HordeDetailDataResponse> {
+}): Promise<HordeDetailView> {
   const repository = Factory.getRepository()
   const event = await repository.world_event.getById(world_event_id)
   if (!event || event.status === 'scheduled') {

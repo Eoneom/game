@@ -1,9 +1,7 @@
 import type { MockInstance } from 'vitest'
-import { RequestError } from '@eoneom/api-client'
 import { createBugReport } from './create'
 import { Factory } from '#adapter/factory'
 import { RateLimiterInMemory } from '#adapter/rate-limiter'
-import { resetServerBuildIdCache } from '#adapter/build-id'
 import { Repository } from '#app/port/repository/generic'
 import { BugReportEntity } from '#core/bug-report/entity'
 import { BugReportError } from '#core/bug-report/error'
@@ -53,9 +51,6 @@ describe('createBugReport', () => {
       name: 'Ville-Mère',
       cell_id: 'cell'
     })
-    process.env.BUILD_ID = 'server-build'
-    resetServerBuildIdCache()
-
     vi.spyOn(Factory, 'getRepository').mockReturnValue({
       player: { get: vi.fn(async (player_id: string) => (player_id === system.id ? system : player)) },
       city: { get: cityGet },
@@ -70,12 +65,11 @@ describe('createBugReport', () => {
       },
       bug_report: { create },
     } as unknown as Repository)
+    vi.spyOn(Factory, 'getBuildId').mockReturnValue('server-build')
     vi.spyOn(Factory, 'getRateLimiter').mockReturnValue(new RateLimiterInMemory({ clock: () => clock }))
   })
 
   afterEach(() => {
-    delete process.env.BUILD_ID
-    resetServerBuildIdCache()
     vi.restoreAllMocks()
   })
 
@@ -131,7 +125,7 @@ describe('createBugReport', () => {
     for (let index = 0; index < 5; index++) {
       await report()
     }
-    await expect(report()).rejects.toThrow(RequestError.RATE_LIMITED)
+    await expect(report()).rejects.toThrow(BugReportError.RATE_LIMITED)
     clock += 60 * 60 * 1000
     await expect(report()).resolves.toBeDefined()
   })
@@ -144,7 +138,7 @@ describe('createBugReport', () => {
       await report()
     }
     clock += 60 * 60 * 1000
-    await expect(report()).rejects.toThrow(RequestError.RATE_LIMITED)
+    await expect(report()).rejects.toThrow(BugReportError.RATE_LIMITED)
     clock += 24 * 60 * 60 * 1000
     await expect(report()).resolves.toBeDefined()
   })

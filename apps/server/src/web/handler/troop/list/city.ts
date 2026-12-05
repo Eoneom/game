@@ -5,7 +5,7 @@ import {
   Response
 } from 'express'
 import { TroopListResponse } from '@eoneom/api-client/src/endpoints/troop/list/shared'
-import { withGuildInfo } from '#web/handler/guild/exclusive-info'
+import { withGuildInfo } from '#app/query/guild/exclusive-info'
 import { getPlayerIdFromContext } from '#web/helpers'
 import { TroopListQuery } from '#query/troop/list'
 import { troopListResponseMapper } from '#web/handler/troop/list/mapper'

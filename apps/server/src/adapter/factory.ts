@@ -15,6 +15,7 @@ import {
   withTransaction
 } from '#adapter/database/context'
 import { getAdminPlayerNamesFromEnv } from '#adapter/admin/player-names'
+import { serverBuildId } from '#adapter/build-id'
 import { RateLimiter } from '#app/port/rate-limiter'
 import { RateLimiterInMemory } from '#adapter/rate-limiter'
 import { WorldEventPort } from '#app/port/world-event'
@@ -62,6 +63,8 @@ import {
   EXPLORATION_CONTENT,
   type ExplorationContent
 } from '#content/exploration/index'
+// Slice 073 push 1: the web dist folder of the build id reader; push 3 moves this to the composition root.
+import { webDistDir } from '#web/config'
 
 export class Factory {
   private static repository: Repository
@@ -392,5 +395,10 @@ export class Factory {
 
   static getAdminPlayerNames(): string[] {
     return getAdminPlayerNamesFromEnv()
+  }
+
+  /** The server's build id (slice 063 `server_version`), `null` when unknown. Read once. */
+  static getBuildId(): string | null {
+    return serverBuildId(webDistDir())
   }
 }

@@ -4,6 +4,7 @@ import {
   NextFunction, Request, Response
 } from 'express'
 import { AppLogger } from '#app/port/logger'
+import { BugReportError } from '#core/bug-report/error'
 import { CommunicationError } from '#core/communication/error'
 import { TerritoryError } from '#core/territory/error'
 import { isKnownErrorCode } from '#web/known-error-codes'
@@ -11,7 +12,8 @@ import { isKnownErrorCode } from '#web/known-error-codes'
 /** Domain errors answered with a specific HTTP status; every other known error keeps 200 + `nok`. */
 const ERROR_HTTP_STATUS: Record<string, number> = {
   [CommunicationError.RATE_LIMITED]: 429,
-  [RequestError.RATE_LIMITED]: 429,
+  // The bug report limit (slice 073): the same `request:rate-limited` code as `RequestError.RATE_LIMITED`.
+  [BugReportError.RATE_LIMITED]: 429,
   [RequestError.TOO_LARGE]: 413,
   [RequestError.INVALID_JSON]: 400,
   [RequestError.INTERNAL]: 500,

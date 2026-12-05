@@ -1,6 +1,6 @@
 import { GenericQuery } from '#query/generic'
 import { listVisibleWorldSites } from '#app/query/world/sites'
-import type { WorldSite } from '@eoneom/api-client/src/endpoints/world/sites'
+import type { WorldSite } from '#core/site/view'
 import type { TroopCode } from '#core/troop/constant/code'
 import type { CombatStrategy } from '#core/combat/value/combat-strategy'
 import type {

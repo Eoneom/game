@@ -1,4 +1,4 @@
-import type { OnboardingTutorial } from '@eoneom/api-client/src/endpoints/onboarding/shared'
+import type { OnboardingTutorial } from '#core/onboarding/view'
 import { Factory } from '#adapter/factory'
 import { runCommand } from '#command/run'
 import { OnboardingService } from '#core/onboarding/service'

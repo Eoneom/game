@@ -1,6 +1,6 @@
 # Slice 073 — Architecture hexagonale
 
-**Status**: Planned.
+**Status**: Push 1 implemented on `main` (slice 073: §2, §3, §6 and the `core`, `content` and `web` rules of §7); pushes 2–3 planned.
 
 ## Summary
 
@@ -30,7 +30,7 @@ No game rule, API response or stored row changes.
 
 **Depends on**: [072](../072-performance-and-quality/spec.md) (lint, typecheck and knip block the deploy).
 
-## Decisions (proposed, to confirm on review)
+## Decisions (locked)
 
 | Topic | Decision |
 | --- | --- |
@@ -239,7 +239,7 @@ Also on implementation: the `CLAUDE.md` Server section (the layout with `src/wir
   - `eslint.config.js`, `knip.jsonc` if needed, `CLAUDE.md`;
   - about 500 files with an import path change (`#adapter/factory` → `#app/factory`, moved ports).
 
-## Numbers to confirm on review
+## Numbers confirmed on review
 
 1. Three pushes in the order 1 (handlers, read models, small edges, core/content/web rules), 2 (feature ports, adapter rule), 3 (`Factory`, composition root, app rule).
 2. Keep the `Factory` name and static API rather than renaming it to a container.
@@ -247,3 +247,117 @@ Also on implementation: the `CLAUDE.md` Server section (the layout with `src/wir
 4. `core` and `content` may import each other's types (10 type imports from `core` to `content` today).
 5. Neutral ports move to `app/test-support/neutral/`, since only the specs use them.
 6. The health probe and the rate-limit middleware keep reaching infrastructure from `web/`.
+
+## Implementation notes — push 1
+
+Push 1 covers §2, §3, §6 and the `core`, `content` and `web` rows of §7. No migration, no data step, no route or response change. Pushes 2 (feature ports, adapter rule) and 3 (`Factory`, composition root, app rule, the `CLAUDE.md` vocabulary and the 072 cross-reference) are not started.
+
+### §2 Handlers through `app/`
+
+After this push, `web/` calls `Factory` only in the health probe and the rate-limit middleware.
+
+| Handler | Now reads | Lines |
+| --- | --- | --- |
+| `alliance/get.ts` (`GET /alliance/mine`) | `AllianceMineQuery` returns `route_refused_player_ids` | 108 → 100 |
+| catalogue handlers (building, technology, troop, defense) | `withGuildInfo`, moved to `app/query/guild/exclusive-info.ts` | — |
+| `city/get.ts` | `getCityView` (occupation view, relic names) | 160 → 151 |
+| `outpost/get.ts` | `getOutpostView` (occupation view) | 114 → 105 |
+| `occupation/index.ts` (`GET /occupation`) | `listOccupationViews`, `app/query/occupation/list.ts` | 172 → 172 |
+| `world/markers.ts` | `WorldMarkersQuery`, which now hides the misted markers | 113 → 84 |
+| `admin/combat-simulator/post.ts` | `simulateAdminCombat`, `app/query/admin/combat-simulator.ts` | 320 → 250 |
+
+The handler specs pass with their files unchanged: they mock `CityGetQuery.prototype.run`, `OutpostGetQuery.prototype.run`, `WorldMarkersQuery.prototype.run` and `simulateCombat`, which the new reads still call. The JSON key order is kept (the city and outpost answers still spread the occupation block after the mapped fields).
+
+**Deviations**
+
+- **Alliance.** The route refusals are read by `allianceMineHandler` (`GET /alliance/mine`), so they went into `AllianceMineQuery` (`app/query/alliance/mine.ts`), not `app/query/alliance/get.ts`.
+- **Guild exclusives.** The whole helper `withGuildInfo` moved (`git mv`) from `web/handler/guild/exclusive-info.ts` to `app/query/guild/exclusive-info.ts`. It is a function the five catalogue handlers call on their entries, not a query class.
+- **City and outpost.** `CityGetQuery` and `OutpostGetQuery` are unchanged. The AI calls `CityGetQuery` every tick (`query/player/system/ai-state.ts`, `command/player/ensure-system.ts`), and the occupation read would have cost it one more read per city. New functions in the same modules, `getCityView` and `getOutpostView`, run the query, then add `place_occupation` and, for the city, `relic_production_lines[].name`.
+- **World markers.** `app/query/world/markers.ts` already existed (`WorldMarkersQuery`). The mist step (`hideInMist`) moved into it, with its own `now()` call as before.
+- **Combat simulator.** `simulateAdminCombat(input)` is a function: it reads nothing. The handler parses each side's levels into numbers (omitted = 0 each) and the militia into a count (omitted = 0). The query builds the Arsenal modifiers, Fortification above level 0, the defender's terrain multiplier and the militia stacks, then maps the result to the wire stacks. Levels at 0 give the same modifiers as an omitted levels object, as before.
+
+### §3 Read models
+
+| Core file | Types (client aliases of whole bodies) |
+| --- | --- |
+| `core/objective/view.ts` | `ObjectiveView`, `OwnAchievementTier`, `OwnAchievementView`, `ObjectiveOverviewView` (`ObjectiveOverviewDataResponse`), `OwnAchievementListView` (`OwnAchievementListDataResponse`) |
+| `core/objective/admin-view.ts` | `AdminObjectiveRow`, `AdminObjectivePlayerData`, `AdminObjectiveStatsData` |
+| `core/onboarding/view.ts` | `OnboardingTutorial`, `OnboardingView` (`OnboardingDataResponse`) |
+| `core/guild/view.ts` | `GuildExclusiveInfo`, `GuildConvertible`, `GuildExclusiveView`, `GuildServiceView`, `GuildCatalogueEntry`, `GuildPlaceView`, `GuildJobParamsView`, `GuildJobView`, `GuildOverviewView` (`GuildOverviewDataResponse`), `GuildBoardView` (`GuildBoardDataResponse`) |
+| `core/guild/admin-view.ts` | `AdminGuildMember`, `AdminGuildWatched`, `AdminGuildsView` (the body of `AdminGuildsResponse`) |
+| `core/relic/view.ts` | `RelicPowerKind`, `RelicPowerView`, `RelicCopyState`, `RelicAcquiredVia`, `RelicCopyView`, `RelicCatalogueEntry`, `RelicCityView`, `RelicView` (`RelicDataResponse`) |
+| `core/relic/admin-view.ts` | `AdminRelicCopy` |
+| `core/world-event/view.ts` | `WorldEventViewStatus`, `WorldEventView`, `WorldEventListView` (`WorldEventListDataResponse`), `HordeDetailView` (`HordeDetailDataResponse`) |
+| `core/world-event/admin-view.ts` | `AdminWorldEvent`, `AdminWorldEventsView` (`AdminWorldEventsDataResponse`), `AdminHordePreviewView` (`AdminHordePreviewDataResponse`) |
+| `core/site/view.ts` | `WorldSite` |
+| `core/wreckage/view.ts` | `WorldWreckageKnowledge`, `WorldWreckageView` (`WorldWreckageDataResponse`) |
+| `core/expedition/view.ts` | `ExpeditionEventView` |
+| `core/expedition/admin-view.ts` | `AdminSite`, `AdminSitesView` (`AdminSitesDataResponse`) |
+| `core/journal/view.ts` | `JournalView` (`JournalDataResponse`), `JournalFragmentView` (`JournalFragmentDataResponse`) |
+| `core/route/view.ts` | `RouteEndpointItem`, `RouteHistoryItem`, `RouteItem` |
+| `core/terraform/view.ts` | `TerraformCoefficient`, `TerraformTierItem`, `TerraformCityTierItem`, `TerraformCityTrack`, `TerraformCityData`, `TerraformOutpostType`, `TerraformSourceCity`, `TerraformWorkItem`, `TerraformOutpostData` |
+| `core/bug-report/admin-view.ts` | `AdminBugReportPlayer`, `AdminBugReportListItem`, `AdminBugReportsView` (the body of `AdminBugReportsResponse`), `AdminBugReportDetail` |
+| `core/system-player/observability/view.ts` | the 14 `AdminSystemPlayer…` types, `AdminSystemPlayerStatsSnapshot` included |
+| `core/combat/simulator-view.ts` | the six `AdminCombatSimulator…Wire` types, `AdminCombatSimulatorView` (`AdminCombatSimulatorDataResponse`) |
+
+- **The client keeps every name.** The 22 changed endpoint modules re-export the core types under their old names: a script compared the exported names of each module before and after. `packages/api-client/src/index.ts` did not need a change.
+- **No `app/`, `core/` or `content/` file imports `@eoneom/api-client`** any more, specs and `app/test-support/` included.
+
+**Deviations**
+
+- **More types moved than the app imported.** A moved type takes the types it is built from, so each module's read models moved together. `GuildExclusiveInfo` (client `endpoints/shared/guild-exclusive.ts`) also moved, because the moved `withGuildInfo` returns it. So did `AdminCombatSimulatorTechnologyLevelsWire`, kept with the other wire types.
+- **Inline bodies got a name.** `AdminGuildsResponse` and `AdminBugReportsResponse` wrapped an inline body. The app read it with `Extract<…, { status: 'ok' }>['data']`. The bodies are now `AdminGuildsView` and `AdminBugReportsView`, which the queries return directly.
+- **`Resource`.** The core views import `Resource` from `../../shared/resource` (type only, relative). It has the client's shape. The observability view declares the client's `WarehouseCapacity` shape (plastic, mushroom) as a local type, because `shared/resource`'s has an optional `water`.
+
+### §6 Smaller edges
+
+- **Rate limit.** `BugReportError.RATE_LIMITED = 'request:rate-limited'` is thrown by `app/command/bug-report/create.ts`. In `web/middleware/error.ts` the 429 entry is now keyed by `BugReportError.RATE_LIMITED`. TypeScript refuses two computed keys with the same value (TS1117), and `RequestError.RATE_LIMITED` no longer goes through the middleware: login, signup and the rate-limit middleware answer it themselves. `web/bug-report-routes.spec.ts` checks that a player over the limit gets HTTP 429 with `error_code` `RequestError.RATE_LIMITED`.
+- **Build id.** `adapter/build-id.ts` takes the web dist folder: `serverBuildId(dist_dir)`. `Factory.getBuildId()` passes `webDistDir()`. The command spec now stubs `Factory.getBuildId`, and `adapter/build-id.spec.ts` covers the reader (env first, `version.json`, `null`, read once).
+- **`troop-label.ts`** imports `TroopCode` from `../../troop/constant/code`, and so does its spec.
+
+**Deviation**
+
+- **`adapter/factory.ts` imports `#web/config`** for `webDistDir()`. The edge moved from `build-id.ts` to the locator, which push 3 replaces with `src/wiring.ts`. Push 2's adapter rule must exempt `adapter/factory.ts` until then.
+
+### §7 Lint rules
+
+Added to the root `eslint.config.js`:
+
+| Files | Rule | Forbidden |
+| --- | --- | --- |
+| `apps/server/src/core/**/*.ts`, `apps/server/src/content/**/*.ts` | `no-restricted-imports` | `#app/`, `#command/`, `#query/`, `#adapter/`, `#web/`; `@eoneom/api-client` and `@eoneom/api-client/*`; relative paths into `app/`, `adapter/` or `web/`; `express`, `ws`, `kysely`, `pg`, `pg-boss`, `pino`, `fs`, `net`, `http`, `child_process` (with or without `node:`) |
+| `apps/server/src/core/**/*.spec.ts`, `apps/server/src/content/**/*.spec.ts` | `no-restricted-imports` | the same, except `#app/test-support/` |
+| `apps/server/src/web/**/*.ts`, except the specs, `handler/health/ready.ts` and `middleware/rate-limit.ts` | `no-restricted-imports` | `#adapter/` |
+| (same) | `no-restricted-syntax` | `Factory.getRepository()`, `Factory.get…Port()`, `Factory.getWorldEventService()`, `Factory.getRelicContent()`, `Factory.getExplorationContent()` |
+
+Each message names slice 073 and what the layer may import.
+
+**Manual checks.** Each probe made `yarn lint` fail and was reverted:
+- `#adapter/factory` in `core/objective/view.ts`: 1 error;
+- `#query/generic` in `content/guilds/index.ts`: 1 error;
+- `#adapter/factory` plus `getGuildPort`, `getRepository`, `getWorldEventService`, `getRelicContent`, `getExplorationContent` and `getLogger` in `web/handler/alliance/get.ts`: 6 errors. `getLogger` is allowed, so the 6 are the import and the five getters.
+
+Checked with `eslint` on one file:
+- a core file with `node:fs`, `@eoneom/api-client` and `../../app/…` imports: one error each;
+- a core spec importing `#query/…` and `#app/query/…`: both refused, while `#app/test-support/…` stays allowed.
+
+**Deviations**
+
+- **Aliases are matched with `regex`.** A `group` entry is a gitignore pattern, where a leading `#` starts a comment. The first `#adapter/*` probe passed lint silently.
+- **`#query/*` is forbidden too.** It is the `app/query` alias, which the spec's list left out.
+- **Domain specs may import `#app/test-support/*`.** Nine core specs use its pure fixtures (`ai-state.ts`, `exploration-content.ts`, which import only `core` and `content`).
+- **Web specs are exempt from the web rule.** Seven of them import `#adapter/factory` to mock the locator. This follows the locked decision « Specs and `test-support/` may import adapters ».
+
+### Tests and checks
+
+New specs:
+- `app/query/alliance/mine.spec.ts`, `app/query/guild/exclusive-info.spec.ts` and `app/query/occupation/list.spec.ts`;
+- `app/query/city/get-view.spec.ts` and `app/query/outpost/get-view.spec.ts`;
+- `app/query/admin/combat-simulator.spec.ts` and `adapter/build-id.spec.ts`;
+- a mist case in `app/query/world/map-queries.spec.ts` and the 429 case in `web/bug-report-routes.spec.ts`.
+
+Results:
+- **Server:** 368 files, 2,586 tests passed (+7 files, +20 tests).
+- **Web:** 203 files, 1,376 tests passed.
+- **Coverage:** server 86.28 / 75.99 / 86.07 / 86.4 (statements / branches / functions / lines), web 86.07 / 75.96 / 82.95 / 88.61. Both hold their thresholds.
+- **Other checks:** `yarn client:build && yarn build` (landing page 156.66 kB gzip), `yarn typecheck`, `yarn lint` and `yarn knip` pass.

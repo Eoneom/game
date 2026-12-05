@@ -9,4 +9,9 @@ export enum BugReportError {
   NOTE_TOO_LONG = 'bug-report:note-too-long',
   /** System-controlled players never report (they cannot log in anyway). */
   SYSTEM_PLAYER = 'bug-report:system-player',
+  /**
+   * Over the hourly or daily limit. The value is the HTTP client's `request:rate-limited`, which the web already
+   * handles; answered with HTTP 429 (slice 073).
+   */
+  RATE_LIMITED = 'request:rate-limited',
 }

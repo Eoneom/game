@@ -1,8 +1,8 @@
 import type {
-  AdminHordePreviewDataResponse,
+  AdminHordePreviewView,
   AdminWorldEvent,
-  AdminWorldEventsDataResponse,
-} from '@eoneom/api-client/src/endpoints/admin/world-events'
+  AdminWorldEventsView,
+} from '#core/world-event/admin-view'
 import { Factory } from '#adapter/factory'
 import { sizeHordeFor } from '#app/query/world-event/horde-sizing'
 import { FactionCode } from '#core/faction/constant/code'
@@ -33,7 +33,7 @@ function toAdminWorldEvent(event: WorldEventRecord, counts: { participants: numb
 }
 
 /** `GET /admin/world-event`: every pending event and the last finished ones, scheduler status and next dates. */
-export async function listAdminWorldEvents(): Promise<AdminWorldEventsDataResponse> {
+export async function listAdminWorldEvents(): Promise<AdminWorldEventsView> {
   const repository = Factory.getRepository()
   const [
     pending,
@@ -94,7 +94,7 @@ export async function adminWorldEventView(event: WorldEventRecord): Promise<Admi
 }
 
 /** `GET /admin/world-event/horde-preview?difficulty=`: targeted cities and wave 1 power if a horde started now. */
-export async function previewHorde({ difficulty }: { difficulty: number }): Promise<AdminHordePreviewDataResponse> {
+export async function previewHorde({ difficulty }: { difficulty: number }): Promise<AdminHordePreviewView> {
   const repository = Factory.getRepository()
   const cities = (await repository.world_event.listHumanSettlements()).filter(settlement => settlement.kind === 'city')
   const horde_player = (await repository.player.listSystemControlled()).find(player => player.faction_code === FactionCode.THE_ASH_LITURGY)

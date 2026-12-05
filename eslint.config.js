@@ -48,6 +48,63 @@ const styleRules = {
   '@stylistic/template-curly-spacing': [ 'error', 'never' ],
 }
 
+// Slice 073: the server layer boundaries (`specs/073-hexagonal-architecture/spec.md` §7). Each rule lands in the push
+// that clears its boundary; its message names the slice and what the layer may import.
+const INFRASTRUCTURE_PACKAGES = [
+  'express', 'express/*', 'ws', 'ws/*', 'kysely', 'kysely/*', 'pg', 'pg/*', 'pg-boss', 'pg-boss/*', 'pino', 'pino/*',
+  'fs', 'fs/*', 'node:fs', 'node:fs/*', 'net', 'node:net', 'http', 'node:http', 'child_process', 'node:child_process',
+]
+// Import aliases are matched with `regex`: a `group` entry is a gitignore pattern, where a leading `#` starts a comment.
+const DOMAIN_ALIAS_REGEX = '^#(app|command|query|adapter|web)/'
+/** Domain specs may use the pure fixtures of `app/test-support/` (AI state, exploration content). */
+const DOMAIN_SPEC_ALIAS_REGEX = '^#(app/(?!test-support/)|command/|query/|adapter/|web/)'
+/** What `core/` and `content/` may not import. */
+const domainRestrictedImports = (layer, aliasRegex) => [
+  'error',
+  {
+    patterns: [
+      {
+        regex: aliasRegex,
+        message: `Slice 073: ${layer}/ is the domain. It may import core/, content/ (types between the two), shared/ and ` +
+          '\'assert\', never app/, adapter/ or web/.',
+      },
+      {
+        group: [ '@eoneom/api-client', '@eoneom/api-client/*' ],
+        message: `Slice 073: ${layer}/ owns the read models the API client re-exports; it never imports the API client.`,
+      },
+      {
+        regex: '^(\\.\\./)+(app|adapter|web)(/|$)',
+        message: `Slice 073: ${layer}/ is the domain. It may import core/, content/ (types between the two) and shared/, ` +
+          'never app/, adapter/ or web/ through a relative path.',
+      },
+      {
+        group: INFRASTRUCTURE_PACKAGES,
+        message: `Slice 073: ${layer}/ is pure: no infrastructure package (Express, ws, Kysely, pg, pg-boss, pino, Node I/O).`,
+      },
+    ],
+  },
+]
+/** The `Factory` getters a handler may not call: it reads through `app/` commands and queries instead. */
+const WEB_FACTORY_MESSAGE = 'Slice 073: a handler reads through app/ commands and queries, not the repository, a port or ' +
+  'content from Factory. web/ may import app/, core/, content/, shared/, the API client and Express; only the health ' +
+  'probe and the rate-limit middleware reach infrastructure.'
+const webRestrictedFactoryCalls = [
+  'error',
+  ...[
+    'getRepository',
+    'getWorldEventService',
+    'getRelicContent',
+    'getExplorationContent',
+  ].map(name => ({
+    selector: `CallExpression[callee.object.name='Factory'][callee.property.name='${name}']`,
+    message: WEB_FACTORY_MESSAGE,
+  })),
+  {
+    selector: "CallExpression[callee.object.name='Factory'][callee.property.name=/^get.*Port$/]",
+    message: WEB_FACTORY_MESSAGE,
+  },
+]
+
 module.exports = defineConfig(
   {
     ignores: [
@@ -126,6 +183,49 @@ module.exports = defineConfig(
       // Mocks cast with `as any`. These files are not type-checked (see above), so a narrower cast would not be checked
       // either.
       '@typescript-eslint/no-explicit-any': 'off',
+    },
+  },
+  {
+    // Slice 073 §7: `core/` is the pure domain.
+    files: [ 'apps/server/src/core/**/*.ts' ],
+    rules: { 'no-restricted-imports': domainRestrictedImports('core', DOMAIN_ALIAS_REGEX) },
+  },
+  {
+    // Slice 073 §7: `content/` is domain data, under the same rule as `core/`.
+    files: [ 'apps/server/src/content/**/*.ts' ],
+    rules: { 'no-restricted-imports': domainRestrictedImports('content', DOMAIN_ALIAS_REGEX) },
+  },
+  {
+    // Domain specs may use the pure fixtures of `app/test-support/`.
+    files: [ 'apps/server/src/core/**/*.spec.ts' ],
+    rules: { 'no-restricted-imports': domainRestrictedImports('core', DOMAIN_SPEC_ALIAS_REGEX) },
+  },
+  {
+    files: [ 'apps/server/src/content/**/*.spec.ts' ],
+    rules: { 'no-restricted-imports': domainRestrictedImports('content', DOMAIN_SPEC_ALIAS_REGEX) },
+  },
+  {
+    // Slice 073 §7: handlers go through `app/`. Specs mock the locator and may import adapters (integration tests).
+    files: [ 'apps/server/src/web/**/*.ts' ],
+    ignores: [
+      'apps/server/src/web/**/*.spec.ts',
+      // Exempt: they check infrastructure itself (the database and the job queue, the in-memory limiter).
+      'apps/server/src/web/handler/health/ready.ts',
+      'apps/server/src/web/middleware/rate-limit.ts',
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '^#adapter/',
+              message: WEB_FACTORY_MESSAGE.replace('not the repository, a port or content from Factory', 'not adapter/'),
+            },
+          ],
+        },
+      ],
+      'no-restricted-syntax': webRestrictedFactoryCalls,
     },
   },
 )

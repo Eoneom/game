@@ -8,10 +8,8 @@ import type {
   AdminBugReportDetail,
   AdminBugReportListItem,
   AdminBugReportPlayer,
-  AdminBugReportsResponse,
-} from '@eoneom/api-client/src/endpoints/admin/bug-reports'
-
-type AdminBugReportsData = Extract<AdminBugReportsResponse, { status: 'ok' }>['data']
+  AdminBugReportsView,
+} from '#core/bug-report/admin-view'
 
 const playerView = (players: Map<string, PlayerEntity>, player_id: string): AdminBugReportPlayer | null => {
   const player = players.get(player_id)
@@ -52,7 +50,7 @@ export async function listAdminBugReports({
 }: {
   status: BugReportStatus | null
   page: number
-}): Promise<AdminBugReportsData> {
+}): Promise<AdminBugReportsView> {
   const repository = Factory.getRepository()
   const [
     {

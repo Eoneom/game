@@ -18,7 +18,7 @@ import type {
   AdminSystemPlayerOngoingMovement,
   AdminSystemPlayerPacing,
   AdminSystemPlayerStatsSnapshot,
-} from '@eoneom/api-client/src/endpoints/admin/system-player-stats'
+} from '#core/system-player/observability/view'
 import type { SystemPlayerMemory } from '#core/player/system/memory'
 import { armyPower } from '#core/player/system/goal/pacing'
 import { listSystemControlledPlayersForObservability } from '#app/query/admin/observability-access'

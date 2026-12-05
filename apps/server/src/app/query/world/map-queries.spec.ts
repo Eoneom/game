@@ -440,6 +440,44 @@ describe('world map queries (slice 044)', () => {
       })
     })
 
+    it('hides the names of foreign markers under the mist, never the viewer or an ally (slice 053, 073)', async () => {
+      addCity('mine', VIEWER, 10, 10)
+      addCity('ally-city', 'ally', 11, 10)
+      addCity('enemy-city', 'enemy', 13, 10)
+      addCity('clear-city', 'enemy', 14, 10)
+      addOutpost('enemy-outpost', 'enemy', 15, 10, OutpostType.TEMPORARY)
+      const isMisted = vi.spyOn(Factory.getWorldEventService(), 'isMisted')
+        .mockImplementation(coordinates => coordinates.x !== 14)
+
+      const result = await new WorldMarkersQuery().run({
+        player_id: VIEWER,
+        ...bounds
+      })
+
+      const city = (id: string) => result.cities.find(entry => entry.id === id)
+      expect(city('mine')).toMatchObject({ name: 'Ville mine' })
+      expect(city('ally-city')).toMatchObject({
+        name: 'Ville ally-city',
+        owner_name: 'name-ally',
+        alliance_tag: 'ABC'
+      })
+      expect(city('enemy-city')).toMatchObject({
+        name: 'Inconnu',
+        owner_name: 'Inconnu',
+        alliance_tag: null
+      })
+      expect(city('clear-city')).toMatchObject({
+        name: 'Ville clear-city',
+        owner_name: 'name-enemy'
+      })
+      expect(result.outposts).toEqual([ expect.objectContaining({
+        id: 'enemy-outpost',
+        owner_name: 'Inconnu',
+        alliance_tag: null
+      }) ])
+      expect(isMisted).toHaveBeenCalled()
+    })
+
     it('under the fog, shows foreign settlements live on En vue cells and as dated sightings elsewhere (slice 064)', async () => {
       addCity('mine', VIEWER, 10, 10)
       addCity('ally-city', 'ally', 60, 60)

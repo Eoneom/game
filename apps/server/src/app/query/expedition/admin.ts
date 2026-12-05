@@ -1,10 +1,10 @@
 import { Factory } from '#adapter/factory'
-import type { AdminSitesDataResponse } from '@eoneom/api-client/src/endpoints/admin/sites'
+import type { AdminSitesView } from '#core/expedition/admin-view'
 import { publicSiteTarget } from '#app/command/site/target'
 import { SiteService } from '#core/site/service'
 
 /** `GET /admin/sites` (slice 049): every site with its owner, pending events and the target count. */
-export async function listAdminSites(): Promise<AdminSitesDataResponse> {
+export async function listAdminSites(): Promise<AdminSitesView> {
   const repository = Factory.getRepository()
   const content = Factory.getExplorationContent()
   const sites = await repository.site.listAll()

@@ -27,7 +27,7 @@ import type {
   TerraformOutpostData,
   TerraformSourceCity,
   TerraformWorkItem,
-} from '@eoneom/api-client/src/endpoints/terraform/shared'
+} from '#core/terraform/view'
 
 /** A city that could send the convoy: station, stock, free engineers and, per tier, its carriers and travel time. */
 async function sourceCity({

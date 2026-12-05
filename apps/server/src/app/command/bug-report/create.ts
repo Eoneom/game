@@ -1,5 +1,4 @@
 import { Factory } from '#adapter/factory'
-import { serverBuildId } from '#adapter/build-id'
 import { runCommand } from '#command/run'
 import {
   BUG_REPORT_DAILY_LIMIT,
@@ -9,7 +8,6 @@ import { BugReportEntity } from '#core/bug-report/entity'
 import { BugReportError } from '#core/bug-report/error'
 import { BugReportService } from '#core/bug-report/service'
 import { BugReportLocation } from '#core/bug-report/value'
-import { RequestError } from '@eoneom/api-client'
 import { id } from '#shared/identification'
 import { now } from '#shared/time'
 
@@ -29,13 +27,13 @@ const assertBugReportRateLimit = (player_id: string): void => {
     key: `${player_id}:bug-report:hour`,
     ...BUG_REPORT_HOURLY_LIMIT
   })) {
-    throw new Error(RequestError.RATE_LIMITED)
+    throw new Error(BugReportError.RATE_LIMITED)
   }
   if (!limiter.tryConsume({
     key: `${player_id}:bug-report:day`,
     ...BUG_REPORT_DAILY_LIMIT
   })) {
-    throw new Error(RequestError.RATE_LIMITED)
+    throw new Error(BugReportError.RATE_LIMITED)
   }
 }
 
@@ -107,7 +105,7 @@ export async function createBugReport({
     description: normalized_description,
     context: BugReportService.withServerContext(client_context, {
       location,
-      server_version: serverBuildId(),
+      server_version: Factory.getBuildId(),
     }),
     status: 'open',
     outcome: null,

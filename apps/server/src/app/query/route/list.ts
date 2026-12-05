@@ -15,7 +15,7 @@ import type {
   RouteEndpointItem,
   RouteHistoryItem,
   RouteItem,
-} from '@eoneom/api-client/src/endpoints/route/shared'
+} from '#core/route/view'
 
 const toHistoryItem = (entry: RouteLogEntry): RouteHistoryItem => entry.kind === 'trip'
   ? {

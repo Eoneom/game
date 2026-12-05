@@ -1,7 +1,7 @@
 import {
   AdminObjectivePlayerData,
   AdminObjectiveStatsData
-} from '@eoneom/api-client/src/endpoints/admin/objective'
+} from '#core/objective/admin-view'
 import { Factory } from '#adapter/factory'
 import { guideStepIndex } from '#core/objective/constant/guide'
 import { PlayerError } from '#core/player/error'

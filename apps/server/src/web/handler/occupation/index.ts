@@ -15,8 +15,8 @@ import {
   setOccupationStrategy,
   withdrawOccupation,
 } from '#app/command/occupation/actions'
+import { listOccupationViews } from '#app/query/occupation/list'
 import { getOccupationView } from '#app/query/occupation/view'
-import { Factory } from '#adapter/factory'
 import type { CombatStrategy } from '#core/combat/value/combat-strategy'
 import type { OccupationPolicy } from '#core/occupation/constant'
 import { OccupationError } from '#core/occupation/error'
@@ -91,7 +91,7 @@ const detail = async (player_id: string, occupation_id: string): Promise<Occupat
 export const occupationListHandler = handle<OccupationListResponse>(async (_req, res) => ({
   status: 'ok',
   data: {
-    occupations: await Factory.getOccupationPort().viewsFor({
+    occupations: await listOccupationViews({
       player_id: getPlayerIdFromContext(res),
       at: now(),
     }),

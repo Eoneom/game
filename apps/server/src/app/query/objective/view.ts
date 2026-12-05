@@ -1,4 +1,4 @@
-import { ObjectiveView } from '@eoneom/api-client/src/endpoints/objective/shared'
+import { ObjectiveView } from '#core/objective/view'
 import { ObjectiveStateQuery } from '#app/query/objective/state'
 import { STORY_QUESTS } from '#content/quests/story'
 import {

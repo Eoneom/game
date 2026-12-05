@@ -1,4 +1,4 @@
-import { ObjectiveView } from '@eoneom/api-client/src/endpoints/objective/shared'
+import { ObjectiveView } from '#core/objective/view'
 import { Factory } from '#adapter/factory'
 import {
   getOwnObjective,

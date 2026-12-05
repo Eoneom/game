@@ -1,6 +1,6 @@
 import { Factory } from '#adapter/factory'
 import { loadStoryContext } from '#app/command/expedition/story'
-import type { ExpeditionEventView } from '@eoneom/api-client/src/endpoints/expedition/shared'
+import type { ExpeditionEventView } from '#core/expedition/view'
 import { isChoiceAvailable } from '#core/expedition/draw'
 import { ExpeditionError } from '#core/expedition/error'
 import type { SiteEventRecord } from '#core/expedition/record'

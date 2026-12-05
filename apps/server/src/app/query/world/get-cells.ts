@@ -1,6 +1,6 @@
 import { Factory } from '#adapter/factory'
 import { listVisibleWorldSites } from '#app/query/world/sites'
-import type { WorldSite } from '@eoneom/api-client/src/endpoints/world/sites'
+import type { WorldSite } from '#core/site/view'
 import { CellEntity } from '#core/world/cell/entity'
 import { isKnownTo } from '#app/port/fog'
 import { CityInBounds } from '#app/port/repository/city'

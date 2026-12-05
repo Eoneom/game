@@ -28,8 +28,8 @@ import { scaleGameDurationMs } from '#shared/game-time-scale'
 import { now } from '#shared/time'
 import type {
   GuildCatalogueEntry,
-  GuildOverviewDataResponse,
-} from '@eoneom/api-client/src/endpoints/guild/shared'
+  GuildOverviewView,
+} from '#core/guild/view'
 
 const nextAt = (used_at: number | undefined, cooldown_ms: number, at: number): number | null => {
   if (!used_at) {
@@ -40,7 +40,7 @@ const nextAt = (used_at: number | undefined, cooldown_ms: number, at: number): n
 }
 
 /** `GET /guild` (§6): the eight guilds in the viewer's faction names, and the viewer's guild, boost, cooldown, strikes. */
-export async function getGuildOverview({ player_id }: { player_id: string }): Promise<GuildOverviewDataResponse> {
+export async function getGuildOverview({ player_id }: { player_id: string }): Promise<GuildOverviewView> {
   const repository = Factory.getRepository()
   const at = now()
   const membership = await repository.guild.getMembership(player_id)

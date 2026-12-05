@@ -1,3 +1,4 @@
+import { Factory } from '#adapter/factory'
 import { GenericQuery } from '#query/generic'
 import { AppService } from '#app/service'
 import { ProductionService } from '#app/service/production'
@@ -8,6 +9,7 @@ import { CityEntity } from '#core/city/entity'
 import { CityError } from '#core/city/error'
 import { ResourcesService } from '#core/resources/service'
 import { ResourceStockEntity } from '#core/resources/resource-stock/entity'
+import type { PlaceOccupationView } from '#core/occupation/view'
 import type { RelicProductionLine } from '#core/relic/modifiers'
 
 interface CityGetQueryRequest {
@@ -129,5 +131,46 @@ export class CityGetQuery extends GenericQuery<CityGetQueryRequest, CityGetQuery
       energy_consumption: energy_consumption_breakdown.energy_consumption,
       production_energy_ratio: energy_consumption_breakdown.production_energy_ratio,
     }
+  }
+}
+
+/** A « Relique » line with the relic's name, `null` while the holder has not revealed the power. */
+export type CityRelicProductionLine = RelicProductionLine & { name: string | null }
+
+export type CityViewResponse = Omit<CityGetQueryResponse, 'relic_production_lines'> & {
+  relic_production_lines?: CityRelicProductionLine[]
+  /** Slice 070: the militia, the occupation and the répit, as the viewer sees them. */
+  place_occupation: PlaceOccupationView
+}
+
+/**
+ * The city screen read (`GET /city/:city_id`): `CityGetQuery`, the relic names of its « Relique » lines and the
+ * occupation view (slice 073: the handler no longer reads the occupation port or the relic content). The AI keeps
+ * calling `CityGetQuery` alone.
+ */
+export async function getCityView({
+  city_id,
+  player_id,
+}: CityGetQueryRequest): Promise<CityViewResponse> {
+  const result = await new CityGetQuery().run({
+    player_id,
+    city_id
+  })
+  const place_occupation = await Factory.getOccupationPort().placeView({
+    place: {
+      kind: 'city',
+      id: city_id,
+    },
+    viewer_id: player_id,
+    at: now(),
+  })
+  const relics = Factory.getRelicContent().by_code
+  return {
+    ...result,
+    relic_production_lines: result.relic_production_lines?.map(line => ({
+      ...line,
+      name: line.revealed ? relics.get(line.relic_code)?.name ?? line.relic_code : null,
+    })),
+    place_occupation,
   }
 }

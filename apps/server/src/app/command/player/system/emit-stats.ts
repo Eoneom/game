@@ -1,6 +1,6 @@
 import { Factory } from '#adapter/factory'
 import { AppEvent } from '#core/events'
-import type { AdminSystemPlayerStatsSnapshot } from '@eoneom/api-client/src/endpoints/admin/system-player-stats'
+import type { AdminSystemPlayerStatsSnapshot } from '#core/system-player/observability/view'
 
 export function emitSystemPlayerStatsUpdated(snapshot: AdminSystemPlayerStatsSnapshot): void {
   Factory.getEventBus().emit(AppEvent.SystemPlayerStatsUpdated, snapshot)

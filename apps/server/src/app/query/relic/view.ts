@@ -2,7 +2,7 @@ import { Factory } from '#adapter/factory'
 import type {
   RelicCopyView,
   RelicPowerView,
-} from '@eoneom/api-client/src/endpoints/relic/shared'
+} from '#core/relic/view'
 import type { RelicDefinition } from '#content/relics/schema'
 import { RELIC_TRANSFER_COOLDOWN_S } from '#core/relic/constant/rules'
 import {

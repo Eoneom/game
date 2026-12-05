@@ -1,7 +1,7 @@
 import { Factory } from '#adapter/factory'
 import { buildGuildJobViews } from '#app/query/guild/view'
 import { GuildService } from '#core/guild/service'
-import type { GuildBoardDataResponse } from '@eoneom/api-client/src/endpoints/guild/shared'
+import type { GuildBoardView } from '#core/guild/view'
 
 const RECENT_JOBS = 30
 
@@ -12,7 +12,7 @@ export async function getGuildBoard({
 }: {
   player_id: string
   guild_code: string
-}): Promise<GuildBoardDataResponse> {
+}): Promise<GuildBoardView> {
   GuildService.assertGuildCode(guild_code)
   const repository = Factory.getRepository()
   const membership = await repository.guild.getMembership(player_id)

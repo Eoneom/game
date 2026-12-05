@@ -7,11 +7,12 @@ import {
   type GuildExclusiveKind,
   exclusiveGuild,
 } from '#core/guild/constant/exclusive'
-import type { GuildExclusiveInfo } from '@eoneom/api-client/src/endpoints/shared/guild-exclusive'
+import type { GuildExclusiveInfo } from '#core/guild/view'
 
 /**
  * Adds `guild` to the guild exclusives of a catalogue (slice 056 §6): their guild, the viewer's faction name and
  * description, and `dormant` when the viewer is not a member of that guild. Regular entries are left as they are.
+ * The catalogue handlers call it on their entries (slice 073: through `app/`, not the guild port).
  */
 export async function withGuildInfo<T extends { code: string }>({
   player_id,

@@ -1,5 +1,4 @@
 import { RequestError } from '@eoneom/api-client'
-import { TERRAIN_DEFENSE_MULTIPLIER } from '#core/world/constant/terrain'
 import { isTerrain } from '#core/world/value/terrain'
 import {
   NextFunction,
@@ -7,25 +6,19 @@ import {
   Response,
 } from 'express'
 import {
-  AdminCombatSimulatorDataResponse,
   AdminCombatSimulatorRequest,
   AdminCombatSimulatorResponse,
-  AdminCombatSimulatorResultStackWire,
 } from '@eoneom/api-client/src/endpoints/admin/combat-simulator'
-import { simulateCombat } from '#command/combat/simulate'
 import {
-  BattleStack,
-  CombatModifiers,
-  isDefenseStack,
-  isMilitiaStack,
-} from '#core/combat/type/battle-stack'
+  type CombatSimulatorTechnologyLevels,
+  simulateAdminCombat,
+} from '#app/query/admin/combat-simulator'
+import { BattleStack } from '#core/combat/type/battle-stack'
 import {
   parseCityPlasma,
   parseDefenseStacks
 } from '#web/handler/admin/combat-simulator/parse-defenses'
-import { BattleWinner } from '#core/combat/value/battle-winner'
 import { CombatStrategy } from '#core/combat/value/combat-strategy'
-import { TechnologyService } from '#core/technology/service'
 import { TroopCode } from '#core/troop/constant/code'
 
 const TROOP_CODE_VALUES = new Set<string>(Object.values(TroopCode))
@@ -90,14 +83,16 @@ function parseTechnologyLevel(raw: unknown): number | null {
   return raw
 }
 
-function parseCombatModifiers(raw: unknown): { ok: true; modifiers: CombatModifiers } | { ok: false; error_code: RequestError } {
+/** One side's Arsenal and Fortification levels; omitted = 0 each. */
+function parseTechnologyLevels(raw: unknown): { ok: true; levels: CombatSimulatorTechnologyLevels } | { ok: false; error_code: RequestError } {
   if (raw === undefined || raw === null) {
     return {
       ok: true,
-      modifiers: TechnologyService.getCombatModifiers({
-        ballistic_alloys_level: 0,
-        organic_plating_level: 0,
-      }),
+      levels: {
+        ballistic_alloys: 0,
+        organic_plating: 0,
+        fortification: 0,
+      },
     }
   }
   if (typeof raw !== 'object') {
@@ -106,56 +101,31 @@ function parseCombatModifiers(raw: unknown): { ok: true; modifiers: CombatModifi
       error_code: RequestError.TECHNOLOGY_LEVEL_NOT_FOUND
     }
   }
-  const ballistic_alloys_level = parseTechnologyLevel((raw as { ballistic_alloys?: unknown }).ballistic_alloys)
-  const organic_plating_level = parseTechnologyLevel((raw as { organic_plating?: unknown }).organic_plating)
-  const fortification_level = parseTechnologyLevel((raw as { fortification?: unknown }).fortification)
-  if (ballistic_alloys_level === null || organic_plating_level === null || fortification_level === null) {
+  const ballistic_alloys = parseTechnologyLevel((raw as { ballistic_alloys?: unknown }).ballistic_alloys)
+  const organic_plating = parseTechnologyLevel((raw as { organic_plating?: unknown }).organic_plating)
+  const fortification = parseTechnologyLevel((raw as { fortification?: unknown }).fortification)
+  if (ballistic_alloys === null || organic_plating === null || fortification === null) {
     return {
       ok: false,
       error_code: RequestError.TECHNOLOGY_LEVEL_NOT_FOUND
     }
   }
-  const modifiers = TechnologyService.getCombatModifiers({
-    ballistic_alloys_level,
-    organic_plating_level,
-  })
   return {
     ok: true,
-    modifiers: fortification_level > 0
-      ? {
-        ...modifiers,
-        fortification: TechnologyService.getFortificationMultiplier({ fortification_level }),
-      }
-      : modifiers,
+    levels: {
+      ballistic_alloys,
+      organic_plating,
+      fortification,
+    },
   }
 }
 
-function toWireStacks(stacks: BattleStack[]): AdminCombatSimulatorResultStackWire[] {
-  return stacks.map((s): AdminCombatSimulatorResultStackWire => {
-    if (isMilitiaStack(s)) {
-      return {
-        militia: true,
-        count: s.count,
-      }
-    }
-    return isDefenseStack(s)
-      ? {
-        defense_code: s.code,
-        count: s.count,
-      }
-      : {
-        troop_code: s.code,
-        count: s.count,
-      }
-  })
-}
-
 /** Militia units of one side (slice 070): a non-negative integer, omitted = none. */
-function parseMilitia(raw: unknown): { ok: true, stacks: BattleStack[] } | { ok: false } {
+function parseMilitia(raw: unknown): { ok: true, count: number } | { ok: false } {
   if (raw === undefined || raw === null) {
     return {
       ok: true,
-      stacks: [],
+      count: 0,
     }
   }
   if (typeof raw !== 'number' || !Number.isInteger(raw) || raw < 0) {
@@ -163,18 +133,8 @@ function parseMilitia(raw: unknown): { ok: true, stacks: BattleStack[] } | { ok:
   }
   return {
     ok: true,
-    stacks: raw > 0 ? [ {
-      kind: 'militia',
-      count: raw,
-    } ] : [],
+    count: raw,
   }
-}
-
-function winnerWire(winner: BattleWinner | null): AdminCombatSimulatorDataResponse['winner'] {
-  if (winner === null) {
-    return null
-  }
-  return winner
 }
 
 export const adminCombatSimulatorPostHandler = async (
@@ -231,19 +191,19 @@ export const adminCombatSimulatorPostHandler = async (
     })
   }
 
-  const attacker_modifiers_parsed = parseCombatModifiers(req.body.attacker_technology_levels)
-  if (!attacker_modifiers_parsed.ok) {
+  const attacker_levels_parsed = parseTechnologyLevels(req.body.attacker_technology_levels)
+  if (!attacker_levels_parsed.ok) {
     return res.status(400).json({
       status: 'nok',
-      error_code: attacker_modifiers_parsed.error_code,
+      error_code: attacker_levels_parsed.error_code,
     })
   }
 
-  const defender_modifiers_parsed = parseCombatModifiers(req.body.defender_technology_levels)
-  if (!defender_modifiers_parsed.ok) {
+  const defender_levels_parsed = parseTechnologyLevels(req.body.defender_technology_levels)
+  if (!defender_levels_parsed.ok) {
     return res.status(400).json({
       status: 'nok',
-      error_code: defender_modifiers_parsed.error_code,
+      error_code: defender_levels_parsed.error_code,
     })
   }
 
@@ -264,51 +224,21 @@ export const adminCombatSimulatorPostHandler = async (
       error_code: 'admin:combat-simulator:invalid-terrain',
     })
   }
-  const terrain_multiplier = typeof terrain === 'string' && isTerrain(terrain) ? TERRAIN_DEFENSE_MULTIPLIER[terrain] : 1
 
   try {
-    const result = simulateCombat({
-      attacker_stacks: [
-        ...attacker_parsed.stacks,
-        ...attacker_militia.stacks,
-      ],
-      defender_stacks: [
-        ...defender_parsed.stacks,
-        ...defender_defenses_parsed.stacks,
-        ...defender_militia.stacks,
-      ],
+    const data = simulateAdminCombat({
+      attacker_stacks: attacker_parsed.stacks,
+      defender_stacks: defender_parsed.stacks,
+      defender_defense_stacks: defender_defenses_parsed.stacks,
       attacker_strategy: attacker_strategy_parsed.strategy,
       defender_strategy: defender_strategy_parsed.strategy,
-      attacker_modifiers: attacker_modifiers_parsed.modifiers,
-      defender_modifiers: terrain_multiplier !== 1
-        ? {
-          ...defender_modifiers_parsed.modifiers,
-          terrain: terrain_multiplier,
-        }
-        : defender_modifiers_parsed.modifiers,
-      ...(city_plasma_parsed.plasma !== undefined ? { defender_plasma: city_plasma_parsed.plasma } : {}),
+      attacker_technology_levels: attacker_levels_parsed.levels,
+      defender_technology_levels: defender_levels_parsed.levels,
+      attacker_militia: attacker_militia.count,
+      defender_militia: defender_militia.count,
+      terrain: typeof terrain === 'string' && isTerrain(terrain) ? terrain : null,
+      ...(city_plasma_parsed.plasma !== undefined ? { defender_city_plasma: city_plasma_parsed.plasma } : {}),
     })
-
-    const data: AdminCombatSimulatorDataResponse = {
-      winner: winnerWire(result.winner),
-      round_summaries: result.round_summaries.map(summary => ({
-        round: summary.round,
-        attacker_attack_pool: summary.attacker_attack_pool,
-        defender_attack_pool: summary.defender_attack_pool,
-        attacker_life_pool: summary.attacker_life_pool,
-        defender_life_pool: summary.defender_life_pool,
-        attacker_losses: toWireStacks(summary.attacker_losses),
-        defender_losses: toWireStacks(summary.defender_losses),
-        ...(summary.defender_plasma_spent !== undefined ? { defender_plasma_spent: summary.defender_plasma_spent } : {}),
-        ...(summary.shield_reduction !== undefined ? { shield_reduction: summary.shield_reduction } : {}),
-        ...(summary.spore_reduction !== undefined ? { spore_reduction: summary.spore_reduction } : {}),
-        ...(summary.barbed_wire_reduction !== undefined ? { barbed_wire_reduction: summary.barbed_wire_reduction } : {}),
-        ...(summary.decoy_absorbed !== undefined ? { decoy_absorbed: summary.decoy_absorbed } : {}),
-        ...(summary.railgun_doubled !== undefined ? { railgun_doubled: summary.railgun_doubled } : {}),
-      })),
-      final_attacker_stacks: toWireStacks(result.final_attacker_stacks),
-      final_defender_stacks: toWireStacks(result.final_defender_stacks),
-    }
 
     return res.json({
       status: 'ok',

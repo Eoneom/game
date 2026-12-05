@@ -1,5 +1,7 @@
+import { Factory } from '#adapter/factory'
 import { GenericQuery } from '#query/generic'
 import { ProductionService } from '#app/service/production'
+import type { PlaceOccupationView } from '#core/occupation/view'
 import { OutpostEntity } from '#core/outpost/entity'
 import { OutpostError } from '#core/outpost/error'
 import { OutpostType } from '#core/outpost/constant/type'
@@ -86,5 +88,36 @@ export class OutpostGetQuery extends GenericQuery<OutpostGetQueryRequest, Outpos
       warehouses_capacity,
       warehouse_full_in_seconds
     }
+  }
+}
+
+export type OutpostViewResponse = OutpostGetQueryResponse & {
+  /** Slice 070: the militia, the occupation and the répit, as the viewer sees them. */
+  place_occupation: PlaceOccupationView
+}
+
+/**
+ * The outpost screen read (`GET /outpost/:outpost_id`): `OutpostGetQuery` and the occupation view (slice 073: the
+ * handler no longer reads the occupation port).
+ */
+export async function getOutpostView({
+  outpost_id,
+  player_id,
+}: OutpostGetQueryRequest): Promise<OutpostViewResponse> {
+  const result = await new OutpostGetQuery().run({
+    outpost_id,
+    player_id
+  })
+  const place_occupation = await Factory.getOccupationPort().placeView({
+    place: {
+      kind: 'outpost',
+      id: outpost_id,
+    },
+    viewer_id: player_id,
+    at: now(),
+  })
+  return {
+    ...result,
+    place_occupation,
   }
 }

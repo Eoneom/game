@@ -1,4 +1,4 @@
-import { OwnAchievementListDataResponse } from '@eoneom/api-client/src/endpoints/objective/achievement'
+import { OwnAchievementListView } from '#core/objective/view'
 import { Factory } from '#adapter/factory'
 import { achievementValue } from '#app/command/objective/evaluate'
 import { ObjectiveStateQuery } from '#app/query/objective/state'
@@ -13,7 +13,7 @@ import { GUIDE_STEP_COUNT } from '#core/objective/constant/guide'
 import { CounterCode } from '#core/objective/counter'
 
 /** `GET /objective/achievement` (slice 052): every catalogue code with its earned tiers and progress, private ones included. */
-export async function listOwnAchievements({ player_id }: { player_id: string }): Promise<OwnAchievementListDataResponse> {
+export async function listOwnAchievements({ player_id }: { player_id: string }): Promise<OwnAchievementListView> {
   const repository = Factory.getRepository()
   const counters = ACHIEVEMENT_CODES.flatMap(code => {
     const measure = ACHIEVEMENTS[code].measure

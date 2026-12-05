@@ -1,4 +1,4 @@
-import { TroopCode } from '@eoneom/api-client'
+import { TroopCode } from '../../troop/constant/code'
 
 /** French display names — aligned with `apps/web/src/modules/troop/translations.ts`. */
 const TROOP_NAME: Record<TroopCode, string> = {

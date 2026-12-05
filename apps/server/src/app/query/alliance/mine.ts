@@ -29,9 +29,14 @@ interface AllianceMineQueryResponse {
   } | null
   /** End of the leave cooldown while it runs, `null` otherwise. */
   cooldown_until: number | null
+  /** Slice 061: the players whose resource routes the viewer refuses. */
+  route_refused_player_ids: string[]
 }
 
-/** The caller's alliance with members (name, role, cities with coordinates), or `null`. */
+/**
+ * The caller's alliance with members (name, role, cities with coordinates), or `null`, and the players whose resource
+ * routes the caller refuses (slice 061).
+ */
 export class AllianceMineQuery extends GenericQuery<AllianceMineQueryRequest, AllianceMineQueryResponse> {
   constructor() {
     super({ name: 'alliance:mine' })
@@ -40,10 +45,12 @@ export class AllianceMineQuery extends GenericQuery<AllianceMineQueryRequest, Al
   protected async get({ player_id }: AllianceMineQueryRequest): Promise<AllianceMineQueryResponse> {
     const [
       player,
-      membership
+      membership,
+      route_refused_player_ids,
     ] = await Promise.all([
       this.repository.player.get(player_id),
       this.repository.alliance.findMembership(player_id),
+      this.repository.resource_route.listRefusals(player_id),
     ])
     const cooldown_until = AllianceService.isCooldownActive({
       alliance_left_at: player.alliance_left_at,
@@ -55,7 +62,8 @@ export class AllianceMineQuery extends GenericQuery<AllianceMineQueryRequest, Al
     if (!membership) {
       return {
         alliance: null,
-        cooldown_until
+        cooldown_until,
+        route_refused_player_ids,
       }
     }
 
@@ -86,6 +94,7 @@ export class AllianceMineQuery extends GenericQuery<AllianceMineQueryRequest, Al
         })),
       },
       cooldown_until,
+      route_refused_player_ids,
     }
   }
 }

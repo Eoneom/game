@@ -1,4 +1,5 @@
 import type { AddressInfo } from 'node:net'
+import { RequestError } from '@eoneom/api-client'
 import { AdminError } from '#core/admin/error'
 import { BugReportError } from '#core/bug-report/error'
 import { BugReportEntity } from '#core/bug-report/entity'
@@ -176,6 +177,21 @@ describe('bug report routes', () => {
       expect(await res.json()).toEqual({
         status: 'nok',
         error_code: BugReportError.DESCRIPTION_TOO_SHORT
+      })
+    })
+  })
+
+  it('answers HTTP 429 with the client rate-limited code over the report limit (slice 073)', async () => {
+    vi.spyOn(Factory, 'getRateLimiter').mockReturnValue({ tryConsume: vi.fn(() => false) } as never)
+    await withServer(async (baseUrl) => {
+      const res = await call(baseUrl, 'POST', '/bug-report', player.id, {
+        description: 'La carte reste noire',
+        context: {}
+      })
+      expect(res.status).toBe(429)
+      expect(await res.json()).toEqual({
+        status: 'nok',
+        error_code: RequestError.RATE_LIMITED
       })
     })
   })

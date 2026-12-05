@@ -11,10 +11,9 @@ import {
   CityGetDataResponse
 } from '@eoneom/api-client/src/endpoints/city/get'
 import { getPlayerIdFromContext } from '#web/helpers'
-import { Factory } from '#adapter/factory'
 import {
-  CityGetQuery,
-  CityGetQueryResponse
+  CityViewResponse,
+  getCityView
 } from '#query/city/get'
 
 export const cityGetHandler = async (
@@ -32,23 +31,15 @@ export const cityGetHandler = async (
 
   try {
     const player_id = getPlayerIdFromContext(res)
-    const result = await new CityGetQuery().run({
+    const result = await getCityView({
       player_id,
       city_id
     })
 
     // Slice 070: the militia, the occupation and the répit.
-    const occupation = await Factory.getOccupationPort().placeView({
-      place: {
-        kind: 'city',
-        id: city_id,
-      },
-      viewer_id: player_id,
-      at: Date.now(),
-    })
     const response = {
       ...response_mapper(result),
-      ...occupation,
+      ...result.place_occupation,
     }
 
     return res.json({
@@ -82,7 +73,7 @@ const response_mapper = ({
   cell_solar_coefficient,
   photovoltaic_optimization_level,
   energy_consumption,
-  production_energy_ratio }: CityGetQueryResponse): CityGetDataResponse => {
+  production_energy_ratio }: CityViewResponse): CityGetDataResponse => {
   return {
     id: city.id,
     name: city.name,
@@ -133,7 +124,7 @@ const response_mapper = ({
         relic_production_lines: relic_production_lines.map(line => ({
           relic_code: line.relic_code,
           power_id: line.power_id,
-          name: line.revealed ? Factory.getRelicContent().by_code.get(line.relic_code)?.name ?? line.relic_code : null,
+          name: line.name,
           resource: line.resource,
           multiplier: line.multiplier,
         })),

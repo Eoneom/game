@@ -1,42 +1,15 @@
 import type {
-  WorldEventCode,
-  WorldEventKind,
-  WorldEventSource,
-  WorldEventStatus,
-} from '@server-core/world-event/constant/code'
+  AdminHordePreviewView,
+  AdminWorldEvent,
+  AdminWorldEventsView,
+} from '@server-core/world-event/admin-view'
 import { GenericResponse } from '../../response'
 import { Coordinates } from '../shared/coordinates'
 
-/** One world event as operators see it (slice 053), `scheduled` included, with params, state and counts. */
-export interface AdminWorldEvent {
-  id: string
-  kind: WorldEventKind
-  code: WorldEventCode
-  status: WorldEventStatus
-  source: WorldEventSource
-  announce_at: number
-  starts_at: number
-  ends_at: number
-  finished_at: number | null
-  region: { center: Coordinates; radius: number } | null
-  point: Coordinates | null
-  params: Record<string, unknown>
-  state: Record<string, unknown>
-  participant_count: number
-  pending_movement_count: number
-  /** Horde: server ratio so far. */
-  destroyed_ratio: number | null
-}
+/** The world event admin read models live in the server core (slice 073). */
+export type { AdminWorldEvent } from '@server-core/world-event/admin-view'
 
-export interface AdminWorldEventsDataResponse {
-  events: AdminWorldEvent[]
-  scheduler: {
-    enabled: boolean
-    anchor_at: number
-    /** Next planned start per scheduled code (`null` when none is planned). */
-    next: Record<string, number | null>
-  }
-}
+export type AdminWorldEventsDataResponse = AdminWorldEventsView
 
 export type AdminWorldEventsResponse = GenericResponse<AdminWorldEventsDataResponse>
 
@@ -55,11 +28,7 @@ export interface AdminWorldEventCreateRequest {
 
 export type AdminWorldEventResponse = GenericResponse<{ event: AdminWorldEvent }>
 
-export interface AdminHordePreviewDataResponse {
-  difficulty: number
-  total_power: number
-  cities: { city_id: string; name: string; player_name: string; coordinates: Coordinates; city_power: number; horde_power: number }[]
-}
+export type AdminHordePreviewDataResponse = AdminHordePreviewView
 
 export type AdminHordePreviewResponse = GenericResponse<AdminHordePreviewDataResponse>
 

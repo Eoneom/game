@@ -21,7 +21,7 @@ import type {
   TerraformCityData,
   TerraformCoefficient,
   TerraformTierItem,
-} from '@eoneom/api-client/src/endpoints/terraform/shared'
+} from '#core/terraform/view'
 
 /** Base, bonus, effective value and cap of one resource of a cell. */
 export const terraformCoefficient = (cell: CellEntity, resource: TerraformResource): TerraformCoefficient => {

@@ -3,8 +3,8 @@ import type {
   RelicCatalogueEntry,
   RelicCityView,
   RelicCopyView,
-  RelicDataResponse,
-} from '@eoneom/api-client/src/endpoints/relic/shared'
+  RelicView,
+} from '#core/relic/view'
 import {
   buildCopyView,
   buildPowerViews,
@@ -92,7 +92,7 @@ export async function getRelicOverview({
 }: {
   player_id: string
   at: number
-}): Promise<RelicDataResponse> {
+}): Promise<RelicView> {
   const repository = Factory.getRepository()
   const content = Factory.getRelicContent()
   const exploration = Factory.getExplorationContent()

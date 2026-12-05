@@ -1,31 +1,11 @@
-import type { SiteKind } from '@server-core/site/constant/type'
+import type { AdminSitesView } from '@server-core/expedition/admin-view'
 import { GenericResponse } from '../../response'
-import { Coordinates } from '../shared/coordinates'
 
-export interface AdminSite {
-  id: string
-  kind: SiteKind
-  type: string
-  name: string
-  coordinates: Coordinates
-  tier: number | null
-  visits_left: number | null
-  owner_player_id: string | null
-  owner_name: string | null
-  chain_id: string | null
-  chain_step: number | null
-  spawned_at: number
-  expires_at: number | null
-  depleted_at: number | null
-  pending_events: number
-}
+/** The site admin read models live in the server core (slice 073). */
+export type { AdminSite } from '@server-core/expedition/admin-view'
 
 /** `GET /admin/sites` (slice 049). */
-export interface AdminSitesDataResponse {
-  sites: AdminSite[]
-  pending_events: number
-  target_count: number
-}
+export type AdminSitesDataResponse = AdminSitesView
 
 export type AdminSitesResponse = GenericResponse<AdminSitesDataResponse>
 

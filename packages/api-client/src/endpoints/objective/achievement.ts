@@ -1,13 +1,10 @@
 import type { PlayerAchievementView } from '@server-core/player/achievement'
 import { GenericResponse } from '../../response'
 import type { AchievementCode } from '@server-core/objective/constant/achievement'
-import { OwnAchievementView } from './shared'
+import type { OwnAchievementListView } from '@server-core/objective/view'
 
 /** `GET /objective/achievement` (slice 052): the owner's view, private codes and progress included. */
-export interface OwnAchievementListDataResponse {
-  title_code: AchievementCode | null
-  achievements: OwnAchievementView[]
-}
+export type OwnAchievementListDataResponse = OwnAchievementListView
 
 export type OwnAchievementListResponse = GenericResponse<OwnAchievementListDataResponse>
 

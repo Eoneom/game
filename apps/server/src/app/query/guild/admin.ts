@@ -2,12 +2,10 @@ import { Factory } from '#adapter/factory'
 import { buildGuildJobViews } from '#app/query/guild/view'
 import { GuildService } from '#core/guild/service'
 import { now } from '#shared/time'
-import type { AdminGuildsResponse } from '@eoneom/api-client/src/endpoints/admin/guilds'
-
-type AdminGuildsData = Extract<AdminGuildsResponse, { status: 'ok' }>['data']
+import type { AdminGuildsView } from '#core/guild/admin-view'
 
 /** `GET /admin/guilds` (§6): members per guild and faction, boosts, records, and the open and taken jobs. */
-export async function getAdminGuilds(): Promise<AdminGuildsData> {
+export async function getAdminGuilds(): Promise<AdminGuildsView> {
   const repository = Factory.getRepository()
   const at = now()
   const members = await repository.guild.listMembers({})

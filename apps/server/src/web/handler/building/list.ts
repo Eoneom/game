@@ -8,7 +8,7 @@ import { BuildingListResponse } from '@eoneom/api-client/src/endpoints/building/
 import { getPlayerIdFromContext } from '#web/helpers'
 import { BuildingListQuery } from '#query/building/list'
 import { buildingListResponseMapper } from '#web/handler/building/list.mapper'
-import { withGuildInfo } from '#web/handler/guild/exclusive-info'
+import { withGuildInfo } from '#app/query/guild/exclusive-info'
 import { withRelicDiscovery } from '#web/handler/building/discovery'
 
 export const buildingListHandler = async (

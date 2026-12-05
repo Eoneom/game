@@ -1,9 +1,9 @@
 import { Factory } from '#adapter/factory'
 import { runCommand } from '#command/run'
 import type {
-  JournalDataResponse,
-  JournalFragmentDataResponse,
-} from '@eoneom/api-client/src/endpoints/journal/shared'
+  JournalView,
+  JournalFragmentView,
+} from '#core/journal/view'
 import {
   LORE_ARCS,
   type ArcId,
@@ -21,14 +21,14 @@ const LORE_ARC_TITLES: Record<string, string> = {
   world: 'Chroniques du monde',
 }
 
-type Arc = JournalDataResponse['arcs'][number]
+type Arc = JournalView['arcs'][number]
 
 /**
  * `GET /journal` (slices 049, 059): the discovered arcs only — lore arcs, then chain arcs, each once the player owns
  * one of its fragments, then « Chroniques du monde » once an entry is unlocked. Owned fragments only, no totals: the
  * response never reveals how many arcs or fragments exist, nor the title of a missing one.
  */
-export async function getJournalOverview({ player_id }: { player_id: string }): Promise<JournalDataResponse> {
+export async function getJournalOverview({ player_id }: { player_id: string }): Promise<JournalView> {
   const repository = Factory.getRepository()
   const content = Factory.getExplorationContent()
   const [
@@ -185,7 +185,7 @@ export async function readJournalFragment({
   player_id: string
   fragment_id: string
   at: number
-}): Promise<JournalFragmentDataResponse> {
+}): Promise<JournalFragmentView> {
   return runCommand('journal:read', async () => {
     const repository = Factory.getRepository()
     const content = Factory.getExplorationContent()
