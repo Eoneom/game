@@ -617,3 +617,23 @@ A last test checks that the first pulse adds `floor(60 × HTTP rate)` to each fr
 - Server `tsc`: 40 errors, the same files as before; none is in a file this push touched.
 - Web `tsc`: 43 errors, the same list.
 - `yarn knip`: nothing reported.
+
+### Measured in production after push 2 (2026-12-05)
+
+These are the §4.4 samples: 60 seconds each, the same players (4 cities, 16 outposts), commit `aa18faa2`.
+
+| Table | Before (per min) | After (per min) |
+| --- | --- | --- |
+| `building` | 873 | 62 |
+| `technology` | 443 | 50 |
+| `player` | 452 | 142 |
+| `cell` | 655 | 387 |
+| `cell_improvement` | 490 | 221 |
+| `resource_stock` | 393 | 404 |
+| transactions | ~1,500 | ~1,680 |
+| `pgboss.job_common` | 1,482 | 1,667 |
+
+- **Gather reads.** The `building`, `technology` and `player` reads fall by 70–93 %.
+- **Probe counts.** `pg_stat_user_tables` counts index probes, not queries. A bulk `UPDATE … FROM (VALUES …)` or `= ANY(…)` lookup over 20 settlements counts about 20 probes. So `resource_stock` and `cell` stay high while running 2 statements per pulse instead of about 40.
+- **Transactions.** The §4.4 target was wrong. Transactions per minute did not fall, because about 1,600 of them are pg-boss polling `job_common` for about 35 queues every 2 s, not the gather. Raising the polling interval of rare queues is the follow-up already listed, and the next lever on database load.
+- **Health.** Stocks kept rising at their usual rates across the deploy. There were no errors or warnings in the logs.
