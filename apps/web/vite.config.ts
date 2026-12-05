@@ -74,6 +74,11 @@ export default defineConfig({
       '#core': serverCore,
     },
   },
+  build: {
+    // Read by `scripts/bundle-budget.mjs` (slice 072 §5) to find the chunks the landing page loads. The server does
+    // not serve it: `express.static` ignores dot directories.
+    manifest: true,
+  },
   server: {
     port: 3001,
     open: false,

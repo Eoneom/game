@@ -20,7 +20,12 @@ const writeHash = (view: AuthView): void => {
   window.history.replaceState(window.history.state, '', `${pathname}${search}${VIEW_HASH[view]}`)
 }
 
-export const AuthUnauthenticated: React.FC = () => {
+interface Props {
+  /** The visitor opened the login or signup form: the game can start loading (slice 072 §5). */
+  onLoginIntent?: () => void
+}
+
+export const AuthUnauthenticated: React.FC<Props> = ({ onLoginIntent }) => {
   const [ view, setView ] = useState<AuthView>(() => viewFromHash(window.location.hash))
   const scrollRef = useRef<HTMLDivElement>(null)
   /** False until the visitor changes view: the first render keeps the browser's own focus and scroll. */
@@ -34,6 +39,10 @@ export const AuthUnauthenticated: React.FC = () => {
     window.addEventListener('hashchange', onHashChange)
     return () => window.removeEventListener('hashchange', onHashChange)
   }, [])
+
+  useEffect(() => {
+    if (view !== 'landing') onLoginIntent?.()
+  }, [ view, onLoginIntent ])
 
   // A new view starts at its top, with the focus on its heading, so keyboard and screen reader users land on it.
   useEffect(() => {

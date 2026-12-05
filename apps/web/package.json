@@ -21,7 +21,8 @@
   "scripts": {
     "router:generate": "node ./scripts/router-generate.cjs",
     "start": "yarn router:generate && vite",
-    "build": "yarn router:generate && vite build",
+    "build": "yarn router:generate && vite build && yarn budget",
+    "budget": "node ./scripts/bundle-budget.mjs",
     "test": "yarn router:generate && vitest",
     "test:ci": "yarn router:generate && vitest run",
     "test:ci:coverage": "yarn router:generate && vitest run --coverage",

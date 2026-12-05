@@ -17,12 +17,16 @@ interface FakeRoute {
   }
 }
 
+/** The search and redirect live in the route file, the screen in its `.lazy.tsx` (slice 072 §5). */
+const fakeRoute = () => (options: FakeRoute['options']) => ({
+  options,
+  useParams: () => ({ cityId: 'c1', outpostId: 'o1' }),
+  useSearch: () => search,
+})
+
 vi.mock('@tanstack/react-router', () => ({
-  createFileRoute: () => (options: FakeRoute['options']) => ({
-    options,
-    useParams: () => ({ cityId: 'c1', outpostId: 'o1' }),
-    useSearch: () => search,
-  }),
+  createFileRoute: fakeRoute,
+  createLazyFileRoute: fakeRoute,
   redirect: (options: unknown) => ({ redirect: options }),
 }))
 
@@ -53,6 +57,14 @@ const routes = async () => ({
   troop: (await import('../../routes/city/$cityId/base/troop')).Route as unknown as FakeRoute,
   defense: (await import('../../routes/city/$cityId/base/defense')).Route as unknown as FakeRoute,
   outpostTroop: (await import('../../routes/outpost/$outpostId/troop')).Route as unknown as FakeRoute,
+})
+
+const screens = async () => ({
+  building: (await import('../../routes/city/$cityId/base/building.lazy')).Route as unknown as FakeRoute,
+  technology: (await import('../../routes/city/$cityId/base/technology.lazy')).Route as unknown as FakeRoute,
+  troop: (await import('../../routes/city/$cityId/base/troop.lazy')).Route as unknown as FakeRoute,
+  defense: (await import('../../routes/city/$cityId/base/defense.lazy')).Route as unknown as FakeRoute,
+  outpostTroop: (await import('../../routes/outpost/$outpostId/troop.lazy')).Route as unknown as FakeRoute,
 })
 
 describe('catalogue routes detail= (043, 057)', () => {
@@ -96,7 +108,7 @@ describe('catalogue routes detail= (043, 057)', () => {
   })
 
   it('selects from the URL on load', async () => {
-    const { building } = await routes()
+    const { building } = await screens()
     search = { detail: 'building:research_lab' }
     const Component = building.options.component
     render(<Component />)
@@ -104,7 +116,7 @@ describe('catalogue routes detail= (043, 057)', () => {
   })
 
   it('shows no selection without a detail, or with another kind', async () => {
-    const { technology } = await routes()
+    const { technology } = await screens()
     search = { detail: 'building:research_lab' }
     const Component = technology.options.component
     render(<Component />)
@@ -118,7 +130,7 @@ describe('catalogue routes detail= (043, 057)', () => {
     [ 'defense', 'city_wall' ],
     [ 'outpostTroop', 'explorer' ],
   ] as const)('opens the detail panel when a %s card is selected', async (name, code) => {
-    const Component = (await routes())[name].options.component
+    const Component = (await screens())[name].options.component
     render(<Component />)
     await userEvent.click(screen.getByRole('button'))
     const kind = name === 'outpostTroop' ? 'troop' : name

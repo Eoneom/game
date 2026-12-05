@@ -44,7 +44,8 @@ describe('auth forms submit', () => {
 
     await waitFor(() => expect(window.localStorage.getItem('token')).toBe('tok-1'))
     expect(login).toHaveBeenCalledWith({ player_name: 'Kro', password: 'a strong password' })
-    expect(wsClient.connect).toHaveBeenCalledWith('tok-1')
+    // The socket connects once the realtime listeners (a lazy chunk, slice 072 §5) are registered.
+    await waitFor(() => expect(wsClient.connect).toHaveBeenCalledWith('tok-1'))
   })
 
   it('shows the translated error on wrong credentials', async () => {

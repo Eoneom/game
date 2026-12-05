@@ -44,6 +44,8 @@ A logged-out visitor used to land straight on the login form. They now see a **l
 | `apps/web/src/modules/auth/login-form.tsx`, `signup-form.tsx` | Optional `onBack` (« ← Découvrir le jeu »), focusable `h1` |
 | `apps/web/index.html` | Title, description, Open Graph tags |
 
+**Code splitting ([`072`](../072-performance-and-quality/spec.md) §5).** The landing page and the login are in the entry chunk, without the game shell, the map or the realtime listeners: at most 200 kB of gzipped JavaScript at first load, checked after every web build by `scripts/bundle-budget.mjs`. Opening the login or signup form (`onLoginIntent`) starts loading the game shell and the city dashboard.
+
 ## Tests
 
 - `modules/auth/unauthenticated.test.tsx`: the landing page renders one `h1`, its landmarks, the three factions and the calls to action; the hero picture is eager and the others lazy, all with `alt`; « Rejoindre l'alpha » opens signup, « Se connecter » opens login (which still leads to signup), « Découvrir le jeu » comes back with the focus on the landing `h1`; `#inscription` / `#connexion` at load and on `hashchange`.

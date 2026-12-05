@@ -8,58 +8,31 @@ import { isError } from '#helpers/assertion'
 import { translateError } from '#helpers/error-translations'
 import { wsClient } from '#helpers/websocket'
 import { useAuth } from '#auth/context'
-import { registerCityWsListeners } from '#city/ws-listener'
-import { registerBuildingWsListeners } from '#building/ws-listener'
-import { registerTechnologyWsListeners } from '#technology/ws-listener'
-import { registerTroopWsListeners } from '#troop/ws-listener'
-import { registerDefenseWsListeners } from '#defense/ws-listener'
-import { registerOutpostWsListeners } from '#outpost/ws-listener'
-import { registerCommunicationWsListeners } from '#communication/ws-listener'
-import { registerAllianceWsListeners } from '#alliance/ws-listener'
-import { registerExchangeWsListeners } from '#exchange/ws-listener'
-import { registerObjectiveWsListeners } from '#objective/ws-listener'
-import { registerExpeditionWsListeners } from '#expedition/ws-listener'
-import { registerRelicWsListeners } from '#relic/ws-listener'
-import { registerWorldEventWsListeners } from '#world-event/ws-listener'
-import { registerMapWsListeners } from '#map/ws-listener'
-import { registerGuildWsListeners } from '#guild/ws-listener'
-import { registerRouteWsListeners } from '#route/ws-listener'
-import { registerTerraformWsListeners } from '#terraform/ws-listener'
-import { registerOnboardingWsListeners } from '#onboarding/ws-listener'
-import { registerTerritoryWsListeners } from '#territory/ws-listener'
-import { registerOccupationWsListeners } from '#occupation/ws-listener'
 import { clearSystemPlayerObservabilityEvents } from '#admin/system-player-observability/event-store'
 import { clearSystemPlayerStatsSnapshots } from '#admin/system-player-observability/stats-store'
 import { invalidateSession, isInvalidSessionError } from '#auth/session'
 
-/** Realtime listeners are module-wide: register them once, however many times a session starts (StrictMode mounts effects twice). */
-let realtimeListenersRegistered = false
+/**
+ * The realtime listeners and their translations are game code: they load with the session, not with the landing page
+ * (slice 072 §5). The socket connects once they are registered, so no event is missed.
+ */
+let realtimeListeners: Promise<void> | null = null
+
+const loadRealtimeListeners = (): Promise<void> => {
+  realtimeListeners ??= import('#auth/realtime')
+    .then(module => module.registerRealtimeListeners())
+    .catch((error: unknown) => {
+      realtimeListeners = null
+      throw error
+    })
+  return realtimeListeners
+}
 
 const connectRealtime = (token: string): void => {
-  if (!realtimeListenersRegistered) {
-    realtimeListenersRegistered = true
-    registerCityWsListeners()
-    registerBuildingWsListeners()
-    registerTechnologyWsListeners()
-    registerTroopWsListeners()
-    registerDefenseWsListeners()
-    registerOutpostWsListeners()
-    registerCommunicationWsListeners()
-    registerAllianceWsListeners()
-    registerExchangeWsListeners()
-    registerObjectiveWsListeners()
-    registerExpeditionWsListeners()
-    registerRelicWsListeners()
-    registerWorldEventWsListeners()
-    registerMapWsListeners()
-    registerGuildWsListeners()
-    registerRouteWsListeners()
-    registerTerraformWsListeners()
-    registerOnboardingWsListeners()
-    registerTerritoryWsListeners()
-    registerOccupationWsListeners()
-  }
-  wsClient.connect(token)
+  void loadRealtimeListeners()
+    // A missing chunk (a tab older than the last deploy): connect anyway, « Nouvelle version disponible » offers a reload.
+    .catch(() => undefined)
+    .then(() => wsClient.connect(token))
 }
 
 const doLogin = async ({

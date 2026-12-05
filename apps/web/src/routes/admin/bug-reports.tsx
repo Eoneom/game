@@ -1,18 +1,6 @@
-import React from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 
-import { AdminRouteGate } from '#admin/session'
-import { AdminBugReportsPage, type AdminBugReportsSearch } from '#admin/bug-reports/page'
-
-const AdminBugReportsRoute: React.FC = () => {
-  const search = Route.useSearch()
-  const navigate = Route.useNavigate()
-  return (
-    <AdminRouteGate>
-      {() => <AdminBugReportsPage search={search} onNavigate={(next) => navigate({ search: next })} />}
-    </AdminRouteGate>
-  )
-}
+import type { AdminBugReportsSearch } from '#admin/bug-reports/page'
 
 export const Route = createFileRoute('/admin/bug-reports')({
   validateSearch: (search: Record<string, unknown>): AdminBugReportsSearch => {
@@ -23,5 +11,4 @@ export const Route = createFileRoute('/admin/bug-reports')({
       report: typeof search.report === 'string' && search.report.length > 0 ? search.report : undefined,
     }
   },
-  component: AdminBugReportsRoute,
 })

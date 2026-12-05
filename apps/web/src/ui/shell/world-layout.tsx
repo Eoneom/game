@@ -1,10 +1,10 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
-import { Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
+import React, { lazy, useCallback, useEffect, useMemo, useState } from 'react'
+import { Outlet, useNavigate, useRouter, useRouterState } from '@tanstack/react-router'
 
 import { useLocation } from '#location/context'
 import { ChatPanel } from '#communication/chat/panel'
-import { World } from '#map/world'
 import { FxLayer } from '#ui/fx'
+import { LazyBoundary } from '#ui/lazy'
 import { ResourcePanelProvider } from '#ui/header/resources/context'
 import { RadioStack } from '#ui/radio/stack'
 import { clearUnseen } from '#ui/shell/completion'
@@ -15,11 +15,15 @@ import { Hud } from '#ui/shell/hud'
 import { MAIN_PANEL_WIDE_WIDTH, MAIN_PANEL_WIDTH, MainPanel, useWidePanels } from '#ui/shell/panel'
 import { screenOf } from '#ui/shell/screens'
 import { PlayerDetail } from '#ui/shell/player-detail'
+import { loadWorld, prefetchGameScreens, whenIdle } from '#ui/shell/preload'
 import { useVersionCheck } from '#ui/version/check'
 import { useOnboarding } from '#onboarding/hooks'
 import { useMarkSeenOnScreen } from '#onboarding/dock-reveal'
 import { TutorialController } from '#onboarding/tutorial/tutorial'
 import { useTutorialRun } from '#onboarding/tutorial/store'
+
+/** The world and Konva are their own chunk (slice 072 §5): the HUD, the dock and the panels show without waiting. */
+const World = lazy(() => loadWorld().then(module => ({ default: module.World })))
 
 /** Below this width the detail panel overlays the main panel (assumption 1). */
 const NARROW_QUERY = '(max-width: 1439.98px)'
@@ -76,6 +80,13 @@ export const WorldLayout: React.FC = () => {
   const detail = readDetail(detailParam)
   // « Nouvelle version disponible » (slice 062): the HUD shows it once a newer build is deployed.
   useVersionCheck()
+
+  // The other game screens load when the browser is idle (slice 072 §5); development loads modules on demand.
+  const router = useRouter()
+  useEffect(() => {
+    if (!import.meta.env.PROD) return
+    return whenIdle(() => prefetchGameScreens(router))
+  }, [ router ])
 
   const registerDetail = useCallback(() => {
     setDetailCount(count => count + 1)
@@ -135,7 +146,9 @@ export const WorldLayout: React.FC = () => {
             <Dock active={screen?.entry ?? null} />
             <div className="flex min-w-0 flex-1 flex-col">
               <main id="workspace" tabIndex={-1} data-tutorial="world" className="world-area relative min-h-0 flex-1 overflow-hidden">
-                <World />
+                <LazyBoundary label="Chargement de la carte…" className="map-root absolute inset-0 flex items-center justify-center">
+                  <World />
+                </LazyBoundary>
                 <div className="panel-rail pointer-events-none absolute inset-y-2 left-2 z-20 flex max-w-[calc(100%-1rem)] items-stretch justify-start gap-2">
                   {screen ? (
                     <div className="pointer-events-auto flex min-h-0">

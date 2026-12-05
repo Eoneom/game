@@ -1,5 +1,5 @@
 import React from 'react'
-import { Outlet, createFileRoute } from '@tanstack/react-router'
+import { Outlet, createLazyFileRoute } from '@tanstack/react-router'
 
 import { AdminShell } from '#admin/layout'
 
@@ -11,6 +11,6 @@ const AdminRouteLayout: React.FC = () => {
   )
 }
 
-export const Route = createFileRoute('/admin')({
+export const Route = createLazyFileRoute('/admin')({
   component: AdminRouteLayout,
 })

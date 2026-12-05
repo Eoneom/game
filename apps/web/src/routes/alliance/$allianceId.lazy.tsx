@@ -1,5 +1,5 @@
 import React from 'react'
-import { createFileRoute } from '@tanstack/react-router'
+import { createLazyFileRoute } from '@tanstack/react-router'
 
 import { AlliancePublicView } from '#alliance/public-view'
 
@@ -8,6 +8,6 @@ const AlliancePublicRoute: React.FC = () => {
   return <AlliancePublicView allianceId={allianceId} />
 }
 
-export const Route = createFileRoute('/alliance/$allianceId')({
+export const Route = createLazyFileRoute('/alliance/$allianceId')({
   component: AlliancePublicRoute,
 })

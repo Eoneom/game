@@ -1,5 +1,5 @@
 import React from 'react'
-import { createFileRoute } from '@tanstack/react-router'
+import { createLazyFileRoute } from '@tanstack/react-router'
 
 import { CityDashboard } from '#city/dashboard'
 
@@ -8,6 +8,6 @@ const CityBaseRoute: React.FC = () => {
   return <CityDashboard cityId={cityId} />
 }
 
-export const Route = createFileRoute('/city/$cityId/base/')({
+export const Route = createLazyFileRoute('/city/$cityId/base/')({
   component: CityBaseRoute,
 })

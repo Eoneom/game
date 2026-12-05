@@ -23,7 +23,7 @@ Flow:
 
 ## Shared layout
 
-`routes/_shared/route.tsx` wraps children with `SharedRoot` (`modules/shared/root.tsx`):
+`routes/_shared/route.lazy.tsx` wraps children with `SharedRoot` (`modules/shared/root.tsx`):
 
 - If no `cityId`/`outpostId` in location context, navigates to first city `/city/{id}/base`.
 
@@ -38,7 +38,9 @@ Flow:
 | Alliance | `/alliance` ([`033`](../033-alliances/spec.md)); the city map accepts `?x=&y=` to center on and select a cell |
 | Shared report | `_shared/report` |
 
-City layout: `routes/city/$cityId/route.tsx` + `modules/city/root.tsx`. Outpost: `routes/outpost/$outpostId/route.tsx`.
+City layout: `routes/city/$cityId/route.lazy.tsx` + `modules/city/root.tsx`. Outpost: `routes/outpost/$outpostId/route.lazy.tsx`.
+
+**Code splitting ([`072`](../072-performance-and-quality/spec.md) §5).** Every screen is its own chunk. A route with a search or a redirect keeps them in `foo.tsx` (`createFileRoute`: `validateSearch`, `beforeLoad`) and its screen in `foo.lazy.tsx` (`createLazyFileRoute`: `component`); a route with only a screen has only `foo.lazy.tsx`. `scripts/router-generate.cjs` turns each `.lazy.tsx` into `.lazy(() => import(…))` in `routeTree.gen.ts`. The router (`src/router.tsx`) preloads a link's route on hover or focus (`defaultPreload: 'intent'`), shows the 067 `Loading` while a chunk loads and `RouteError` (`ui/lazy.tsx`) when one cannot be fetched.
 
 List + details pages use `LayoutPage` (`ui/layout/page.tsx`): on `xl` the details panel is a fixed `28rem` column next to the list (`minmax(0,1fr) 28rem`), stacked below `xl` ([`043`](../043-catalogue-card-grids/spec.md)).
 
@@ -70,6 +72,6 @@ Marketing site, server-side rendering.
 | Shell | `apps/web/src/App.tsx` (incl. `ChatPanel`, skip link, `ResourcePanelProvider`), `apps/web/src/index.tsx`, `apps/web/src/index.css` (`.skip-link`) |
 | Navigation | `apps/web/src/ui/nav/menu/` (`index.tsx`, `entry.tsx`, `activity.tsx`), `apps/web/src/ui/nav/location/` |
 | Header | `apps/web/src/ui/header/` (`resources/index.tsx`, `resources/item/index.tsx`, `resources/panel.tsx`, `resources/context.tsx`) |
-| Routes | `apps/web/src/routes/`, `apps/web/src/routeTree.gen.ts` |
+| Routes | `apps/web/src/routes/` (`*.tsx` search and redirects, `*.lazy.tsx` screens), `apps/web/src/routeTree.gen.ts`, `apps/web/src/router.tsx` |
 | Shared | `apps/web/src/modules/shared/root.tsx` |
 | City/Outpost roots | `apps/web/src/modules/city/root.tsx`, outpost pages |

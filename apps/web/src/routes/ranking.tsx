@@ -1,15 +1,7 @@
-import React from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { RankingCategory, RankingKind } from '@eoneom/api-client'
 
-import { RankingPage, type RankingPageSearch } from '#ranking/page'
-
-const RankingRoute: React.FC = () => {
-  const search = Route.useSearch()
-  const navigate = Route.useNavigate()
-
-  return <RankingPage search={search} onNavigate={(next) => navigate({ search: next })} />
-}
+import type { RankingPageSearch } from '#ranking/page'
 
 const isOneOf = <T extends string>(values: T[], value: unknown): value is T =>
   typeof value === 'string' && (values as string[]).includes(value)
@@ -23,5 +15,4 @@ export const Route = createFileRoute('/ranking')({
       page: Number.isInteger(page) && page > 1 ? page : undefined,
     }
   },
-  component: RankingRoute,
 })

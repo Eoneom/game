@@ -9,12 +9,15 @@ const router = vi.hoisted(() => ({
   outlet: null as null | (() => React.ReactNode),
   /** The rendered route's path; differs from `pathname` while the next route is loading. */
   resolvedPathname: null as null | string,
+  /** What the shell preloads through (slice 072 §5). */
+  instance: { routesById: {} as Record<string, { id: string }>, loadRouteChunk: vi.fn() },
 }))
 
 vi.mock('@tanstack/react-router', () => ({
   Link: () => null,
   Outlet: () => <>{router.outlet ? router.outlet() : <p>page</p>}</>,
   useNavigate: () => router.navigate,
+  useRouter: () => router.instance,
   useRouterState: ({ select }: { select: (state: { location: { pathname: string, search: Record<string, unknown> }, resolvedLocation?: { pathname: string } }) => unknown }) =>
     select({
       location: { pathname: router.pathname, search: router.search },
@@ -43,6 +46,14 @@ vi.mock('#ui/fx', () => ({ FxLayer: () => null }))
 import App from './App'
 import { DetailPanel } from '#ui/shell/detail-panel'
 
+/** The game shell and the world are lazy chunks (slice 072 §5): wait for both. */
+const renderShell = async () => {
+  const result = render(<App />)
+  await screen.findByText('HUD')
+  await screen.findByTestId('world')
+  return result
+}
+
 const lastSearch = () => {
   const call = router.navigate.mock.calls[router.navigate.mock.calls.length - 1][0]
   return { to: call.to, search: call.search?.(router.search) }
@@ -60,8 +71,8 @@ describe('game shell (slice 057)', () => {
     window.matchMedia = vi.fn().mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }) as unknown as typeof window.matchMedia
   })
 
-  it('renders the skip link, the HUD, the dock, the world and the main panel of the route', () => {
-    const { container } = render(<App />)
+  it('renders the skip link, the HUD, the dock, the world and the main panel of the route', async () => {
+    const { container } = await renderShell()
     const skip = screen.getByRole('link', { name: 'Aller au contenu' })
     expect(container.querySelector('a, button')).toBe(skip)
     expect(screen.getByText('HUD').tagName).toBe('HEADER')
@@ -75,27 +86,35 @@ describe('game shell (slice 057)', () => {
     expect(screen.getByRole('region', { name: 'Discussion' })).toBeInTheDocument()
   })
 
-  it('shows the bare world on a map route', () => {
+  it('starts loading the city dashboard with the session (slice 072 §5)', async () => {
+    const dashboard = { id: '/city/$cityId/base/' }
+    router.instance.routesById = { '/city/$cityId/base/': dashboard }
+    await renderShell()
+    expect(router.instance.loadRouteChunk).toHaveBeenCalledWith(dashboard)
+    router.instance.routesById = {}
+  })
+
+  it('shows the bare world on a map route', async () => {
     router.pathname = '/city/c1/world/map'
-    render(<App />)
+    await renderShell()
     expect(screen.getByTestId('world')).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: /Bâtiments|Tableau/ })).not.toBeInTheDocument()
   })
 
-  it('remembers « Élargir » per screen', () => {
-    const { unmount } = render(<App />)
+  it('remembers « Élargir » per screen', async () => {
+    const { unmount } = await renderShell()
     fireEvent.click(screen.getByRole('button', { name: 'Élargir' }))
     expect(screen.getByRole('region', { name: 'Bâtiments' })).toHaveStyle({ width: '960px' })
     unmount()
 
-    render(<App />)
+    await renderShell()
     expect(screen.getByRole('region', { name: 'Bâtiments' })).toHaveStyle({ width: '960px' })
   })
 
-  it('portals the detail panel next to the main panel and closes it on « × »', () => {
+  it('portals the detail panel next to the main panel and closes it on « × »', async () => {
     router.search = { x: 98, y: 89, detail: 'building:solar_panel' }
     router.outlet = () => <DetailPanel title="Bâtiment" onClose={() => router.navigate({ closed: true })}>fiche</DetailPanel>
-    const { container } = render(<App />)
+    const { container } = await renderShell()
     const slot = container.querySelector('.detail-slot') as HTMLElement
     expect(within(slot).getByRole('complementary', { name: 'Bâtiment' })).toHaveTextContent('fiche')
     expect(within(screen.getByRole('region', { name: 'Bâtiments' })).queryByText('fiche')).not.toBeInTheDocument()
@@ -105,21 +124,21 @@ describe('game shell (slice 057)', () => {
     expect(router.navigate).toHaveBeenCalledWith({ closed: true })
   })
 
-  it('closes the detail panel first, then the main panel, with Escape', () => {
+  it('closes the detail panel first, then the main panel, with Escape', async () => {
     router.search = { x: 98, y: 89, detail: 'building:solar_panel' }
-    const { unmount } = render(<App />)
+    const { unmount } = await renderShell()
     fireEvent.keyDown(document.body, { key: 'Escape' })
     expect(lastSearch()).toEqual({ to: '/city/c1/base/building', search: { x: 98, y: 89, detail: undefined } })
     unmount()
 
     router.search = { x: 98, y: 89 }
-    render(<App />)
+    await renderShell()
     fireEvent.keyDown(document.body, { key: 'Escape' })
     expect(lastSearch()).toEqual({ to: '/city/c1/world/map', search: { x: 98, y: 89, detail: undefined } })
   })
 
-  it('closes the main panel on « × » to the bare world, keeping the map position', () => {
-    render(<App />)
+  it('closes the main panel on « × » to the bare world, keeping the map position', async () => {
+    await renderShell()
     fireEvent.click(within(screen.getByRole('region', { name: 'Bâtiments' })).getByRole('button', { name: 'Fermer le panneau' }))
     expect(lastSearch()).toEqual({ to: '/city/c1/world/map', search: { x: 98, y: 89, detail: undefined } })
   })
@@ -133,11 +152,11 @@ describe('game shell (slice 057)', () => {
     expect(screen.queryByText('HUD')).not.toBeInTheDocument()
   })
 
-  it('keeps the world while an admin page is still loading (the outlet still draws the previous screen)', () => {
+  it('keeps the world while an admin page is still loading (the outlet still draws the previous screen)', async () => {
     router.pathname = '/admin/relics'
     router.resolvedPathname = '/city/c1'
     router.outlet = () => <p>tableau de bord</p>
-    render(<App />)
+    await renderShell()
     expect(screen.getByTestId('world')).toBeInTheDocument()
     expect(screen.getByText('tableau de bord')).toBeInTheDocument()
   })

@@ -2,17 +2,17 @@ import React from 'react'
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClientProvider, QueryClient } from '@tanstack/react-query'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AuthProvider } from '#auth/context'
 
 import { AuthUnauthenticated } from './unauthenticated'
 
-const renderUnauthenticated = () => {
+const renderUnauthenticated = (onLoginIntent?: () => void) => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <AuthUnauthenticated />
+        <AuthUnauthenticated onLoginIntent={onLoginIntent} />
       </AuthProvider>
     </QueryClientProvider>
   )
@@ -108,5 +108,22 @@ describe('AuthUnauthenticated (slice 069)', () => {
     })
 
     expect(screen.getByPlaceholderText('Ville')).toBeInTheDocument()
+  })
+
+  it('starts loading the game when the visitor opens the login or signup form, not on the landing page (slice 072 §5)', async () => {
+    const onLoginIntent = vi.fn()
+    const user = userEvent.setup()
+    renderUnauthenticated(onLoginIntent)
+    expect(onLoginIntent).not.toHaveBeenCalled()
+
+    await user.click(screen.getAllByRole('button', { name: 'Se connecter' })[0])
+    expect(onLoginIntent).toHaveBeenCalled()
+  })
+
+  it('starts loading the game at once on a direct #connexion link', () => {
+    setHash('#connexion')
+    const onLoginIntent = vi.fn()
+    renderUnauthenticated(onLoginIntent)
+    expect(onLoginIntent).toHaveBeenCalled()
   })
 })

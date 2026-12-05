@@ -1,5 +1,5 @@
 import React from 'react'
-import { createFileRoute } from '@tanstack/react-router'
+import { createLazyFileRoute } from '@tanstack/react-router'
 
 import { PlayerProfilePage } from '#player/profile/page'
 
@@ -8,6 +8,6 @@ const PlayerProfileRoute: React.FC = () => {
   return <PlayerProfilePage playerId={playerId} />
 }
 
-export const Route = createFileRoute('/player/$playerId')({
+export const Route = createLazyFileRoute('/player/$playerId')({
   component: PlayerProfileRoute,
 })

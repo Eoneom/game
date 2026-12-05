@@ -1,6 +1,6 @@
 # Slice 072 — Performance et qualité
 
-**Status**: Pushes 1–2 implemented on `main` (§1, §2, §3, §4, §7); pushes 3–4 planned.
+**Status**: Pushes 1–3 implemented on `main` (§1, §2, §3, §4, §5, §7); push 4 planned.
 
 ## Summary
 
@@ -637,3 +637,169 @@ These are the §4.4 samples: 60 seconds each, the same players (4 cities, 16 out
 - **Probe counts.** `pg_stat_user_tables` counts index probes, not queries. A bulk `UPDATE … FROM (VALUES …)` or `= ANY(…)` lookup over 20 settlements counts about 20 probes. So `resource_stock` and `cell` stay high while running 2 statements per pulse instead of about 40.
 - **Transactions.** The §4.4 target was wrong. Transactions per minute did not fall, because about 1,600 of them are pg-boss polling `job_common` for about 35 queues every 2 s, not the gather. Raising the polling interval of rare queues is the follow-up already listed, and the next lever on database load.
 - **Health.** Stocks kept rising at their usual rates across the deploy. There were no errors or warnings in the logs.
+
+## Implementation notes — push 3
+
+Push 3 covers §5: web code splitting. No server change. Push 4 (type checking and lint in CI) is not started.
+
+### Approach
+
+**Lazy route files from the existing generator** (`foo.lazy.tsx`, `createLazyFileRoute`), not the TanStack Vite plugin.
+- `scripts/router-generate.cjs` (`@tanstack/router-generator`) already supports them: each `.lazy.tsx` becomes `.lazy(() => import('./routes/foo.lazy'))` in `routeTree.gen.ts`. Route ids, paths and types are unchanged.
+- The plugin with `autoCodeSplitting` would add a dependency (`@tanstack/router-plugin`), replace the generator script, and also transform the route files under Vitest. That is more change for the same chunks.
+- **Split:** a route with a search or a redirect keeps `validateSearch` and `beforeLoad` in `foo.tsx`, so URLs are validated and redirected without loading the screen. Its screen moves to `foo.lazy.tsx`. A route with only a screen is renamed to `foo.lazy.tsx`. The redirect-only routes and the two `component: () => null` routes stay as they were.
+- **Route-level splitting is not enough here.** `App` renders the game shell itself, and the world (Konva) is always drawn behind the panels (057): no route owns them. So two `React.lazy` boundaries complete the split:
+  - `App` loads `ui/shell/world-layout.tsx` (HUD, dock, chat, tutorial) once a session exists;
+  - `WorldLayout` loads `modules/map/world.tsx` (the map module and Konva). The HUD, dock and panels show while the map loads.
+- **Realtime listeners.** `useInitStoredToken` and the login registered every module's WebSocket listener from `modules/auth/hooks.ts`, which put all their translations in the entry. They moved to `modules/auth/realtime.ts`, imported when a session starts. The socket connects once they are registered, so no event is missed.
+
+### Chunks
+
+Sizes as Vite prints them (raw / gzip); the landing total is measured by the budget script.
+
+| Before | Raw | Gzip |
+| --- | --- | --- |
+| `index-*.js` (everything) | 1,640.11 kB | 476.50 kB |
+| `index-*.css` | 76.31 kB | 13.39 kB |
+
+| After | Content | Raw | Gzip |
+| --- | --- | --- | --- |
+| `index-*.js` (entry) | React, router, React Query, the API client, landing page, login, signup, route options | 462.86 kB | 141.93 kB |
+| `useNavigate-*.js` (preloaded) | router hooks shared with the lazy chunks | 14.15 kB | 5.32 kB |
+| `world-layout-*.js` | game shell: HUD, dock, panels, chat, tutorial, radio | 70.19 kB | 21.64 kB |
+| `world-*.js` | the world map module (044, 057) | 87.69 kB | 27.63 kB |
+| `terrain-*.js` | Konva, react-konva and the map layers; shared by the map and the admin world page | 311.46 kB | 95.31 kB |
+| `realtime-*.js` | WebSocket listeners of every module | 23.57 kB | 6.41 kB |
+| `index.lazy-*.js` (`/city/$cityId/base/`) | city dashboard | 16.01 kB | 4.40 kB |
+| `report.lazy-*.js`, `exchange.lazy-*.js`, `guilds.lazy-*.js`… | one chunk per screen or layout (26 player route files) | 0.3–40 kB each | 0.2–11 kB each |
+| `route.lazy-*.js` (`/admin`) | `AdminShell` | 3.16 kB | 0.92 kB |
+| `index.lazy-*.js` (`/admin/`) | system player observability | 23.45 kB | 6.56 kB |
+| `combat-simulator.lazy-*.js` | combat simulator | 14.36 kB | 4.82 kB |
+| `world-events.lazy-*.js`, `bug-reports.lazy-*.js`, `world.lazy-*.js`… | the other admin pages | 3.59–11.45 kB each | 1.35–3.40 kB each |
+| shared chunks (`lore-text-*.js`, `send-*.js`, `translations-*.js`…) | code shared by several screens, as Rolldown groups it | up to 71.13 kB | up to 23.59 kB |
+| **All JS** | 154 files | 1,705.69 kB | 554.79 kB |
+
+- **Konva** is only in `terrain-*.js`, which neither the entry, the game shell nor the dashboard imports. Nothing in the shell needs Konva: the minimap belongs to the map module.
+- **Admin** chunks are imported only by `/admin` routes. The idle prefetch below skips them.
+- **Vendor chunks:** no `manualChunks` / `codeSplitting` groups. Rolldown names a shared chunk after one of its modules (`terrain`, `lore-text`, `useNavigate`); naming them would not change what is cached.
+- **The chunk-size warning is gone.** The largest chunk is the entry, at 463 kB, under Vite's 500 kB limit.
+
+### Landing page
+
+The landing page and the login load **146.75 kB** of gzipped JavaScript (478.19 kB raw), under the 200 kB budget:
+- the entry (140.59 kB);
+- its four `modulepreload`s (`useNavigate`, `coordinates`, `number`, `search`: 5.81 kB);
+- the lazy `/_shared` layout (0.36 kB), which the router fetches for `/` even when logged out.
+
+The script gzips the files on disk with Node's default level, so its numbers are about 1 % below Vite's printout. It also loads `index-*.css` (13.39 kB gzip), which is not JavaScript and is unchanged.
+
+**Budget check:** `apps/web/scripts/bundle-budget.mjs`, run by `yarn workspace @eoneom/web budget`.
+- `yarn workspace @eoneom/web build` (CI web job, Docker build) now ends with it and fails above 200 kB.
+- It reads the entry and the `modulepreload`s of `dist/index.html`, then the `/_shared` layout and its static imports from Vite's manifest.
+- `build.manifest` is now on. `dist/.vite/manifest.json` ships in the image, but the server does not serve it: `express.static` ignores dot directories, checked with the server's Express.
+
+### Preloading
+
+- **Links:** `defaultPreload: 'intent'` loads a route's chunk when its link is hovered or focused (the dock, the HUD and every other router link).
+- **Login:** opening the login or signup form (`AuthUnauthenticated` `onLoginIntent`) calls `preloadGameShell`. So does a stored session, in parallel with the cities request. It loads:
+  - the game shell, the world and the realtime listeners;
+  - the routes from `/` to the dashboard (`/_shared`, `/city/$cityId`, `/city/$cityId/base/`).
+- **Map from the dock:** the map routes render nothing; the world is already loaded with the shell, so the « Carte » entry is instant.
+- **Idle prefetch:** once the game shell is mounted, `prefetchGameScreens` loads every non-admin route chunk when the browser is idle (`requestIdleCallback`, or after 2 s). It runs in production builds only.
+  - Navigation is then instant everywhere.
+  - A tab left open holds every screen, so a later deploy cannot break it (see Deploy risks).
+  - A logged-in player downloads the game shortly after the first screen, as before this push, but no longer before it.
+
+### Loading and errors
+
+- **Loading.** While a chunk loads, the shared 067 `Loading` shows:
+  - « Chargement du terminal… » for the game shell (and while the cities load);
+  - « Chargement de la carte… » for the world;
+  - « Chargement… » for a screen, through the router's `defaultPendingComponent`, after its default 1 s.
+- **A chunk that cannot be fetched** shows `ChunkErrorNotice` (`ui/lazy.tsx`, `role="alert"`): « Cet écran n'a pas pu être chargé. Une nouvelle version du jeu a sans doute été déployée : rechargez la page. » with « Recharger la page ».
+  - It shows in place: in the main panel for a screen, in the world area for the map, full page for the game shell.
+  - `isChunkLoadError` recognises the Chromium, Firefox and Safari messages, and Vite's « Unable to preload CSS ».
+  - Any other error keeps its current handling: the router's own error screen, or the next error boundary.
+- **TanStack Router workaround (`guardLazyRoutes`).** When a route's `.lazy()` import rejects, TanStack Router 1.168 leaves the whole page blank, with an unhandled rejection; a test reproduced it.
+  - `src/router.tsx` wraps every lazy loader: a failure resolves to a screen that throws the error, which the route's error boundary turns into the notice.
+  - The route stays marked as failed until the page is reloaded, which the notice asks for anyway.
+- **Realtime chunk.** If it fails, the socket connects anyway, so « Nouvelle version disponible » still learns of the deploy on reconnect.
+- **062 is unchanged.** `version.json`, `__EONEOM_BUILD_ID__` and the HUD banner work as before. The banner lives in the game shell, so it cannot cover a failed shell chunk; the notice does.
+
+### Deploy risks
+
+- **Open tabs after a deploy.** Before this push, a tab held the whole app in memory. Now a chunk not yet loaded is fetched by its hashed name, and a deploy replaces every file: the old name answers 404 (`/assets` never falls back to `index.html`). Mitigations:
+  - the idle prefetch loads every player screen a few seconds after the shell shows;
+  - `/assets` files are cached for a year (`immutable`), so a chunk loaded once comes back from the browser cache;
+  - a missing chunk shows the reload notice in place, never a blank page;
+  - `index.html` is `no-cache`, so the reload gets the new entry.
+- **What can still hit the notice:**
+  - an admin page not yet visited in a tab open across a deploy;
+  - a player tab opened in the seconds before a deploy, before its idle prefetch;
+  - a landing page open across a deploy, then a login. The game shell chunk is gone, so « Chargement du terminal… » turns into the notice.
+- **This push's own deploy.** Open tabs hold the old single bundle and fetch no chunk, so they keep working until the 062 banner reloads them.
+- **More requests.** 154 JavaScript files instead of 1. They are served over HTTP/2 by Caddy and cached for a year; most are fetched once, on idle.
+- **The budget can fail a build** (CI and Docker) when the landing page grows past 200 kB of gzipped JavaScript. That is the intent.
+
+### Deviations
+
+- **Shell and map lazy-loaded with the session, not with a route.** The world is behind every game screen (057), so « the map, loaded with the map route » means loaded with the game shell, in its own chunk.
+- **City dashboard.** It is its own chunk (the `/city/$cityId/base/` screen), preloaded with the shell, not inside the shell chunk.
+- **Realtime listeners** moved out of `modules/auth/hooks.ts` into a lazy module (above). The socket now connects a few milliseconds after the session starts.
+- **Idle prefetch** of every player screen goes further than « the next likely route ». It keeps navigation instant and protects open tabs across deploys.
+- **« Chargement du terminal… »** now uses the shared `Loading` (the 067 caption style) instead of amber body text. The text is the same.
+- **Errors that are not a missing chunk** keep TanStack's default error screen, so their display does not change.
+
+### Files
+
+- **New:**
+  - `src/ui/lazy.tsx`: `isChunkLoadError`, `ChunkErrorNotice`, `RouteError`, `LazyBoundary`, `guardLazyRoutes`;
+  - `src/ui/shell/preload.ts`: `preloadGameShell`, `prefetchGameScreens`, `whenIdle`;
+  - `src/modules/auth/realtime.ts`;
+  - `scripts/bundle-budget.mjs`;
+  - 35 `src/routes/**/*.lazy.tsx`.
+- **Changed:**
+  - `src/router.tsx`: preload, pending, error, lazy guard;
+  - `src/App.tsx`: lazy shell, preload;
+  - `src/ui/shell/world-layout.tsx`: lazy world, idle prefetch;
+  - `src/modules/auth/hooks.ts` and `unauthenticated.tsx`;
+  - 16 route files reduced to their search and redirects;
+  - `routeTree.gen.ts` (regenerated);
+  - `vite.config.ts` (`build.manifest`);
+  - `package.json` (`budget`, run by `build`).
+
+### Tests and checks
+
+**New tests**
+- `ui/lazy.test.tsx`:
+  - chunk errors recognised;
+  - the notice reloads;
+  - `LazyBoundary` shows « Chargement… », then the component, or the notice in place;
+  - other errors pass through;
+  - with a real router: a lazy route opens; a missing route chunk shows the notice inside the layout (without `guardLazyRoutes` the page went blank); any other failed import shows the router's error screen.
+- `ui/shell/preload.test.ts`:
+  - the login preloads the routes to the dashboard;
+  - the idle prefetch skips `/admin`;
+  - failed preloads are silent;
+  - `whenIdle` and its 2 s fallback.
+- `modules/auth/unauthenticated.test.tsx`: opening the login or signup form, or a `#connexion` link, starts the preload; the landing page alone does not.
+- `App.test.tsx`: a session starts loading the city dashboard.
+
+**Changed tests**
+- `App.test.tsx` waits for the lazy shell and world.
+- `auth-submit.test.tsx` waits for the socket.
+- `ui/catalogue/url.test.tsx` reads the search and redirects from `foo.tsx` and the screens from `foo.lazy.tsx`.
+
+**Results**
+- `yarn client:build && yarn build` passes; the budget prints 146.75 kB.
+- Server tests: 346 files, 2,375 passed, 2 skipped.
+- Web tests: 175 files, 1,089 passed, guard tests included.
+- Server `tsc`: 40 errors, unchanged.
+- Web `tsc`: 43 errors, the same list.
+- `yarn knip`: nothing reported.
+
+**Production preview** (`vite preview`, no game server): `index.html`, the entry, its preloads, `version.json` and lazy chunks (`world-layout`, `world`, `terrain`, `realtime`, `combat-simulator.lazy`, `route.lazy`) answer 200. The landing route requests:
+- the entry `index-*.js`;
+- the `modulepreload`s `useNavigate-*.js`, `coordinates-*.js`, `number-*.js` and `search-*.js`;
+- `index-*.css`;
+- then the `/_shared` layout `route.lazy-*.js`.

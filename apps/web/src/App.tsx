@@ -1,5 +1,5 @@
-import React, { useEffect, useRef } from 'react'
-import { Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
+import React, { lazy, useCallback, useEffect, useRef } from 'react'
+import { Outlet, useNavigate, useRouter, useRouterState } from '@tanstack/react-router'
 
 import { AuthUnauthenticated } from '#auth/unauthenticated'
 import { useAuth } from '#auth/context'
@@ -7,11 +7,19 @@ import { useClearInvalidSession, useInitStoredToken } from '#auth/hooks'
 import { isInvalidSessionError } from '#auth/session'
 import { useListCities } from '#city/hooks'
 import { useRestoreLocation } from '#location/restore'
+import { LazyBoundary } from '#ui/lazy'
 import { RadioStack } from '#ui/radio/stack'
-import { WorldLayout } from '#ui/shell/world-layout'
+import { Loading } from '#ui/state'
+import { loadWorldLayout, preloadGameShell } from '#ui/shell/preload'
+
+/** The game shell is its own chunk (slice 072 §5): the landing page and the login load without it. */
+const WorldLayout = lazy(() => loadWorldLayout().then(module => ({ default: module.WorldLayout })))
 
 /** Radio messages outside the game shell (login, operator console): bottom-left of the page. */
 const PAGE_RADIO_CLASS = 'fixed bottom-4 left-4 z-50 w-[30rem] max-w-[calc(100%-2rem)]'
+
+const TERMINAL_LOADING_LABEL = 'Chargement du terminal…'
+const TERMINAL_LOADING_CLASS = 'flex min-h-screen items-center justify-center'
 
 const App: React.FC = () => {
   useInitStoredToken()
@@ -26,6 +34,13 @@ const App: React.FC = () => {
   const { data: citiesData, error, isPending } = useListCities()
   useClearInvalidSession(error)
 
+  // The game shell and the dashboard load while the player logs in, or with the cities request of a stored session.
+  const router = useRouter()
+  const preloadShell = useCallback(() => preloadGameShell(router), [ router ])
+  useEffect(() => {
+    if (token) preloadShell()
+  }, [ token, preloadShell ])
+
   const sessionInvalid = error != null && isInvalidSessionError(error.message)
 
   // Login lands on the city dashboard with the map centred on the city (slice 057): `/` redirects there.
@@ -39,7 +54,7 @@ const App: React.FC = () => {
   if (!token || sessionInvalid) {
     return (
       <>
-        <AuthUnauthenticated />
+        <AuthUnauthenticated onLoginIntent={preloadShell} />
         <RadioStack className={PAGE_RADIO_CLASS} />
       </>
     )
@@ -56,15 +71,15 @@ const App: React.FC = () => {
   }
 
   if (isPending || !citiesData?.cities.length) {
-    return (
-      <div className="flex min-h-screen items-center justify-center text-amber">
-        Chargement du terminal…
-      </div>
-    )
+    return <Loading label={TERMINAL_LOADING_LABEL} className={TERMINAL_LOADING_CLASS} />
   }
 
   // Game shell (slice 057): HUD, dock, the world behind the panels, radio, chat.
-  return <WorldLayout />
+  return (
+    <LazyBoundary label={TERMINAL_LOADING_LABEL} className={TERMINAL_LOADING_CLASS}>
+      <WorldLayout />
+    </LazyBoundary>
+  )
 }
 
 export default App
