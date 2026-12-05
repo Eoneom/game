@@ -11,66 +11,66 @@
 import { createFileRoute } from '@tanstack/react-router'
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as RankingRouteImport } from './routes/ranking'
-import { Route as ObjectivesRouteImport } from './routes/objectives'
-import { Route as JournalRouteImport } from './routes/journal'
 import { Route as ExchangeRouteImport } from './routes/exchange'
+import { Route as JournalRouteImport } from './routes/journal'
+import { Route as ObjectivesRouteImport } from './routes/objectives'
+import { Route as RankingRouteImport } from './routes/ranking'
 import { Route as SharedIndexRouteImport } from './routes/_shared/index'
-import { Route as InboxReportRouteImport } from './routes/inbox/report'
-import { Route as InboxMailRouteImport } from './routes/inbox/mail'
-import { Route as AdminSystemPlayersRouteImport } from './routes/admin/system-players'
-import { Route as AdminBugReportsRouteImport } from './routes/admin/bug-reports'
 import { Route as SharedReportRouteImport } from './routes/_shared/report'
+import { Route as AdminBugReportsRouteImport } from './routes/admin/bug-reports'
+import { Route as AdminSystemPlayersRouteImport } from './routes/admin/system-players'
+import { Route as InboxMailRouteImport } from './routes/inbox/mail'
+import { Route as InboxReportRouteImport } from './routes/inbox/report'
 import { Route as CityCityIdIndexRouteImport } from './routes/city/$cityId/index'
-import { Route as OutpostOutpostIdTroopRouteImport } from './routes/outpost/$outpostId/troop'
-import { Route as OutpostOutpostIdMapRouteImport } from './routes/outpost/$outpostId/map'
-import { Route as CityCityIdTroopRouteImport } from './routes/city/$cityId/troop'
-import { Route as CityCityIdTechnologyRouteImport } from './routes/city/$cityId/technology'
-import { Route as CityCityIdMapRouteImport } from './routes/city/$cityId/map'
 import { Route as CityCityIdBuildingRouteImport } from './routes/city/$cityId/building'
-import { Route as OutpostOutpostIdMovementRouteRouteImport } from './routes/outpost/$outpostId/movement/route'
+import { Route as CityCityIdMapRouteImport } from './routes/city/$cityId/map'
 import { Route as CityCityIdMovementRouteRouteImport } from './routes/city/$cityId/movement/route'
-import { Route as CityCityIdWorldIndexRouteImport } from './routes/city/$cityId/world/index'
-import { Route as OutpostOutpostIdWorldMapRouteImport } from './routes/outpost/$outpostId/world/map'
-import { Route as OutpostOutpostIdMovementMovementIdRouteImport } from './routes/outpost/$outpostId/movement/$movementId'
-import { Route as CityCityIdWorldMapRouteImport } from './routes/city/$cityId/world/map'
-import { Route as CityCityIdMovementMovementIdRouteImport } from './routes/city/$cityId/movement/$movementId'
-import { Route as CityCityIdBaseTroopRouteImport } from './routes/city/$cityId/base/troop'
-import { Route as CityCityIdBaseTechnologyRouteImport } from './routes/city/$cityId/base/technology'
-import { Route as CityCityIdBaseDefenseRouteImport } from './routes/city/$cityId/base/defense'
+import { Route as CityCityIdTechnologyRouteImport } from './routes/city/$cityId/technology'
+import { Route as CityCityIdTroopRouteImport } from './routes/city/$cityId/troop'
+import { Route as OutpostOutpostIdMapRouteImport } from './routes/outpost/$outpostId/map'
+import { Route as OutpostOutpostIdMovementRouteRouteImport } from './routes/outpost/$outpostId/movement/route'
+import { Route as OutpostOutpostIdTroopRouteImport } from './routes/outpost/$outpostId/troop'
 import { Route as CityCityIdBaseBuildingRouteImport } from './routes/city/$cityId/base/building'
-import { Route as OutpostOutpostIdWorldMovementRouteRouteImport } from './routes/outpost/$outpostId/world/movement/route'
+import { Route as CityCityIdBaseDefenseRouteImport } from './routes/city/$cityId/base/defense'
+import { Route as CityCityIdBaseTechnologyRouteImport } from './routes/city/$cityId/base/technology'
+import { Route as CityCityIdBaseTroopRouteImport } from './routes/city/$cityId/base/troop'
+import { Route as CityCityIdMovementMovementIdRouteImport } from './routes/city/$cityId/movement/$movementId'
+import { Route as CityCityIdWorldIndexRouteImport } from './routes/city/$cityId/world/index'
+import { Route as CityCityIdWorldMapRouteImport } from './routes/city/$cityId/world/map'
 import { Route as CityCityIdWorldMovementRouteRouteImport } from './routes/city/$cityId/world/movement/route'
-import { Route as OutpostOutpostIdWorldMovementSendRouteImport } from './routes/outpost/$outpostId/world/movement/send'
-import { Route as OutpostOutpostIdWorldMovementMovementIdRouteImport } from './routes/outpost/$outpostId/world/movement/$movementId'
-import { Route as CityCityIdWorldMovementSendRouteImport } from './routes/city/$cityId/world/movement/send'
+import { Route as OutpostOutpostIdMovementMovementIdRouteImport } from './routes/outpost/$outpostId/movement/$movementId'
+import { Route as OutpostOutpostIdWorldMapRouteImport } from './routes/outpost/$outpostId/world/map'
+import { Route as OutpostOutpostIdWorldMovementRouteRouteImport } from './routes/outpost/$outpostId/world/movement/route'
 import { Route as CityCityIdWorldMovementMovementIdRouteImport } from './routes/city/$cityId/world/movement/$movementId'
+import { Route as CityCityIdWorldMovementSendRouteImport } from './routes/city/$cityId/world/movement/send'
+import { Route as OutpostOutpostIdWorldMovementMovementIdRouteImport } from './routes/outpost/$outpostId/world/movement/$movementId'
+import { Route as OutpostOutpostIdWorldMovementSendRouteImport } from './routes/outpost/$outpostId/world/movement/send'
 
-const GuildsLazyRouteImport = createFileRoute('/guilds')()
-const EventsLazyRouteImport = createFileRoute('/events')()
-const AdminRouteLazyRouteImport = createFileRoute('/admin')()
 const SharedRouteLazyRouteImport = createFileRoute('/_shared')()
-const AllianceIndexLazyRouteImport = createFileRoute('/alliance/')()
+const AdminRouteLazyRouteImport = createFileRoute('/admin')()
+const EventsLazyRouteImport = createFileRoute('/events')()
+const GuildsLazyRouteImport = createFileRoute('/guilds')()
 const AdminIndexLazyRouteImport = createFileRoute('/admin/')()
-const PlayerPlayerIdLazyRouteImport = createFileRoute('/player/$playerId')()
-const ExpeditionSiteEventIdLazyRouteImport = createFileRoute(
-  '/expedition/$siteEventId',
+const AdminCombatSimulatorLazyRouteImport = createFileRoute(
+  '/admin/combat-simulator',
 )()
+const AdminGuildsLazyRouteImport = createFileRoute('/admin/guilds')()
+const AdminObjectivesLazyRouteImport = createFileRoute('/admin/objectives')()
+const AdminRelicsLazyRouteImport = createFileRoute('/admin/relics')()
+const AdminWorldLazyRouteImport = createFileRoute('/admin/world')()
+const AdminWorldEventsLazyRouteImport = createFileRoute('/admin/world-events')()
+const AllianceIndexLazyRouteImport = createFileRoute('/alliance/')()
 const AllianceAllianceIdLazyRouteImport = createFileRoute(
   '/alliance/$allianceId',
 )()
-const AdminWorldEventsLazyRouteImport = createFileRoute('/admin/world-events')()
-const AdminWorldLazyRouteImport = createFileRoute('/admin/world')()
-const AdminRelicsLazyRouteImport = createFileRoute('/admin/relics')()
-const AdminObjectivesLazyRouteImport = createFileRoute('/admin/objectives')()
-const AdminGuildsLazyRouteImport = createFileRoute('/admin/guilds')()
-const AdminCombatSimulatorLazyRouteImport = createFileRoute(
-  '/admin/combat-simulator',
+const CityCityIdRouteLazyRouteImport = createFileRoute('/city/$cityId')()
+const ExpeditionSiteEventIdLazyRouteImport = createFileRoute(
+  '/expedition/$siteEventId',
 )()
 const OutpostOutpostIdRouteLazyRouteImport = createFileRoute(
   '/outpost/$outpostId',
 )()
-const CityCityIdRouteLazyRouteImport = createFileRoute('/city/$cityId')()
+const PlayerPlayerIdLazyRouteImport = createFileRoute('/player/$playerId')()
 const OutpostOutpostIdIndexLazyRouteImport = createFileRoute(
   '/outpost/$outpostId/',
 )()
@@ -78,45 +78,109 @@ const CityCityIdBaseIndexLazyRouteImport = createFileRoute(
   '/city/$cityId/base/',
 )()
 
-const GuildsLazyRoute = GuildsLazyRouteImport.update({
-  id: '/guilds',
-  path: '/guilds',
+const SharedRouteLazyRoute = SharedRouteLazyRouteImport.update({
+  id: '/_shared',
   getParentRoute: () => rootRouteImport,
-} as any).lazy(() => import('./routes/guilds.lazy').then((d) => d.Route))
-const EventsLazyRoute = EventsLazyRouteImport.update({
-  id: '/events',
-  path: '/events',
-  getParentRoute: () => rootRouteImport,
-} as any).lazy(() => import('./routes/events.lazy').then((d) => d.Route))
+} as any).lazy(() => import('./routes/_shared/route.lazy').then((d) => d.Route))
 const AdminRouteLazyRoute = AdminRouteLazyRouteImport.update({
   id: '/admin',
   path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any).lazy(() => import('./routes/admin/route.lazy').then((d) => d.Route))
-const SharedRouteLazyRoute = SharedRouteLazyRouteImport.update({
-  id: '/_shared',
+const EventsLazyRoute = EventsLazyRouteImport.update({
+  id: '/events',
+  path: '/events',
   getParentRoute: () => rootRouteImport,
-} as any).lazy(() => import('./routes/_shared/route.lazy').then((d) => d.Route))
-const RankingRoute = RankingRouteImport.update({
-  id: '/ranking',
-  path: '/ranking',
-  getParentRoute: () => rootRouteImport,
-} as any).lazy(() => import('./routes/ranking.lazy').then((d) => d.Route))
-const ObjectivesRoute = ObjectivesRouteImport.update({
-  id: '/objectives',
-  path: '/objectives',
-  getParentRoute: () => rootRouteImport,
-} as any).lazy(() => import('./routes/objectives.lazy').then((d) => d.Route))
-const JournalRoute = JournalRouteImport.update({
-  id: '/journal',
-  path: '/journal',
-  getParentRoute: () => rootRouteImport,
-} as any).lazy(() => import('./routes/journal.lazy').then((d) => d.Route))
+} as any).lazy(() => import('./routes/events.lazy').then((d) => d.Route))
 const ExchangeRoute = ExchangeRouteImport.update({
   id: '/exchange',
   path: '/exchange',
   getParentRoute: () => rootRouteImport,
 } as any).lazy(() => import('./routes/exchange.lazy').then((d) => d.Route))
+const GuildsLazyRoute = GuildsLazyRouteImport.update({
+  id: '/guilds',
+  path: '/guilds',
+  getParentRoute: () => rootRouteImport,
+} as any).lazy(() => import('./routes/guilds.lazy').then((d) => d.Route))
+const JournalRoute = JournalRouteImport.update({
+  id: '/journal',
+  path: '/journal',
+  getParentRoute: () => rootRouteImport,
+} as any).lazy(() => import('./routes/journal.lazy').then((d) => d.Route))
+const ObjectivesRoute = ObjectivesRouteImport.update({
+  id: '/objectives',
+  path: '/objectives',
+  getParentRoute: () => rootRouteImport,
+} as any).lazy(() => import('./routes/objectives.lazy').then((d) => d.Route))
+const RankingRoute = RankingRouteImport.update({
+  id: '/ranking',
+  path: '/ranking',
+  getParentRoute: () => rootRouteImport,
+} as any).lazy(() => import('./routes/ranking.lazy').then((d) => d.Route))
+const SharedIndexRoute = SharedIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => SharedRouteLazyRoute,
+} as any)
+const SharedReportRoute = SharedReportRouteImport.update({
+  id: '/report',
+  path: '/report',
+  getParentRoute: () => SharedRouteLazyRoute,
+} as any)
+const AdminIndexLazyRoute = AdminIndexLazyRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminRouteLazyRoute,
+} as any).lazy(() => import('./routes/admin/index.lazy').then((d) => d.Route))
+const AdminBugReportsRoute = AdminBugReportsRouteImport.update({
+  id: '/bug-reports',
+  path: '/bug-reports',
+  getParentRoute: () => AdminRouteLazyRoute,
+} as any).lazy(() =>
+  import('./routes/admin/bug-reports.lazy').then((d) => d.Route),
+)
+const AdminCombatSimulatorLazyRoute =
+  AdminCombatSimulatorLazyRouteImport.update({
+    id: '/combat-simulator',
+    path: '/combat-simulator',
+    getParentRoute: () => AdminRouteLazyRoute,
+  } as any).lazy(() =>
+    import('./routes/admin/combat-simulator.lazy').then((d) => d.Route),
+  )
+const AdminGuildsLazyRoute = AdminGuildsLazyRouteImport.update({
+  id: '/guilds',
+  path: '/guilds',
+  getParentRoute: () => AdminRouteLazyRoute,
+} as any).lazy(() => import('./routes/admin/guilds.lazy').then((d) => d.Route))
+const AdminObjectivesLazyRoute = AdminObjectivesLazyRouteImport.update({
+  id: '/objectives',
+  path: '/objectives',
+  getParentRoute: () => AdminRouteLazyRoute,
+} as any).lazy(() =>
+  import('./routes/admin/objectives.lazy').then((d) => d.Route),
+)
+const AdminRelicsLazyRoute = AdminRelicsLazyRouteImport.update({
+  id: '/relics',
+  path: '/relics',
+  getParentRoute: () => AdminRouteLazyRoute,
+} as any).lazy(() => import('./routes/admin/relics.lazy').then((d) => d.Route))
+const AdminSystemPlayersRoute = AdminSystemPlayersRouteImport.update({
+  id: '/system-players',
+  path: '/system-players',
+  getParentRoute: () => AdminRouteLazyRoute,
+} as any)
+const AdminWorldLazyRoute = AdminWorldLazyRouteImport.update({
+  id: '/world',
+  path: '/world',
+  getParentRoute: () => AdminRouteLazyRoute,
+} as any).lazy(() => import('./routes/admin/world.lazy').then((d) => d.Route))
+const AdminWorldEventsLazyRoute = AdminWorldEventsLazyRouteImport.update({
+  id: '/world-events',
+  path: '/world-events',
+  getParentRoute: () => AdminRouteLazyRoute,
+} as any).lazy(() =>
+  import('./routes/admin/world-events.lazy').then((d) => d.Route),
+)
 const AllianceIndexLazyRoute = AllianceIndexLazyRouteImport.update({
   id: '/alliance/',
   path: '/alliance/',
@@ -124,22 +188,19 @@ const AllianceIndexLazyRoute = AllianceIndexLazyRouteImport.update({
 } as any).lazy(() =>
   import('./routes/alliance/index.lazy').then((d) => d.Route),
 )
-const AdminIndexLazyRoute = AdminIndexLazyRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => AdminRouteLazyRoute,
-} as any).lazy(() => import('./routes/admin/index.lazy').then((d) => d.Route))
-const SharedIndexRoute = SharedIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => SharedRouteLazyRoute,
-} as any)
-const PlayerPlayerIdLazyRoute = PlayerPlayerIdLazyRouteImport.update({
-  id: '/player/$playerId',
-  path: '/player/$playerId',
+const AllianceAllianceIdLazyRoute = AllianceAllianceIdLazyRouteImport.update({
+  id: '/alliance/$allianceId',
+  path: '/alliance/$allianceId',
   getParentRoute: () => rootRouteImport,
 } as any).lazy(() =>
-  import('./routes/player/$playerId.lazy').then((d) => d.Route),
+  import('./routes/alliance/$allianceId.lazy').then((d) => d.Route),
+)
+const CityCityIdRouteLazyRoute = CityCityIdRouteLazyRouteImport.update({
+  id: '/city/$cityId',
+  path: '/city/$cityId',
+  getParentRoute: () => rootRouteImport,
+} as any).lazy(() =>
+  import('./routes/city/$cityId/route.lazy').then((d) => d.Route),
 )
 const ExpeditionSiteEventIdLazyRoute =
   ExpeditionSiteEventIdLazyRouteImport.update({
@@ -149,50 +210,16 @@ const ExpeditionSiteEventIdLazyRoute =
   } as any).lazy(() =>
     import('./routes/expedition/$siteEventId.lazy').then((d) => d.Route),
   )
-const AllianceAllianceIdLazyRoute = AllianceAllianceIdLazyRouteImport.update({
-  id: '/alliance/$allianceId',
-  path: '/alliance/$allianceId',
+const InboxMailRoute = InboxMailRouteImport.update({
+  id: '/inbox/mail',
+  path: '/inbox/mail',
   getParentRoute: () => rootRouteImport,
-} as any).lazy(() =>
-  import('./routes/alliance/$allianceId.lazy').then((d) => d.Route),
-)
-const AdminWorldEventsLazyRoute = AdminWorldEventsLazyRouteImport.update({
-  id: '/world-events',
-  path: '/world-events',
-  getParentRoute: () => AdminRouteLazyRoute,
-} as any).lazy(() =>
-  import('./routes/admin/world-events.lazy').then((d) => d.Route),
-)
-const AdminWorldLazyRoute = AdminWorldLazyRouteImport.update({
-  id: '/world',
-  path: '/world',
-  getParentRoute: () => AdminRouteLazyRoute,
-} as any).lazy(() => import('./routes/admin/world.lazy').then((d) => d.Route))
-const AdminRelicsLazyRoute = AdminRelicsLazyRouteImport.update({
-  id: '/relics',
-  path: '/relics',
-  getParentRoute: () => AdminRouteLazyRoute,
-} as any).lazy(() => import('./routes/admin/relics.lazy').then((d) => d.Route))
-const AdminObjectivesLazyRoute = AdminObjectivesLazyRouteImport.update({
-  id: '/objectives',
-  path: '/objectives',
-  getParentRoute: () => AdminRouteLazyRoute,
-} as any).lazy(() =>
-  import('./routes/admin/objectives.lazy').then((d) => d.Route),
-)
-const AdminGuildsLazyRoute = AdminGuildsLazyRouteImport.update({
-  id: '/guilds',
-  path: '/guilds',
-  getParentRoute: () => AdminRouteLazyRoute,
-} as any).lazy(() => import('./routes/admin/guilds.lazy').then((d) => d.Route))
-const AdminCombatSimulatorLazyRoute =
-  AdminCombatSimulatorLazyRouteImport.update({
-    id: '/combat-simulator',
-    path: '/combat-simulator',
-    getParentRoute: () => AdminRouteLazyRoute,
-  } as any).lazy(() =>
-    import('./routes/admin/combat-simulator.lazy').then((d) => d.Route),
-  )
+} as any).lazy(() => import('./routes/inbox/mail.lazy').then((d) => d.Route))
+const InboxReportRoute = InboxReportRouteImport.update({
+  id: '/inbox/report',
+  path: '/inbox/report',
+  getParentRoute: () => rootRouteImport,
+} as any).lazy(() => import('./routes/inbox/report.lazy').then((d) => d.Route))
 const OutpostOutpostIdRouteLazyRoute =
   OutpostOutpostIdRouteLazyRouteImport.update({
     id: '/outpost/$outpostId',
@@ -201,39 +228,42 @@ const OutpostOutpostIdRouteLazyRoute =
   } as any).lazy(() =>
     import('./routes/outpost/$outpostId/route.lazy').then((d) => d.Route),
   )
-const CityCityIdRouteLazyRoute = CityCityIdRouteLazyRouteImport.update({
-  id: '/city/$cityId',
-  path: '/city/$cityId',
+const PlayerPlayerIdLazyRoute = PlayerPlayerIdLazyRouteImport.update({
+  id: '/player/$playerId',
+  path: '/player/$playerId',
   getParentRoute: () => rootRouteImport,
 } as any).lazy(() =>
-  import('./routes/city/$cityId/route.lazy').then((d) => d.Route),
+  import('./routes/player/$playerId.lazy').then((d) => d.Route),
 )
-const InboxReportRoute = InboxReportRouteImport.update({
-  id: '/inbox/report',
-  path: '/inbox/report',
-  getParentRoute: () => rootRouteImport,
-} as any).lazy(() => import('./routes/inbox/report.lazy').then((d) => d.Route))
-const InboxMailRoute = InboxMailRouteImport.update({
-  id: '/inbox/mail',
-  path: '/inbox/mail',
-  getParentRoute: () => rootRouteImport,
-} as any).lazy(() => import('./routes/inbox/mail.lazy').then((d) => d.Route))
-const AdminSystemPlayersRoute = AdminSystemPlayersRouteImport.update({
-  id: '/system-players',
-  path: '/system-players',
-  getParentRoute: () => AdminRouteLazyRoute,
+const CityCityIdIndexRoute = CityCityIdIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => CityCityIdRouteLazyRoute,
 } as any)
-const AdminBugReportsRoute = AdminBugReportsRouteImport.update({
-  id: '/bug-reports',
-  path: '/bug-reports',
-  getParentRoute: () => AdminRouteLazyRoute,
-} as any).lazy(() =>
-  import('./routes/admin/bug-reports.lazy').then((d) => d.Route),
-)
-const SharedReportRoute = SharedReportRouteImport.update({
-  id: '/report',
-  path: '/report',
-  getParentRoute: () => SharedRouteLazyRoute,
+const CityCityIdBuildingRoute = CityCityIdBuildingRouteImport.update({
+  id: '/building',
+  path: '/building',
+  getParentRoute: () => CityCityIdRouteLazyRoute,
+} as any)
+const CityCityIdMapRoute = CityCityIdMapRouteImport.update({
+  id: '/map',
+  path: '/map',
+  getParentRoute: () => CityCityIdRouteLazyRoute,
+} as any)
+const CityCityIdMovementRouteRoute = CityCityIdMovementRouteRouteImport.update({
+  id: '/movement',
+  path: '/movement',
+  getParentRoute: () => CityCityIdRouteLazyRoute,
+} as any)
+const CityCityIdTechnologyRoute = CityCityIdTechnologyRouteImport.update({
+  id: '/technology',
+  path: '/technology',
+  getParentRoute: () => CityCityIdRouteLazyRoute,
+} as any)
+const CityCityIdTroopRoute = CityCityIdTroopRouteImport.update({
+  id: '/troop',
+  path: '/troop',
+  getParentRoute: () => CityCityIdRouteLazyRoute,
 } as any)
 const OutpostOutpostIdIndexLazyRoute =
   OutpostOutpostIdIndexLazyRouteImport.update({
@@ -243,42 +273,10 @@ const OutpostOutpostIdIndexLazyRoute =
   } as any).lazy(() =>
     import('./routes/outpost/$outpostId/index.lazy').then((d) => d.Route),
   )
-const CityCityIdIndexRoute = CityCityIdIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => CityCityIdRouteLazyRoute,
-} as any)
-const OutpostOutpostIdTroopRoute = OutpostOutpostIdTroopRouteImport.update({
-  id: '/troop',
-  path: '/troop',
-  getParentRoute: () => OutpostOutpostIdRouteLazyRoute,
-} as any).lazy(() =>
-  import('./routes/outpost/$outpostId/troop.lazy').then((d) => d.Route),
-)
 const OutpostOutpostIdMapRoute = OutpostOutpostIdMapRouteImport.update({
   id: '/map',
   path: '/map',
   getParentRoute: () => OutpostOutpostIdRouteLazyRoute,
-} as any)
-const CityCityIdTroopRoute = CityCityIdTroopRouteImport.update({
-  id: '/troop',
-  path: '/troop',
-  getParentRoute: () => CityCityIdRouteLazyRoute,
-} as any)
-const CityCityIdTechnologyRoute = CityCityIdTechnologyRouteImport.update({
-  id: '/technology',
-  path: '/technology',
-  getParentRoute: () => CityCityIdRouteLazyRoute,
-} as any)
-const CityCityIdMapRoute = CityCityIdMapRouteImport.update({
-  id: '/map',
-  path: '/map',
-  getParentRoute: () => CityCityIdRouteLazyRoute,
-} as any)
-const CityCityIdBuildingRoute = CityCityIdBuildingRouteImport.update({
-  id: '/building',
-  path: '/building',
-  getParentRoute: () => CityCityIdRouteLazyRoute,
 } as any)
 const OutpostOutpostIdMovementRouteRoute =
   OutpostOutpostIdMovementRouteRouteImport.update({
@@ -286,11 +284,13 @@ const OutpostOutpostIdMovementRouteRoute =
     path: '/movement',
     getParentRoute: () => OutpostOutpostIdRouteLazyRoute,
   } as any)
-const CityCityIdMovementRouteRoute = CityCityIdMovementRouteRouteImport.update({
-  id: '/movement',
-  path: '/movement',
-  getParentRoute: () => CityCityIdRouteLazyRoute,
-} as any)
+const OutpostOutpostIdTroopRoute = OutpostOutpostIdTroopRouteImport.update({
+  id: '/troop',
+  path: '/troop',
+  getParentRoute: () => OutpostOutpostIdRouteLazyRoute,
+} as any).lazy(() =>
+  import('./routes/outpost/$outpostId/troop.lazy').then((d) => d.Route),
+)
 const CityCityIdBaseIndexLazyRoute = CityCityIdBaseIndexLazyRouteImport.update({
   id: '/base/',
   path: '/base/',
@@ -298,40 +298,19 @@ const CityCityIdBaseIndexLazyRoute = CityCityIdBaseIndexLazyRouteImport.update({
 } as any).lazy(() =>
   import('./routes/city/$cityId/base/index.lazy').then((d) => d.Route),
 )
-const CityCityIdWorldIndexRoute = CityCityIdWorldIndexRouteImport.update({
-  id: '/world/',
-  path: '/world/',
-  getParentRoute: () => CityCityIdRouteLazyRoute,
-} as any)
-const OutpostOutpostIdWorldMapRoute =
-  OutpostOutpostIdWorldMapRouteImport.update({
-    id: '/world/map',
-    path: '/world/map',
-    getParentRoute: () => OutpostOutpostIdRouteLazyRoute,
-  } as any)
-const OutpostOutpostIdMovementMovementIdRoute =
-  OutpostOutpostIdMovementMovementIdRouteImport.update({
-    id: '/$movementId',
-    path: '/$movementId',
-    getParentRoute: () => OutpostOutpostIdMovementRouteRoute,
-  } as any)
-const CityCityIdWorldMapRoute = CityCityIdWorldMapRouteImport.update({
-  id: '/world/map',
-  path: '/world/map',
-  getParentRoute: () => CityCityIdRouteLazyRoute,
-} as any)
-const CityCityIdMovementMovementIdRoute =
-  CityCityIdMovementMovementIdRouteImport.update({
-    id: '/$movementId',
-    path: '/$movementId',
-    getParentRoute: () => CityCityIdMovementRouteRoute,
-  } as any)
-const CityCityIdBaseTroopRoute = CityCityIdBaseTroopRouteImport.update({
-  id: '/base/troop',
-  path: '/base/troop',
+const CityCityIdBaseBuildingRoute = CityCityIdBaseBuildingRouteImport.update({
+  id: '/base/building',
+  path: '/base/building',
   getParentRoute: () => CityCityIdRouteLazyRoute,
 } as any).lazy(() =>
-  import('./routes/city/$cityId/base/troop.lazy').then((d) => d.Route),
+  import('./routes/city/$cityId/base/building.lazy').then((d) => d.Route),
+)
+const CityCityIdBaseDefenseRoute = CityCityIdBaseDefenseRouteImport.update({
+  id: '/base/defense',
+  path: '/base/defense',
+  getParentRoute: () => CityCityIdRouteLazyRoute,
+} as any).lazy(() =>
+  import('./routes/city/$cityId/base/defense.lazy').then((d) => d.Route),
 )
 const CityCityIdBaseTechnologyRoute =
   CityCityIdBaseTechnologyRouteImport.update({
@@ -341,30 +320,29 @@ const CityCityIdBaseTechnologyRoute =
   } as any).lazy(() =>
     import('./routes/city/$cityId/base/technology.lazy').then((d) => d.Route),
   )
-const CityCityIdBaseDefenseRoute = CityCityIdBaseDefenseRouteImport.update({
-  id: '/base/defense',
-  path: '/base/defense',
+const CityCityIdBaseTroopRoute = CityCityIdBaseTroopRouteImport.update({
+  id: '/base/troop',
+  path: '/base/troop',
   getParentRoute: () => CityCityIdRouteLazyRoute,
 } as any).lazy(() =>
-  import('./routes/city/$cityId/base/defense.lazy').then((d) => d.Route),
+  import('./routes/city/$cityId/base/troop.lazy').then((d) => d.Route),
 )
-const CityCityIdBaseBuildingRoute = CityCityIdBaseBuildingRouteImport.update({
-  id: '/base/building',
-  path: '/base/building',
+const CityCityIdMovementMovementIdRoute =
+  CityCityIdMovementMovementIdRouteImport.update({
+    id: '/$movementId',
+    path: '/$movementId',
+    getParentRoute: () => CityCityIdMovementRouteRoute,
+  } as any)
+const CityCityIdWorldIndexRoute = CityCityIdWorldIndexRouteImport.update({
+  id: '/world/',
+  path: '/world/',
   getParentRoute: () => CityCityIdRouteLazyRoute,
-} as any).lazy(() =>
-  import('./routes/city/$cityId/base/building.lazy').then((d) => d.Route),
-)
-const OutpostOutpostIdWorldMovementRouteRoute =
-  OutpostOutpostIdWorldMovementRouteRouteImport.update({
-    id: '/world/movement',
-    path: '/world/movement',
-    getParentRoute: () => OutpostOutpostIdRouteLazyRoute,
-  } as any).lazy(() =>
-    import('./routes/outpost/$outpostId/world/movement/route.lazy').then(
-      (d) => d.Route,
-    ),
-  )
+} as any)
+const CityCityIdWorldMapRoute = CityCityIdWorldMapRouteImport.update({
+  id: '/world/map',
+  path: '/world/map',
+  getParentRoute: () => CityCityIdRouteLazyRoute,
+} as any)
 const CityCityIdWorldMovementRouteRoute =
   CityCityIdWorldMovementRouteRouteImport.update({
     id: '/world/movement',
@@ -375,21 +353,33 @@ const CityCityIdWorldMovementRouteRoute =
       (d) => d.Route,
     ),
   )
-const OutpostOutpostIdWorldMovementSendRoute =
-  OutpostOutpostIdWorldMovementSendRouteImport.update({
-    id: '/send',
-    path: '/send',
-    getParentRoute: () => OutpostOutpostIdWorldMovementRouteRoute,
+const OutpostOutpostIdMovementMovementIdRoute =
+  OutpostOutpostIdMovementMovementIdRouteImport.update({
+    id: '/$movementId',
+    path: '/$movementId',
+    getParentRoute: () => OutpostOutpostIdMovementRouteRoute,
+  } as any)
+const OutpostOutpostIdWorldMapRoute =
+  OutpostOutpostIdWorldMapRouteImport.update({
+    id: '/world/map',
+    path: '/world/map',
+    getParentRoute: () => OutpostOutpostIdRouteLazyRoute,
+  } as any)
+const OutpostOutpostIdWorldMovementRouteRoute =
+  OutpostOutpostIdWorldMovementRouteRouteImport.update({
+    id: '/world/movement',
+    path: '/world/movement',
+    getParentRoute: () => OutpostOutpostIdRouteLazyRoute,
   } as any).lazy(() =>
-    import('./routes/outpost/$outpostId/world/movement/send.lazy').then(
+    import('./routes/outpost/$outpostId/world/movement/route.lazy').then(
       (d) => d.Route,
     ),
   )
-const OutpostOutpostIdWorldMovementMovementIdRoute =
-  OutpostOutpostIdWorldMovementMovementIdRouteImport.update({
+const CityCityIdWorldMovementMovementIdRoute =
+  CityCityIdWorldMovementMovementIdRouteImport.update({
     id: '/$movementId',
     path: '/$movementId',
-    getParentRoute: () => OutpostOutpostIdWorldMovementRouteRoute,
+    getParentRoute: () => CityCityIdWorldMovementRouteRoute,
   } as any)
 const CityCityIdWorldMovementSendRoute =
   CityCityIdWorldMovementSendRouteImport.update({
@@ -401,12 +391,22 @@ const CityCityIdWorldMovementSendRoute =
       (d) => d.Route,
     ),
   )
-const CityCityIdWorldMovementMovementIdRoute =
-  CityCityIdWorldMovementMovementIdRouteImport.update({
+const OutpostOutpostIdWorldMovementMovementIdRoute =
+  OutpostOutpostIdWorldMovementMovementIdRouteImport.update({
     id: '/$movementId',
     path: '/$movementId',
-    getParentRoute: () => CityCityIdWorldMovementRouteRoute,
+    getParentRoute: () => OutpostOutpostIdWorldMovementRouteRoute,
   } as any)
+const OutpostOutpostIdWorldMovementSendRoute =
+  OutpostOutpostIdWorldMovementSendRouteImport.update({
+    id: '/send',
+    path: '/send',
+    getParentRoute: () => OutpostOutpostIdWorldMovementRouteRoute,
+  } as any).lazy(() =>
+    import('./routes/outpost/$outpostId/world/movement/send.lazy').then(
+      (d) => d.Route,
+    ),
+  )
 
 export interface FileRoutesByFullPath {
   '/exchange': typeof ExchangeRoute
@@ -753,18 +753,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/guilds': {
-      id: '/guilds'
-      path: '/guilds'
-      fullPath: '/guilds'
-      preLoaderRoute: typeof GuildsLazyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/events': {
-      id: '/events'
-      path: '/events'
-      fullPath: '/events'
-      preLoaderRoute: typeof EventsLazyRouteImport
+    '/_shared': {
+      id: '/_shared'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof SharedRouteLazyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin': {
@@ -774,32 +767,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminRouteLazyRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_shared': {
-      id: '/_shared'
-      path: ''
-      fullPath: '/'
-      preLoaderRoute: typeof SharedRouteLazyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/ranking': {
-      id: '/ranking'
-      path: '/ranking'
-      fullPath: '/ranking'
-      preLoaderRoute: typeof RankingRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/objectives': {
-      id: '/objectives'
-      path: '/objectives'
-      fullPath: '/objectives'
-      preLoaderRoute: typeof ObjectivesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/journal': {
-      id: '/journal'
-      path: '/journal'
-      fullPath: '/journal'
-      preLoaderRoute: typeof JournalRouteImport
+    '/events': {
+      id: '/events'
+      path: '/events'
+      fullPath: '/events'
+      preLoaderRoute: typeof EventsLazyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/exchange': {
@@ -809,19 +781,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ExchangeRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/alliance/': {
-      id: '/alliance/'
-      path: '/alliance'
-      fullPath: '/alliance/'
-      preLoaderRoute: typeof AllianceIndexLazyRouteImport
+    '/guilds': {
+      id: '/guilds'
+      path: '/guilds'
+      fullPath: '/guilds'
+      preLoaderRoute: typeof GuildsLazyRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/admin/': {
-      id: '/admin/'
-      path: '/'
-      fullPath: '/admin/'
-      preLoaderRoute: typeof AdminIndexLazyRouteImport
-      parentRoute: typeof AdminRouteLazyRoute
+    '/journal': {
+      id: '/journal'
+      path: '/journal'
+      fullPath: '/journal'
+      preLoaderRoute: typeof JournalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/objectives': {
+      id: '/objectives'
+      path: '/objectives'
+      fullPath: '/objectives'
+      preLoaderRoute: typeof ObjectivesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ranking': {
+      id: '/ranking'
+      path: '/ranking'
+      fullPath: '/ranking'
+      preLoaderRoute: typeof RankingRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_shared/': {
       id: '/_shared/'
@@ -830,102 +816,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SharedIndexRouteImport
       parentRoute: typeof SharedRouteLazyRoute
     }
-    '/player/$playerId': {
-      id: '/player/$playerId'
-      path: '/player/$playerId'
-      fullPath: '/player/$playerId'
-      preLoaderRoute: typeof PlayerPlayerIdLazyRouteImport
-      parentRoute: typeof rootRouteImport
+    '/_shared/report': {
+      id: '/_shared/report'
+      path: '/report'
+      fullPath: '/report'
+      preLoaderRoute: typeof SharedReportRouteImport
+      parentRoute: typeof SharedRouteLazyRoute
     }
-    '/expedition/$siteEventId': {
-      id: '/expedition/$siteEventId'
-      path: '/expedition/$siteEventId'
-      fullPath: '/expedition/$siteEventId'
-      preLoaderRoute: typeof ExpeditionSiteEventIdLazyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/alliance/$allianceId': {
-      id: '/alliance/$allianceId'
-      path: '/alliance/$allianceId'
-      fullPath: '/alliance/$allianceId'
-      preLoaderRoute: typeof AllianceAllianceIdLazyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin/world-events': {
-      id: '/admin/world-events'
-      path: '/world-events'
-      fullPath: '/admin/world-events'
-      preLoaderRoute: typeof AdminWorldEventsLazyRouteImport
-      parentRoute: typeof AdminRouteLazyRoute
-    }
-    '/admin/world': {
-      id: '/admin/world'
-      path: '/world'
-      fullPath: '/admin/world'
-      preLoaderRoute: typeof AdminWorldLazyRouteImport
-      parentRoute: typeof AdminRouteLazyRoute
-    }
-    '/admin/relics': {
-      id: '/admin/relics'
-      path: '/relics'
-      fullPath: '/admin/relics'
-      preLoaderRoute: typeof AdminRelicsLazyRouteImport
-      parentRoute: typeof AdminRouteLazyRoute
-    }
-    '/admin/objectives': {
-      id: '/admin/objectives'
-      path: '/objectives'
-      fullPath: '/admin/objectives'
-      preLoaderRoute: typeof AdminObjectivesLazyRouteImport
-      parentRoute: typeof AdminRouteLazyRoute
-    }
-    '/admin/guilds': {
-      id: '/admin/guilds'
-      path: '/guilds'
-      fullPath: '/admin/guilds'
-      preLoaderRoute: typeof AdminGuildsLazyRouteImport
-      parentRoute: typeof AdminRouteLazyRoute
-    }
-    '/admin/combat-simulator': {
-      id: '/admin/combat-simulator'
-      path: '/combat-simulator'
-      fullPath: '/admin/combat-simulator'
-      preLoaderRoute: typeof AdminCombatSimulatorLazyRouteImport
-      parentRoute: typeof AdminRouteLazyRoute
-    }
-    '/outpost/$outpostId': {
-      id: '/outpost/$outpostId'
-      path: '/outpost/$outpostId'
-      fullPath: '/outpost/$outpostId'
-      preLoaderRoute: typeof OutpostOutpostIdRouteLazyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/city/$cityId': {
-      id: '/city/$cityId'
-      path: '/city/$cityId'
-      fullPath: '/city/$cityId'
-      preLoaderRoute: typeof CityCityIdRouteLazyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/inbox/report': {
-      id: '/inbox/report'
-      path: '/inbox/report'
-      fullPath: '/inbox/report'
-      preLoaderRoute: typeof InboxReportRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/inbox/mail': {
-      id: '/inbox/mail'
-      path: '/inbox/mail'
-      fullPath: '/inbox/mail'
-      preLoaderRoute: typeof InboxMailRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin/system-players': {
-      id: '/admin/system-players'
-      path: '/system-players'
-      fullPath: '/admin/system-players'
-      preLoaderRoute: typeof AdminSystemPlayersRouteImport
+    '/admin/': {
+      id: '/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexLazyRouteImport
       parentRoute: typeof AdminRouteLazyRoute
     }
     '/admin/bug-reports': {
@@ -935,60 +837,116 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminBugReportsRouteImport
       parentRoute: typeof AdminRouteLazyRoute
     }
-    '/_shared/report': {
-      id: '/_shared/report'
-      path: '/report'
-      fullPath: '/report'
-      preLoaderRoute: typeof SharedReportRouteImport
-      parentRoute: typeof SharedRouteLazyRoute
+    '/admin/combat-simulator': {
+      id: '/admin/combat-simulator'
+      path: '/combat-simulator'
+      fullPath: '/admin/combat-simulator'
+      preLoaderRoute: typeof AdminCombatSimulatorLazyRouteImport
+      parentRoute: typeof AdminRouteLazyRoute
     }
-    '/outpost/$outpostId/': {
-      id: '/outpost/$outpostId/'
-      path: '/'
-      fullPath: '/outpost/$outpostId/'
-      preLoaderRoute: typeof OutpostOutpostIdIndexLazyRouteImport
-      parentRoute: typeof OutpostOutpostIdRouteLazyRoute
+    '/admin/guilds': {
+      id: '/admin/guilds'
+      path: '/guilds'
+      fullPath: '/admin/guilds'
+      preLoaderRoute: typeof AdminGuildsLazyRouteImport
+      parentRoute: typeof AdminRouteLazyRoute
+    }
+    '/admin/objectives': {
+      id: '/admin/objectives'
+      path: '/objectives'
+      fullPath: '/admin/objectives'
+      preLoaderRoute: typeof AdminObjectivesLazyRouteImport
+      parentRoute: typeof AdminRouteLazyRoute
+    }
+    '/admin/relics': {
+      id: '/admin/relics'
+      path: '/relics'
+      fullPath: '/admin/relics'
+      preLoaderRoute: typeof AdminRelicsLazyRouteImport
+      parentRoute: typeof AdminRouteLazyRoute
+    }
+    '/admin/system-players': {
+      id: '/admin/system-players'
+      path: '/system-players'
+      fullPath: '/admin/system-players'
+      preLoaderRoute: typeof AdminSystemPlayersRouteImport
+      parentRoute: typeof AdminRouteLazyRoute
+    }
+    '/admin/world': {
+      id: '/admin/world'
+      path: '/world'
+      fullPath: '/admin/world'
+      preLoaderRoute: typeof AdminWorldLazyRouteImport
+      parentRoute: typeof AdminRouteLazyRoute
+    }
+    '/admin/world-events': {
+      id: '/admin/world-events'
+      path: '/world-events'
+      fullPath: '/admin/world-events'
+      preLoaderRoute: typeof AdminWorldEventsLazyRouteImport
+      parentRoute: typeof AdminRouteLazyRoute
+    }
+    '/alliance/': {
+      id: '/alliance/'
+      path: '/alliance'
+      fullPath: '/alliance/'
+      preLoaderRoute: typeof AllianceIndexLazyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/alliance/$allianceId': {
+      id: '/alliance/$allianceId'
+      path: '/alliance/$allianceId'
+      fullPath: '/alliance/$allianceId'
+      preLoaderRoute: typeof AllianceAllianceIdLazyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/city/$cityId': {
+      id: '/city/$cityId'
+      path: '/city/$cityId'
+      fullPath: '/city/$cityId'
+      preLoaderRoute: typeof CityCityIdRouteLazyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/expedition/$siteEventId': {
+      id: '/expedition/$siteEventId'
+      path: '/expedition/$siteEventId'
+      fullPath: '/expedition/$siteEventId'
+      preLoaderRoute: typeof ExpeditionSiteEventIdLazyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/inbox/mail': {
+      id: '/inbox/mail'
+      path: '/inbox/mail'
+      fullPath: '/inbox/mail'
+      preLoaderRoute: typeof InboxMailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/inbox/report': {
+      id: '/inbox/report'
+      path: '/inbox/report'
+      fullPath: '/inbox/report'
+      preLoaderRoute: typeof InboxReportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/outpost/$outpostId': {
+      id: '/outpost/$outpostId'
+      path: '/outpost/$outpostId'
+      fullPath: '/outpost/$outpostId'
+      preLoaderRoute: typeof OutpostOutpostIdRouteLazyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/player/$playerId': {
+      id: '/player/$playerId'
+      path: '/player/$playerId'
+      fullPath: '/player/$playerId'
+      preLoaderRoute: typeof PlayerPlayerIdLazyRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/city/$cityId/': {
       id: '/city/$cityId/'
       path: '/'
       fullPath: '/city/$cityId/'
       preLoaderRoute: typeof CityCityIdIndexRouteImport
-      parentRoute: typeof CityCityIdRouteLazyRoute
-    }
-    '/outpost/$outpostId/troop': {
-      id: '/outpost/$outpostId/troop'
-      path: '/troop'
-      fullPath: '/outpost/$outpostId/troop'
-      preLoaderRoute: typeof OutpostOutpostIdTroopRouteImport
-      parentRoute: typeof OutpostOutpostIdRouteLazyRoute
-    }
-    '/outpost/$outpostId/map': {
-      id: '/outpost/$outpostId/map'
-      path: '/map'
-      fullPath: '/outpost/$outpostId/map'
-      preLoaderRoute: typeof OutpostOutpostIdMapRouteImport
-      parentRoute: typeof OutpostOutpostIdRouteLazyRoute
-    }
-    '/city/$cityId/troop': {
-      id: '/city/$cityId/troop'
-      path: '/troop'
-      fullPath: '/city/$cityId/troop'
-      preLoaderRoute: typeof CityCityIdTroopRouteImport
-      parentRoute: typeof CityCityIdRouteLazyRoute
-    }
-    '/city/$cityId/technology': {
-      id: '/city/$cityId/technology'
-      path: '/technology'
-      fullPath: '/city/$cityId/technology'
-      preLoaderRoute: typeof CityCityIdTechnologyRouteImport
-      parentRoute: typeof CityCityIdRouteLazyRoute
-    }
-    '/city/$cityId/map': {
-      id: '/city/$cityId/map'
-      path: '/map'
-      fullPath: '/city/$cityId/map'
-      preLoaderRoute: typeof CityCityIdMapRouteImport
       parentRoute: typeof CityCityIdRouteLazyRoute
     }
     '/city/$cityId/building': {
@@ -998,12 +956,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CityCityIdBuildingRouteImport
       parentRoute: typeof CityCityIdRouteLazyRoute
     }
-    '/outpost/$outpostId/movement': {
-      id: '/outpost/$outpostId/movement'
-      path: '/movement'
-      fullPath: '/outpost/$outpostId/movement'
-      preLoaderRoute: typeof OutpostOutpostIdMovementRouteRouteImport
-      parentRoute: typeof OutpostOutpostIdRouteLazyRoute
+    '/city/$cityId/map': {
+      id: '/city/$cityId/map'
+      path: '/map'
+      fullPath: '/city/$cityId/map'
+      preLoaderRoute: typeof CityCityIdMapRouteImport
+      parentRoute: typeof CityCityIdRouteLazyRoute
     }
     '/city/$cityId/movement': {
       id: '/city/$cityId/movement'
@@ -1012,67 +970,53 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CityCityIdMovementRouteRouteImport
       parentRoute: typeof CityCityIdRouteLazyRoute
     }
+    '/city/$cityId/technology': {
+      id: '/city/$cityId/technology'
+      path: '/technology'
+      fullPath: '/city/$cityId/technology'
+      preLoaderRoute: typeof CityCityIdTechnologyRouteImport
+      parentRoute: typeof CityCityIdRouteLazyRoute
+    }
+    '/city/$cityId/troop': {
+      id: '/city/$cityId/troop'
+      path: '/troop'
+      fullPath: '/city/$cityId/troop'
+      preLoaderRoute: typeof CityCityIdTroopRouteImport
+      parentRoute: typeof CityCityIdRouteLazyRoute
+    }
+    '/outpost/$outpostId/': {
+      id: '/outpost/$outpostId/'
+      path: '/'
+      fullPath: '/outpost/$outpostId/'
+      preLoaderRoute: typeof OutpostOutpostIdIndexLazyRouteImport
+      parentRoute: typeof OutpostOutpostIdRouteLazyRoute
+    }
+    '/outpost/$outpostId/map': {
+      id: '/outpost/$outpostId/map'
+      path: '/map'
+      fullPath: '/outpost/$outpostId/map'
+      preLoaderRoute: typeof OutpostOutpostIdMapRouteImport
+      parentRoute: typeof OutpostOutpostIdRouteLazyRoute
+    }
+    '/outpost/$outpostId/movement': {
+      id: '/outpost/$outpostId/movement'
+      path: '/movement'
+      fullPath: '/outpost/$outpostId/movement'
+      preLoaderRoute: typeof OutpostOutpostIdMovementRouteRouteImport
+      parentRoute: typeof OutpostOutpostIdRouteLazyRoute
+    }
+    '/outpost/$outpostId/troop': {
+      id: '/outpost/$outpostId/troop'
+      path: '/troop'
+      fullPath: '/outpost/$outpostId/troop'
+      preLoaderRoute: typeof OutpostOutpostIdTroopRouteImport
+      parentRoute: typeof OutpostOutpostIdRouteLazyRoute
+    }
     '/city/$cityId/base/': {
       id: '/city/$cityId/base/'
       path: '/base'
       fullPath: '/city/$cityId/base/'
       preLoaderRoute: typeof CityCityIdBaseIndexLazyRouteImport
-      parentRoute: typeof CityCityIdRouteLazyRoute
-    }
-    '/city/$cityId/world/': {
-      id: '/city/$cityId/world/'
-      path: '/world'
-      fullPath: '/city/$cityId/world/'
-      preLoaderRoute: typeof CityCityIdWorldIndexRouteImport
-      parentRoute: typeof CityCityIdRouteLazyRoute
-    }
-    '/outpost/$outpostId/world/map': {
-      id: '/outpost/$outpostId/world/map'
-      path: '/world/map'
-      fullPath: '/outpost/$outpostId/world/map'
-      preLoaderRoute: typeof OutpostOutpostIdWorldMapRouteImport
-      parentRoute: typeof OutpostOutpostIdRouteLazyRoute
-    }
-    '/outpost/$outpostId/movement/$movementId': {
-      id: '/outpost/$outpostId/movement/$movementId'
-      path: '/$movementId'
-      fullPath: '/outpost/$outpostId/movement/$movementId'
-      preLoaderRoute: typeof OutpostOutpostIdMovementMovementIdRouteImport
-      parentRoute: typeof OutpostOutpostIdMovementRouteRoute
-    }
-    '/city/$cityId/world/map': {
-      id: '/city/$cityId/world/map'
-      path: '/world/map'
-      fullPath: '/city/$cityId/world/map'
-      preLoaderRoute: typeof CityCityIdWorldMapRouteImport
-      parentRoute: typeof CityCityIdRouteLazyRoute
-    }
-    '/city/$cityId/movement/$movementId': {
-      id: '/city/$cityId/movement/$movementId'
-      path: '/$movementId'
-      fullPath: '/city/$cityId/movement/$movementId'
-      preLoaderRoute: typeof CityCityIdMovementMovementIdRouteImport
-      parentRoute: typeof CityCityIdMovementRouteRoute
-    }
-    '/city/$cityId/base/troop': {
-      id: '/city/$cityId/base/troop'
-      path: '/base/troop'
-      fullPath: '/city/$cityId/base/troop'
-      preLoaderRoute: typeof CityCityIdBaseTroopRouteImport
-      parentRoute: typeof CityCityIdRouteLazyRoute
-    }
-    '/city/$cityId/base/technology': {
-      id: '/city/$cityId/base/technology'
-      path: '/base/technology'
-      fullPath: '/city/$cityId/base/technology'
-      preLoaderRoute: typeof CityCityIdBaseTechnologyRouteImport
-      parentRoute: typeof CityCityIdRouteLazyRoute
-    }
-    '/city/$cityId/base/defense': {
-      id: '/city/$cityId/base/defense'
-      path: '/base/defense'
-      fullPath: '/city/$cityId/base/defense'
-      preLoaderRoute: typeof CityCityIdBaseDefenseRouteImport
       parentRoute: typeof CityCityIdRouteLazyRoute
     }
     '/city/$cityId/base/building': {
@@ -1082,12 +1026,47 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CityCityIdBaseBuildingRouteImport
       parentRoute: typeof CityCityIdRouteLazyRoute
     }
-    '/outpost/$outpostId/world/movement': {
-      id: '/outpost/$outpostId/world/movement'
-      path: '/world/movement'
-      fullPath: '/outpost/$outpostId/world/movement'
-      preLoaderRoute: typeof OutpostOutpostIdWorldMovementRouteRouteImport
-      parentRoute: typeof OutpostOutpostIdRouteLazyRoute
+    '/city/$cityId/base/defense': {
+      id: '/city/$cityId/base/defense'
+      path: '/base/defense'
+      fullPath: '/city/$cityId/base/defense'
+      preLoaderRoute: typeof CityCityIdBaseDefenseRouteImport
+      parentRoute: typeof CityCityIdRouteLazyRoute
+    }
+    '/city/$cityId/base/technology': {
+      id: '/city/$cityId/base/technology'
+      path: '/base/technology'
+      fullPath: '/city/$cityId/base/technology'
+      preLoaderRoute: typeof CityCityIdBaseTechnologyRouteImport
+      parentRoute: typeof CityCityIdRouteLazyRoute
+    }
+    '/city/$cityId/base/troop': {
+      id: '/city/$cityId/base/troop'
+      path: '/base/troop'
+      fullPath: '/city/$cityId/base/troop'
+      preLoaderRoute: typeof CityCityIdBaseTroopRouteImport
+      parentRoute: typeof CityCityIdRouteLazyRoute
+    }
+    '/city/$cityId/movement/$movementId': {
+      id: '/city/$cityId/movement/$movementId'
+      path: '/$movementId'
+      fullPath: '/city/$cityId/movement/$movementId'
+      preLoaderRoute: typeof CityCityIdMovementMovementIdRouteImport
+      parentRoute: typeof CityCityIdMovementRouteRoute
+    }
+    '/city/$cityId/world/': {
+      id: '/city/$cityId/world/'
+      path: '/world'
+      fullPath: '/city/$cityId/world/'
+      preLoaderRoute: typeof CityCityIdWorldIndexRouteImport
+      parentRoute: typeof CityCityIdRouteLazyRoute
+    }
+    '/city/$cityId/world/map': {
+      id: '/city/$cityId/world/map'
+      path: '/world/map'
+      fullPath: '/city/$cityId/world/map'
+      preLoaderRoute: typeof CityCityIdWorldMapRouteImport
+      parentRoute: typeof CityCityIdRouteLazyRoute
     }
     '/city/$cityId/world/movement': {
       id: '/city/$cityId/world/movement'
@@ -1096,19 +1075,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CityCityIdWorldMovementRouteRouteImport
       parentRoute: typeof CityCityIdRouteLazyRoute
     }
-    '/outpost/$outpostId/world/movement/send': {
-      id: '/outpost/$outpostId/world/movement/send'
-      path: '/send'
-      fullPath: '/outpost/$outpostId/world/movement/send'
-      preLoaderRoute: typeof OutpostOutpostIdWorldMovementSendRouteImport
-      parentRoute: typeof OutpostOutpostIdWorldMovementRouteRoute
-    }
-    '/outpost/$outpostId/world/movement/$movementId': {
-      id: '/outpost/$outpostId/world/movement/$movementId'
+    '/outpost/$outpostId/movement/$movementId': {
+      id: '/outpost/$outpostId/movement/$movementId'
       path: '/$movementId'
-      fullPath: '/outpost/$outpostId/world/movement/$movementId'
-      preLoaderRoute: typeof OutpostOutpostIdWorldMovementMovementIdRouteImport
-      parentRoute: typeof OutpostOutpostIdWorldMovementRouteRoute
+      fullPath: '/outpost/$outpostId/movement/$movementId'
+      preLoaderRoute: typeof OutpostOutpostIdMovementMovementIdRouteImport
+      parentRoute: typeof OutpostOutpostIdMovementRouteRoute
+    }
+    '/outpost/$outpostId/world/map': {
+      id: '/outpost/$outpostId/world/map'
+      path: '/world/map'
+      fullPath: '/outpost/$outpostId/world/map'
+      preLoaderRoute: typeof OutpostOutpostIdWorldMapRouteImport
+      parentRoute: typeof OutpostOutpostIdRouteLazyRoute
+    }
+    '/outpost/$outpostId/world/movement': {
+      id: '/outpost/$outpostId/world/movement'
+      path: '/world/movement'
+      fullPath: '/outpost/$outpostId/world/movement'
+      preLoaderRoute: typeof OutpostOutpostIdWorldMovementRouteRouteImport
+      parentRoute: typeof OutpostOutpostIdRouteLazyRoute
+    }
+    '/city/$cityId/world/movement/$movementId': {
+      id: '/city/$cityId/world/movement/$movementId'
+      path: '/$movementId'
+      fullPath: '/city/$cityId/world/movement/$movementId'
+      preLoaderRoute: typeof CityCityIdWorldMovementMovementIdRouteImport
+      parentRoute: typeof CityCityIdWorldMovementRouteRoute
     }
     '/city/$cityId/world/movement/send': {
       id: '/city/$cityId/world/movement/send'
@@ -1117,12 +1110,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CityCityIdWorldMovementSendRouteImport
       parentRoute: typeof CityCityIdWorldMovementRouteRoute
     }
-    '/city/$cityId/world/movement/$movementId': {
-      id: '/city/$cityId/world/movement/$movementId'
+    '/outpost/$outpostId/world/movement/$movementId': {
+      id: '/outpost/$outpostId/world/movement/$movementId'
       path: '/$movementId'
-      fullPath: '/city/$cityId/world/movement/$movementId'
-      preLoaderRoute: typeof CityCityIdWorldMovementMovementIdRouteImport
-      parentRoute: typeof CityCityIdWorldMovementRouteRoute
+      fullPath: '/outpost/$outpostId/world/movement/$movementId'
+      preLoaderRoute: typeof OutpostOutpostIdWorldMovementMovementIdRouteImport
+      parentRoute: typeof OutpostOutpostIdWorldMovementRouteRoute
+    }
+    '/outpost/$outpostId/world/movement/send': {
+      id: '/outpost/$outpostId/world/movement/send'
+      path: '/send'
+      fullPath: '/outpost/$outpostId/world/movement/send'
+      preLoaderRoute: typeof OutpostOutpostIdWorldMovementSendRouteImport
+      parentRoute: typeof OutpostOutpostIdWorldMovementRouteRoute
     }
   }
 }

@@ -24,9 +24,12 @@
     "@eslint/js": "10.0.1",
     "@stylistic/eslint-plugin": "5.10.0",
     "concurrently": "^9.2.1",
-    "eslint": "10.2.1",
+    "eslint": "10.15.0",
     "eslint-plugin-react-hooks": "7.1.1",
     "knip": "^5.64.0",
-    "typescript-eslint": "8.59.0"
+    "typescript-eslint": "8.73.0"
+  },
+  "resolutions": {
+    "node-gyp/tar": "^8.1.3"
   }
 }
