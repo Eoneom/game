@@ -980,3 +980,18 @@ Counted before any fix, with the style rules above and the React Compiler rules 
 ### Follow-ups
 
 - Type-check the server specs (`vitest/globals` types; 488 errors today) and lint them with type information.
+
+## Follow-up — polling of rare queues
+
+pg-boss polls each worker's queue every 2 s by default, about 30 fetches a minute per queue. With 35 workers that is most of the ~1,700 transactions a minute measured after push 2. The queues listed in `adapter/job-queue/polling.ts` (`RARE_QUEUE_POLLING_SECONDS`) hold sweeps and maintenance jobs that run every minute at most and show no countdown to players, so their workers poll less often (`pollingIntervalSeconds`):
+
+| Interval | Queues | Cadence of their jobs |
+| --- | --- | --- |
+| 60 s | report cleanup, chat cleanup, session purge, guild boost fade, battle record backfill | daily, or once at boot |
+| 30 s | ranking, exchange order expiry, objective recompute, site maintenance, world-event tick, occupation tick, route check | 5 min to 1 h, or on demand |
+| 15 s | system player tick, guild tick | 1 min |
+
+- **Delay.** A job on these queues may start up to that many seconds after its `startAfter`. The sweeps reschedule from their own planned time (`job.startAfter`), so the delay does not add up.
+- **Unchanged (2 s).** Every timed queue a player waits on: building, research, recruitment and defence finishes, movements, combat rounds, field encounters and territory passages, gathers, relics, terraforming, world-event transitions, horde waves, field posts and site events.
+- **Test.** `register-workers.spec.ts` checks each rare queue's interval and that every other worker keeps the default.
+- **Measured** (60 s samples, `pg_stat_database`): before, 1,698 transactions a minute (commit `fe2d4eb1`).

@@ -109,6 +109,7 @@ import { purgeExpiredSessions } from '#app/command/auth/purge'
 import { transitionWorldEvent } from '#app/command/world-event/lifecycle'
 import { spawnHordeWave } from '#app/command/world-event/horde'
 import { Factory } from '#adapter/factory'
+import { rareQueueWorkOptions, type RareQueueWorkOptions } from '#adapter/job-queue/polling'
 
 const asPgBossJobQueue = (queue: JobQueue): PgBossJobQueue => {
   if (!(queue instanceof PgBossJobQueue)) {
@@ -286,9 +287,9 @@ export const registerJobWorkers = async (jobQueue: JobQueue = Factory.getJobQueu
     }
   )
 
-  await queue.work<ReportCleanupJobData, void, { includeMetadata: true }>(
+  await queue.work<ReportCleanupJobData, void, RareQueueWorkOptions>(
     REPORT_CLEANUP_QUEUE,
-    { includeMetadata: true },
+    rareQueueWorkOptions(REPORT_CLEANUP_QUEUE),
     async (jobs) => {
       for (const job of jobs) {
         logger.info('processing report cleanup', { job_id: job.id })
@@ -297,9 +298,9 @@ export const registerJobWorkers = async (jobQueue: JobQueue = Factory.getJobQueu
     }
   )
 
-  await queue.work<ChatCleanupJobData, void, { includeMetadata: true }>(
+  await queue.work<ChatCleanupJobData, void, RareQueueWorkOptions>(
     CHAT_CLEANUP_QUEUE,
-    { includeMetadata: true },
+    rareQueueWorkOptions(CHAT_CLEANUP_QUEUE),
     async (jobs) => {
       for (const job of jobs) {
         logger.info('processing chat cleanup', { job_id: job.id })
@@ -308,9 +309,9 @@ export const registerJobWorkers = async (jobQueue: JobQueue = Factory.getJobQueu
     }
   )
 
-  await queue.work<RankingComputeJobData, void, { includeMetadata: true }>(
+  await queue.work<RankingComputeJobData, void, RareQueueWorkOptions>(
     RANKING_COMPUTE_QUEUE,
-    { includeMetadata: true },
+    rareQueueWorkOptions(RANKING_COMPUTE_QUEUE),
     async (jobs) => {
       for (const job of jobs) {
         logger.info('processing ranking compute', { job_id: job.id })
@@ -319,9 +320,9 @@ export const registerJobWorkers = async (jobQueue: JobQueue = Factory.getJobQueu
     }
   )
 
-  await queue.work<ExchangeOrderExpireJobData, void, { includeMetadata: true }>(
+  await queue.work<ExchangeOrderExpireJobData, void, RareQueueWorkOptions>(
     EXCHANGE_ORDER_EXPIRE_QUEUE,
-    { includeMetadata: true },
+    rareQueueWorkOptions(EXCHANGE_ORDER_EXPIRE_QUEUE),
     async (jobs) => {
       for (const job of jobs) {
         logger.info('processing exchange order expire', { job_id: job.id })
@@ -332,9 +333,9 @@ export const registerJobWorkers = async (jobQueue: JobQueue = Factory.getJobQueu
 
   const tick_logger = Factory.getTickLogger('adapter:job-queue:register-workers')
 
-  await queue.work<SystemPlayerTickJobData, void, { includeMetadata: true }>(
+  await queue.work<SystemPlayerTickJobData, void, RareQueueWorkOptions>(
     SYSTEM_PLAYER_TICK_QUEUE,
-    { includeMetadata: true },
+    rareQueueWorkOptions(SYSTEM_PLAYER_TICK_QUEUE),
     async (jobs) => {
       for (const job of jobs) {
         const tick_index = job.data?.tick_index ?? 0
@@ -373,9 +374,9 @@ export const registerJobWorkers = async (jobQueue: JobQueue = Factory.getJobQueu
     }
   )
 
-  await queue.work<BattleRecordBackfillJobData, void, { includeMetadata: true }>(
+  await queue.work<BattleRecordBackfillJobData, void, RareQueueWorkOptions>(
     BATTLE_RECORD_BACKFILL_QUEUE,
-    { includeMetadata: true },
+    rareQueueWorkOptions(BATTLE_RECORD_BACKFILL_QUEUE),
     async (jobs) => {
       for (const job of jobs) {
         logger.info('processing battle record backfill', { job_id: job.id })
@@ -384,9 +385,9 @@ export const registerJobWorkers = async (jobQueue: JobQueue = Factory.getJobQueu
     }
   )
 
-  await queue.work<ObjectiveRecomputeJobData, void, { includeMetadata: true }>(
+  await queue.work<ObjectiveRecomputeJobData, void, RareQueueWorkOptions>(
     OBJECTIVE_RECOMPUTE_QUEUE,
-    { includeMetadata: true },
+    rareQueueWorkOptions(OBJECTIVE_RECOMPUTE_QUEUE),
     async (jobs) => {
       for (const job of jobs) {
         logger.info('processing objective recompute', { job_id: job.id })
@@ -395,9 +396,9 @@ export const registerJobWorkers = async (jobQueue: JobQueue = Factory.getJobQueu
     }
   )
 
-  await queue.work<SiteMaintainJobData, void, { includeMetadata: true }>(
+  await queue.work<SiteMaintainJobData, void, RareQueueWorkOptions>(
     SITE_MAINTAIN_QUEUE,
-    { includeMetadata: true },
+    rareQueueWorkOptions(SITE_MAINTAIN_QUEUE),
     async (jobs) => {
       for (const job of jobs) {
         logger.debug('processing site maintenance', { job_id: job.id })
@@ -569,9 +570,9 @@ export const registerJobWorkers = async (jobQueue: JobQueue = Factory.getJobQueu
   }
 
   // Slice 053: world events. Each job re-checks the event's status under lock.
-  await queue.work<WorldEventTickJobData, void, { includeMetadata: true }>(
+  await queue.work<WorldEventTickJobData, void, RareQueueWorkOptions>(
     WORLD_EVENT_TICK_QUEUE,
-    { includeMetadata: true },
+    rareQueueWorkOptions(WORLD_EVENT_TICK_QUEUE),
     async (jobs) => {
       for (const job of jobs) {
         logger.debug('processing world event tick', { job_id: job.id })
@@ -633,9 +634,9 @@ export const registerJobWorkers = async (jobQueue: JobQueue = Factory.getJobQueu
   )
 
   // Slice 070: occupation sweep (resistance, sabotage, automatic revolts); reschedules itself.
-  await queue.work<OccupationTickJobData, void, { includeMetadata: true }>(
+  await queue.work<OccupationTickJobData, void, RareQueueWorkOptions>(
     OCCUPATION_TICK_QUEUE,
-    { includeMetadata: true },
+    rareQueueWorkOptions(OCCUPATION_TICK_QUEUE),
     async (jobs) => {
       for (const job of jobs) {
         await runOccupationTick({ at: Math.max(Date.now(), job.startAfter.getTime()) })
@@ -644,18 +645,18 @@ export const registerJobWorkers = async (jobQueue: JobQueue = Factory.getJobQueu
   )
 
   // Slice 056: guild board sweep and daily boost fade; each reschedules itself.
-  await queue.work<GuildJobData, void, { includeMetadata: true }>(
+  await queue.work<GuildJobData, void, RareQueueWorkOptions>(
     GUILD_TICK_QUEUE,
-    { includeMetadata: true },
+    rareQueueWorkOptions(GUILD_TICK_QUEUE),
     async (jobs) => {
       for (const job of jobs) {
         await runGuildTick({ at: Math.max(Date.now(), job.startAfter.getTime()) })
       }
     }
   )
-  await queue.work<GuildJobData, void, { includeMetadata: true }>(
+  await queue.work<GuildJobData, void, RareQueueWorkOptions>(
     GUILD_BOOST_FADE_QUEUE,
-    { includeMetadata: true },
+    rareQueueWorkOptions(GUILD_BOOST_FADE_QUEUE),
     async (jobs) => {
       for (const job of jobs) {
         logger.info('processing guild boost fade', { job_id: job.id })
@@ -665,9 +666,9 @@ export const registerJobWorkers = async (jobQueue: JobQueue = Factory.getJobQueu
   )
 
   // Slice 061: resource route departures; reschedules itself.
-  await queue.work<RouteCheckJobData, void, { includeMetadata: true }>(
+  await queue.work<RouteCheckJobData, void, RareQueueWorkOptions>(
     ROUTE_CHECK_QUEUE,
-    { includeMetadata: true },
+    rareQueueWorkOptions(ROUTE_CHECK_QUEUE),
     async (jobs) => {
       for (const job of jobs) {
         await runRouteCheck({ at: Math.max(Date.now(), job.startAfter.getTime()) })
@@ -676,9 +677,9 @@ export const registerJobWorkers = async (jobQueue: JobQueue = Factory.getJobQueu
   )
 
   // Slice 062: daily purge of expired sessions; reschedules itself.
-  await queue.work<SessionPurgeJobData, void, { includeMetadata: true }>(
+  await queue.work<SessionPurgeJobData, void, RareQueueWorkOptions>(
     SESSION_PURGE_QUEUE,
-    { includeMetadata: true },
+    rareQueueWorkOptions(SESSION_PURGE_QUEUE),
     async (jobs) => {
       for (const job of jobs) {
         logger.info('processing session purge', { job_id: job.id })
