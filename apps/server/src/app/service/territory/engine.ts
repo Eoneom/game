@@ -8,6 +8,7 @@ import {
   recomputeTerritory,
 } from '#app/command/territory/recompute'
 import { scheduleTerritoryPassages } from '#app/command/territory/passage'
+import { alertPostAppeared } from '#app/command/territory/post-alert'
 import { TerritoryError } from '#core/territory/error'
 import { territoryRadius } from '#core/territory/service'
 import type {
@@ -92,8 +93,6 @@ export class EngineTerritoryPort implements TerritoryPort {
   }
 
   async onPostAppeared(args: { post: FieldPost, at: number }): Promise<void> {
-    // Loaded on first use: the factory imports this file (slice 068).
-    const { alertPostAppeared } = await import('#app/command/territory/post-alert')
     await alertPostAppeared(args)
   }
 

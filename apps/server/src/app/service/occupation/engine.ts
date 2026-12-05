@@ -17,11 +17,19 @@ import { CombatRole } from '#core/troop/constant/combat-role'
 import { troop_characteristics } from '#core/troop/constant/characteristic'
 import type { TroopCode } from '#core/troop/constant/code'
 import type { Resource } from '#shared/resource'
+import {
+  currentMilitiaOf,
+  fullMilitiaOf,
+} from '#app/command/occupation/shared'
+import { handleOccupiedArrival } from '#app/command/occupation/arrival'
+import { checkAbandoned } from '#app/command/occupation/end'
+import { collectTributes } from '#app/command/occupation/tribute'
+import {
+  listMyOccupations,
+  placeOccupationView,
+} from '#app/query/occupation/view'
 
-/**
- * Occupation rules of slice 070 behind the port. The commands are loaded on first use: the factory imports this file,
- * and a static import would load the battle and report commands with it (and before a spec's module mocks).
- */
+/** Occupation rules of slice 070 behind the port. */
 export class EngineOccupationPort implements OccupationPort {
   async openAt(place: SettlementRef): Promise<Occupation | null> {
     return Factory.getRepository().occupation.findOpenAt(place)
@@ -53,7 +61,6 @@ export class EngineOccupationPort implements OccupationPort {
   }
 
   async militiaFor(place: SettlementRef, at: number): Promise<number> {
-    const { currentMilitiaOf } = await import('#app/command/occupation/shared')
     return (await currentMilitiaOf(place, at)).current
   }
 
@@ -67,7 +74,6 @@ export class EngineOccupationPort implements OccupationPort {
     at,
   }: { movement_id: string, at: number }): Promise<boolean> {
     const movement = await Factory.getRepository().movement.getById(movement_id)
-    const { handleOccupiedArrival } = await import('#app/command/occupation/arrival')
     return handleOccupiedArrival({
       movement,
       at,
@@ -75,7 +81,6 @@ export class EngineOccupationPort implements OccupationPort {
   }
 
   async onTroopsLeft(args: { cell_id: string, player_id: string, at: number }): Promise<void> {
-    const { checkAbandoned } = await import('#app/command/occupation/end')
     await checkAbandoned(args)
   }
 
@@ -115,22 +120,18 @@ export class EngineOccupationPort implements OccupationPort {
   }
 
   async fullMilitiaFor(place: SettlementRef): Promise<number> {
-    const { fullMilitiaOf } = await import('#app/command/occupation/shared')
     return fullMilitiaOf(place)
   }
 
   async placeView(args: { place: SettlementRef, viewer_id: string, at: number }): Promise<PlaceOccupationView> {
-    const { placeOccupationView } = await import('#app/query/occupation/view')
     return placeOccupationView(args)
   }
 
   async viewsFor(args: { player_id: string, at: number }): Promise<OccupationView[]> {
-    const { listMyOccupations } = await import('#app/query/occupation/view')
     return listMyOccupations(args)
   }
 
   async collectTributes(args: { entries: TributeEntry[], at: number }): Promise<Map<string, Resource>> {
-    const { collectTributes } = await import('#app/command/occupation/tribute')
     return collectTributes(args)
   }
 }

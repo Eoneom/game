@@ -1,6 +1,6 @@
 import { vi } from 'vitest'
 import { Factory } from '#adapter/factory'
-import { EngineFogPort } from '#adapter/fog/engine'
+import { EngineFogPort } from '#app/service/fog/engine'
 import type { JobQueue } from '#app/port/job-queue'
 import type { Repository } from '#app/port/repository/generic'
 import type {

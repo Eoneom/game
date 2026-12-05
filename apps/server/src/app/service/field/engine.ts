@@ -3,8 +3,11 @@ import type { MovementEntity } from '#core/troop/movement/entity'
 import type { Coordinates } from '#core/world/value/coordinates'
 
 /**
- * Field control of slice 068 behind the port. The commands are loaded on first use: the factory imports this file,
- * and a static import would load the battle and report commands with it (and before a spec's module mocks).
+ * Field control of slice 068 behind the port. The commands are loaded on first use, because of the cycle
+ * `adapter/factory` → this file → `app/command/troop/encounter` → `adapter/factory`. The boot does not need it
+ * (slice 073 push 2 checked it), but `test-support/vitest-setup.ts` loads the factory: a static import would load the
+ * battle and report commands before a spec's `vi.mock`, and mocks never replace a module that is already loaded
+ * (7 spec files fail).
  */
 export class EngineFieldPort implements FieldPort {
   async onMovementPlanned(args: { movement: MovementEntity, at: number }): Promise<void> {

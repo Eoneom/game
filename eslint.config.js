@@ -88,6 +88,11 @@ const domainRestrictedImports = (layer, aliasRegex) => [
 const WEB_FACTORY_MESSAGE = 'Slice 073: a handler reads through app/ commands and queries, not the repository, a port or ' +
   'content from Factory. web/ may import app/, core/, content/, shared/, the API client and Express; only the health ' +
   'probe and the rate-limit middleware reach infrastructure.'
+/** What `adapter/` may import: the infrastructure behind the ports, never the game logic that calls them. */
+const ADAPTER_MESSAGE = 'Slice 073: adapter/ implements app/ ports with infrastructure. It may import app/port/, ' +
+  'app/event-bus, Factory, core/, content/, shared/, other adapters and the infrastructure packages; never app/ ' +
+  'commands, queries, sagas or services (feature ports live in app/service/<feature>/), nor web/. Only ' +
+  'job-queue/register-workers.ts, a driving adapter, runs app/ commands.'
 const webRestrictedFactoryCalls = [
   'error',
   ...[
@@ -226,6 +231,33 @@ module.exports = defineConfig(
         },
       ],
       'no-restricted-syntax': webRestrictedFactoryCalls,
+    },
+  },
+  {
+    // Slice 073 §7 (push 2): `adapter/` is infrastructure. Its specs are under the rule too: none imports app/ logic.
+    files: [ 'apps/server/src/adapter/**/*.ts' ],
+    ignores: [
+      // A driving adapter: it runs app/ commands and sagas from jobs.
+      'apps/server/src/adapter/job-queue/register-workers.ts',
+      // The locator builds the feature ports and reads `webDistDir()` until push 3 moves it to `app/factory.ts`.
+      'apps/server/src/adapter/factory.ts',
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '^#(web/|command/|query/|app/(command|query|saga|service)(/|$))',
+              message: ADAPTER_MESSAGE,
+            },
+            {
+              regex: '^(\\.\\./)+(web|app/(command|query|saga|service))(/|$)',
+              message: ADAPTER_MESSAGE,
+            },
+          ],
+        },
+      ],
     },
   },
 )

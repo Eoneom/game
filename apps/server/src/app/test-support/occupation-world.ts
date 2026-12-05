@@ -1,6 +1,6 @@
 import { vi } from 'vitest'
 import { Factory } from '#adapter/factory'
-import { EngineOccupationPort } from '#adapter/occupation/engine'
+import { EngineOccupationPort } from '#app/service/occupation/engine'
 import type { JobQueue } from '#app/port/job-queue'
 import type { Repository } from '#app/port/repository/generic'
 import type {

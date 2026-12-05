@@ -1,6 +1,6 @@
 import { vi } from 'vitest'
 import { Factory } from '#adapter/factory'
-import { EngineResourceRoutePort } from '#adapter/resource-route/engine'
+import { EngineResourceRoutePort } from '#app/service/resource-route/engine'
 import { AppService } from '#app/service'
 import { ProductionService } from '#app/service/production'
 import type { JobQueue } from '#app/port/job-queue'

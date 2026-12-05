@@ -1,6 +1,6 @@
 import { vi } from 'vitest'
 import { Factory } from '#adapter/factory'
-import { EngineTerraformPort } from '#adapter/terraform/engine'
+import { EngineTerraformPort } from '#app/service/terraform/engine'
 import { AppService } from '#app/service'
 import type {
   JobQueue, TerraformJobData 

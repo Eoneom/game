@@ -1,6 +1,6 @@
 import { Factory } from '#adapter/factory'
-import { JournalStoryGrantPort } from '#adapter/exploration/story-grant'
-import { JournalStoryStatePort } from '#adapter/exploration/story-state'
+import { JournalStoryGrantPort } from '#app/service/exploration/story-grant'
+import { JournalStoryStatePort } from '#app/service/exploration/story-state'
 import { ExpeditionWorld } from '#app/test-support/expedition-world'
 import { fixtureExplorationContent } from '#app/test-support/exploration-content'
 

@@ -1,5 +1,5 @@
 import { Factory } from '#adapter/factory'
-import { NeutralFogPort } from '#adapter/fog/neutral'
+import { NeutralFogPort } from '#app/test-support/neutral/fog'
 import { AppService } from '#app/service'
 import { TroopMovementEstimateQuery } from '#app/query/troop/movement/estimate'
 import {

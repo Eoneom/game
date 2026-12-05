@@ -1,7 +1,7 @@
 import { vi } from 'vitest'
 
 import { Factory } from '#adapter/factory'
-import { EngineTerritoryPort } from '#adapter/territory/engine'
+import { EngineTerritoryPort } from '#app/service/territory/engine'
 import type { JobQueue } from '#app/port/job-queue'
 import type { Repository } from '#app/port/repository/generic'
 import type {

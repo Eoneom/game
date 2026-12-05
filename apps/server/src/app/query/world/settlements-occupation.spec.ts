@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { Factory } from '#adapter/factory'
-import { NeutralOccupationPort } from '#adapter/occupation/neutral'
+import { NeutralOccupationPort } from '#app/test-support/neutral/occupation'
 import type { Repository } from '#app/port/repository/generic'
 import {
   type DescribedSettlements,

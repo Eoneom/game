@@ -1,6 +1,6 @@
 # Slice 073 — Architecture hexagonale
 
-**Status**: Push 1 implemented on `main` (slice 073: §2, §3, §6 and the `core`, `content` and `web` rules of §7); pushes 2–3 planned.
+**Status**: Pushes 1–2 implemented on `main` (slice 073: §2, §3, §4, §6 and the `core`, `content`, `web` and `adapter` rules of §7); push 3 planned.
 
 ## Summary
 
@@ -361,3 +361,90 @@ Results:
 - **Web:** 203 files, 1,376 tests passed.
 - **Coverage:** server 86.28 / 75.99 / 86.07 / 86.4 (statements / branches / functions / lines), web 86.07 / 75.96 / 82.95 / 88.61. Both hold their thresholds.
 - **Other checks:** `yarn client:build && yarn build` (landing page 156.66 kB gzip), `yarn typecheck`, `yarn lint` and `yarn knip` pass.
+
+## Implementation notes — push 2
+
+Push 2 covers §4 and the `adapter` row of §7. No migration, no data step, no route or response change. Push 3 (`Factory`, composition root, app rule, the `CLAUDE.md` vocabulary and Server section, the 072 cross-reference) is not started.
+
+### §4 Feature ports into `app/`
+
+Every file moved with `git mv`, so `git log --follow` keeps its history.
+
+| From (`adapter/`) | To (`app/`) |
+| --- | --- |
+| `fog/engine.ts`, `guild/engine.ts`, `occupation/engine.ts`, `territory/engine.ts` | `service/{fog,guild,occupation,territory}/engine.ts` |
+| `world/route.ts` | `service/route/terrain.ts` |
+| `relic/port.ts`, `relic/world.ts` | `service/relic/engine.ts`, `service/relic/world.ts` |
+| `resource-route/engine.ts`, `field/engine.ts`, `terraform/engine.ts` | `service/{resource-route,field,terraform}/engine.ts` |
+| `world-event.ts` | `service/world-event/create.ts` |
+| `exploration/story-grant.ts`, `story-state.ts`, `relic-excavation.ts`, `story.spec.ts` | `service/exploration/` |
+| `player-achievement.ts` | `service/objective/player-achievement.ts` |
+| `{field,fog,guild,occupation,relic,resource-route,terraform,territory}/neutral.ts`, `world/open-route.ts` | `test-support/neutral/{field,fog,…,territory,open-route}.ts` |
+
+- **Importers.** `adapter/factory.ts`, `test-support/vitest-setup.ts`, 8 `app/test-support/*-world.ts` files and 8 specs changed their import paths only. Class names are unchanged.
+- **What stays in `adapter/`**, checked against the tree: `database/**`, `job-queue/**` (queues, workers, `register-workers.ts`, polling, retention), `logger.ts`, `lock.ts`, `rate-limiter.ts`, `exploration/random.ts` (`CryptoRandomSource`), `build-id.ts`, `admin/player-names.ts`, `objective/recorder.ts`, `battle-record.ts`, `world/preview.ts` and `factory.ts` (until push 3). None of them imports an `app/` command, query, saga or service, except `register-workers.ts` and `factory.ts`.
+
+**Lazy imports**
+
+The audit counted 14 `await import()`; the tree had 13. Eight became static imports, five stay.
+
+| File | Lazy imports | Now |
+| --- | --- | --- |
+| `service/occupation/engine.ts` | 7 (`occupation/{shared,arrival,end,tribute}`, `query/occupation/view`) | static |
+| `service/territory/engine.ts` | 1 (`territory/post-alert`) | static |
+| `service/field/engine.ts` | 2 (`troop/encounter`, `troop/post/merge`) | kept |
+| `service/world-event/create.ts` | 3 (`world-event/story`, `world-event/lifecycle`) | kept |
+
+- **The kept imports guard a cycle, though not the boot.** The cycles are `adapter/factory` → `service/field/engine` → `command/troop/encounter` → `adapter/factory`, and `adapter/factory` → `service/world-event/create` → `command/world-event/{story,lifecycle}` → `adapter/factory`. With all 13 imports static, the server bundle still loads and `module-graph.spec.ts` passes.
+- **What breaks is the specs.** `test-support/vitest-setup.ts` imports the factory, and so every module the factory reaches statically. A spec's `vi.mock` never replaces a module that is already loaded. Static field imports load `combat/apply-battle-outcomes` and `communication/report/create-battle`, which 7 spec files mock (54 tests fail). Static world event imports load `site/spawn`, `query/world-event/horde-sizing` and `troop/movement/create`, which 2 spec files mock. Each kept import has a comment naming its cycle and this reason.
+- **The 8 static imports change no mock.** A script listed the modules the vitest setup reaches before and after: the 9 new ones include no module that any spec passes to `vi.mock`.
+
+**Deviations**
+
+- **8 neutral files, not 9.** There are 8 `*/neutral.ts` files plus `world/open-route.ts`: 9 files in all.
+- **Neutral file names lose the suffix.** They are `test-support/neutral/<feature>.ts`, since the folder already says « neutral ».
+- **`exploration/random.ts` stays where it is.** It is the crypto random source, so it stays in `adapter/`, although its folder now holds nothing else.
+- **`exploration/story.spec.ts` moved too.** It tests the story grant and story state ports.
+- **New engine specs.** Coverage leaves `adapter/**` out, so the moved files now count towards the thresholds, and statements fell to 85.75 % (threshold 86). `service/route/terrain.spec.ts` (plan, costs, passability, the reach cache by bucket, its lifetime, LRU eviction and one cache per path finder), `service/guild/engine.spec.ts` (bonuses, membership, profile, dormancy, guild building and relay levels, engineer speed, raised codes) and `service/occupation/engine.spec.ts` (the repository reads: open occupations, occupied cities, répit, departure role, recruit cost, map marks) cover the reads these ports had no spec for. The command delegations of the occupation engine stay covered by the occupation specs.
+
+### Module graph
+
+`src/module-graph.spec.ts`:
+
+1. **Every module, eagerly.** `import.meta.glob(…, { eager: true })` loads every module of `core/`, `content/`, `app/` and `adapter/`. It leaves out the specs and `adapter/database/migrate-cli.ts`, a script that migrates the database when loaded. No other module of these folders runs code at top level beyond constants.
+2. **The boot order.** It reads the static imports of `src/index.ts` in order, without `./load-env`, calls `vi.resetModules()` and imports each into the empty registry. That is the order in which the server meets its modules.
+
+- **How a cycle shows.** In a cycle, the module entered last runs first and sees the other's exports as `undefined`. The server bundle (rolldown, CommonJS) declares every module's bindings with `var`, so it behaves like the vitest runner, without a TDZ error. A class that extends such an export, or a call on it at top level, throws. A read that only yields `undefined` goes unnoticed, at boot as in the spec.
+- **Probes, each reverted.** Each made the spec fail:
+  - two new `app/` files, one extending a class of the other, the importer first in glob order: the eager load fails (« Class extends value undefined »);
+  - the same pair entered from `src/index.ts` in the order that breaks, and in glob order in the order that does not: only the boot-order case fails. The first version of the import parser skipped a side-effect import, so it was fixed.
+
+**Boot check on the built server.** A scratch script (not committed) loaded `apps/server/dist/index.js` with `pg`, `pg-boss` and `dotenv` stubbed: no `.env` read, no connection. The stubbed `pg` answers a promise that never settles.
+- The bundle loaded, and the boot ran until its first database call (« connecting to postgres... »).
+- The same check failed with « Class extends value undefined » on the probe pair imported from `src/index.ts`.
+- It passed with all 13 lazy imports static.
+
+### §7 Lint rule
+
+Added to the root `eslint.config.js`:
+
+| Files | Rule | Forbidden |
+| --- | --- | --- |
+| `apps/server/src/adapter/**/*.ts`, except `job-queue/register-workers.ts` and `factory.ts` | `no-restricted-imports` | `#web/`, `#command/`, `#query/`, `#app/command/`, `#app/query/`, `#app/saga/`, `#app/service` and `#app/service/` (regex); relative paths into `web/`, `app/command/`, `app/query/`, `app/saga/` or `app/service/` |
+
+The message names slice 073, what `adapter/` may import (`app/port/`, `app/event-bus`, `Factory`, `core/`, `content/`, `shared/`, other adapters, the infrastructure packages) and the one driving adapter.
+
+- **`factory.ts` is exempt** until push 3 (push 1 deviation): it builds the moved feature ports from `app/service/` and reads `webDistDir()` from `#web/config`.
+- **Adapter specs are under the rule.** None imports an `app/` command, query, saga or service once `story.spec.ts` moved. `#app/test-support/` stays allowed. The locked « specs may import adapters » decision is about the other direction.
+- **`#app/service` itself (the `AppService` file) is forbidden too.** It is app-level logic, like `app/service/`.
+
+**Manual check.** Six imports added to `adapter/lock.ts` gave 6 errors and failed `yarn lint`, then were reverted: `#app/command/map/reveal`, `#app/service`, `#web/config`, `#query/world/world-cells`, `../app/saga/finish/movement` and `#app/service/fog/engine`. A seventh, `import type` from `#app/port/fog`, stayed allowed. `#app/command/…` in `adapter/lock.spec.ts` was refused too (eslint on the file).
+
+### Tests and checks
+
+- **Server:** 372 files, 2,612 tests passed and 2 skipped. New: `module-graph.spec.ts` (2), `service/route/terrain.spec.ts` (5), `service/guild/engine.spec.ts` (12) and `service/occupation/engine.spec.ts` (6).
+- **Web:** 203 files, 1,376 tests passed.
+- **Coverage:** server 86.1 / 76.1 / 85.45 / 86.22 (statements / branches / functions / lines), web 86.06 / 75.97 / 82.95 / 88.61. Both hold their thresholds.
+- **Other checks:** `yarn client:build && yarn build` (landing page 156.66 kB gzip), `yarn typecheck`, `yarn lint` and `yarn knip` pass.
+
+**Left for push 3:** the moved `app/service/` files still import `#adapter/factory`, and `CLAUDE.md` still lists « engines behind ports » under `adapter/`.

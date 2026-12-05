@@ -1,6 +1,6 @@
 import { vi } from 'vitest'
 import { Factory } from '#adapter/factory'
-import { EngineRelicPort } from '#adapter/relic/port'
+import { EngineRelicPort } from '#app/service/relic/engine'
 import type { JobQueue } from '#app/port/job-queue'
 import type { RandomSource } from '#app/port/random'
 import type { Repository } from '#app/port/repository/generic'

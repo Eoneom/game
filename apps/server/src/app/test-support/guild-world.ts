@@ -1,6 +1,6 @@
 import { vi } from 'vitest'
 import { Factory } from '#adapter/factory'
-import { EngineGuildPort } from '#adapter/guild/engine'
+import { EngineGuildPort } from '#app/service/guild/engine'
 import type { JobQueue } from '#app/port/job-queue'
 import type { GuildJobFilter } from '#app/port/repository/guild'
 import type { Repository } from '#app/port/repository/generic'

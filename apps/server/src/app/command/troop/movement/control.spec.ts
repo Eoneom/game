@@ -4,7 +4,7 @@ import {
   redirectTroopMovement,
 } from '#app/command/troop/movement/control'
 import { Factory } from '#adapter/factory'
-import { NeutralFogPort } from '#adapter/fog/neutral'
+import { NeutralFogPort } from '#app/test-support/neutral/fog'
 import {
   FieldWorld,
   straightPath,
