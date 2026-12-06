@@ -22,6 +22,7 @@ import { allianceKeys } from '#alliance/hooks'
 import { destinationKeys, DestinationInfo } from '#movement/api/destination'
 import { formatArrivalClock } from '#movement/clock'
 import { wreckageKey } from '#map/wreckage'
+import { postKeys } from '#movement/post/hooks'
 
 /** Slice 045: the send wizard with the URL store (props) and a local-state store (map drawer host). */
 
@@ -503,5 +504,103 @@ describe('MovementSendWizard: halt and interception (slice 068)', () => {
     ))
 
     expect(screen.getByText(/Vos troupes attaqueront toute troupe ennemie qui traversera cette case/)).toBeInTheDocument()
+  })
+})
+
+describe('MovementSendWizard: occupation, posts, transports and steps', () => {
+  const OWN = { x: 15, y: 15 }
+
+  beforeEach(() => {
+    queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    estimate = baseEstimate
+    mutate.mockReset()
+    store = {}
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => store[key] ?? null,
+      setItem: (key: string, value: string) => { store[key] = value },
+    })
+    seed()
+  })
+
+  afterEach(() => vi.unstubAllGlobals())
+
+  const renderWizard = (state: MovementSendState, props: Partial<React.ComponentProps<typeof MovementSendWizard>> = {}) => render(wrap(
+    <MovementSendWizard origin={{ kind: 'city', id: 'c1' }} state={state} onStateChange={vi.fn()} onSent={vi.fn()} onCancel={vi.fn()} {...props} />
+  ))
+
+  it('sends « Occuper » toward a settlement that allows it (slice 070)', async () => {
+    estimate = { ...baseEstimate, attack_target: { settlement: true, occupation_allowed: true, occupation_refusal: null, occupied: false, liberation: false } }
+    renderWizard(recapState({ mode: 'occupy' }))
+
+    await userEvent.click(screen.getByRole('button', { name: 'Envoyer' }))
+
+    expect(mutate).toHaveBeenCalledWith(expect.objectContaining({ action: MovementAction.ATTACK, attack_mode: 'occupy' }), expect.anything())
+  })
+
+  it('falls back to « Piller » when the occupation is refused, and sends no mode to liberate', async () => {
+    estimate = { ...baseEstimate, attack_target: { settlement: true, occupation_allowed: false, occupation_refusal: null, occupied: false, liberation: false } }
+    const { unmount } = renderWizard(recapState({ mode: 'occupy' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Envoyer' }))
+    expect(mutate.mock.calls[0][0]).toMatchObject({ attack_mode: 'raid' })
+    unmount()
+
+    estimate = { ...baseEstimate, attack_target: { settlement: true, occupation_allowed: false, occupation_refusal: null, occupied: true, liberation: true } }
+    renderWizard(recapState())
+    await userEvent.click(screen.getByRole('button', { name: 'Envoyer' }))
+    expect(mutate.mock.calls[1][0]).not.toHaveProperty('attack_mode')
+  })
+
+  it('sends the troops of a field post from its cell, with its cargo as stock', async () => {
+    queryClient.setQueryData(postKeys.list, [ {
+      id: 'post-1',
+      kind: 'halt',
+      stance: 'hold',
+      coordinates: { x: 13, y: 8 },
+      troops: [ { code: TroopCode.LEGIONNAIRE, count: 6 }, { code: TroopCode.EXPLORER, count: 0 } ],
+      cargo: { plastic: 50, mushroom: 0, plasma: 0, water: 0 },
+    } ])
+    renderWizard(recapState({ post: 'post-1', troops: `${TroopCode.LEGIONNAIRE}:10` }))
+
+    expect(screen.getByText(/depuis Troupes sur le terrain \(13, 8\)$/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Envoyer' }))
+    expect(mutate).toHaveBeenCalledWith(expect.objectContaining({
+      origin: { x: 13, y: 8 },
+      troops: [ { code: TroopCode.LEGIONNAIRE, count: 6 } ],
+    }), expect.anything())
+  })
+
+  it('carries the cargo of a transport to an own city, within the transport capacity', async () => {
+    queryClient.setQueryData([ ...destinationKeys.info(OWN), null ], { kind: 'own_city', settlement: { name: 'Beta', alliance_tag: null, faction_code: FactionCode.THE_CONFEDERATION, seen_at: null } })
+    estimate = { ...baseEstimate, transport_capacity: 500 }
+    renderWizard(parseMovementSendSearch({
+      step: 'recap',
+      ...OWN,
+      action: MovementAction.TRANSPORT,
+      troops: `${TroopCode.LIGHT_TRANSPORTER}:2`,
+      plastic: 300,
+      water: 50,
+    }))
+
+    await userEvent.click(screen.getByRole('button', { name: 'Envoyer' }))
+
+    expect(mutate).toHaveBeenCalledWith(expect.objectContaining({
+      action: MovementAction.TRANSPORT,
+      troops: [ { code: TroopCode.LIGHT_TRANSPORTER, count: 2 } ],
+      resources: { plastic: 300, mushroom: 0, plasma: 0, water: 50 },
+      combat_strategy: undefined,
+    }), expect.anything())
+  })
+
+  it('goes back a step with « Retour » or a done step, and cancels', async () => {
+    const onStateChange = vi.fn()
+    const onCancel = vi.fn()
+    renderWizard(recapState(), { onStateChange, onCancel })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Retour' }))
+    expect(onStateChange).toHaveBeenLastCalledWith(expect.objectContaining({ step: 'ordre', action: MovementAction.ATTACK }), { push: true })
+    await userEvent.click(screen.getByRole('button', { name: /^1 / }))
+    expect(onStateChange).toHaveBeenLastCalledWith(expect.objectContaining({ step: 'destination' }), { push: true })
+    await userEvent.click(screen.getByRole('button', { name: 'Annuler' }))
+    expect(onCancel).toHaveBeenCalled()
   })
 })

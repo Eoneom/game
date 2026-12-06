@@ -6,12 +6,14 @@ const mocks = vi.hoisted(() => ({
   journal: undefined as { visible: boolean } | undefined,
   pushRadio: vi.fn(),
   announceJournal: vi.fn(),
+  burstOnDock: vi.fn(),
+  invalidateQueries: vi.fn(),
 }))
 
 vi.mock('#helpers/websocket', () => ({ wsClient: { on: (event: string, handler: (payload: unknown) => void) => mocks.handlers.set(event, handler) } }))
-vi.mock('#helpers/query-client', () => ({ queryClient: { invalidateQueries: vi.fn(), getQueryData: () => mocks.journal } }))
+vi.mock('#helpers/query-client', () => ({ queryClient: { invalidateQueries: mocks.invalidateQueries, getQueryData: () => mocks.journal } }))
 vi.mock('#ui/radio/store', () => ({ pushRadio: mocks.pushRadio }))
-vi.mock('#ui/shell/completion', () => ({ burstOnDock: vi.fn() }))
+vi.mock('#ui/shell/completion', () => ({ burstOnDock: mocks.burstOnDock }))
 vi.mock('#journal/appearance', () => ({ announceJournal: mocks.announceJournal }))
 vi.mock('#expedition/hooks', () => ({ expeditionKeys: { journal: [ 'journal' ], sites: [ 'world', 'sites' ], pending: [ 'expedition', 'pending' ] } }))
 vi.mock('#troop/hooks', () => ({ troopKeys: { movements: [ 'movements' ] } }))
@@ -25,6 +27,8 @@ describe('expedition toasts (slice 049)', () => {
     mocks.handlers.clear()
     mocks.pushRadio.mockReset()
     mocks.announceJournal.mockReset()
+    mocks.burstOnDock.mockReset()
+    mocks.invalidateQueries.mockReset()
     registerExpeditionWsListeners()
   })
 
@@ -57,5 +61,35 @@ describe('expedition toasts (slice 049)', () => {
       text: 'Nouveau fragment : “Lettre à Mila”',
       link: { to: '/journal', search: { fragment: 'frag.before.5' } },
     }))
+  })
+
+  const invalidated = () => mocks.invalidateQueries.mock.calls.map(([ { queryKey } ]) => queryKey)
+
+  it('alerts on an expedition waiting for orders, with « Décider »', () => {
+    mocks.handlers.get(AppEvent.ExpeditionEventPending)?.({ site_event_id: 'e1', site_name: 'Bunker effondré', coordinates: { x: 42, y: 57 }, expires_at: 0 })
+
+    expect(mocks.pushRadio).toHaveBeenCalledWith({
+      id: 'expedition-e1',
+      channel: 'alerte',
+      text: 'Vos troupes attendent vos ordres — Bunker effondré (42, 57)',
+      action: 'Décider',
+      link: { to: '/expedition/e1' },
+    })
+    expect(invalidated()).toEqual([ [ 'expedition', 'pending' ], [ 'world', 'sites' ], [ 'movements' ] ])
+  })
+
+  it('bursts on « Déplacements » and refreshes the expedition, the movements and the map when it is resolved', () => {
+    mocks.handlers.get(AppEvent.ExpeditionEventResolved)?.({})
+
+    expect(mocks.burstOnDock).toHaveBeenCalledWith('movements')
+    expect(invalidated()).toEqual(expect.arrayContaining([ [ 'expedition', 'event' ], [ 'movement' ], [ 'reports' ], [ 'exploration' ] ]))
+  })
+
+  it('refreshes the sites when they change or a movement arrives, and the Journal with a site', () => {
+    mocks.handlers.get(AppEvent.SiteUpdated)?.({})
+    mocks.handlers.get(AppEvent.WorldSitesUpdated)?.({})
+    mocks.handlers.get(AppEvent.TroopMovementFinished)?.({})
+
+    expect(invalidated()).toEqual([ [ 'world', 'sites' ], [ 'journal' ], [ 'world', 'sites' ], [ 'world', 'sites' ] ])
   })
 })

@@ -5,7 +5,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AllianceRole, FactionCode, OutpostType, TroopCode } from '@eoneom/api-client'
 
-import { RouteForm, defaultDestination, destinationsFor, type RoutePlace } from '#route/form'
+import { RouteForm, defaultDestination, destinationsFor, parseRouteEndpointKey, type RoutePlace } from '#route/form'
+import type { RouteItem } from '@eoneom/api-client'
 import { cityKeys } from '#city/hooks'
 import { outpostKeys } from '#outpost/hooks'
 import { allianceKeys } from '#alliance/hooks'
@@ -169,5 +170,119 @@ describe('RouteForm (slice 061)', () => {
     await user.type(screen.getByRole('spinbutton', { name: 'Quantité de plastique' }), '25000')
     expect(screen.getByText('Le chargement dépasse la capacité des transporteurs.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Créer la route' })).toBeDisabled()
+  })
+
+  it('reads the endpoint of a prefill key', () => {
+    expect(parseRouteEndpointKey('city:c1')).toEqual({ kind: 'city', id: 'c1' })
+    expect(parseRouteEndpointKey('outpost:o1')).toEqual({ kind: 'outpost', id: 'o1' })
+    expect(parseRouteEndpointKey('site:s1')).toBeNull()
+    expect(parseRouteEndpointKey('city')).toBeNull()
+    expect(parseRouteEndpointKey(undefined)).toBeNull()
+  })
+
+  it('asks for an origin, then says when it has no free carrier, and cancels', async () => {
+    const user = userEvent.setup()
+    const onCancel = vi.fn()
+    renderForm({ defaultOrigin: null, onCancel })
+
+    expect(screen.getByRole('combobox', { name: 'Destination' })).toBeDisabled()
+    expect(screen.getAllByText('Choisissez un départ.')).toHaveLength(2)
+    expect(screen.getByText('Choisissez une destination.')).toBeInTheDocument()
+    expect(screen.getByPlaceholderText('Origine → Destination')).toBeInTheDocument()
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Départ' }), 'city:c2')
+    expect(screen.getByText('Aucun transporteur libre à ce départ.')).toBeInTheDocument()
+    expect(screen.getByPlaceholderText('Beta → Alpha')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Annuler' }))
+    expect(onCancel).toHaveBeenCalled()
+  })
+
+  it('refuses an interval out of 15 min … 7 days and switches between the departure rules', async () => {
+    const user = userEvent.setup()
+    renderForm()
+    await user.clear(screen.getByRole('spinbutton', { name: 'Heures' }))
+    await user.clear(screen.getByRole('spinbutton', { name: 'Minutes' }))
+    await user.type(screen.getByRole('spinbutton', { name: 'Minutes' }), '10')
+    expect(screen.getByText('Intervalle entre 15 min et 7 jours.')).toBeInTheDocument()
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Règle de départ' }), 'origin_fill')
+    expect(screen.queryByText('Intervalle entre 15 min et 7 jours.')).toBeNull()
+    expect(screen.getByRole('spinbutton', { name: 'Remplissage' })).toHaveValue(80)
+    expect(screen.queryByText(/convois par jour/)).toBeNull()
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Règle de départ' }), 'destination_below')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Ressource du seuil' }), 'water')
+    expect(screen.getByRole('spinbutton', { name: 'Seuil' })).toHaveValue(10_000)
+  })
+
+  it('refuses a water threshold toward an outpost', async () => {
+    const user = userEvent.setup()
+    renderForm({ defaultOrigin: { kind: 'city', id: 'c1' } })
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Règle de départ' }), 'destination_below')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Ressource du seuil' }), 'water')
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Destination' }), 'outpost:o1')
+
+    expect(within(screen.getByRole('list')).getByText('Un avant-poste ne stocke pas d’eau.')).toBeInTheDocument()
+  })
+
+  it('edits a route: its values prefilled, its own carriers counted as free, saved by id', async () => {
+    const user = userEvent.setup()
+    const onDone = vi.fn()
+    const route = {
+      id: 'route-1',
+      name: 'Plastique du camp',
+      origin: { kind: 'outpost', id: 'o1' },
+      destination: { kind: 'city', id: 'c2' },
+      carriers: [ { code: TroopCode.LIGHT_TRANSPORTER, count: 2 } ],
+      cargo: {
+        plastic: { amount: 1000, reserve: 0 },
+        mushroom: { amount: 0, reserve: 0 },
+        plasma: { amount: 0, reserve: 0 },
+        water: { amount: 0, reserve: 0 },
+      },
+      rule: { kind: 'origin_fill', percent: 90 },
+      on_trip: false,
+    } as unknown as RouteItem
+    update.mockImplementation((_: unknown, options: { onSuccess: (data: { route: RouteItem }) => void }) => options.onSuccess({ route }))
+    renderForm({ route, onDone })
+
+    expect(screen.getByRole('form', { name: 'Modifier la route' })).toBeInTheDocument()
+    expect(screen.getByRole('textbox')).toHaveValue('Plastique du camp')
+    expect((screen.getByRole('combobox', { name: 'Destination' }) as HTMLSelectElement).value).toBe('city:c2')
+    expect(screen.getByRole('spinbutton', { name: 'Remplissage' })).toHaveValue(90)
+    // 5 transporters, 2 reserved by this very route: all 5 can serve it.
+    expect(screen.getByText('/ 5 libres')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
+
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({
+      route_id: 'route-1',
+      name: 'Plastique du camp',
+      carriers: [ { code: TroopCode.LIGHT_TRANSPORTER, count: 2 } ],
+      rule: { kind: 'origin_fill', percent: 90 },
+    }), expect.anything())
+    expect(onDone).toHaveBeenCalledWith('route-1')
+  })
+
+  it('prefills a « below » rule and an interval rule of a route being edited', () => {
+    const base = {
+      id: 'route-2',
+      name: '',
+      origin: { kind: 'outpost', id: 'o1' },
+      destination: { kind: 'city', id: 'c1' },
+      carriers: [],
+      cargo: { plastic: { amount: 0, reserve: 0 }, mushroom: { amount: 0, reserve: 0 }, plasma: { amount: 0, reserve: 0 }, water: { amount: 0, reserve: 0 } },
+      on_trip: true,
+    }
+    const { unmount } = renderForm({ route: { ...base, rule: { kind: 'destination_below', resource: 'mushroom', amount: 500 } } as unknown as RouteItem })
+    expect(screen.getByRole('spinbutton', { name: 'Seuil' })).toHaveValue(500)
+    expect((screen.getByRole('combobox', { name: 'Ressource du seuil' }) as HTMLSelectElement).value).toBe('mushroom')
+    unmount()
+
+    renderForm({ route: { ...base, rule: { kind: 'interval', every_ms: 90 * 60_000 } } as unknown as RouteItem })
+    expect(screen.getByRole('spinbutton', { name: 'Heures' })).toHaveValue(1)
+    expect(screen.getByRole('spinbutton', { name: 'Minutes' })).toHaveValue(30)
   })
 })

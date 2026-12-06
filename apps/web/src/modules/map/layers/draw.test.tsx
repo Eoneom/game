@@ -12,6 +12,7 @@ import { TerraformLayer } from '#map/layers/terraform'
 import type { MapArrow } from '#map/movements'
 import type { ScreenMarker } from '#map/markers'
 import { mapWindow } from '#map/viewport'
+import { recordingContext } from '../../../test-utils/canvas'
 
 const konva = vi.hoisted(() => ({ shapes: [] as { sceneFunc: (context: unknown) => void }[] }))
 
@@ -23,42 +24,6 @@ vi.mock('react-konva', () => ({
     return <div data-testid="shape" />
   },
 }))
-
-interface Call {
-  name: string
-  args: unknown[]
-  alpha: unknown
-  dash: unknown
-}
-
-/** Canvas 2D stand-in: every call with its arguments, the alpha and the dash pattern in force. */
-const recordingContext = () => {
-  const calls: Call[] = []
-  const state: Record<string | symbol, unknown> = { globalAlpha: 1, dash: [] }
-  const saved: { alpha: unknown, dash: unknown }[] = []
-  const raw = new Proxy(state, {
-    get: (target, property) => {
-      if (property === 'measureText') return () => ({ width: 24 })
-      if (property === 'setLineDash') return (dash: number[]) => { target.dash = dash }
-      if (property in target) return target[property]
-      return (...args: unknown[]) => {
-        if (property === 'save') saved.push({ alpha: target.globalAlpha, dash: target.dash })
-        if (property === 'restore') {
-          const previous = saved.pop()
-          target.globalAlpha = previous?.alpha
-          target.dash = previous?.dash
-        }
-        calls.push({ name: String(property), args, alpha: target.globalAlpha, dash: target.dash })
-      }
-    },
-    set: (target, property, value) => {
-      target[property] = value
-      return true
-    },
-  })
-  const named = (name: string) => calls.filter(call => call.name === name)
-  return { context: { _context: raw }, calls, named, texts: () => named('fillText').map(call => call.args[0]) }
-}
 
 /** Draws the latest shape once and returns what it drew. */
 const draw = (index = konva.shapes.length - 1) => {

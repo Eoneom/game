@@ -91,10 +91,10 @@ export default defineConfig({
       ],
       // A ratchet: raise these to the new floor when coverage grows, never lower them.
       thresholds: {
-        statements: 86,
-        branches: 75,
-        functions: 85,
-        lines: 86,
+        statements: 91,
+        branches: 81,
+        functions: 91,
+        lines: 91,
       },
     },
   },

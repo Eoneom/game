@@ -68,4 +68,65 @@ describe('useCountdownProgress', () => {
     expect(result.current.elapsedProgress).toBeCloseTo(first)
     expect(first).toBeCloseTo(0.5)
   })
+
+  it('is empty without an end, and after a reset', () => {
+    const { result } = render({})
+    expect(result.current).toMatchObject({ remainingSeconds: 0, elapsedProgress: 0 })
+
+    const running = render({ startAt: 0, endAt: 100_000 })
+    act(() => running.result.current.reset())
+    expect(running.result.current).toMatchObject({ remainingSeconds: 0, elapsedProgress: 0 })
+  })
+
+  it('counts down without a bar when the start is unknown', () => {
+    const { result } = render({ endAt: 60_000 })
+    expect(result.current).toMatchObject({ remainingSeconds: 10, elapsedProgress: 0 })
+
+    act(() => {
+      vi.setSystemTime(55_000)
+      vi.advanceTimersByTime(50)
+    })
+    expect(result.current).toMatchObject({ remainingSeconds: 5, elapsedProgress: 0 })
+  })
+
+  it('calls onDone once when the countdown ends', () => {
+    const onDone = vi.fn()
+    const { result } = render({ startAt: 0, endAt: 52_000, onDone })
+
+    act(() => {
+      vi.setSystemTime(53_000)
+      vi.advanceTimersByTime(50)
+    })
+    act(() => {
+      vi.advanceTimersByTime(200)
+    })
+
+    expect(onDone).toHaveBeenCalledTimes(1)
+    expect(result.current).toMatchObject({ remainingSeconds: 0, elapsedProgress: 1 })
+  })
+
+  it('calls onDone at once for a job already over', () => {
+    const onDone = vi.fn()
+    const { result } = render({ startAt: 0, endAt: 40_000, onDone })
+
+    expect(onDone).toHaveBeenCalledTimes(1)
+    expect(result.current.remainingSeconds).toBe(0)
+  })
+
+  it('calls onTick each time more than the tick duration went by', () => {
+    const onTick = vi.fn()
+    render({ startAt: 0, endAt: 100_000, onTick, tickDuration: 2 })
+
+    act(() => {
+      vi.setSystemTime(52_000)
+      vi.advanceTimersByTime(50)
+    })
+    expect(onTick).not.toHaveBeenCalled()
+
+    act(() => {
+      vi.setSystemTime(54_000)
+      vi.advanceTimersByTime(50)
+    })
+    expect(onTick).toHaveBeenCalledTimes(1)
+  })
 })

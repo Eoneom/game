@@ -1,9 +1,10 @@
 import React from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, renderHook, screen, within } from '@testing-library/react'
 import { FactionCode, MovementAction, TERRAIN_IDS, Terrain, UNKNOWN_TERRAIN_INDEX, WORLD_SIZE } from '@eoneom/api-client'
 
 import { MapPage } from '#map/page'
+import { resetRadio, useRadioMessages } from '#ui/radio/store'
 
 const NOW = Date.now()
 
@@ -16,6 +17,7 @@ const data = vi.hoisted(() => ({
   advance: vi.fn(),
   unknownCells: [] as [number, number][],
   territory: undefined as unknown,
+  fogNotice: false,
 }))
 
 vi.mock('react-konva', () => ({
@@ -94,7 +96,7 @@ vi.mock('#map/hooks', async importOriginal => {
       features: new Uint8Array(WORLD_SIZE * WORLD_SIZE),
       unknown_index: UNKNOWN_TERRAIN_INDEX,
     } }),
-    useWorldFog: () => ({ data: { vision_sources: [ { kind: 'city', x: 50, y: 50, radius: 3, owner_player_id: 'me' } ], mapped_count: 40, land_count: 1000, fog_notice: false } }),
+    useWorldFog: () => ({ data: { vision_sources: [ { kind: 'city', x: 50, y: 50, radius: 3, owner_player_id: 'me' } ], mapped_count: 40, land_count: 1000, fog_notice: data.fogNotice } }),
     useWorldSightings: () => ({ data: { stacks: [], movements: [] } }),
     useWorldExploration: () => ({ data: new Map([ [ '50:50', { plastic: 1, mushroom: 1, solar: 1, water: 1 } ], [ '52:50', { plastic: 1.5, mushroom: 0.9, solar: 1.1, water: 1.2 } ], [ '51:52', { plastic: 1, mushroom: 1, solar: 1, water: 1 } ] ]) }),
     useWorldMarkers: () => ({ data: markers }),
@@ -178,17 +180,24 @@ beforeEach(() => {
   data.advance = vi.fn()
   data.unknownCells = []
   data.territory = undefined
+  data.fogNotice = false
 })
 
 afterEach(cleanup)
 
 /** The shell keeps `detail=` in the URL (slice 057); here a state stands in for it. */
-const Harness: React.FC<{ onSearchChange: (patch: object) => void, onDetailChange: (detail: string | undefined) => void, from?: string }> = ({ onSearchChange, onDetailChange, from }) => {
-  const [ detail, setDetail ] = React.useState<string | undefined>()
+const Harness: React.FC<{
+  onSearchChange: (patch: object) => void
+  onDetailChange: (detail: string | undefined) => void
+  from?: string
+  initialDetail?: string
+  focus?: { x: number, y: number }
+}> = ({ onSearchChange, onDetailChange, from, initialDetail, focus }) => {
+  const [ detail, setDetail ] = React.useState<string | undefined>(initialDetail)
   return (
     <MapPage
       origin={{ kind: 'city', id: 'c1' }}
-      search={{ from }}
+      search={{ from, ...focus }}
       onSearchChange={onSearchChange}
       detail={detail}
       onDetailChange={next => {
@@ -402,5 +411,220 @@ describe('MapPage (slices 044, 057)', () => {
     expect(data.advance).toHaveBeenCalledWith({ post_id: 'post-1', destination: { x: 55, y: 55 } }, expect.anything())
     data.advance.mock.calls[0][1].onSuccess()
     expect(onSearchChange).toHaveBeenCalledWith({ from: undefined })
+  })
+})
+
+describe('MapPage navigation and detail panel (slices 044, 057, 064)', () => {
+  const map = () => screen.getByRole('application')
+  const settle = async () => act(async () => {
+    vi.advanceTimersByTime(400)
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    resetRadio()
+    window.localStorage.clear()
+  })
+
+  it('waits for the home location before drawing the map', () => {
+    render(<MapPage origin={{ kind: 'outpost', id: 'o1' }} search={{}} onSearchChange={vi.fn()} onDetailChange={vi.fn()} />)
+
+    expect(screen.getByText('Chargement de la carte…')).toBeInTheDocument()
+    expect(screen.queryByRole('application')).toBeNull()
+  })
+
+  it.each([
+    [ 'targets', 'Cibles et menaces' ],
+    [ 'movement:own-1', 'Mouvement' ],
+    [ 'incoming:in-1', 'Attaque entrante' ],
+    [ 'send:52:50:spy', 'Envoyer des troupes' ],
+    [ 'sighting:s-1', 'Troupes en marche' ],
+  ])('opens the %s detail from the URL', (initialDetail, title) => {
+    render(<Harness onSearchChange={vi.fn()} onDetailChange={vi.fn()} initialDetail={initialDetail} />)
+
+    expect(screen.getByRole('complementary', { name: title })).toBeInTheDocument()
+  })
+
+  it('says when a sighting is no longer in view', () => {
+    render(<Harness onSearchChange={vi.fn()} onDetailChange={vi.fn()} initialDetail="sighting:s-1" />)
+
+    expect(screen.getByText('Ce mouvement n\'est plus en vue.')).toBeInTheDocument()
+  })
+
+  it('leaves the details of other screens to the main panel', () => {
+    render(<Harness onSearchChange={vi.fn()} onDetailChange={vi.fn()} initialDetail="report:r1" />)
+
+    expect(screen.queryByRole('complementary')).toBeNull()
+  })
+
+  it('zooms with + and −, pans with the arrows and writes the view to the URL once it settles', async () => {
+    vi.useFakeTimers()
+    const onSearchChange = renderMap()
+
+    fireEvent.keyDown(map(), { key: '+' })
+    expect(screen.getByText('11×11')).toBeInTheDocument()
+    fireEvent.keyDown(map(), { key: '-' })
+    fireEvent.keyDown(map(), { key: '_' })
+    expect(screen.getByText('21×21')).toBeInTheDocument()
+    fireEvent.keyDown(map(), { key: 'ArrowRight' })
+    await settle()
+
+    expect(onSearchChange).toHaveBeenLastCalledWith({ x: 51, y: 50, zoom: 4 })
+  })
+
+  it('zooms in with the wheel', () => {
+    renderMap()
+
+    fireEvent.wheel(map(), { deltaY: -100, clientX: 350, clientY: 350 })
+
+    expect(screen.getByText('11×11')).toBeInTheDocument()
+  })
+
+  it('drags the map and writes the new centre', async () => {
+    vi.useFakeTimers()
+    const onSearchChange = renderMap()
+
+    fireEvent.pointerDown(map(), { button: 0, clientX: 300, clientY: 300, pointerId: 1 })
+    fireEvent.pointerMove(map(), { clientX: 300 - 2 * CELL, clientY: 300 })
+    fireEvent.pointerUp(map(), { button: 0, clientX: 300 - 2 * CELL, clientY: 300, pointerId: 1 })
+    await settle()
+
+    expect(onSearchChange).toHaveBeenLastCalledWith({ x: 52, y: 50, zoom: undefined })
+  })
+
+  it('recentres on the home cell from the toolbar', async () => {
+    vi.useFakeTimers()
+    const onSearchChange = renderMap()
+    fireEvent.keyDown(map(), { key: 'ArrowUp' })
+    fireEvent.keyDown(map(), { key: '-' })
+    await settle()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Recentrer' }))
+    await settle()
+
+    expect(screen.getByText('15×15')).toBeInTheDocument()
+    expect(onSearchChange).toHaveBeenLastCalledWith({ x: 50, y: 50, zoom: undefined })
+  })
+
+  it('shows the hover card of the cell under the pointer, and hides it when the pointer leaves', () => {
+    renderMap()
+
+    fireEvent.pointerMove(map(), pointOf(51, 52))
+    expect(screen.getByRole('tooltip')).toBeInTheDocument()
+    // Same cell: the card stays.
+    fireEvent.pointerMove(map(), { clientX: pointOf(51, 52).clientX + 2, clientY: pointOf(51, 52).clientY })
+    expect(screen.getByRole('tooltip')).toBeInTheDocument()
+
+    fireEvent.pointerLeave(map())
+    expect(screen.queryByRole('tooltip')).toBeNull()
+  })
+
+  it('shows the hover card of a city and of the own movement token', () => {
+    renderMap()
+
+    fireEvent.pointerMove(map(), pointOf(52, 50))
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Harrow')
+
+    fireEvent.pointerMove(map(), pointOf(44, 50))
+    expect(screen.getByRole('tooltip')).toBeInTheDocument()
+  })
+
+  it('closes the menu, then the selection with Escape', () => {
+    renderMap()
+    click(pointOf(51, 52))
+    expect(screen.getByRole('menu')).toBeInTheDocument()
+
+    fireEvent.keyDown(map(), { key: 'Escape' })
+    expect(screen.queryByRole('menu')).toBeNull()
+    fireEvent.keyDown(map(), { key: 'Escape' })
+    // Enter now acts on the centre cell again, not on the dropped selection.
+    fireEvent.keyDown(map(), { key: ' ' })
+    expect(screen.getByRole('menu', { name: /\(50, 50\)/ })).toBeInTheDocument()
+  })
+
+  it('closes the detail panel with Escape', () => {
+    const onDetailChange = vi.fn()
+    render(<Harness onSearchChange={vi.fn()} onDetailChange={onDetailChange} initialDetail="cell:51:52" />)
+    expect(screen.getByRole('complementary', { name: 'Case (51, 52)' })).toBeInTheDocument()
+
+    fireEvent.keyDown(map(), { key: 'Escape' })
+
+    expect(screen.queryByRole('complementary')).toBeNull()
+    expect(onDetailChange).toHaveBeenLastCalledWith(undefined)
+  })
+
+  it('leaves the « Avancer vers… » mode with Escape or « Annuler »', () => {
+    data.posts = [ { id: 'post-1', coordinates: { x: 54, y: 54 }, troops: [ { code: 'explorer', count: 3 } ] } ]
+    const onSearchChange = renderMap(vi.fn(), vi.fn(), 'post-1')
+
+    fireEvent.keyDown(map(), { key: 'Escape' })
+    fireEvent.click(screen.getByRole('button', { name: 'Annuler' }))
+
+    expect(onSearchChange.mock.calls).toEqual([ [ { from: undefined } ], [ { from: undefined } ] ])
+  })
+
+  it('centres and selects a cell given in the URL, and acts on it from the keyboard', () => {
+    render(<Harness onSearchChange={vi.fn()} onDetailChange={vi.fn()} focus={{ x: 47, y: 53 }} />)
+
+    fireEvent.keyDown(map(), { key: 'Enter' })
+
+    expect(screen.getByRole('menu', { name: /\(47, 53\)/ })).toBeInTheDocument()
+  })
+
+  it('goes to the coordinates typed in « Aller à »', () => {
+    renderMap()
+    const [ x, y ] = screen.getAllByRole('spinbutton')
+    fireEvent.change(x, { target: { value: '45' } })
+    fireEvent.change(y, { target: { value: '55' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Aller' }))
+
+    fireEvent.keyDown(map(), { key: 'Enter' })
+
+    expect(screen.getByRole('menu', { name: /\(45, 55\)/ })).toBeInTheDocument()
+  })
+
+  it('opens the targets list with the overlay and closes it with the overlay', () => {
+    const onDetailChange = vi.fn()
+    const onSearchChange = vi.fn()
+    const view = render(<Harness onSearchChange={onSearchChange} onDetailChange={onDetailChange} />)
+    fireEvent.click(screen.getByRole('button', { name: /Calques/ }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Cibles et menaces' }))
+    expect(onDetailChange).toHaveBeenLastCalledWith('targets')
+    expect(screen.getByRole('complementary', { name: 'Cibles et menaces' })).toBeInTheDocument()
+
+    view.unmount()
+    render(<MapPage origin={{ kind: 'city', id: 'c1' }} search={{ layers: 'targets' }} onSearchChange={onSearchChange} detail="targets" onDetailChange={onDetailChange} />)
+    fireEvent.click(screen.getByRole('button', { name: /Calques/ }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Cibles et menaces' }))
+    expect(onDetailChange).toHaveBeenLastCalledWith(undefined)
+  })
+
+  it('offers « Liste des cibles » while the overlay is on and the panel shows something else', () => {
+    const onDetailChange = vi.fn()
+    render(<MapPage origin={{ kind: 'city', id: 'c1' }} search={{ layers: 'targets' }} onSearchChange={vi.fn()} detail="cell:51:52" onDetailChange={onDetailChange} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Liste des cibles' }))
+
+    expect(onDetailChange).toHaveBeenLastCalledWith('targets')
+  })
+
+  it('hides the own movements with the « Mouvements » layer: their path is a plain cell again', () => {
+    render(<MapPage origin={{ kind: 'city', id: 'c1' }} search={{ layers: 'wreckage' }} onSearchChange={vi.fn()} onDetailChange={vi.fn()} />)
+
+    click(pointOf(44, 50))
+
+    expect(screen.queryByTestId('movement-details')).toBeNull()
+    expect(screen.getByRole('menu')).toBeInTheDocument()
+  })
+
+  it('announces the fog once per browser', () => {
+    data.fogNotice = true
+    renderMap()
+    cleanup()
+    renderMap()
+
+    const messages = renderHook(() => useRadioMessages()).result.current
+    expect(messages.filter(message => message.id === 'fog-notice')).toHaveLength(1)
+    expect(window.localStorage.getItem('eoneom.map.fog-notice')).toBe('1')
   })
 })

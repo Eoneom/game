@@ -2,12 +2,14 @@ import React from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, render } from '@testing-library/react'
 import { regionAt } from '@server-core/world-event/drift'
+import type { WorldEventCode } from '@server-core/world-event/constant/code'
 
 import { EVENT_TEXTURE_FRAME_MS, EventsLayer, hatchOffset, regionScene } from '#map/layers/events'
 import { mapWindow, worldToStage } from '#map/viewport'
 import { worldEventView } from '#world-event/fixtures'
+import { recordingContext } from '../../../test-utils/canvas'
 
-const konva = vi.hoisted(() => ({ batchDraw: vi.fn() }))
+const konva = vi.hoisted(() => ({ batchDraw: vi.fn(), shapes: [] as { sceneFunc: (context: unknown) => void }[] }))
 
 vi.mock('react-konva', async () => {
   const { forwardRef, useImperativeHandle } = await import('react')
@@ -16,7 +18,10 @@ vi.mock('react-konva', async () => {
       useImperativeHandle(ref, () => ({ batchDraw: konva.batchDraw }))
       return <div data-testid="layer">{children}</div>
     }),
-    Shape: () => <div data-testid="shape" />,
+    Shape: (props: { sceneFunc: (context: unknown) => void }) => {
+      konva.shapes.push(props)
+      return <div data-testid="shape" />
+    },
   }
 })
 
@@ -42,6 +47,14 @@ afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()
   konva.batchDraw.mockClear()
+  konva.shapes.length = 0
+})
+
+/** Draws every shape of the layer once, each with its own recording context. */
+const drawAll = () => konva.shapes.map(shape => {
+  const recorded = recordingContext()
+  shape.sceneFunc(recorded.context)
+  return recorded
 })
 
 describe('events layer (slice 071)', () => {
@@ -104,5 +117,64 @@ describe('events layer (slice 071)', () => {
       vi.advanceTimersByTime(EVENT_TEXTURE_FRAME_MS * 8)
     })
     expect(konva.batchDraw).not.toHaveBeenCalled()
+  })
+
+  it('hatches a storm, slides the hatch of a moving one and draws its track with an arrowhead and hourly ticks', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }))
+    render(<EventsLayer view={view} events={[ drifting('active', Date.now() - HOUR) ]} />)
+
+    const [ storm ] = drawAll()
+
+    expect(storm.named('clip')).toHaveLength(1)
+    // The outline is solid while the storm is active.
+    expect(storm.named('stroke').some(call => Array.isArray(call.dash) && call.dash.length === 0)).toBe(true)
+    // The track is dashed, a tick per remaining hour (4 of 5) and one arrowhead.
+    expect(storm.named('stroke').some(call => JSON.stringify(call.dash) === '[5,6]')).toBe(true)
+    expect(storm.named('arc')).toHaveLength(4)
+  })
+
+  it('dashes an announced storm and draws its whole track', () => {
+    render(<EventsLayer view={view} events={[ drifting('announced', Date.now() + HOUR) ]} />)
+
+    const [ storm ] = drawAll()
+
+    expect(storm.named('stroke').some(call => JSON.stringify(call.dash) === '[6,5]')).toBe(true)
+    expect(storm.named('arc')).toHaveLength(5)
+  })
+
+  it('veils a moving mist with an inner veil, and outlines an announced one dashed', () => {
+    const mist = (status: 'announced' | 'active', starts_at: number) => ({ ...drifting(status, starts_at), id: `mist-${status}`, code: 'mist' as const })
+    render(<EventsLayer view={view} events={[ mist('active', Date.now() - HOUR), mist('announced', Date.now() + HOUR) ]} />)
+
+    const [ active, announced ] = drawAll()
+
+    expect(active.named('clip')).toHaveLength(0)
+    // The veil, the inner veil, then the arrowhead of the track.
+    expect(active.named('fill').length).toBeGreaterThanOrEqual(3)
+    expect(active.named('stroke').some(call => JSON.stringify(call.dash) === '[6,5]')).toBe(false)
+    expect(announced.named('stroke').some(call => JSON.stringify(call.dash) === '[6,5]')).toBe(true)
+  })
+
+  it('draws a static region without a track', () => {
+    render(<EventsLayer view={view} events={[ worldEventView({ region: { center: { x: 100, y: 100 }, radius: 6, drift: null, current_center: { x: 100, y: 100 } } }) ]} />)
+
+    const [ storm ] = drawAll()
+
+    expect(storm.named('clip')).toHaveLength(1)
+    expect(storm.named('arc')).toHaveLength(0)
+  })
+
+  it('draws one icon per point event: a diamond for the caravan, a crate for the convoy, a pick otherwise', () => {
+    const point = (id: string, code: WorldEventCode) => worldEventView({ id, kind: 'opportunity', code, region: null, point: { x: 100, y: 100 } })
+    render(<EventsLayer view={view} events={[ point('a', 'merchant_caravan'), point('b', 'crashed_convoy'), point('c', 'relic_surfacing') ]} />)
+
+    const [ caravan, convoy, relic ] = drawAll()
+
+    expect(caravan.named('lineTo')).toHaveLength(3)
+    expect(caravan.named('rect')).toHaveLength(0)
+    expect(convoy.named('rect')).toHaveLength(1)
+    expect(relic.named('lineTo')).toHaveLength(3)
+    expect(relic.named('rect')).toHaveLength(0)
+    for (const icon of [ caravan, convoy, relic ]) expect(icon.named('fill')).toHaveLength(1)
   })
 })

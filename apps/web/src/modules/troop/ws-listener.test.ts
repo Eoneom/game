@@ -5,17 +5,29 @@ import { AppEvent, type InterceptionUpdatedEventPayload } from '@eoneom/api-clie
 const mocks = vi.hoisted(() => ({
   handlers: new Map<string, (payload: unknown) => void>(),
   invalidateQueries: vi.fn(),
+  getQueryData: vi.fn(),
 }))
 
 vi.mock('#helpers/websocket', () => ({ wsClient: { on: (event: string, handler: (payload: unknown) => void) => mocks.handlers.set(event, handler) } }))
-vi.mock('#helpers/query-client', () => ({ queryClient: { invalidateQueries: mocks.invalidateQueries } }))
+vi.mock('#helpers/query-client', () => ({ queryClient: { invalidateQueries: mocks.invalidateQueries, getQueryData: mocks.getQueryData } }))
 
 import { INTERCEPTION_MISSED_RADIO, registerTroopWsListeners } from '#troop/ws-listener'
 import { troopKeys } from '#troop/hooks'
 import { postKeys } from '#movement/post/hooks'
 import { resetRadio, useRadioMessages } from '#ui/radio/store'
+import { reportKeys } from '#communication/report/hooks'
+import { activityKeys } from '#location/activity-hooks'
+import { mapKeys } from '#map/hooks'
+import { wreckageKey } from '#map/wreckage'
+import { playerKeys } from '#player/hooks'
+import { cityKeys } from '#city/hooks'
+import { outpostKeys } from '#outpost/hooks'
+import { writeStoredLocation } from '#location/storage'
+import { resetUnseen, useUnseenCount } from '#ui/shell/completion'
 
 const radio = () => renderHook(() => useRadioMessages()).result.current
+const emit = (event: AppEvent, payload: unknown = {}) => mocks.handlers.get(event)?.(payload)
+const invalidated = () => mocks.invalidateQueries.mock.calls.map(([ { queryKey } ]) => queryKey)
 
 const interception = (overrides: Partial<InterceptionUpdatedEventPayload> = {}): InterceptionUpdatedEventPayload => ({
   player_id: 'me',
@@ -33,6 +45,9 @@ describe('movement control websocket listeners (slice 068)', () => {
   afterEach(() => {
     resetRadio()
     mocks.invalidateQueries.mockReset()
+    mocks.getQueryData.mockReset()
+    resetUnseen()
+    window.localStorage.clear()
   })
 
   it('reports a missed interception with « Lire »', () => {
@@ -62,5 +77,94 @@ describe('movement control websocket listeners (slice 068)', () => {
   it('drops a withdrawn attack from « Entrants »', () => {
     mocks.handlers.get(AppEvent.MovementIncomingWithdrawn)?.({ player_id: 'me', movement_id: 'm2' })
     expect(mocks.invalidateQueries).toHaveBeenCalledWith({ queryKey: troopKeys.incomingMovements })
+  })
+
+  it('refreshes the movements, the map knowledge and the wreckage when a movement arrives', () => {
+    emit(AppEvent.TroopMovementFinished)
+
+    expect(invalidated()).toEqual(expect.arrayContaining([
+      troopKeys.movements,
+      reportKeys.unreadCount,
+      activityKeys.all,
+      mapKeys.exploration,
+      mapKeys.targets,
+      mapKeys.markers,
+      wreckageKey,
+    ]))
+  })
+
+  it('refreshes the troops, the reports and the battle records after a battle', () => {
+    emit(AppEvent.BattleFinished)
+
+    expect(invalidated()).toEqual(expect.arrayContaining([ [ 'troops' ], [ 'reports' ], wreckageKey, playerKeys.profiles ]))
+  })
+
+  it('alerts on an incoming attack with a link to « Entrants » of the current location', () => {
+    writeStoredLocation({ kind: 'outpost', id: 'o1' })
+
+    emit(AppEvent.MovementIncoming, { movement_id: 'm9', arrive_at: Date.now() + 60_000 })
+
+    expect(radio()[0]).toMatchObject({
+      id: 'movement-incoming-m9',
+      channel: 'alerte',
+      text: expect.stringMatching(/^Attaque entrante ! Arrivée prévue /),
+      link: { to: '/outpost/o1/world/movement', search: { tab: 'entrants', detail: 'incoming:m9' } },
+    })
+    expect(invalidated()).toEqual([ troopKeys.incomingMovements ])
+  })
+
+  it('alerts on an incoming attack without a link when no location is remembered', () => {
+    emit(AppEvent.MovementIncoming, { movement_id: 'm9', arrive_at: Date.now() + 60_000 })
+
+    expect(radio()[0].link).toBeUndefined()
+  })
+
+  it('refreshes the incoming attacks when a research finishes (Détection)', () => {
+    emit(AppEvent.TechnologyResearchFinished)
+
+    expect(invalidated()).toEqual([ troopKeys.incomingMovements ])
+  })
+
+  it('announces the end of a recruitment batch and badges « Troupes »', () => {
+    mocks.getQueryData.mockReturnValue({ recruitment: { code: 'explorer', finish_at: Date.now() } })
+
+    emit(AppEvent.TroopRecruitmentUpdated, { city_id: 'c1' })
+
+    expect(radio()[0]).toMatchObject({ channel: 'chantier', text: expect.stringMatching(/^Recrutement terminé : /) })
+    expect(renderHook(() => useUnseenCount('troops')).result.current).toBe(1)
+    expect(invalidated()).toEqual([ troopKeys.cityList('c1'), cityKeys.detail('c1'), activityKeys.all ])
+  })
+
+  it('stays silent for one unit of a longer recruitment batch', () => {
+    mocks.getQueryData.mockReturnValue({ recruitment: { code: 'explorer', finish_at: Date.now() + 3_600_000 } })
+
+    emit(AppEvent.TroopRecruitmentUpdated, { city_id: 'c1' })
+
+    expect(radio()).toHaveLength(0)
+  })
+
+  it('reports a dropped recruitment with a link to the troops of the city', () => {
+    emit(AppEvent.TroopQueueItemDropped, { city_id: 'c1', troop_code: 'explorer', error_code: 'unknown:code' })
+
+    expect(radio()[0]).toMatchObject({
+      persistent: true,
+      text: expect.stringMatching(/^Recrutement retiré de la file : /),
+      link: { to: '/city/c1/base/troop' },
+    })
+    expect(invalidated()).toEqual([ troopKeys.cityList('c1'), activityKeys.all ])
+  })
+
+  it('refreshes the outposts and the map when an outpost is created or deleted', () => {
+    emit(AppEvent.OutpostCreated)
+    emit(AppEvent.OutpostDeleted, { outpost_id: 'o2' })
+
+    expect(invalidated()).toEqual([
+      outpostKeys.all,
+      mapKeys.exploration,
+      mapKeys.markers,
+      outpostKeys.all,
+      outpostKeys.detail('o2'),
+      mapKeys.markers,
+    ])
   })
 })
