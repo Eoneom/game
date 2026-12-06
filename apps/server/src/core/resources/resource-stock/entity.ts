@@ -155,6 +155,20 @@ export class ResourceStockEntity extends BaseEntity {
     }
   }
 
+  /**
+   * Starts every gathering clock at `at`, amounts unchanged: a settlement that starts producing (a camp made permanent)
+   * gathers from now, not from when its stock was created (slice 006, gathering precision fix).
+   */
+  startGatheringAt(at: number): ResourceStockEntity {
+    return this.withState({
+      ...this.toState(),
+      last_plastic_gather: at,
+      last_mushroom_gather: at,
+      last_plasma_gather: at,
+      last_water_gather: at
+    })
+  }
+
   private toState(): ResourceStockState {
     return {
       plastic: this.plastic,

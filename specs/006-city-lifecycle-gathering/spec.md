@@ -115,6 +115,7 @@ Rates, costs and displayed numbers do not change: players now receive what is di
    - a stock at or above capacity gains nothing, and its clock moves to `at`: production while full is lost, as before;
    - when the whole units would exceed capacity, the stock fills to capacity and the clock moves to `at`: the excess is lost;
    - a stock above capacity (an exchange delivery, slice 035) never shrinks.
+4. **A settlement that starts producing gathers from that instant.** The pulses skip camps (temporary outposts), so a camp's stock keeps the clocks it had when it was set up. `outpostSetPermanent` and `citySettle` start the four clocks at the instant the camp becomes a permanent outpost or a city (`ResourceStockEntity.startGatheringAt`), amounts unchanged. Before, the first pulse credited the days spent as a camp at the new rates.
 
 `gatherResourceStock` returns `changed` and `write` separately:
 - **changed**: an amount grew. It drives the tribute (070) and the `*ResourcesGathered` events. A full warehouse no longer emits an event every pulse; the web HUD ticks from its last fetch and stops at capacity, so it does not need one.

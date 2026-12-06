@@ -314,6 +314,11 @@ export class TerritoryWorld {
         }),
         searchByCell: vi.fn(async ({ cell_id }: { cell_id: string }) => this.outposts.find(outpost => outpost.cell_id === cell_id) ?? null),
       },
+      // No stocks in this world: « Rendre permanent » and a founding find none to restart (slice 006 gathering fix).
+      resource_stock: {
+        listByCellIds: vi.fn(async () => []),
+        updateOne: vi.fn(async () => undefined),
+      },
       troop: {
         listInCell: vi.fn(async ({
           cell_id, player_id,

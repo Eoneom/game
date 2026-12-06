@@ -8,6 +8,7 @@ import { DefenseCode } from '#core/defense/constant/code'
 import { OutpostType } from '#core/outpost/constant/type'
 import { OutpostEntity } from '#core/outpost/entity'
 import { OutpostError } from '#core/outpost/error'
+import { ResourceStockEntity } from '#core/resources/resource-stock/entity'
 import { TroopCode } from '#core/troop/constant/code'
 import { TroopEntity } from '#core/troop/entity'
 import { CellEntity } from '#core/world/cell/entity'
@@ -36,7 +37,9 @@ describe('citySettle', () => {
   let buildingCreate: MockInstance
   let defenseCreate: MockInstance
   let troopUpdateOne: MockInstance
-  let repository: Pick<Repository, 'outpost' | 'city' | 'cell' | 'troop' | 'building'>
+  let stockUpdateOne: MockInstance
+  let camp_stock: ResourceStockEntity
+  let repository: Pick<Repository, 'outpost' | 'city' | 'cell' | 'troop' | 'building' | 'resource_stock'>
 
   beforeEach(() => {
     outpost = OutpostEntity.create({
@@ -75,6 +78,19 @@ describe('citySettle', () => {
     buildingCreate = vi.fn().mockResolvedValue(undefined)
     defenseCreate = vi.fn().mockResolvedValue(undefined)
     troopUpdateOne = vi.fn().mockResolvedValue(undefined)
+    stockUpdateOne = vi.fn().mockResolvedValue(undefined)
+    camp_stock = ResourceStockEntity.create({
+      id: id(),
+      cell_id,
+      plastic: 500,
+      mushroom: 300,
+      plasma: 0,
+      water: 0,
+      last_plastic_gather: 1_000,
+      last_mushroom_gather: 1_000,
+      last_plasma_gather: 1_000,
+      last_water_gather: 1_000
+    })
 
     repository = {
       ...emptyExplorationRepositories(),
@@ -95,7 +111,11 @@ describe('citySettle', () => {
         updateOne: troopUpdateOne
       } as unknown as Repository['troop'],
       building: { create: buildingCreate } as unknown as Repository['building'],
-      defense: { create: defenseCreate } as unknown as Repository['defense']
+      defense: { create: defenseCreate } as unknown as Repository['defense'],
+      resource_stock: {
+        listByCellIds: vi.fn().mockResolvedValue([ camp_stock ]),
+        updateOne: stockUpdateOne
+      } as unknown as Repository['resource_stock']
     }
 
     vi.spyOn(Factory, 'getRepository').mockReturnValue(repository as unknown as Repository)
@@ -305,6 +325,44 @@ describe('citySettle', () => {
 
     assert.strictEqual(outpostDelete.mock.calls.length, 1)
     assert.strictEqual(outpostDelete.mock.calls[0][0], outpost.id)
+  })
+
+  it('starts the camp stock\'s gathering clocks at the founding, amounts unchanged (slice 006 gathering fix)', async () => {
+    vi.useFakeTimers({ now: 5_000_000 })
+    try {
+      await citySettle({
+        outpost_id,
+        player_id,
+        city_name
+      })
+    } finally {
+      vi.useRealTimers()
+    }
+
+    expect(repository.resource_stock.listByCellIds).toHaveBeenCalledWith([ cell_id ])
+    expect(stockUpdateOne).toHaveBeenCalledTimes(1)
+    expect(stockUpdateOne.mock.calls[0][0]).toMatchObject({
+      id: camp_stock.id,
+      plastic: 500,
+      mushroom: 300,
+      last_plastic_gather: 5_000_000,
+      last_mushroom_gather: 5_000_000,
+      last_plasma_gather: 5_000_000,
+      last_water_gather: 5_000_000
+    })
+  })
+
+  it('founds the city even without a stock row on the cell', async () => {
+    repository.resource_stock.listByCellIds = vi.fn().mockResolvedValue([])
+
+    await citySettle({
+      outpost_id,
+      player_id,
+      city_name
+    })
+
+    expect(cityCreate).toHaveBeenCalledTimes(1)
+    expect(stockUpdateOne).not.toHaveBeenCalled()
   })
 
   it('should remove one settler from the original outpost troops', async () => {

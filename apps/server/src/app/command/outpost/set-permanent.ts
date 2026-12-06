@@ -35,6 +35,12 @@ export async function outpostSetPermanent({
 
     const at = now()
     await repository.outpost.updateOne(outpost.setPermanent(at))
+    // A camp gathers nothing: the gathering pulse picks the outpost up from now on, so its clocks start now instead of
+    // crediting the days it spent as a camp (slice 006, gathering precision fix).
+    const [ stock ] = await repository.resource_stock.listByCellIds([ outpost.cell_id ])
+    if (stock) {
+      await repository.resource_stock.updateOne(stock.startGatheringAt(at))
+    }
     // The claim starts now: only the free cells of its cross are added.
     await territory.onSettlementChanged({
       cell: { cell_id: outpost.cell_id },

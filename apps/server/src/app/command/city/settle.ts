@@ -131,6 +131,12 @@ export async function citySettle({
       ...defenses.map(defense => repository.defense.create(defense)),
       repository.troop.updateOne(settler_troop_to_update),
     ])
+    // The camp's stock becomes the city's: it gathers from the founding, not from when the camp was set up (slice 006,
+    // gathering precision fix).
+    const [ stock ] = await repository.resource_stock.listByCellIds([ cell.id ])
+    if (stock) {
+      await repository.resource_stock.updateOne(stock.startGatheringAt(founded_at))
+    }
 
     // The new city claims the free cells of its diamond from its founding (the camp claimed nothing).
     await Factory.getTerritoryPort().onSettlementChanged({
