@@ -1,4 +1,5 @@
 import './load-env'
+import { wireServer } from './wiring'
 
 import { generateWorld } from '#app/command/world/generate'
 import { ensureSystemPlayers } from '#app/command/player/ensure-system'
@@ -18,7 +19,7 @@ import { RELIC_CONTENT } from '#content/relics/index'
 import { validateRelicContent } from '#content/relics/validate'
 import { RelicError } from '#core/relic/error'
 import { ExpeditionError } from '#core/expedition/error'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { migrateToLatest } from '#adapter/database/migrate'
 import { WorldError } from '#core/world/error'
 import { gameTimeScale } from '#shared/game-time-scale'
@@ -33,6 +34,9 @@ import { nextGuildFadeAt } from '#app/command/guild/schedule'
 import { ensureTerritoryBuilt } from '#app/command/territory/ensure-built'
 import { ensureFieldPosts } from '#app/command/troop/post/ensure'
 import { ensureMilitiaFull } from '#app/command/occupation/ensure-militia'
+
+// Slice 073: the composition root registers the infrastructure before any getter of `Factory` runs.
+wireServer()
 
 // `void`: a failed boot stays an unhandled rejection on purpose, so Node prints it and exits with code 1.
 void (async () => {

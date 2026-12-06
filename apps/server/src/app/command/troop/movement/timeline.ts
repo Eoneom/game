@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import type { MovementEntity } from '#core/troop/movement/entity'
 import { MovementTimeline } from '#core/troop/movement/timeline'
 import { decodePath } from '#core/world/path/encoding'

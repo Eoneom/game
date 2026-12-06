@@ -10,13 +10,15 @@ import { resolve } from 'path'
  * `undefined` without throwing goes unnoticed here, as in the bundle.
  */
 
-// Every module of the four inner layers, eagerly: an initialisation error fails this file while it loads.
+// Every module of the four inner layers and the composition root, eagerly: an initialisation error fails this file
+// while it loads.
 // Left out: the specs, and `migrate-cli.ts`, a script that runs the migrations against the database when loaded.
 const modules = import.meta.glob<Record<string, unknown>>([
   './core/**/*.ts',
   './content/**/*.ts',
   './app/**/*.ts',
   './adapter/**/*.ts',
+  './wiring.ts',
   '!./**/*.spec.ts',
   '!./adapter/database/migrate-cli.ts',
 ], { eager: true })
@@ -30,12 +32,13 @@ const bootImports = (): string[] => {
 }
 
 describe('module graph (slice 073)', () => {
-  it('loads every module of core/, content/, app/ and adapter/ without an initialisation error', () => {
+  it('loads every module of the inner layers and the composition root without an initialisation error', () => {
     const paths = Object.keys(modules)
     for (const layer of [ 'core', 'content', 'app', 'adapter' ]) {
       expect(paths.some(path => path.startsWith(`./${layer}/`))).toBe(true)
     }
-    expect(paths).toContain('./adapter/factory.ts')
+    expect(paths).toContain('./app/factory.ts')
+    expect(paths).toContain('./wiring.ts')
     expect(paths).toContain('./app/service/occupation/engine.ts')
     for (const path of paths) {
       expect(modules[path], path).toBeTypeOf('object')
@@ -44,7 +47,8 @@ describe('module graph (slice 073)', () => {
 
   it('loads the server entry imports in boot order, from an empty registry', async () => {
     const specifiers = bootImports()
-    expect(specifiers).toContain('#adapter/factory')
+    expect(specifiers).toContain('./wiring')
+    expect(specifiers).toContain('#app/factory')
     expect(specifiers).toContain('#web/http')
 
     vi.resetModules()

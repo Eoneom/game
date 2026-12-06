@@ -1,38 +1,22 @@
-import { PostgresRepository } from '#adapter/database/repository'
 import { Repository } from '#app/port/repository/generic'
 import { AppLogger } from '#app/port/logger'
-import {
-  createStdoutLogger,
-  createTickLogger
-} from '#adapter/logger'
 import { Lock } from '#app/port/lock'
-import { LockInMemory } from '#adapter/lock'
 import { AppEventBus } from '#app/event-bus'
 import { JobQueue } from '#app/port/job-queue'
-import { createJobQueue } from '#adapter/job-queue'
-import {
-  afterCommit,
-  withTransaction
-} from '#adapter/database/context'
-import { getAdminPlayerNamesFromEnv } from '#adapter/admin/player-names'
-import { serverBuildId } from '#adapter/build-id'
+import type { TransactionPort } from '#app/port/transaction'
 import { RateLimiter } from '#app/port/rate-limiter'
-import { RateLimiterInMemory } from '#adapter/rate-limiter'
 import { WorldEventPort } from '#app/port/world-event'
 import { createWorldEventService } from '#app/service/world-event/create'
 import type { WorldEventService } from '#app/service/world-event'
 import { BattleRecordPort } from '#app/port/battle-record'
-import { RepositoryBattleRecordPort } from '#adapter/battle-record'
 import { PlayerAchievementPort } from '#app/port/player-achievement'
 import { ObjectivePlayerAchievementPort } from '#app/service/objective/player-achievement'
 import { ObjectiveRecorder } from '#app/port/objective-recorder'
-import { TransactionalObjectiveRecorder } from '#adapter/objective/recorder'
 import { StoryStatePort } from '#app/port/story-state'
 import { JournalStoryStatePort } from '#app/service/exploration/story-state'
 import { StoryGrantPort } from '#app/port/story-grant'
 import { JournalStoryGrantPort } from '#app/service/exploration/story-grant'
 import { RandomSource } from '#app/port/random'
-import { CryptoRandomSource } from '#adapter/exploration/random'
 import { RelicExcavationPort } from '#app/port/relic-excavation'
 import { RelicEngineExcavationPort } from '#app/service/exploration/relic-excavation'
 import { RelicPort } from '#app/port/relic'
@@ -63,15 +47,40 @@ import {
   EXPLORATION_CONTENT,
   type ExplorationContent
 } from '#content/exploration/index'
-// Slice 073 push 1: the web dist folder of the build id reader; push 3 moves this to the composition root.
-import { webDistDir } from '#web/config'
 
+/**
+ * The infrastructure behind the ports (slice 073 §5). The composition root (`src/wiring.ts`, `wireServer()`) picks the
+ * adapters and registers them here; `Factory` calls each provider on first use, so nothing connects at registration.
+ */
+export type InfrastructureProviders = {
+  repository: () => Repository
+  jobQueue: () => JobQueue
+  logger: (component: string) => AppLogger
+  tickLogger: (component: string) => AppLogger
+  lock: () => Lock
+  rateLimiter: () => RateLimiter
+  randomSource: () => RandomSource
+  objectiveRecorder: () => ObjectiveRecorder
+  battleRecord: () => BattleRecordPort
+  transaction: () => TransactionPort
+  buildId: () => string | null
+  adminPlayerNames: () => string[]
+}
+
+/**
+ * The service locator of `app/` (slice 073 §5). Infrastructure getters return what `wireServer()` registered, created
+ * once on first use; a getter whose provider was never registered throws `factory: <name> is not wired`. App-level
+ * getters (feature ports, the world event service, the event bus, content) build their `app/` implementation here.
+ */
 export class Factory {
+  private static providers: Partial<InfrastructureProviders> = {}
   private static repository: Repository
   private static lock: Lock
   private static eventBus: AppEventBus
+  // `scripts/ai-simulate.ts` swaps this field for its in-memory queue.
   private static jobQueue: JobQueue
   private static rateLimiter: RateLimiter
+  private static transaction: TransactionPort
   private static worldEvent: WorldEventService
   private static battleRecord: BattleRecordPort
   private static playerAchievement: PlayerAchievementPort
@@ -93,25 +102,39 @@ export class Factory {
   private static field: FieldPort
   private static occupation: OccupationPort
 
+  /** Registers the infrastructure providers (called by `wireServer()`). Again is harmless: built instances stay. */
+  static wire(providers: InfrastructureProviders): void {
+    this.providers = { ...providers }
+  }
+
+  private static provider<K extends keyof InfrastructureProviders>(name: K): InfrastructureProviders[K] {
+    const provider = this.providers[name]
+    if (!provider) {
+      throw new Error(`factory: ${name} is not wired`)
+    }
+
+    return provider
+  }
+
   static getRepository(): Repository {
     if (!this.repository) {
-      this.repository = new PostgresRepository()
+      this.repository = this.provider('repository')()
     }
 
     return this.repository
   }
 
   static getLogger(component: string): AppLogger {
-    return createStdoutLogger(component)
+    return this.provider('logger')(component)
   }
 
   static getTickLogger(component: string): AppLogger {
-    return createTickLogger(component)
+    return this.provider('tickLogger')(component)
   }
 
   static getLock(): Lock {
     if (!this.lock) {
-      this.lock = new LockInMemory({ logger: this.getLogger('lock') })
+      this.lock = this.provider('lock')()
     }
 
     return this.lock
@@ -127,7 +150,7 @@ export class Factory {
 
   static getJobQueue(): JobQueue {
     if (!this.jobQueue) {
-      this.jobQueue = createJobQueue({ logger: this.getLogger('job-queue') })
+      this.jobQueue = this.provider('jobQueue')()
     }
 
     return this.jobQueue
@@ -135,7 +158,7 @@ export class Factory {
 
   static getRateLimiter(): RateLimiter {
     if (!this.rateLimiter) {
-      this.rateLimiter = new RateLimiterInMemory()
+      this.rateLimiter = this.provider('rateLimiter')()
     }
 
     return this.rateLimiter
@@ -158,7 +181,7 @@ export class Factory {
   /** Battle record reads (slice 054), also used by slice 052. */
   static getBattleRecordPort(): BattleRecordPort {
     if (!this.battleRecord) {
-      this.battleRecord = new RepositoryBattleRecordPort()
+      this.battleRecord = this.provider('battleRecord')()
     }
 
     return this.battleRecord
@@ -176,7 +199,7 @@ export class Factory {
   /** Counters of game facts for objectives and achievements (slice 052). */
   static getObjectiveRecorder(): ObjectiveRecorder {
     if (!this.objectiveRecorder) {
-      this.objectiveRecorder = new TransactionalObjectiveRecorder()
+      this.objectiveRecorder = this.provider('objectiveRecorder')()
     }
 
     return this.objectiveRecorder
@@ -208,7 +231,7 @@ export class Factory {
   /** Server-side randomness of exploration (slice 049); tests inject their own. */
   static getRandomSource(): RandomSource {
     if (!this.randomSource) {
-      this.randomSource = new CryptoRandomSource()
+      this.randomSource = this.provider('randomSource')()
     }
 
     return this.randomSource
@@ -375,8 +398,16 @@ export class Factory {
     this.explorationContent = content
   }
 
+  private static transactions(): TransactionPort {
+    if (!this.transaction) {
+      this.transaction = this.provider('transaction')()
+    }
+
+    return this.transaction
+  }
+
   static runInTransaction<T>(fn: () => Promise<T>): Promise<T> {
-    return withTransaction(fn)
+    return this.transactions().run(fn)
   }
 
   /**
@@ -384,7 +415,7 @@ export class Factory {
    * transaction (slice 052). Errors are logged, never thrown back into the committed command.
    */
   static afterCommit(fn: () => void): void {
-    afterCommit(() => {
+    this.transactions().afterCommit(() => {
       try {
         fn()
       } catch (err) {
@@ -394,11 +425,11 @@ export class Factory {
   }
 
   static getAdminPlayerNames(): string[] {
-    return getAdminPlayerNamesFromEnv()
+    return this.provider('adminPlayerNames')()
   }
 
   /** The server's build id (slice 063 `server_version`), `null` when unknown. Read once. */
   static getBuildId(): string | null {
-    return serverBuildId(webDistDir())
+    return this.provider('buildId')()
   }
 }

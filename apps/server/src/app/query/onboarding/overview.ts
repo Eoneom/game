@@ -1,5 +1,5 @@
 import type { OnboardingView } from '#core/onboarding/view'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import type {
   DockEntryRow,
   OnboardingPlayer

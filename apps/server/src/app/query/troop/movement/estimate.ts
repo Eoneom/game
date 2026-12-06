@@ -13,7 +13,7 @@ import {
   pathWaypoints,
 } from '#core/world/path/encoding'
 import { Resource } from '#shared/resource'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import type { SiteKind } from '#core/site/constant/type'
 import { SiteService } from '#core/site/service'
 import { now } from '#shared/time'

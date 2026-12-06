@@ -1,5 +1,5 @@
 import { CommunicationListBlockQuery } from './list'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { Repository } from '#app/port/repository/generic'
 import { FactionCode } from '#core/faction/constant/code'
 import { PlayerEntity } from '#core/player/entity'

@@ -1,5 +1,5 @@
 import { setPlayerPassword } from './set-password'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { Repository } from '#app/port/repository/generic'
 import { AuthError } from '#core/auth/error'
 import { FactionCode } from '#core/faction/constant/code'

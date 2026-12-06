@@ -1,6 +1,6 @@
 import type { MockInstance } from 'vitest'
 import { CommunicationGetReportQuery } from '#app/query/communication/report/get'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { Repository } from '#app/port/repository/generic'
 import { BattleTargetKind } from '#core/combat/value/battle-target-kind'
 import { BattleWinner } from '#core/combat/value/battle-winner'

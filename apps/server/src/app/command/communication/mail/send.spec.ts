@@ -1,6 +1,6 @@
 import type { MockInstance } from 'vitest'
 import { sendCommunicationMail } from './send'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { RateLimiterInMemory } from '#adapter/rate-limiter'
 import { AppEventBus } from '#app/event-bus'
 import { Repository } from '#app/port/repository/generic'

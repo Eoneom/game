@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { runCommand } from '#command/run'
 import { CityError } from '#core/city/error'
 import { DefenseBuildQueueEntity } from '#core/defense/build-queue-entity'

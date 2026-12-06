@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { tickSystemPlayers } from '#command/player/system/tick'
 import { systemPlayerTickIntervalMs } from '#app/scheduling/intervals'
 import { now } from '#shared/time'

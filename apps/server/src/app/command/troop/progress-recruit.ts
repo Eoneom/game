@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { nextTroopRecruitProgressAt } from '#app/scheduling/troop-recruit'
 import { runCommand } from '#command/run'
 import { processTroopRecruitQueue } from '#app/command/troop/start-recruit'

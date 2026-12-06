@@ -3,7 +3,7 @@ import type {
   MockInstance
 } from 'vitest'
 import { computeRankings } from './compute'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { JobQueue } from '#app/port/job-queue'
 import { Repository } from '#app/port/repository/generic'
 import { RankingRepository } from '#app/port/repository/ranking'

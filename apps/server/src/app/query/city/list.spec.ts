@@ -1,5 +1,5 @@
 import { CityListQuery } from '#app/query/city/list'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { Repository } from '#app/port/repository/generic'
 import { CityEntity } from '#core/city/entity'
 import { CityService } from '#core/city/service'

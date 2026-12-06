@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import type { Repository } from '#app/port/repository/generic'
 import { EngineGuildPort } from '#app/service/guild/engine'
 import { BuildingCode } from '#core/building/constant/code'

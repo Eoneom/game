@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import type { AdminSitesView } from '#core/expedition/admin-view'
 import { publicSiteTarget } from '#app/command/site/target'
 import { SiteService } from '#core/site/service'

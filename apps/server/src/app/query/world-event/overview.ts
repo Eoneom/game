@@ -3,7 +3,7 @@ import type {
   WorldEventListView,
   WorldEventView,
 } from '#core/world-event/view'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { sizeHordeFor } from '#app/query/world-event/horde-sizing'
 import {
   byKindThenStart,

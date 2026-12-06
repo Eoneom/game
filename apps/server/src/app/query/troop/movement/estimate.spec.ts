@@ -1,6 +1,6 @@
 import { TroopMovementEstimateQuery } from '#app/query/troop/movement/estimate'
 import * as shared from '#app/command/troop/movement/shared'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { AppService } from '#app/service'
 import { Repository } from '#app/port/repository/generic'
 import { CellEntity } from '#core/world/cell/entity'

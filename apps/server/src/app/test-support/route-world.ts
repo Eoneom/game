@@ -1,5 +1,5 @@
 import { vi } from 'vitest'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { EngineResourceRoutePort } from '#app/service/resource-route/engine'
 import { AppService } from '#app/service'
 import { ProductionService } from '#app/service/production'

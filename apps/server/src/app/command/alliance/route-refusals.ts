@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { pauseRoutes } from '#app/command/route/shared'
 import { runCommand } from '#command/run'
 import { RouteError } from '#core/route/error'

@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { BUG_REPORT_ADMIN_PAGE_SIZE } from '#core/bug-report/constant'
 import { BugReportEntity } from '#core/bug-report/entity'
 import { BugReportService } from '#core/bug-report/service'

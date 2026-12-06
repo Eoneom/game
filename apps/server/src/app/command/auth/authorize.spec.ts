@@ -1,6 +1,6 @@
 import type { MockInstance } from 'vitest'
 import { authorizeAuth } from './authorize'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { Repository } from '#app/port/repository/generic'
 import { AuthEntity } from '#core/auth/entity'
 import { AuthError } from '#core/auth/error'

@@ -1,6 +1,6 @@
 import type { MockInstance } from 'vitest'
 import assert from 'assert'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { Repository } from '#app/port/repository/generic'
 import { citySetCombatStrategy } from '#app/command/city/set-combat-strategy'
 import { CombatStrategy } from '#core/combat/value/combat-strategy'

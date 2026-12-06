@@ -1,6 +1,6 @@
 import type { MockInstance } from 'vitest'
 import { rebaseTroopMovement } from '#app/command/troop/movement/rebase'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { AppService } from '#app/service'
 import { JobQueue } from '#app/port/job-queue'
 import { Repository } from '#app/port/repository/generic'

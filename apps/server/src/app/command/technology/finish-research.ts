@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { runCommand } from '#command/run'
 import { processTechnologyResearchQueue } from '#app/command/technology/start-research'
 import { AppEvent } from '#core/events'

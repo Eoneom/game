@@ -74,7 +74,10 @@ type SimJob = {
 }
 
 const main = async (): Promise<void> => {
-  const { Factory } = await import('#adapter/factory')
+  // Slice 073: the composition root first; the in-memory job queue below replaces the wired one.
+  const { wireServer } = await import('../src/wiring')
+  wireServer()
+  const { Factory } = await import('#app/factory')
   const { migrateToLatest } = await import('#adapter/database/migrate')
   const { generateWorld } = await import('#app/command/world/generate')
   const { WorldCellCache } = await import('#app/query/world/world-cells')

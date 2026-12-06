@@ -1,5 +1,5 @@
 import { CommunicationCountUnreadReportQuery } from '#app/query/communication/report/count-unread'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { Repository } from '#app/port/repository/generic'
 import { id } from '#shared/identification'
 

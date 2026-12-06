@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { RelicService } from '#core/relic/service'
 import type {
   ActiveRelicEffect,

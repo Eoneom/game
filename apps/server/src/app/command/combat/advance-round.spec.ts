@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { beforeEach, describe, it, vi } from 'vitest'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { advanceCombatRound } from '#app/command/combat/advance-round'
 import { applyBattleOutcomes } from '#app/command/combat/apply-battle-outcomes'
 import { COMBAT_ROUND_INTERVAL_MS } from '#app/scheduling/intervals'

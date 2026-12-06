@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { runCommand } from '#command/run'
 import type { ChatMessageView } from '#app/event-bus'
 import { assertCommunicationRateLimit } from '#app/command/communication/rate-limit'

@@ -1,6 +1,6 @@
 import type { MockInstance } from 'vitest'
 import { markCommunicationMail } from './mark'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { Repository } from '#app/port/repository/generic'
 import { CommunicationError } from '#core/communication/error'
 import { MailEntity } from '#core/communication/mail/entity'

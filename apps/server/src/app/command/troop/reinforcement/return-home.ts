@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { planMovementRoute } from '#app/command/troop/movement/route'
 import { AppService } from '#app/service'
 import { CityEntity } from '#core/city/entity'

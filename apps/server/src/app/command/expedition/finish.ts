@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { applyStoryChanges } from '#app/command/journal/grant'
 import { createReturnBaseTrip } from '#app/command/troop/movement/shared'
 import { AppService } from '#app/service'

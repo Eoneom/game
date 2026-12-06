@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import type { ArrivalMap } from '#core/world/fog/report'
 import { finishExpedition } from '#app/command/expedition/finish'
 import { loadStoryContext } from '#app/command/expedition/story'

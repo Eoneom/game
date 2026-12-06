@@ -3,7 +3,7 @@ import { finishBuildingUpgrade } from '#app/command/building/finish-upgrade'
 import {
   testResourceStock, testCityCell
 } from '../../test-support/resource-stock'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { JobQueue } from '#app/port/job-queue'
 import { Repository } from '#app/port/repository/generic'
 import { BuildingCode } from '#core/building/constant/code'

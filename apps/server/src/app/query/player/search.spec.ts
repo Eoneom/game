@@ -1,6 +1,6 @@
 import type { MockInstance } from 'vitest'
 import { PlayerSearchQuery } from './search'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { Repository } from '#app/port/repository/generic'
 
 describe('PlayerSearchQuery', () => {

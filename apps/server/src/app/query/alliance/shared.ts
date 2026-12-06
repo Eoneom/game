@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { Coordinates } from '#core/world/value/coordinates'
 
 export type AllianceMemberCity = {

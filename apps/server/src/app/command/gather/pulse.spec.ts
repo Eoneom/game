@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import type { AppLogger } from '#app/port/logger'
 import { ProductionWorld } from '#app/test-support/production-world'
 import { progressGatherAllCities } from '#command/city/progress-gather-all'

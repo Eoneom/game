@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { fightRevolt } from '#app/command/occupation/revolt'
 import { createTripHome } from '#app/command/troop/movement/shared'
 import { runCommand } from '#command/run'

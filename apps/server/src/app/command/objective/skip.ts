@@ -1,5 +1,5 @@
 import { ObjectiveView } from '#core/objective/view'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import {
   getOwnObjective,
   lockPlayerObjectives

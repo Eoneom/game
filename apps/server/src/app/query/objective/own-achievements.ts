@@ -1,5 +1,5 @@
 import { OwnAchievementListView } from '#core/objective/view'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { achievementValue } from '#app/command/objective/evaluate'
 import { ObjectiveStateQuery } from '#app/query/objective/state'
 import {

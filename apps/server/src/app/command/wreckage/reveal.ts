@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { WreckageService } from '#core/wreckage/service'
 import {
   Wreckage,

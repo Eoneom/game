@@ -1,5 +1,5 @@
 import { ProductionService } from '#app/service/production'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { EngineTerraformPort } from '#app/service/terraform/engine'
 import type { Repository } from '#app/port/repository/generic'
 import { BuildingCode } from '#core/building/constant/code'

@@ -1,6 +1,6 @@
 import type { MockInstance } from 'vitest'
 import { TroopGetQuery } from '#app/query/troop/get'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { Repository } from '#app/port/repository/generic'
 import { BuildingCode } from '#core/building/constant/code'
 import { CityEntity } from '#core/city/entity'

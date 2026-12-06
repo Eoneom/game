@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import type { BuildingCode } from '#core/building/constant/code'
 import type { DefenseCode } from '#core/defense/constant/code'
 import {

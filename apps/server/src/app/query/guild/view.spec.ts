@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { getAdminGuilds } from '#app/query/guild/admin'
 import { getGuildBoard } from '#app/query/guild/board'
 import { getGuildOverview } from '#app/query/guild/overview'

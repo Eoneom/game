@@ -1,7 +1,7 @@
 import type { MockInstance } from 'vitest'
 import assert from 'assert'
 import { createTroopMovement } from '#app/command/troop/movement/create'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { WorldError } from '#core/world/error'
 import { AppService } from '#app/service'
 import { JobQueue } from '#app/port/job-queue'

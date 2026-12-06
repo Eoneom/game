@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { runCommand } from '#command/run'
 
 /** Back to `open`, without any letter (slice 063 §3). */

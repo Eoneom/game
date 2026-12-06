@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { relocateSitesOnCell } from '#app/command/site/relocate'
 import { maintainSites } from '#app/command/site/maintain'
 import { ensureSites } from '#app/command/site/ensure'

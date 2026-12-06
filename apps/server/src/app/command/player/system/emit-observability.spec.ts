@@ -1,6 +1,6 @@
 import assert from 'assert'
 import { emitSystemPlayerTickObservability } from './emit-observability'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { AppEvent } from '#core/events'
 
 describe('emitSystemPlayerTickObservability', () => {

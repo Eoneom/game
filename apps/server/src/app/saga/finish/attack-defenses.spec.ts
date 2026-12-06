@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {
   beforeEach, describe, it, vi 
 } from 'vitest'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { sagaFinishAttack } from '#app/saga/finish/attack'
 import { BattleTargetKind } from '#core/combat/value/battle-target-kind'
 import { CombatStrategy } from '#core/combat/value/combat-strategy'

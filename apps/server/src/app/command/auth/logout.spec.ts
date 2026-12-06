@@ -1,6 +1,6 @@
 import type { MockInstance } from 'vitest'
 import { logoutAuth } from './logout'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { Repository } from '#app/port/repository/generic'
 import { AuthEntity } from '#core/auth/entity'
 import { AuthError } from '#core/auth/error'

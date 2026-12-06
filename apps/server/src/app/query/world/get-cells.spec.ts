@@ -1,5 +1,5 @@
 import { WorldGetCellsQuery } from '#app/query/world/get-cells'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { Repository } from '#app/port/repository/generic'
 import { CellEntity } from '#core/world/cell/entity'
 import { Terrain } from '#core/world/value/terrain'

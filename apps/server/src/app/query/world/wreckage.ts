@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { GenericQuery } from '#query/generic'
 import { isKnownTo } from '#app/port/fog'
 import { WorldWreckageView } from '#core/wreckage/view'

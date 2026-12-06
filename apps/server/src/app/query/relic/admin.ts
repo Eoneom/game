@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import type { AdminRelicCopy } from '#core/relic/admin-view'
 import { cityView } from '#app/command/relic/shared'
 import type { RelicCopyRecord } from '#core/relic/type'

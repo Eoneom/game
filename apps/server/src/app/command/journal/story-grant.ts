@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { loadStoryContext } from '#app/command/expedition/story'
 import { applyStoryChanges } from '#app/command/journal/grant'
 import { runCommand } from '#command/run'

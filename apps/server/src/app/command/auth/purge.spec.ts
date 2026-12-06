@@ -1,5 +1,5 @@
 import { purgeExpiredSessions } from './purge'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { Repository } from '#app/port/repository/generic'
 import { JobQueue } from '#app/port/job-queue'
 import {

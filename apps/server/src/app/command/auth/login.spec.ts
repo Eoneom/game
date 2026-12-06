@@ -1,6 +1,6 @@
 import type { MockInstance } from 'vitest'
 import { loginAuth } from './login'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { Repository } from '#app/port/repository/generic'
 import { AuthError } from '#core/auth/error'
 import { PlayerEntity } from '#core/player/entity'

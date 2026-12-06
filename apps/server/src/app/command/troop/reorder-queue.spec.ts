@@ -1,6 +1,6 @@
 import type { MockInstance } from 'vitest'
 import { reorderTroopRecruitQueue } from '#app/command/troop/reorder-queue'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { Repository } from '#app/port/repository/generic'
 import { CityEntity } from '#core/city/entity'
 import { CityError } from '#core/city/error'

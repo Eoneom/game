@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { runCommand } from '#command/run'
 import { scheduleAmbushScan } from '#app/command/troop/encounter'
 import { createTripHome } from '#app/command/troop/movement/shared'

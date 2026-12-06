@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { runCommand } from '#command/run'
 import { adoptFieldStack } from '#app/command/troop/post/merge'
 import { FIELD_POSTS_BACKFILL_KEY } from '#app/port/repository/data-backfill'

@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { AllianceService } from '#core/alliance/service'
 
 /** `[TAG] Name` labels of players, keyed by id (slice 033); unknown ids are left out. */

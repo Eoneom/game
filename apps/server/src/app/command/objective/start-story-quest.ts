@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { runCommand } from '#command/run'
 import { STORY_QUESTS } from '#content/quests/story'
 import { ObjectiveError } from '#core/objective/error'

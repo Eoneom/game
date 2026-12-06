@@ -1,6 +1,6 @@
 import type { MockInstance } from 'vitest'
 import { sagaFinishReinforce } from './reinforce'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { AppEventBus } from '#app/event-bus'
 import { finishTroopReinforceMovement } from '#app/command/troop/movement/finish/reinforce'
 import { finishTroopBaseMovement } from '#app/command/troop/movement/finish/base'

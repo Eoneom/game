@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { runCommand } from '#command/run'
 import { CityError } from '#core/city/error'
 import { CombatStrategy } from '#core/combat/value/combat-strategy'

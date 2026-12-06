@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { withGuildInfo } from '#app/query/guild/exclusive-info'
 import type { GuildPort } from '#app/port/guild'
 import {

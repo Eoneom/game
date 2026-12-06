@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { TransactionalObjectiveRecorder } from '#adapter/objective/recorder'
 import { AppEventBus } from '#app/event-bus'
 import { Repository } from '#app/port/repository/generic'

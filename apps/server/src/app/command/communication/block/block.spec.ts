@@ -1,7 +1,7 @@
 import type { MockInstance } from 'vitest'
 import { blockCommunicationPlayer } from './block'
 import { unblockCommunicationPlayer } from './unblock'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { Repository } from '#app/port/repository/generic'
 import { CommunicationError } from '#core/communication/error'
 import { FactionCode } from '#core/faction/constant/code'

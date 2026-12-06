@@ -1,5 +1,5 @@
 import type { MockInstance } from 'vitest'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { applyBattleOutcomes } from '#app/command/combat/apply-battle-outcomes'
 import { JobQueue } from '#app/port/job-queue'
 import { Repository } from '#app/port/repository/generic'

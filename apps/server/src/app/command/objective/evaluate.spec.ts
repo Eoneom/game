@@ -526,7 +526,7 @@ describe('evaluatePlayerObjectives (slice 052)', () => {
         order.push('write')
         return []
       })
-      const { Factory } = await import('#adapter/factory')
+      const { Factory } = await import('#app/factory')
       vi.mocked(Factory.getRepository).mockReturnValue(repository)
 
       await Promise.all([

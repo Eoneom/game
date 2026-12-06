@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { resolveSiteEvent } from '#app/command/expedition/resolve'
 import { runCommand } from '#command/run'
 import { AppEvent } from '#core/events'

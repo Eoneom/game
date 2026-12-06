@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { AppLogger } from '#app/port/logger'
 import { Repository } from '#app/port/repository/generic'
 

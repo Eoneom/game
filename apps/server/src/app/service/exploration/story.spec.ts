@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { JournalStoryGrantPort } from '#app/service/exploration/story-grant'
 import { JournalStoryStatePort } from '#app/service/exploration/story-state'
 import { ExpeditionWorld } from '#app/test-support/expedition-world'

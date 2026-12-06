@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { movementPolyline } from '#core/world/path/encoding'
 import { AppService } from '#app/service'
 import { resolveMovementArriveAt } from '#app/query/troop/movement/resolve-arrive-at'

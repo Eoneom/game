@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { onTerraformSettlementBattle } from '#app/command/terraform/hooks'
 import type { TerraformPort } from '#app/port/terraform'
 import { TerraformService } from '#core/terraform/service'

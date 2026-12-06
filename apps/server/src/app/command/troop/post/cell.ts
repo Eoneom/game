@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 
 /**
  * Slice 068 §3.2: a post may stand on a cell with no settlement and no stationary troops of another player, so it stays

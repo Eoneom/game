@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { GenericQuery } from '#query/generic'
 import { PricingService } from '#core/pricing/service'
 import { TroopEntity } from '#core/troop/entity'

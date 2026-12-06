@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { activateRelicPower } from '#app/command/relic/activate'
 import { adminAssignRelic } from '#app/command/relic/admin'
 import { captureCityRelics } from '#app/command/relic/capture'

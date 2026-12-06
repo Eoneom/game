@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { emitOccupationUpdated } from '#app/command/occupation/shared'
 import type { TributeEntry } from '#app/port/occupation'
 import {

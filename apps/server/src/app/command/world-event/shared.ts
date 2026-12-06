@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { postWorldEventAnnouncement } from '#app/command/communication/chat/post'
 import { hourlyProduction } from '#app/command/objective/production'
 import type { NewWorldEvent } from '#app/port/repository/world-event'

@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { Repository } from '#app/port/repository/generic'
 import { WreckageSource } from '#core/wreckage/type'
 import { WorldWreckageQuery } from '#query/world/wreckage'

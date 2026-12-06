@@ -1,5 +1,5 @@
 import { ObjectiveOverviewView } from '#core/objective/view'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { isClaimableNow } from '#app/command/objective/evaluate'
 import {
   loadProgressValues,

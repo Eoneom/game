@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { AppService } from '#app/service'
 import {
   resolveAttackTarget,

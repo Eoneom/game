@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { nextTroopRecruitProgressAt } from '#app/scheduling/troop-recruit'
 import { AppService } from '#app/service'
 import { RequirementLevelsService } from '#app/service/requirement'

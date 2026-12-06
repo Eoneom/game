@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { runCommand } from '#command/run'
 import { BATTLE_RECORD_BACKFILL_KEY } from '#app/port/repository/data-backfill'
 import { BattleEntity } from '#core/combat/entity/battle'

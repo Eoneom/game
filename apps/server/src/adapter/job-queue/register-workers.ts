@@ -108,7 +108,7 @@ import {
 import { purgeExpiredSessions } from '#app/command/auth/purge'
 import { transitionWorldEvent } from '#app/command/world-event/lifecycle'
 import { spawnHordeWave } from '#app/command/world-event/horde'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { rareQueueWorkOptions, type RareQueueWorkOptions } from '#adapter/job-queue/polling'
 
 const asPgBossJobQueue = (queue: JobQueue): PgBossJobQueue => {

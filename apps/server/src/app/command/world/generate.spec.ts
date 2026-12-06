@@ -4,7 +4,7 @@ import {
   resolveWorldSeed,
   worldCells,
 } from './generate'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { Repository } from '#app/port/repository/generic'
 import { WorldError } from '#core/world/error'
 import { WorldGenerator } from '#core/world/generation/generator'

@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import {
   applyInstantEffects,
   INSTANT_EFFECT_KINDS,

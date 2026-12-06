@@ -1,5 +1,5 @@
 import { vi } from 'vitest'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { BattleRecordPort } from '#app/port/battle-record'
 import { GuildPort } from '#app/port/guild'
 import { Repository } from '#app/port/repository/generic'

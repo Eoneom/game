@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { assertBuildingDiscovered } from '#app/command/building/discovery'
 import { hasRelicClue } from '#app/query/journal/relic-clue'
 import { ExpeditionWorld } from '#app/test-support/expedition-world'

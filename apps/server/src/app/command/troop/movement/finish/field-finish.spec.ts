@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { finishTroopAmbushMovement } from '#app/command/troop/movement/finish/ambush'
 import { finishTroopInterceptMovement } from '#app/command/troop/movement/finish/intercept'
 import { finishTroopSupportMovement } from '#app/command/troop/movement/finish/support'

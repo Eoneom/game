@@ -1,7 +1,7 @@
 import type { MockInstance } from 'vitest'
 import assert from 'assert'
 import { cancelQueuedDefenseBuild } from '#app/command/defense/cancel-queued'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { Repository } from '#app/port/repository/generic'
 import { CityEntity } from '#core/city/entity'
 import { CityError } from '#core/city/error'

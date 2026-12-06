@@ -1,5 +1,5 @@
 import type { OnboardingTutorial } from '#core/onboarding/view'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { runCommand } from '#command/run'
 import { OnboardingService } from '#core/onboarding/service'
 

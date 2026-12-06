@@ -4,7 +4,7 @@ import type {
 } from 'express'
 import { authMiddleware } from './auth'
 import { authorizeAuth } from '#app/command/auth/authorize'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { AuthError } from '#core/auth/error'
 
 vi.mock('#app/command/auth/authorize', () => ({ authorizeAuth: vi.fn() }))

@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { FactionCode } from '#core/faction/constant/code'
 
 /** A Player's Faction never changes, so the WebSocket layer reads it once per connection (slice 032). */

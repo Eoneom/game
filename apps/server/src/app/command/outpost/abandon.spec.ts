@@ -1,6 +1,6 @@
 import assert from 'assert'
 import { abandonOutpost } from '#app/command/outpost/abandon'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { AppService } from '#app/service'
 import type { JobQueue } from '#app/port/job-queue'
 import type { Repository } from '#app/port/repository/generic'

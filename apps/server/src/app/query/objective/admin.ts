@@ -2,7 +2,7 @@ import {
   AdminObjectivePlayerData,
   AdminObjectiveStatsData
 } from '#core/objective/admin-view'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { guideStepIndex } from '#core/objective/constant/guide'
 import { PlayerError } from '#core/player/error'
 

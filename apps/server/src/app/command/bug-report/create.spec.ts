@@ -1,6 +1,6 @@
 import type { MockInstance } from 'vitest'
 import { createBugReport } from './create'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { RateLimiterInMemory } from '#adapter/rate-limiter'
 import { Repository } from '#app/port/repository/generic'
 import { BugReportEntity } from '#core/bug-report/entity'

@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { TERRAIN_DEFENSE_MULTIPLIER } from '#core/world/constant/terrain'
 import { finishExpedition } from '#app/command/expedition/finish'
 import { loadStoryContext } from '#app/command/expedition/story'

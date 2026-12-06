@@ -1,5 +1,5 @@
 import assert from 'assert'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { planMovementRoute } from '#app/command/troop/movement/route'
 import { createReturnBaseTrip } from '#app/command/troop/movement/shared'
 import { AppService } from '#app/service'

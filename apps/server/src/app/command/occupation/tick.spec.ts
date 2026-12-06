@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { runOccupationTick } from '#app/command/occupation/tick'
 import { OccupationWorld } from '#app/test-support/occupation-world'
 import { AppEvent } from '#core/events'

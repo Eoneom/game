@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { endOccupation } from '#app/command/occupation/end'
 import { writeSabotageReports } from '#app/command/occupation/report'
 import { fightRevolt } from '#app/command/occupation/revolt'

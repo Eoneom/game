@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { resolveSiteEvent } from '#app/command/expedition/resolve'
 import { finishTroopExploreMovement } from '#app/command/troop/movement/finish/explore'
 import { ExpeditionWorld } from '#app/test-support/expedition-world'

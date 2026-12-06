@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { isKnownTo } from '#app/port/fog'
 import { WorldError } from '#core/world/error'
 import { WreckageSource } from '#core/wreckage/type'

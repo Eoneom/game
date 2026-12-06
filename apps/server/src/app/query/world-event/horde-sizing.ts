@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import type { HumanSettlement } from '#app/port/repository/world-event'
 import { BuildingCode } from '#core/building/constant/code'
 import { BuildingService } from '#core/building/service'

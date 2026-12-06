@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { OUTPOST_RESOURCES_GATHER_INTERVAL_MS } from '#app/scheduling/intervals'
 import {
   gatherSettlements,

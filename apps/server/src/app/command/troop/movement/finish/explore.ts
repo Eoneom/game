@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { createReturnBaseTrip } from '#app/command/troop/movement/shared'
 import { runCommand } from '#command/run'
 import { AppService } from '#app/service'

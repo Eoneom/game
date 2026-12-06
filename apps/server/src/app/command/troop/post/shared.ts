@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { createTripHome } from '#app/command/troop/movement/shared'
 import { snapshotVision } from '#app/command/map/sightings'
 import { listKnowledgeMembers } from '#app/query/world/knowledge'

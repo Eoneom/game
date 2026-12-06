@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { PlayerProfileQuery } from '#query/player/profile'
 import { PlayerAchievementPort } from '#app/port/player-achievement'
 import { Repository } from '#app/port/repository/generic'

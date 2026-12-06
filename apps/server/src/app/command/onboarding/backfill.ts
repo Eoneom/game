@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { runCommand } from '#command/run'
 import { loadDockState } from '#app/query/onboarding/state'
 import { OBJECTIVE_BACKFILL_VERSION } from '#core/objective/backfill'

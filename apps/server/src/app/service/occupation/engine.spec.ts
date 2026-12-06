@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import type { Repository } from '#app/port/repository/generic'
 import { EngineOccupationPort } from '#app/service/occupation/engine'
 import { OCCUPIED_RECRUIT_COST_MULTIPLIER } from '#core/occupation/constant'

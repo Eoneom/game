@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { RANKING_COMPUTE_INTERVAL_MS } from '#app/scheduling/intervals'
 import { runCommand } from '#command/run'
 import {

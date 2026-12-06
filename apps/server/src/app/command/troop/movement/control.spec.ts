@@ -3,7 +3,7 @@ import {
   movementControls,
   redirectTroopMovement,
 } from '#app/command/troop/movement/control'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { NeutralFogPort } from '#app/test-support/neutral/fog'
 import {
   FieldWorld,

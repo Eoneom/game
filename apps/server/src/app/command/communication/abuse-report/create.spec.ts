@@ -1,6 +1,6 @@
 import type { MockInstance } from 'vitest'
 import { createCommunicationAbuseReport } from './create'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { Repository } from '#app/port/repository/generic'
 import { AbuseReportEntity } from '#core/communication/abuse-report/entity'
 import { AbuseReportKind } from '#core/communication/abuse-report/kind'

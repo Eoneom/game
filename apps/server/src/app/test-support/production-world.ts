@@ -1,5 +1,5 @@
 import { vi } from 'vitest'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { EngineGuildPort } from '#app/service/guild/engine'
 import { EngineOccupationPort } from '#app/service/occupation/engine'
 import { EngineRelicPort } from '#app/service/relic/engine'

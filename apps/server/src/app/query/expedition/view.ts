@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { loadStoryContext } from '#app/command/expedition/story'
 import type { ExpeditionEventView } from '#core/expedition/view'
 import { isChoiceAvailable } from '#core/expedition/draw'

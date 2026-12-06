@@ -5,7 +5,7 @@ import { TechnologyCode } from '#core/technology/constant/code'
 import { BuildingCode } from '#core/building/constant/code'
 import { RequirementValue } from '#core/requirement/value/requirement'
 import { RequirementService } from '#core/requirement/service'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { TechnologyEntity } from '#core/technology/entity'
 
 interface TechnologyGetQueryRequest {

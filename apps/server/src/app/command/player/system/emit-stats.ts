@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { AppEvent } from '#core/events'
 import type { AdminSystemPlayerStatsSnapshot } from '#core/system-player/observability/view'
 

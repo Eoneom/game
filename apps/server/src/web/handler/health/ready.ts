@@ -2,7 +2,7 @@ import {
   Request,
   Response
 } from 'express'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 
 type HealthReadyResponse = {
   status: 'ok' | 'nok'

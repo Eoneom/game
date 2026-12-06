@@ -1,5 +1,5 @@
 import assert from 'assert'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { setRouteRefusals } from '#app/command/alliance/route-refusals'
 import { checkResourceRoute } from '#app/command/route/check'
 import { createResourceRoute } from '#app/command/route/create'

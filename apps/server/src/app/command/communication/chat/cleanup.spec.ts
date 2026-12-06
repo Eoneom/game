@@ -1,6 +1,6 @@
 import type { MockInstance } from 'vitest'
 import { cleanupCommunicationChat } from './cleanup'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { JobQueue } from '#app/port/job-queue'
 import { Repository } from '#app/port/repository/generic'
 import { CHAT_CLEANUP_INTERVAL_MS } from '#app/scheduling/intervals'

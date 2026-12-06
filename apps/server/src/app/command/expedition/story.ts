@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import type { StoryContext } from '#core/expedition/type'
 import type { FactionCode } from '#core/faction/constant/code'
 import type {

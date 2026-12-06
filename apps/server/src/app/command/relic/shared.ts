@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { onCopyAwakeForHolder } from '#app/command/relic/world-trigger'
 import type {
   RelicDefinition,

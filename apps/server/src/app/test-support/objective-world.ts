@@ -1,9 +1,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { vi } from 'vitest'
-import type { Kysely } from 'kysely'
 import { setRootDatabase } from '#adapter/database/context'
-import type { DB } from '#adapter/database/types'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { AppEventBus } from '#app/event-bus'
 import { BattleRecordPort } from '#app/port/battle-record'
 import { ObjectiveRecorder } from '#app/port/objective-recorder'
@@ -67,7 +65,7 @@ function installLockReleasingDatabase(): void {
       }
     },
   }
-  setRootDatabase(db as unknown as Kysely<DB>)
+  setRootDatabase(db as unknown as Parameters<typeof setRootDatabase>[0])
 }
 
 let sequence = 0

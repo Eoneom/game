@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { TroopError } from '#core/troop/error'
 import { encodePath } from '#core/world/path/encoding'
 import type { Coordinates } from '#core/world/value/coordinates'

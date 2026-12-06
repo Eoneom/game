@@ -1,5 +1,5 @@
 import { CommunicationListReportQuery } from '#app/query/communication/report/list'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { Repository } from '#app/port/repository/generic'
 import { ReportEntity } from '#core/communication/report/entity'
 import { ReportType } from '#core/communication/value/report-type'

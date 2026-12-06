@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { CommunicationError } from '#core/communication/error'
 
 /** One sliding window per player and scope (`mail`, `chat:<channel>`), slice 032. */

@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { grantStoryRewards } from '#app/command/journal/story-grant'
 import { StoryGrantPort } from '#app/port/story-grant'
 import { StoryGrant } from '#core/objective/type/story-quest'

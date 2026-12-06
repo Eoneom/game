@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { AdminAccessService } from '#core/admin/service'
 import { PlayerEntity } from '#core/player/entity'
 

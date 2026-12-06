@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { territoryKey } from '#app/port/territory'
 import { effectiveDetection } from '#app/query/world/knowledge'
 import { ReportEntity } from '#core/communication/report/entity'

@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { GenericQuery } from '#query/generic'
 import { WorldCellCache } from '#app/query/world/world-cells'
 import { UNKNOWN_TERRAIN_INDEX } from '#core/world/fog/constant'

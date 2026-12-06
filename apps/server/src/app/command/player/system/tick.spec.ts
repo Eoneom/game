@@ -12,7 +12,7 @@ import {
   testAiCity,
   testAiState,
 } from '#app/test-support/ai-state'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import type { JobQueue } from '#app/port/job-queue'
 import type { Repository } from '#app/port/repository/generic'
 import { BuildingCode } from '#core/building/constant/code'

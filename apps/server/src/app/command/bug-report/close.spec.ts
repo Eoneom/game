@@ -1,7 +1,7 @@
 import type { MockInstance } from 'vitest'
 import { closeBugReport } from './close'
 import { reopenBugReport } from './reopen'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { AppEventBus } from '#app/event-bus'
 import { Repository } from '#app/port/repository/generic'
 import { BugReportEntity } from '#core/bug-report/entity'

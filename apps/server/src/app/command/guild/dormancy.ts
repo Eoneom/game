@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { processBuildingUpgradeQueue } from '#app/command/building/start-upgrade'
 import { cancelDefenseBuild } from '#app/command/defense/cancel'
 import { processTechnologyResearchQueue } from '#app/command/technology/start-research'

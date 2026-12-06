@@ -1,6 +1,6 @@
 import assert from 'assert'
 import { isKnownTo } from '#app/port/fog'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { AppService } from '#app/service'
 import {
   createReturnBaseTrip,

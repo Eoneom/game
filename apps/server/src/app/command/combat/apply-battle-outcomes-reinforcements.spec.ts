@@ -1,5 +1,5 @@
 import type { MockInstance } from 'vitest'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { AppEventBus } from '#app/event-bus'
 import { applyBattleOutcomes } from '#app/command/combat/apply-battle-outcomes'
 import { afterSettlementBattle } from '#app/command/occupation/battle'

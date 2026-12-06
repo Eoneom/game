@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { BattleRecordPort } from '#app/port/battle-record'
 import { BATTLE_RECORD_BACKFILL_KEY } from '#app/port/repository/data-backfill'
 import {

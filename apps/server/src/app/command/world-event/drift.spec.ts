@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { adminCreateWorldEvent } from '#app/command/world-event/admin'
 import { transitionWorldEvent } from '#app/command/world-event/lifecycle'
 import { tickWorldEvents } from '#app/command/world-event/tick'

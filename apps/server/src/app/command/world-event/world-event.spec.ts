@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import {
   adminCreateWorldEvent, adminCancelWorldEvent, adminStartWorldEventNow 
 } from '#app/command/world-event/admin'

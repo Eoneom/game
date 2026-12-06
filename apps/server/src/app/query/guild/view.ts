@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { GUILD_CONTENT } from '#content/guilds/index'
 import {
   type GuildCode,

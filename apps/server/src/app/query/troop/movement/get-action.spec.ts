@@ -1,5 +1,5 @@
 import { TroopMovementGetActionQuery } from '#app/query/troop/movement/get-action'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { Repository } from '#app/port/repository/generic'
 import { MovementAction } from '#core/troop/constant/movement-action'
 import { MovementEntity } from '#core/troop/movement/entity'

@@ -93,6 +93,34 @@ const ADAPTER_MESSAGE = 'Slice 073: adapter/ implements app/ ports with infrastr
   'app/event-bus, Factory, core/, content/, shared/, other adapters and the infrastructure packages; never app/ ' +
   'commands, queries, sagas or services (feature ports live in app/service/<feature>/), nor web/. Only ' +
   'job-queue/register-workers.ts, a driving adapter, runs app/ commands.'
+/** What `app/` may import: core/, content/, shared/ and itself; infrastructure comes through `Factory` and the ports. */
+const APP_MESSAGE = 'Slice 073: app/ runs the game through ports. It may import core/, content/, shared/, app/ ' +
+  '(Factory, ports, services, commands, queries) and node:crypto / node:events; never adapter/, web/, the API client ' +
+  'or an infrastructure package. The composition root (src/wiring.ts) registers the adapters.'
+/** What `app/` may not import; its specs and `app/test-support/` may reach adapters (integration tests). */
+const appRestrictedImports = ({ allowAdapter }) => [
+  'error',
+  {
+    patterns: [
+      {
+        regex: allowAdapter ? '^#web/' : '^#(adapter|web)/',
+        message: APP_MESSAGE,
+      },
+      {
+        regex: allowAdapter ? '^(\\.\\./)+web(/|$)' : '^(\\.\\./)+(adapter|web)(/|$)',
+        message: APP_MESSAGE,
+      },
+      {
+        group: [ '@eoneom/api-client', '@eoneom/api-client/*' ],
+        message: 'Slice 073: app/ returns the read models of core/<feature>/view.ts; it never imports the API client.',
+      },
+      {
+        group: INFRASTRUCTURE_PACKAGES,
+        message: APP_MESSAGE,
+      },
+    ],
+  },
+]
 const webRestrictedFactoryCalls = [
   'error',
   ...[
@@ -239,8 +267,6 @@ module.exports = defineConfig(
     ignores: [
       // A driving adapter: it runs app/ commands and sagas from jobs.
       'apps/server/src/adapter/job-queue/register-workers.ts',
-      // The locator builds the feature ports and reads `webDistDir()` until push 3 moves it to `app/factory.ts`.
-      'apps/server/src/adapter/factory.ts',
     ],
     rules: {
       'no-restricted-imports': [
@@ -259,5 +285,15 @@ module.exports = defineConfig(
         },
       ],
     },
+  },
+  {
+    // Slice 073 §7 (push 3): `app/` reaches infrastructure only through `Factory` and the ports.
+    files: [ 'apps/server/src/app/**/*.ts' ],
+    rules: { 'no-restricted-imports': appRestrictedImports({ allowAdapter: false }) },
+  },
+  {
+    // Integration tests: the specs and fixtures of app/ may import adapters (and only that).
+    files: [ 'apps/server/src/app/**/*.spec.ts', 'apps/server/src/app/test-support/**/*.ts' ],
+    rules: { 'no-restricted-imports': appRestrictedImports({ allowAdapter: true }) },
   },
 )

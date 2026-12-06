@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import type { SiteEventRecord } from '#core/expedition/record'
 import type { SiteKind } from '#core/site/constant/type'
 import { SiteService } from '#core/site/service'

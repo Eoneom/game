@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { AllianceMineQuery } from '#query/alliance/mine'
 import { Repository } from '#app/port/repository/generic'
 import { AllianceRole } from '#core/alliance/constant/role'

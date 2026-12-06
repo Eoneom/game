@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { CombatError } from '#core/combat/error'
 import { BattleTargetKind } from '#core/combat/value/battle-target-kind'
 import { FactionCode } from '#core/faction/constant/code'

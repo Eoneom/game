@@ -1,6 +1,6 @@
 import type { MockInstance } from 'vitest'
 import { researchTechnology } from './research'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { JobQueue } from '#app/port/job-queue'
 import { RequirementLevelsService } from '#app/service/requirement'
 import { Repository } from '#app/port/repository/generic'

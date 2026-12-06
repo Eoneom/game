@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {
   beforeEach, describe, it, vi, type MockInstance
 } from 'vitest'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { advanceCombatRound } from '#app/command/combat/advance-round'
 import { BattleEntity } from '#core/combat/entity/battle'
 import { BattleStack } from '#core/combat/type/battle-stack'

@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { buildGuildJobViews } from '#app/query/guild/view'
 import { GuildService } from '#core/guild/service'
 import { now } from '#shared/time'

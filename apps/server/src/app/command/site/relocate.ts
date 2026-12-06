@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { loadSiteWorld } from '#app/command/site/world'
 import { AppEvent } from '#core/events'
 import { nearestFreeCell } from '#core/site/placement'

@@ -1,5 +1,5 @@
 // Loads the repositories in their usual order (the generic repository imports the factory).
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { setRootDatabase } from '#adapter/database/context'
 import { PostgresRepository } from '#adapter/database/repository'
 import type { DB } from '#adapter/database/types'
@@ -15,6 +15,8 @@ import { FactionCode } from '#core/faction/constant/code'
 import { OutpostType } from '#core/outpost/constant/type'
 import { TechnologyCode } from '#core/technology/constant/code'
 import { TroopCode } from '#core/troop/constant/code'
+// Integration test of the Postgres adapter: it drives `PostgresRepository` through a scripted Kysely driver.
+// eslint-disable-next-line no-restricted-imports
 import {
   type CompiledQuery,
   type DatabaseConnection,

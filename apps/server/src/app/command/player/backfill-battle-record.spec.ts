@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import {
   BATTLE_RECORD_BACKFILL_PAGE_SIZE,
   backfillBattleRecordPage,

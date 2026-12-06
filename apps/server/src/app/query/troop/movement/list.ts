@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { resolveMovementArriveAt } from '#app/query/troop/movement/resolve-arrive-at'
 import { GenericQuery } from '#query/generic'
 import { MovementAction } from '#core/troop/constant/movement-action'

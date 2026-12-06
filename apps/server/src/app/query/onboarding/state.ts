@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { ObjectiveStateQuery } from '#app/query/objective/state'
 import { BuildingCode } from '#core/building/constant/code'
 import type { StateMetric } from '#core/objective/condition'

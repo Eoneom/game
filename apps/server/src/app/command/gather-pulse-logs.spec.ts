@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import type { JobQueue } from '#adapter/job-queue/job-queue'
 import { AppEventBus } from '#app/event-bus'
 import type { AppLogger } from '#app/port/logger'

@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { CHAT_CLEANUP_INTERVAL_MS } from '#app/scheduling/intervals'
 import { runCommand } from '#command/run'
 import { CHAT_RETENTION_MS } from '#core/communication/constant/limits'

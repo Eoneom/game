@@ -1,6 +1,6 @@
 import type { MockInstance } from 'vitest'
 import { cancelQueuedBuildingUpgrade } from '#app/command/building/cancel-queued'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { Repository } from '#app/port/repository/generic'
 import { BuildingCode } from '#core/building/constant/code'
 import { BuildingError } from '#core/building/error'

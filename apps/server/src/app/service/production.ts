@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import type { CityEntity } from '#core/city/entity'
 import type { FactionCode } from '#core/faction/constant/code'
 import type { OutpostEntity } from '#core/outpost/entity'

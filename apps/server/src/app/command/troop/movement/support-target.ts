@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { GuildError } from '#core/guild/error'
 import { CombatRole } from '#core/troop/constant/combat-role'
 import { TroopService } from '#core/troop/service'

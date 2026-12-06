@@ -1,6 +1,6 @@
 import type { MockInstance } from 'vitest'
 import { CommunicationChatHistoryQuery } from './history'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { Repository } from '#app/port/repository/generic'
 import { ChatMessageEntity } from '#core/communication/chat/entity'
 import { CommunicationError } from '#core/communication/error'

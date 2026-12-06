@@ -1,5 +1,5 @@
 import assert from 'assert'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { resolveSupportTarget } from '#app/command/troop/movement/support-target'
 import { createReturnBaseTrip } from '#app/command/troop/movement/shared'
 import { runCommand } from '#command/run'

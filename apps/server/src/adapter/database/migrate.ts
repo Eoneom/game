@@ -1,5 +1,5 @@
 import { getRootDatabase } from '#adapter/database/context'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { promises as fs } from 'fs'
 import {
   FileMigrationProvider,

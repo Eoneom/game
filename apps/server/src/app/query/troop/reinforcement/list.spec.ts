@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { Repository } from '#app/port/repository/generic'
 import { TroopReinforcementListQuery } from '#query/troop/reinforcement/list'
 import { TroopReinforcementAbroadQuery } from '#query/troop/reinforcement/abroad'

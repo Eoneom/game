@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { startStoryQuest } from '#app/command/objective/start-story-quest'
 import { spawnSite } from '#app/command/site/spawn'
 import {

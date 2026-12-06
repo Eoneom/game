@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { hourlyProduction } from '#app/command/objective/production'
 import { ObjectiveCompletedPayload } from '#app/event-bus'
 import { ObjectiveStateQuery } from '#app/query/objective/state'

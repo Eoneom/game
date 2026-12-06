@@ -6,8 +6,9 @@
  * (first line). Run the server once after updating so migration 00036 adds the password column.
  */
 import '../src/load-env'
+import { wireServer } from '../src/wiring'
 import { createInterface } from 'readline'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { setPlayerPassword } from '#command/auth/set-password'
 
 /** Reads one line from the terminal without echoing it. */
@@ -59,6 +60,7 @@ const readPassword = async (): Promise<string> => {
 }
 
 const main = async (): Promise<void> => {
+  wireServer()
   const player_name = process.argv[2]
   if (!player_name) {
     console.error('Usage: yarn workspace @eoneom/server admin:set-password <player_name>')

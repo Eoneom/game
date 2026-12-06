@@ -2,7 +2,7 @@ import { RequestError } from '@eoneom/api-client'
 import {
   NextFunction, Request, Response
 } from 'express'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 
 /** HTTP rate limits (slice 062), in real time. */
 const AUTH_NAME_LIMIT = {

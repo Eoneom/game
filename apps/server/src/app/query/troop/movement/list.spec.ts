@@ -1,6 +1,6 @@
 import type { MockInstance } from 'vitest'
 import { TroopMovementListQuery } from '#app/query/troop/movement/list'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { JobQueue } from '#app/port/job-queue'
 import { Repository } from '#app/port/repository/generic'
 import { MovementAction } from '#core/troop/constant/movement-action'

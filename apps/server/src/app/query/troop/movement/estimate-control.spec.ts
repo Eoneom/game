@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { NeutralFogPort } from '#app/test-support/neutral/fog'
 import { AppService } from '#app/service'
 import { TroopMovementEstimateQuery } from '#app/query/troop/movement/estimate'

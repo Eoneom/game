@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { runCommand } from '#command/run'
 import { assertCommunicationRateLimit } from '#app/command/communication/rate-limit'
 import { MAIL_RATE_LIMIT_WINDOW_MS } from '#core/communication/constant/limits'

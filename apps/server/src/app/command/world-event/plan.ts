@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { runCommand } from '#command/run'
 import { WorldCellCache } from '#app/query/world/world-cells'
 import { WORLD_SIZE } from '#core/world/constant/size'

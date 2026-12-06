@@ -1,6 +1,6 @@
 import type { MockInstance } from 'vitest'
 import { finishTechnologyResearch } from './finish-research'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { Repository } from '#app/port/repository/generic'
 import { TechnologyCode } from '#core/technology/constant/code'
 import { TechnologyEntity } from '#core/technology/entity'

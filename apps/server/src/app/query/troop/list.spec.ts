@@ -1,8 +1,7 @@
 import type { MockInstance } from 'vitest'
 import { TroopListQuery } from '#app/query/troop/list'
 import { TroopGetQuery } from '#app/query/troop/get'
-import { troopListResponseMapper } from '#web/handler/troop/list/mapper'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { Repository } from '#app/port/repository/generic'
 import { CityEntity } from '#core/city/entity'
 import { CityError } from '#core/city/error'
@@ -250,14 +249,5 @@ describe('TroopListQuery', () => {
 
     expect(list.costs[TroopCode.EXPLORER]).toEqual(details.cost)
     expect(list.requirements[TroopCode.EXPLORER]).toEqual(details.requirement)
-
-    const [ mapped ] = troopListResponseMapper(list).troops
-    expect(mapped.cost).toEqual({
-      plastic: details.cost.resource.plastic,
-      mushroom: details.cost.resource.mushroom,
-      plasma: details.cost.resource.plasma,
-      duration: details.cost.duration
-    })
-    expect(mapped.requirement).toEqual(details.requirement)
   })
 })

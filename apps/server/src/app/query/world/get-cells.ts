@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { listVisibleWorldSites } from '#app/query/world/sites'
 import type { WorldSite } from '#core/site/view'
 import { CellEntity } from '#core/world/cell/entity'

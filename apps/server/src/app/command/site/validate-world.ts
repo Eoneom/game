@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { loadSiteWorld } from '#app/command/site/world'
 import { siteRuleProblems } from '#core/site/placement'
 

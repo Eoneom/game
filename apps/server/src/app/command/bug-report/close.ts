@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { runCommand } from '#command/run'
 import { BugReportService } from '#core/bug-report/service'
 import { MailEntity } from '#core/communication/mail/entity'

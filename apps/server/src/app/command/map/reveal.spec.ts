@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { revealCells } from '#app/command/map/reveal'
 import { copyAllianceKnowledge } from '#app/command/map/alliance'
 import { MapWorld } from '#app/test-support/map-world'

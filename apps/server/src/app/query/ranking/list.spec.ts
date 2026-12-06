@@ -1,5 +1,5 @@
 import type { MockInstance } from 'vitest'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { Repository } from '#app/port/repository/generic'
 import { RankingListQuery } from '#query/ranking/list'
 import { RankingMeQuery } from '#query/ranking/me'

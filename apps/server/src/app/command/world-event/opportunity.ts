@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { gameHourlyProduction } from '#app/command/world-event/shared'
 import { seededUnit } from '#core/world-event/calendar'
 import {

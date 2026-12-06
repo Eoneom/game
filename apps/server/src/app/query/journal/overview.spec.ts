@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { markJournalOpened } from '#app/command/journal/opened'
 import { getJournalOverview } from '#app/query/journal/overview'
 import { ExpeditionWorld } from '#app/test-support/expedition-world'

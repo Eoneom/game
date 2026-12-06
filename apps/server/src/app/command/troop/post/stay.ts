@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { emitPostUpdated } from '#app/command/troop/post/shared'
 import { listKnowledgeMembers } from '#app/query/world/knowledge'
 import type { TroopEntity } from '#core/troop/entity'

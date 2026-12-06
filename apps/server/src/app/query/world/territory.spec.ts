@@ -8,7 +8,7 @@ import {
   vi,
 } from 'vitest'
 
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import type {
   FogPort,
   ViewerKnowledge,

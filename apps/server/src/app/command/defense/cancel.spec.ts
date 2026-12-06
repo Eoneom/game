@@ -2,7 +2,7 @@ import type { MockInstance } from 'vitest'
 import assert from 'assert'
 import { cancelDefenseBuild } from '#app/command/defense/cancel'
 import * as start_build from '#app/command/defense/start-build'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import {
   JobQueue, PendingDefenseBuildProgress 
 } from '#app/port/job-queue'

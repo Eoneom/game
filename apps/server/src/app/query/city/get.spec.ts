@@ -1,7 +1,7 @@
 import { CityGetQuery } from '#app/query/city/get'
 import { AppService } from '#app/service'
 import { ProductionService } from '#app/service/production'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { Repository } from '#app/port/repository/generic'
 import { BuildingCode } from '#core/building/constant/code'
 import { BuildingEntity } from '#core/building/entity'

@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { writeOccupationReports } from '#app/command/occupation/report'
 import {
   emitOccupationStarted,

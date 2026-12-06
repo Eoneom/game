@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { runCommand } from '#command/run'
 import {
   SESSION_IDLE_LIFETIME_MS, SESSION_PURGE_INTERVAL_MS

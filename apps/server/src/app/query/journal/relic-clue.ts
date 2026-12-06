@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { isChainId } from '#core/journal/constant/arc'
 import { JournalService } from '#core/journal/service'
 import type { JournalFragmentRecord } from '#core/journal/type'

@@ -1,6 +1,6 @@
 import type { MockInstance } from 'vitest'
 import { cancelQueuedTechnologyResearch } from './cancel-queued'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { Repository } from '#app/port/repository/generic'
 import { TechnologyCode } from '#core/technology/constant/code'
 import { TechnologyError } from '#core/technology/error'

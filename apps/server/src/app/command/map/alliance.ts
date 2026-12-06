@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import type { MapSighting } from '#app/port/repository/map-knowledge'
 import { AppEvent } from '#core/events'
 import { MapKnowledge } from '#core/world/fog/knowledge'

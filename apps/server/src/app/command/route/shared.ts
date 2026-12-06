@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { OccupationError } from '#core/occupation/error'
 import { AppService } from '#app/service'
 import { ProductionService } from '#app/service/production'

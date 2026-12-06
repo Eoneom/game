@@ -1,7 +1,7 @@
 import { GenericRepository } from '#app/port/repository/generic'
 import { BaseEntity } from '#core/type/base/entity'
 import { AppLogger } from '#app/port/logger'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { getDatabase } from '#adapter/database/context'
 import type { DB } from '#adapter/database/types'
 import {

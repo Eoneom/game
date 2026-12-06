@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { finishTroopBaseMovement } from '#app/command/troop/movement/finish/base'
 import { finishTroopReinforceMovement } from '#app/command/troop/movement/finish/reinforce'
 import { AppEvent } from '#core/events'

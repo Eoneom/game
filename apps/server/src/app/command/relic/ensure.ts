@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { RELIC_COPIES_PER_WORLD } from '#core/relic/constant/rules'
 
 /**

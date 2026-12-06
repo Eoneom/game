@@ -1,6 +1,6 @@
 import type { Response } from 'express'
 import { adminSystemPlayerObservabilityGetHandler } from './get'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { Repository } from '#app/port/repository/generic'
 import { PlayerEntity } from '#core/player/entity'
 import { FactionCode } from '#core/faction/constant/code'

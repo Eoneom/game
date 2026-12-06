@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { AllianceGetQuery } from '#query/alliance/get'
 import { Repository } from '#app/port/repository/generic'
 import { AllianceRole } from '#core/alliance/constant/role'

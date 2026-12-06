@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { AppService } from '#app/service'
 import type { TroopCode } from '#core/troop/constant/code'
 import { TroopService } from '#core/troop/service'

@@ -1,6 +1,6 @@
 import type { MockInstance } from 'vitest'
 import { forceSystemPlayerTick } from './force-system-player-tick'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { JobQueue } from '#app/port/job-queue'
 import { Repository } from '#app/port/repository/generic'
 import { PlayerEntity } from '#core/player/entity'

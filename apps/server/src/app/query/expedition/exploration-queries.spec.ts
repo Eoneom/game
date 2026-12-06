@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { finishTroopExploreMovement } from '#app/command/troop/movement/finish/explore'
 import { getExpeditionEvent } from '#app/query/expedition/view'
 import { readJournalFragment } from '#app/query/journal/overview'

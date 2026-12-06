@@ -1,5 +1,5 @@
 import type { MockInstance } from 'vitest'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { AppService } from '#app/service'
 import { AppEventBus } from '#app/event-bus'
 import { JobQueue } from '#app/port/job-queue'

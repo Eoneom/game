@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { GenericQuery } from '#query/generic'
 import { ProductionService } from '#app/service/production'
 import type { PlaceOccupationView } from '#core/occupation/view'

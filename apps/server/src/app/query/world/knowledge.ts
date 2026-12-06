@@ -1,5 +1,5 @@
 import { createHash } from 'crypto'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { AppService } from '#app/service'
 import type { ViewerKnowledge } from '#app/port/fog'
 import type { MapSighting } from '#app/port/repository/map-knowledge'

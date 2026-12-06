@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { AppEvent } from '#core/events'
 import type { SystemPlayerTickAttempt } from '#core/system-player/observability/attempt'
 import type { SystemPlayerTickCommittedAction } from '#command/player/system/tick'

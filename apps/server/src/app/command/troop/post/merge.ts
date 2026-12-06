@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { ProductionService } from '#app/service/production'
 import { createTripHome } from '#app/command/troop/movement/shared'
 import { isFreeForPost } from '#app/command/troop/post/cell'

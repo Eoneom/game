@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { NeutralOccupationPort } from '#app/test-support/neutral/occupation'
 import type { Repository } from '#app/port/repository/generic'
 import {

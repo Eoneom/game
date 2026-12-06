@@ -1,5 +1,5 @@
 import { vi } from 'vitest'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { ObjectiveRecorder } from '#app/port/objective-recorder'
 
 /** Installs a spying `ObjectiveRecorder` (slice 052 trigger specs) and returns it. */

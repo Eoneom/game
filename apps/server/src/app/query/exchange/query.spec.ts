@@ -1,5 +1,5 @@
 import assert from 'assert'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { ExchangeWorld } from '#app/test-support/exchange-world'
 import { ExchangeBookQuery } from '#query/exchange/book'
 import { ExchangeEstimateQuery } from '#query/exchange/estimate'

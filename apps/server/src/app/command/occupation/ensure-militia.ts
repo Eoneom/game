@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { fullMilitiaOf } from '#app/command/occupation/shared'
 import { MILITIA_BACKFILL_KEY } from '#app/port/repository/data-backfill'
 import { runCommand } from '#command/run'

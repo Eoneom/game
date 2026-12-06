@@ -1,7 +1,8 @@
 import { beforeEach } from 'vitest'
 import { setRootDatabase } from '#adapter/database/context'
 import type { DB } from '#adapter/database/types'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
+import { wireServer } from '../wiring'
 import type { ObjectiveRecorder } from '#app/port/objective-recorder'
 import { NeutralRelicPort } from '#app/test-support/neutral/relic'
 import { OpenGroundRoutePort } from '#app/test-support/neutral/open-route'
@@ -32,6 +33,8 @@ const noopObjectiveRecorder = (): ObjectiveRecorder => ({
   notify: async () => undefined,
 })
 
+// Slice 073: the same composition root as the server; the hooks below then bind the neutral ports.
+wireServer()
 setRootDatabase(createFakeDatabase())
 
 beforeEach(() => {

@@ -3,7 +3,7 @@ import type {
   AdminWorldEvent,
   AdminWorldEventsView,
 } from '#core/world-event/admin-view'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { sizeHordeFor } from '#app/query/world-event/horde-sizing'
 import { FactionCode } from '#core/faction/constant/code'
 import { SCHEDULED_WORLD_EVENT_CODES } from '#core/world-event/constant/code'

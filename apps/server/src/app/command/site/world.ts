@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { WorldCellCache } from '#app/query/world/world-cells'
 import { SiteService } from '#core/site/service'
 import { SiteWorld } from '#core/site/placement'

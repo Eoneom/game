@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { ensureMilitiaFull } from '#app/command/occupation/ensure-militia'
 import { MILITIA_BACKFILL_KEY } from '#app/port/repository/data-backfill'
 import type { Repository } from '#app/port/repository/generic'

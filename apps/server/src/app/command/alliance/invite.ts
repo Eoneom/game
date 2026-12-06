@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { runCommand } from '#command/run'
 import { getMembershipOrThrow } from '#app/command/alliance/shared'
 import { AllianceError } from '#core/alliance/error'

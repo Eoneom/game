@@ -1,6 +1,6 @@
 import type { MockInstance } from 'vitest'
 import assert from 'assert'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { Repository } from '#app/port/repository/generic'
 import { outpostSetPermanent } from '#app/command/outpost/set-permanent'
 import { OutpostType } from '#core/outpost/constant/type'

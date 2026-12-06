@@ -7,7 +7,7 @@ import {
 } from 'express'
 import { signupHandler } from './signup'
 import { signupAuth } from '#command/auth/signup'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 
 vi.mock('#command/auth/signup')
 

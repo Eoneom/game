@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { ExchangeOrderEntity } from '#core/exchange/entity'
 import { ExchangeService } from '#core/exchange/service'
 import { ExchangeOrderStatus } from '#core/exchange/value/order-status'

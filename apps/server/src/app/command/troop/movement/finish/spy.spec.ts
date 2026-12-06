@@ -1,7 +1,7 @@
 import assert from 'assert'
 import type { MockInstance } from 'vitest'
 import { finishTroopSpyMovement } from '#app/command/troop/movement/finish/spy'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { AppService } from '#app/service'
 import { JobQueue } from '#app/port/job-queue'
 import { Repository } from '#app/port/repository/generic'

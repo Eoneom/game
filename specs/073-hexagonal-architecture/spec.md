@@ -1,7 +1,7 @@
 # Slice 073 — Architecture hexagonale
 
 **Status**: Pushes 1–2 implemented on `main` (slice 073: §2, §3, §4, §6 and the `core`, `content`, `web` and `adapter` rules of §7); push 3 planned.
-
+**Status**: Implemented on `main` (slice 073).
 ## Summary
 
 The server is laid out in four layers: `core/` (domain), `app/` (commands, queries, ports, services), `adapter/` (infrastructure behind the ports) and `web/` (HTTP and WebSocket). An audit of every import outside the specs (2026-12-05, commit `c6d48992`) shows the domain is clean, but four boundaries leak:
@@ -447,4 +447,95 @@ The message names slice 073, what `adapter/` may import (`app/port/`, `app/event
 - **Coverage:** server 86.1 / 76.1 / 85.45 / 86.22 (statements / branches / functions / lines), web 86.06 / 75.97 / 82.95 / 88.61. Both hold their thresholds.
 - **Other checks:** `yarn client:build && yarn build` (landing page 156.66 kB gzip), `yarn typecheck`, `yarn lint` and `yarn knip` pass.
 
-**Left for push 3:** the moved `app/service/` files still import `#adapter/factory`, and `CLAUDE.md` still lists « engines behind ports » under `adapter/`.
+**Left for push 3:** the moved `app/service/` files still import `#adapter/factory`, and `CLAUDE.md` still lists « engines behind ports » under `adapter/`. Both are done in push 3.
+
+## Implementation notes — push 3
+
+Push 3 covers §5, the `app` row of §7, the `CLAUDE.md` Server section and vocabulary, and the 072 cross-reference. No migration, no data step, no route or response change.
+
+### §5 `Factory` in `app/` and the composition root
+
+- **Move.** `adapter/factory.ts` → `app/factory.ts` with `git mv`. The class keeps its name, its getters and its setters. 511 files changed `#adapter/factory` to `#app/factory`: `app/`, the specs, `test-support/`, `web/`, `adapter/` and the two scripts. About 500 of them changed that line only.
+- **Providers.** `Factory.wire(providers)` stores an `InfrastructureProviders` object (exported from `app/factory.ts`). Each infrastructure getter calls its provider on first use and keeps the instance, as before. The loggers, the build id and the admin names call their provider on every call, as before. A getter whose provider is missing throws `factory: <provider> is not wired`, for example `factory: repository is not wired`.
+- **App-level getters** build their `app/` implementation inside `Factory`, as before: the feature ports, the world event service and port, the event bus (it takes a logger from the logger provider), the player achievement, story and relic excavation ports, and the relic and exploration content.
+- **`src/wiring.ts`, `wireServer()`.** It registers the providers of the §5 table. Every provider is a closure, so wiring connects to nothing. Calling it again replaces the providers with equal ones and keeps the instances already built.
+- **Callers.** `wireServer()` is the first statement of each entry point:
+  - `src/index.ts`: before the boot IIFE, right after its imports;
+  - `scripts/set-password.ts`: first line of `main()`;
+  - `scripts/ai-simulate.ts`: first dynamic import of `main()`, before the in-memory queue replaces the wired one;
+  - `adapter/database/migrate-cli.ts`: first line of `main()`;
+  - `src/test-support/vitest-setup.ts`: once at load, then the `beforeEach` hooks bind the neutral ports, as before.
+
+  The other scripts use no `Factory`: `db-reset.ts` uses `pg` directly, `world-preview.ts` only `core/` and `adapter/world/preview.ts`, and `timing-check.mts`, `start.mjs` and `flatten-dist.mjs` none of them.
+
+**Deviations**
+
+- **One more provider, `transaction`.** `Factory.runInTransaction` and `Factory.afterCommit` called `withTransaction` and `afterCommit` from `adapter/database/context.ts`. `app/` cannot import an adapter, so they now go through a new port, `app/port/transaction.ts` (`TransactionPort`: `run`, `afterCommit`). The composition root binds it to the same two functions. `Factory.afterCommit` still wraps the callback and logs its errors under `adapter:after-commit`, so the log lines do not change.
+- **`migrate-cli.ts` calls `wireServer()`.** The §5 list of callers left it out. `migrate.ts` logs through `Factory.getLogger`, so `yarn db:migrate` would otherwise fail with `factory: logger is not wired`. This entry point lives in `adapter/` and imports `../../wiring`, which the adapter rule does not forbid. It is an entry point, like `src/index.ts`.
+- **`Factory.wire()` is a public static method.** It is the one way to register providers. `scripts/ai-simulate.ts` still replaces the private `jobQueue` field with `Object.assign`. The field keeps its name for that reason, with a comment.
+
+### Lazy imports
+
+The 5 `await import()` that push 2 kept are still needed. The cycles are now inside `app/`: `app/factory` → `service/field/engine` → `command/troop/encounter` → `app/factory`, and `app/factory` → `service/world-event/create` → `command/world-event/{story,lifecycle}` → `app/factory`.
+
+As in push 2, they do not guard the boot. They guard the specs: `vitest-setup.ts` loads `wiring.ts` and so `app/factory.ts`, and a spec's `vi.mock` never replaces a module that is already loaded. Checked again by making them static, then reverting:
+- field: 54 tests fail in 7 files (the battle outcome specs);
+- world event: 5 tests fail in 2 files (`world-event.spec.ts`, `drift.spec.ts`).
+
+The comments in both files now name `app/factory`.
+
+### Wiring and module graph specs
+
+- **`src/wiring.spec.ts`** (17 tests). It replaces `pg` and `pg-boss` with classes that count connections and starts. Each case loads a fresh `Factory` (`vi.resetModules()`), because the vitest setup already wired the shared one. The cases:
+  - after `wireServer()`, every `get…` method of `Factory` (30, listed at run time) returns a value, with no query and no pg-boss start;
+  - each provider builds the §5 adapter class;
+  - a second `wireServer()` keeps the built repository and job queue (one `Pool` in all);
+  - before `wireServer()`, each of the 13 infrastructure entry points throws `factory: <provider> is not wired`, `runInTransaction` and `afterCommit` included;
+  - the content getters and a feature port need no provider.
+- **`src/module-graph.spec.ts`.** It now asserts `./app/factory.ts` and loads `./wiring.ts` eagerly too. In boot order, it expects `./wiring` and `#app/factory` among the entry imports. It imports them into an empty registry without calling `wireServer()`. So a `Factory` getter called at a module's top level would now fail this case with « not wired ».
+
+### §7 Lint rule
+
+Added to the root `eslint.config.js`:
+
+| Files | Rule | Forbidden |
+| --- | --- | --- |
+| `apps/server/src/app/**/*.ts` | `no-restricted-imports` | `#adapter/`, `#web/` (regex); relative paths into `adapter/` or `web/`; `@eoneom/api-client` and `@eoneom/api-client/*`; `express`, `ws`, `kysely`, `pg`, `pg-boss`, `pino`, `fs`, `net`, `http`, `child_process` (with or without `node:`) |
+| `apps/server/src/app/**/*.spec.ts`, `apps/server/src/app/test-support/**/*.ts` | `no-restricted-imports` | the same, except `#adapter/` and relative paths into `adapter/` |
+
+- **Messages.** Each names slice 073 and what `app/` may import: `core/`, `content/`, `shared/`, `app/` itself, `node:crypto` and `node:events`. It also names the composition root, which registers the adapters.
+- **Adapter rule.** The `adapter/factory.ts` exemption is gone, since the file is gone. Only `job-queue/register-workers.ts` is still exempt.
+- **No layer rule for the entry points.** `eslint --print-config` gives no `no-restricted-imports` rule for `src/index.ts` and `src/wiring.ts`.
+
+**Manual check.** Nine imports added to `app/command/building/cancel.ts` made `yarn lint` fail, then were reverted:
+- 7 errors: `#adapter/lock`, `#web/config`, `@eoneom/api-client/src/endpoints/city/get`, `node:fs`, `express`, `pg` and `../../../adapter/logger`;
+- no error for `node:crypto` and `node:events`, which stay allowed.
+
+The same check on one spec (`app/query/troop/list.spec.ts`) and one fixture (`app/test-support/fog.ts`): `#adapter/lock` was allowed, while `#web/config` and `pg` were refused.
+
+**Deviations**
+
+- **`discovery.spec.ts` moved to `web/handler/building/`.** The Reliquaire discovery spec tests the app command `assertBuildingDiscovered`, the query `hasRelicClue` and the web helper `withRelicDiscovery`. An app spec may not import `web/`, but `web/` may import `app/`, so the whole file moved with `git mv`. Its cases are unchanged.
+- **One assertion left `app/query/troop/list.spec.ts`.** Its last case also ran `troopListResponseMapper` (`web/`) on the query result. That mapping is covered by `web/handler/troop/list/city.spec.ts`. The case still checks that the list query's costs and requirements equal the details query's.
+- **`app/test-support/objective-world.ts`** no longer imports the `Kysely` type. Its cast uses `Parameters<typeof setRootDatabase>[0]`.
+- **One inline exemption.** `app/command/gather/pulse-queries.spec.ts` imports `kysely`. It is an integration test that drives `PostgresRepository` through a scripted Kysely driver. The import carries an `eslint-disable-next-line no-restricted-imports` with that reason, so the rule's spec exemption stays limited to adapters.
+
+### Boot check on the built server
+
+A scratch script (not committed) loaded `apps/server/dist/index.js` with `pg`, `pg-boss` and `dotenv` stubbed: no `.env` read, no connection, a `pg` promise that never settles. The boot reached « connecting to postgres... », with no « not wired » and no initialisation error.
+
+The scripts are not bundled (`tsx`), so the same stubs were preloaded with `tsx --require`:
+- `set-password.ts` (a name, and a password on stdin) reached « connecting to postgres... »;
+- `migrate-cli.ts` and `ai-simulate.ts` (on a scratch URL) stopped on the never-settling connection, with no error.
+
+### Tests and checks
+
+- **Server:** 373 files, 2,629 tests passed and 2 skipped (+1 file, +17 tests: `wiring.spec.ts`).
+- **Web:** 203 files, 1,376 tests passed.
+- **Coverage:** server 86.16 / 76.17 / 85.59 / 86.29 (statements / branches / functions / lines), web 86.06 / 75.97 / 82.95 / 88.61. Both hold their thresholds.
+- **Other checks:** `yarn client:build && yarn build` (landing page 156.66 kB gzip), `yarn typecheck`, `yarn lint` and `yarn knip` pass.
+
+### Deploy risks
+
+- **Boot order.** Every `Factory` getter now needs `wireServer()` first. The server entry calls it before the boot IIFE. The boot-order case of `module-graph.spec.ts` would catch a getter called at import time. The boot check above ran the real bundle until its first database call.
+- **Players.** Nothing visible changes: same adapters, same lazy creation, same log components. No in-flight job, movement or event is touched.

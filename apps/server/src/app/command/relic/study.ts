@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { awakenCopy } from '#app/command/relic/apply-effects'
 import { relicDefinition } from '#app/command/relic/shared'
 import { revealPower } from '#app/command/relic/world-trigger'

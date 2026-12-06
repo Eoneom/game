@@ -1,5 +1,5 @@
 import type { ReportBattleRelic } from '#core/relic/type'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { BattleOutcomeFlags } from '#app/command/combat/apply-battle-outcomes'
 import { BattleWreckageSettlement } from '#app/command/wreckage/battle'
 import type {

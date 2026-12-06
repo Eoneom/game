@@ -1,6 +1,6 @@
 import type { MockInstance } from 'vitest'
 import { cleanupOldReadReports, REPORT_READ_RETENTION_MS } from './cleanup-old-read'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { JobQueue } from '#app/port/job-queue'
 import { REPORT_CLEANUP_INTERVAL_MS } from '#app/scheduling/intervals'
 import { Repository } from '#app/port/repository/generic'

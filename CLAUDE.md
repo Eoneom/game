@@ -30,9 +30,19 @@ Yarn 4 monorepo (node-modules linker).
   - No I/O and no `Factory`.
   - Imports use the `#core/...` alias.
   - Core files that the web also imports through `@server-core/...` must import their neighbours with **relative paths**, because the web has no `#core` alias.
-- **`app/`**: commands (writes), queries (reads), ports, services, the event bus. Infrastructure is reached through `Factory` and ports.
-- **`adapter/`**: database (repositories, `migrations/`), job queue (pg-boss queues and workers), logger, engines behind ports.
-- **`web/`**: HTTP handlers, router, WebSocket.
+- **`app/`**: commands (writes), queries (reads), ports, services, the event bus. Infrastructure is reached through `Factory` (`app/factory.ts`) and ports.
+  - Feature ports live in `app/service/<feature>/`; their in-memory doubles in `app/test-support/neutral/`.
+- **`adapter/`**: infrastructure only: database (repositories, `migrations/`), job queue (pg-boss queues and workers), logger, lock, rate limiter, crypto random source.
+- **`web/`**: HTTP handlers, router, WebSocket. Handlers go through `app/` commands and queries.
+- **`wiring.ts`**: the composition root. `wireServer()` registers the adapters in `Factory`; the server entry, the scripts and the vitest setup call it first.
+- **Layer rules** (slice 073): `web` → `app` → `core`; `adapter` → `app` ports and `core`. ESLint fails on a forbidden import.
+- **Vocabulary** (code terms):
+  - **Port**: an interface in `app/port/` that `app/` calls and something else implements (not « gateway »).
+  - **Infrastructure adapter**: an `adapter/` class that implements a port with the database, the job queue, the clock, crypto, the logger or the filesystem (not « engine »).
+  - **Feature port**: a port one feature offers another, in `app/service/<feature>/engine.ts` (not « engine adapter »).
+  - **Neutral port**: the in-memory double of a feature port that specs bind by default (not « stub »).
+  - **Composition root**: `src/wiring.ts`, the one place that picks the adapters (not « bootstrap »).
+  - **Read model**: a `core/<feature>/view.ts` type that a query returns and the API client re-exports (not « DTO »).
 
 ### Web: `apps/web/src`
 

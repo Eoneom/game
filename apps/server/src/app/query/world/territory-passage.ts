@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { territoryKey } from '#app/port/territory'
 import { GenericQuery } from '#query/generic'
 import { isPassageCandidate } from '#app/command/territory/passage'

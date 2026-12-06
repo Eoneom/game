@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { terraformStationLevel } from '#app/command/terraform/shared'
 import { availableTroopsInCell } from '#app/command/terraform/work'
 import { planMovementRoute } from '#app/command/troop/movement/route'

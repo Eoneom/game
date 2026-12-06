@@ -963,7 +963,7 @@ describe('placeExchangeOrder (slice 035)', () => {
         await new Promise(resolve => setTimeout(resolve, 5))
         return rows
       }
-      const { Factory } = await import('#adapter/factory')
+      const { Factory } = await import('#app/factory')
       vi.mocked(Factory.getRepository).mockReturnValue(repository)
 
       const results = await Promise.all(buyers.map(({

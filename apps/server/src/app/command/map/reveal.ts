@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import type { RevealedCell } from '#app/event-bus'
 import type {
   RevealResult,

@@ -1,5 +1,5 @@
 import { currentTransactionScope } from '#adapter/database/context'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { ObjectiveRecorder } from '#app/port/objective-recorder'
 import { AppEvent } from '#core/events'
 import {

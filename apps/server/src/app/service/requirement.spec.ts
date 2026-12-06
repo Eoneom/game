@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import type { Repository } from '#app/port/repository/generic'
 import { RequirementLevelsService } from '#app/service/requirement'
 import { BuildingCode } from '#core/building/constant/code'

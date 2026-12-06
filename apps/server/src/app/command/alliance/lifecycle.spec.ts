@@ -1,5 +1,5 @@
 import type { MockInstance } from 'vitest'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { AppEventBus } from '#app/event-bus'
 import { AllianceRepository } from '#app/port/repository/alliance'
 import { Repository } from '#app/port/repository/generic'

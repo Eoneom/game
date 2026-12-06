@@ -1,5 +1,5 @@
 import { vi } from 'vitest'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import type { AppEventBus } from '#app/event-bus'
 import type { JobQueue } from '#app/port/job-queue'
 import type {

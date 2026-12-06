@@ -1,7 +1,7 @@
 import type { MockInstance } from 'vitest'
 import { processTroopRecruitQueue } from '#app/command/troop/start-recruit'
 import { RequirementLevelsService } from '#app/service/requirement'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { AppEventBus } from '#app/event-bus'
 import { JobQueue } from '#app/port/job-queue'
 import { Repository } from '#app/port/repository/generic'

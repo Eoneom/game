@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { processBuildingUpgradeQueue } from '#app/command/building/start-upgrade'
 import { cancelDefenseBuild } from '#app/command/defense/cancel'
 import { leaveGuild } from '#app/command/guild/membership'

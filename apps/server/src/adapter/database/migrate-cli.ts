@@ -1,4 +1,5 @@
 import '../../load-env'
+import { wireServer } from '../../wiring'
 import { getRootDatabase } from '#adapter/database/context'
 import {
   migrateDown,
@@ -6,6 +7,8 @@ import {
 } from './migrate'
 
 async function main(): Promise<void> {
+  // Slice 073: the migrator logs through `Factory`, which the composition root wires.
+  wireServer()
   const direction = process.argv[2]
   try {
     if (direction === 'down') {

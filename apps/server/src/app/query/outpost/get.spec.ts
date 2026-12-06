@@ -1,6 +1,6 @@
 import type { MockInstance } from 'vitest'
 import { OutpostGetQuery } from '#app/query/outpost/get'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { ProductionService } from '#app/service/production'
 import { Repository } from '#app/port/repository/generic'
 import { OutpostEntity } from '#core/outpost/entity'

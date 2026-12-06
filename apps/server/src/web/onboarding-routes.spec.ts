@@ -1,5 +1,5 @@
 import type { AddressInfo } from 'node:net'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { Repository } from '#app/port/repository/generic'
 import { OnboardingError } from '#core/onboarding/error'
 import { createHttpApp } from './http'

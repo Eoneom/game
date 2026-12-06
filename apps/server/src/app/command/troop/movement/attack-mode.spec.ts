@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { NeutralOccupationPort } from '#app/test-support/neutral/occupation'
 import type { ResolvedAttackTarget } from '#app/command/troop/movement/attack-target'
 import { resolveAttackMode } from '#app/command/troop/movement/validate'

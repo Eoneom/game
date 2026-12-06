@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { getOwnCity } from '#app/command/guild/shared'
 import { BuildingCode } from '#core/building/constant/code'
 import { BUILDING_MAX_LEVEL } from '#core/building/constant/max-level'

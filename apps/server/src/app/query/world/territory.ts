@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { isInViewOf } from '#app/port/fog'
 import { territoryKey } from '#app/port/territory'
 import {

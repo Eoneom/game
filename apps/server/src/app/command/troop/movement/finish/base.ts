@@ -1,5 +1,5 @@
 import assert from 'assert'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import {
   resolveOwnedDepositTarget
 } from '#app/command/troop/movement/shared'

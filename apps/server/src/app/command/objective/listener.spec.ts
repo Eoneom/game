@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import * as evaluate from '#app/command/objective/evaluate'
 import { registerObjectiveListeners } from '#app/command/objective/listener'
 import { AppEventBus } from '#app/event-bus'

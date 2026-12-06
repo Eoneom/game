@@ -1,6 +1,6 @@
 import type { MockInstance } from 'vitest'
 import { signupAuth } from './signup'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { AppService } from '#app/service'
 import { Repository } from '#app/port/repository/generic'
 import { BuildingCode } from '#core/building/constant/code'

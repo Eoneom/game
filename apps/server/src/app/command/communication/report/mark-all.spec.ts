@@ -1,6 +1,6 @@
 import type { MockInstance } from 'vitest'
 import { markAllCommunicationReports } from './mark-all'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { Repository } from '#app/port/repository/generic'
 import { id } from '#shared/identification'
 import assert from 'assert'

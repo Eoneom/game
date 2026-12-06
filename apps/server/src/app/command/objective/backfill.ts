@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { evaluateLockedPlayer } from '#app/command/objective/evaluate'
 import { runCommand } from '#command/run'
 import {

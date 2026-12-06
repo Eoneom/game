@@ -8,7 +8,7 @@ import {
   vi,
 } from 'vitest'
 
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { outpostSetPermanent } from '#app/command/outpost/set-permanent'
 import { ensureTerritoryBuilt } from '#app/command/territory/ensure-built'
 import { rebuildTerritory } from '#app/command/territory/rebuild'

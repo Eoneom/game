@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { runCommand } from '#command/run'
 import { processBuildingUpgradeQueue } from '#app/command/building/start-upgrade'
 import { AppService } from '#app/service'

@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { AllianceRole } from '#core/alliance/constant/role'
 import { AllianceEntity } from '#core/alliance/entity'
 import { AllianceError } from '#core/alliance/error'

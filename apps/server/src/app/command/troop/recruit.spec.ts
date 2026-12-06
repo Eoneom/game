@@ -1,7 +1,7 @@
 import type { MockInstance } from 'vitest'
 import { recruitTroop } from '#app/command/troop/recruit'
 import { RequirementLevelsService } from '#app/service/requirement'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { JobQueue } from '#app/port/job-queue'
 import { TROOP_RECRUIT_PROGRESS_MIN_INTERVAL_MS } from '#app/scheduling/troop-recruit'
 import { Repository } from '#app/port/repository/generic'

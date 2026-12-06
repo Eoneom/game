@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import type { TributeEntry } from '#app/port/occupation'
 import type { SettlementRef } from '#app/port/repository/occupation'
 import { ResourceStockEntity } from '#core/resources/resource-stock/entity'

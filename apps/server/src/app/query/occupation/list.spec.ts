@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import type { OccupationPort } from '#app/port/occupation'
 import { listOccupationViews } from '#app/query/occupation/list'
 import type { OccupationView } from '#core/occupation/view'

@@ -1,6 +1,6 @@
 import { finishTroopBaseMovement } from '#app/command/troop/movement/finish/base'
 import { rebaseTroopMovement } from '#app/command/troop/movement/rebase'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { territoryKey } from '#app/port/territory'
 import { OutpostError } from '#core/outpost/error'
 import { TerritoryError } from '#core/territory/error'

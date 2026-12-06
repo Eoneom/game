@@ -995,3 +995,7 @@ pg-boss polls each worker's queue every 2 s by default, about 30 fetches a minut
 - **Unchanged (2 s).** Every timed queue a player waits on: building, research, recruitment and defence finishes, movements, combat rounds, field encounters and territory passages, gathers, relics, terraforming, world-event transitions, horde waves, field posts and site events.
 - **Test.** `register-workers.spec.ts` checks each rare queue's interval and that every other worker keeps the default.
 - **Measured** in production (60 s samples, same players, 2026-12-05): transactions 1,698 → 1,237 a minute (−27 %), `pgboss.job_common` reads 1,687 → 1,204 (commit `fe2d4eb1` → `e99520a7`). No errors in the logs after the restart. What remains is mostly the 21 timed workers at 2 s (about 630 fetches a minute) and the gather pulses.
+
+## Follow-up — layer lint rules (slice 073)
+
+The lint config of §6 now also holds the server's layer boundaries: `no-restricted-imports` (and, for `web/`, `no-restricted-syntax`) rules for `core/`, `content/`, `app/`, `adapter/` and `web/`. They are described in [073](../073-hexagonal-architecture/spec.md) §7 and its implementation notes; `yarn lint` fails on a forbidden import, so CI blocks the deploy.

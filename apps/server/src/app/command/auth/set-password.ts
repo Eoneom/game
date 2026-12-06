@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { runCommand } from '#command/run'
 import { assertPasswordAllowed } from '#core/auth/password'
 import { PlayerError } from '#core/player/error'

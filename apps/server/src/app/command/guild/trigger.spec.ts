@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import {
   guildAllowsEmptyTransport,
   guildAllowsReinforce,

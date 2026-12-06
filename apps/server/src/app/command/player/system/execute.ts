@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { upgradeBuilding } from '#app/command/building/upgrade'
 import { citySettle } from '#app/command/city/settle'
 import { buildDefense } from '#app/command/defense/build'

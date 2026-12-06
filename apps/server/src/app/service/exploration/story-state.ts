@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { StoryStatePort } from '#app/port/story-state'
 
 /** The `story:*` metrics of slice 052, answered from the Journal (slice 049) and the relic copies (slice 050). */

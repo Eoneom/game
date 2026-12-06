@@ -1,5 +1,5 @@
 import assert from 'assert'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { Repository } from '#app/port/repository/generic'
 import { resolveAttackTarget } from '#app/command/troop/movement/attack-target'
 import { CityEntity } from '#core/city/entity'

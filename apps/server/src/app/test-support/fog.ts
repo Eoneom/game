@@ -1,5 +1,5 @@
 import { vi } from 'vitest'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import type { ViewerKnowledge } from '#app/port/fog'
 import type { MapSighting } from '#app/port/repository/map-knowledge'
 import type { VisionSource } from '#core/world/fog/constant'

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import type { MockInstance } from 'vitest'
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { applyBattleOutcomes } from '#app/command/combat/apply-battle-outcomes'
 import { createBattleReports } from '#app/command/communication/report/create-battle'
 import { Repository } from '#app/port/repository/generic'

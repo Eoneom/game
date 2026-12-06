@@ -1,5 +1,5 @@
 // Loads the repositories in their usual order (the generic repository imports the factory).
-import '#adapter/factory'
+import '#app/factory'
 import { setRootDatabase } from '#adapter/database/context'
 import {
   down,

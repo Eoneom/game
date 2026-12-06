@@ -1,4 +1,4 @@
-import { Factory } from '#adapter/factory'
+import { Factory } from '#app/factory'
 import { runCommand } from '#command/run'
 import { WorldError } from '#core/world/error'
 import { WORLD_SIZE } from '#core/world/constant/size'
