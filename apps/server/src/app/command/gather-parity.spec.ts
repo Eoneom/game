@@ -30,6 +30,9 @@ const PULSES = [
  * Slice 072 §4.3: the gathering pulse and the production reads give the same numbers before and after the bulk loader.
  * The reference below was recorded with the per-settlement path (one `cityGather` / `outpostGather` per settlement)
  * before it was replaced. Stocks are compared to the unit as the `integer` columns keep them; rates to the last bit.
+ * The gathering precision fix (slice 006, 2026-12-06) changed the reference once, on purpose: the stocks after the
+ * second and third pulses gain the 1–2 units the old rule dropped (the fraction of a unit left at each pulse), the
+ * tributes take their share of them, and a full warehouse no longer emits an event. Rates did not change.
  */
 describe('gathering parity (slice 072 §4.3)', () => {
   let world: ProductionWorld
@@ -1307,7 +1310,7 @@ describe('gathering parity (slice 072 §4.3)', () => {
             "drifted": {
               "mushroom": 285,
               "plasma": 0,
-              "plastic": 344,
+              "plastic": 345,
               "water": 0,
             },
             "full": {
@@ -1396,7 +1399,6 @@ describe('gathering parity (slice 072 §4.3)', () => {
           "at": 120000,
           "events": [
             "city:resources-gathered deficit",
-            "city:resources-gathered full",
             "city:resources-gathered heavy",
             "city:resources-gathered light",
             "city:resources-gathered normal",
@@ -1404,7 +1406,6 @@ describe('gathering parity (slice 072 §4.3)', () => {
             "city:resources-gathered relics",
             "city:resources-gathered stormed",
             "outpost:resources-gathered drifted",
-            "outpost:resources-gathered full_outpost",
             "outpost:resources-gathered occupied_outpost",
           ],
           "stocks": {
@@ -1416,14 +1417,14 @@ describe('gathering parity (slice 072 §4.3)', () => {
             },
             "deficit": {
               "mushroom": 590,
-              "plasma": 12,
-              "plastic": 600,
+              "plasma": 13,
+              "plastic": 601,
               "water": 6,
             },
             "drifted": {
               "mushroom": 470,
               "plasma": 0,
-              "plastic": 588,
+              "plastic": 589,
               "water": 0,
             },
             "full": {
@@ -1439,10 +1440,10 @@ describe('gathering parity (slice 072 §4.3)', () => {
               "water": 0,
             },
             "heavy": {
-              "mushroom": 1020,
-              "plasma": 14,
-              "plastic": 1056,
-              "water": 6,
+              "mushroom": 1021,
+              "plasma": 15,
+              "plastic": 1057,
+              "water": 7,
             },
             "light": {
               "mushroom": 928,
@@ -1452,9 +1453,9 @@ describe('gathering parity (slice 072 §4.3)', () => {
             },
             "normal": {
               "mushroom": 866,
-              "plasma": 10,
-              "plastic": 892,
-              "water": 4,
+              "plasma": 11,
+              "plastic": 893,
+              "water": 5,
             },
             "occupied_outpost": {
               "mushroom": 568,
@@ -1472,13 +1473,13 @@ describe('gathering parity (slice 072 §4.3)', () => {
               "mushroom": 3766,
               "plasma": 322,
               "plastic": 5508,
-              "water": 58,
+              "water": 59,
             },
             "stormed": {
               "mushroom": 1499,
               "plasma": 114,
               "plastic": 1848,
-              "water": 105,
+              "water": 106,
             },
           },
           "tributes": {
@@ -1489,16 +1490,16 @@ describe('gathering parity (slice 072 §4.3)', () => {
               "water": 2073.6,
             },
             "light": {
-              "mushroom": 93,
+              "mushroom": 93.15,
               "plasma": 2.1,
               "plastic": 103.5,
-              "water": 0.8999999999999999,
+              "water": 1.0499999999999998,
             },
             "normal": {
-              "mushroom": 158,
-              "plasma": 3.5,
-              "plastic": 176.5,
-              "water": 1.5,
+              "mushroom": 158.25,
+              "plasma": 3.75,
+              "plastic": 176.75,
+              "water": 1.75,
             },
             "occupied_outpost": {
               "mushroom": 189.5,
@@ -1512,7 +1513,6 @@ describe('gathering parity (slice 072 §4.3)', () => {
           "at": 3600000,
           "events": [
             "city:resources-gathered deficit",
-            "city:resources-gathered full",
             "city:resources-gathered heavy",
             "city:resources-gathered light",
             "city:resources-gathered normal",
@@ -1520,7 +1520,6 @@ describe('gathering parity (slice 072 §4.3)', () => {
             "city:resources-gathered relics",
             "city:resources-gathered stormed",
             "outpost:resources-gathered drifted",
-            "outpost:resources-gathered full_outpost",
             "outpost:resources-gathered occupied_outpost",
           ],
           "stocks": {
@@ -1532,7 +1531,7 @@ describe('gathering parity (slice 072 §4.3)', () => {
             },
             "deficit": {
               "mushroom": 6000,
-              "plasma": 394,
+              "plasma": 396,
               "plastic": 8000,
               "water": 180,
             },
@@ -1555,22 +1554,22 @@ describe('gathering parity (slice 072 §4.3)', () => {
               "water": 0,
             },
             "heavy": {
-              "mushroom": 19046,
-              "plasma": 466,
-              "plastic": 20126,
-              "water": 214,
+              "mushroom": 19048,
+              "plasma": 468,
+              "plastic": 20128,
+              "water": 216,
             },
             "light": {
-              "mushroom": 16250,
-              "plasma": 366,
+              "mushroom": 16251,
+              "plasma": 367,
               "plastic": 17995,
-              "water": 183,
+              "water": 184,
             },
             "normal": {
               "mushroom": 14386,
-              "plasma": 349,
-              "plastic": 15195,
-              "water": 160,
+              "plasma": 351,
+              "plastic": 15196,
+              "water": 162,
             },
             "occupied_outpost": {
               "mushroom": 2346,
@@ -1585,16 +1584,16 @@ describe('gathering parity (slice 072 §4.3)', () => {
               "water": 0,
             },
             "relics": {
-              "mushroom": 54991,
-              "plasma": 983,
+              "mushroom": 54992,
+              "plasma": 984,
               "plastic": 19200,
-              "water": 336,
+              "water": 338,
             },
             "stormed": {
               "mushroom": 13200,
-              "plasma": 601,
-              "plastic": 30801,
-              "water": 313,
+              "plasma": 602,
+              "plastic": 30802,
+              "water": 315,
             },
           },
           "tributes": {
@@ -1605,16 +1604,16 @@ describe('gathering parity (slice 072 §4.3)', () => {
               "water": 2073.6,
             },
             "light": {
-              "mushroom": 2796.9,
-              "plasma": 64.64999999999999,
+              "mushroom": 2797.2,
+              "plasma": 64.8,
               "plastic": 3105,
-              "water": 32.1,
+              "water": 32.4,
             },
             "normal": {
-              "mushroom": 4664.5,
-              "plasma": 116.5,
-              "plastic": 4944,
-              "water": 53.5,
+              "mushroom": 4665,
+              "plasma": 117,
+              "plastic": 4944.5,
+              "water": 54,
             },
             "occupied_outpost": {
               "mushroom": 782.25,
@@ -1727,7 +1726,7 @@ describe('gathering parity (slice 072 §4.3)', () => {
           "relic_production_lines": [],
           "resource_stock": {
             "mushroom": 6000,
-            "plasma": 394,
+            "plasma": 396,
             "plastic": 8000,
             "water": 180,
           },
@@ -1942,10 +1941,10 @@ describe('gathering parity (slice 072 §4.3)', () => {
           "production_energy_ratio": 1,
           "relic_production_lines": [],
           "resource_stock": {
-            "mushroom": 19046,
-            "plasma": 466,
-            "plastic": 20126,
-            "water": 214,
+            "mushroom": 19048,
+            "plasma": 468,
+            "plastic": 20128,
+            "water": 216,
           },
           "technology_production_multiplier": {
             "mushroom": 1,
@@ -1954,12 +1953,12 @@ describe('gathering parity (slice 072 §4.3)', () => {
             "water": 1,
           },
           "warehouse_full_in_seconds": {
-            "mushroom": 956.3706563706564,
-            "plastic": 2166.788321167883,
+            "mushroom": 955.984555984556,
+            "plastic": 2166.423357664233,
           },
           "warehouse_space_remaining": {
-            "mushroom": 4954,
-            "plastic": 11874,
+            "mushroom": 4952,
+            "plastic": 11872,
           },
           "warehouses_capacity": {
             "mushroom": 24000,
@@ -2003,10 +2002,10 @@ describe('gathering parity (slice 072 §4.3)', () => {
           "production_energy_ratio": 1,
           "relic_production_lines": [],
           "resource_stock": {
-            "mushroom": 16250,
-            "plasma": 366,
+            "mushroom": 16251,
+            "plasma": 367,
             "plastic": 17995,
-            "water": 183,
+            "water": 184,
           },
           "technology_production_multiplier": {
             "mushroom": 1,
@@ -2015,11 +2014,11 @@ describe('gathering parity (slice 072 §4.3)', () => {
             "water": 1,
           },
           "warehouse_full_in_seconds": {
-            "mushroom": 1496.1389961389962,
+            "mushroom": 1495.945945945946,
             "plastic": 2435.6521739130435,
           },
           "warehouse_space_remaining": {
-            "mushroom": 7750,
+            "mushroom": 7749,
             "plastic": 14005,
           },
           "warehouses_capacity": {
@@ -2065,9 +2064,9 @@ describe('gathering parity (slice 072 §4.3)', () => {
           "relic_production_lines": [],
           "resource_stock": {
             "mushroom": 14386,
-            "plasma": 349,
-            "plastic": 15195,
-            "water": 160,
+            "plasma": 351,
+            "plastic": 15196,
+            "water": 162,
           },
           "technology_production_multiplier": {
             "mushroom": 1,
@@ -2077,11 +2076,11 @@ describe('gathering parity (slice 072 §4.3)', () => {
           },
           "warehouse_full_in_seconds": {
             "mushroom": 1855.984555984556,
-            "plastic": 3066.605839416058,
+            "plastic": 3066.423357664233,
           },
           "warehouse_space_remaining": {
             "mushroom": 9614,
-            "plastic": 16805,
+            "plastic": 16804,
           },
           "warehouses_capacity": {
             "mushroom": 24000,
@@ -2255,10 +2254,10 @@ describe('gathering parity (slice 072 §4.3)', () => {
             },
           ],
           "resource_stock": {
-            "mushroom": 54991,
-            "plasma": 983,
+            "mushroom": 54992,
+            "plasma": 984,
             "plastic": 19200,
-            "water": 336,
+            "water": 338,
           },
           "technology_production_multiplier": {
             "mushroom": 1.15,
@@ -2267,11 +2266,11 @@ describe('gathering parity (slice 072 §4.3)', () => {
             "water": 1,
           },
           "warehouse_full_in_seconds": {
-            "mushroom": 177.24184782608694,
+            "mushroom": 177.17391304347825,
             "plastic": 0,
           },
           "warehouse_space_remaining": {
-            "mushroom": 2609,
+            "mushroom": 2608,
             "plastic": 0,
           },
           "warehouses_capacity": {
@@ -2317,9 +2316,9 @@ describe('gathering parity (slice 072 §4.3)', () => {
           "relic_production_lines": [],
           "resource_stock": {
             "mushroom": 13200,
-            "plasma": 601,
-            "plastic": 30801,
-            "water": 313,
+            "plasma": 602,
+            "plastic": 30802,
+            "water": 315,
           },
           "technology_production_multiplier": {
             "mushroom": 1.05,
@@ -2329,11 +2328,11 @@ describe('gathering parity (slice 072 §4.3)', () => {
           },
           "warehouse_full_in_seconds": {
             "mushroom": 3.712223272542564e-13,
-            "plastic": 528.7259615384615,
+            "plastic": 528.6057692307692,
           },
           "warehouse_space_remaining": {
             "mushroom": 1.8189894035458565e-12,
-            "plastic": 4399,
+            "plastic": 4398,
           },
           "warehouses_capacity": {
             "mushroom": 13200.000000000002,
@@ -2345,12 +2344,15 @@ describe('gathering parity (slice 072 §4.3)', () => {
     `)
   })
 
-  it('the first pulse adds what the reads announced: whole seconds × rate, unless a warehouse or a tribute takes it', async () => {
+  it('the first pulse adds what the reads announced: the read stock at the pulse instant, within one unit of rate × elapsed, unless a warehouse or a tribute takes it', async () => {
     at(PULSES[0])
     const before = stocks()
     const rates: Record<string, { plastic: number, mushroom: number, plasma: number, water: number }> = {}
+    const announced: Record<string, { plastic: number, mushroom: number, plasma: number, water: number }> = {}
     for (const name of Object.keys(cities)) {
-      rates[name] = (await cityRead(name)).earnings_per_second
+      const read = await cityRead(name)
+      rates[name] = read.earnings_per_second
+      announced[name] = read.resource_stock
     }
     await progressGatherAllCities()
     const after = stocks()
@@ -2366,7 +2368,8 @@ describe('gathering parity (slice 072 §4.3)', () => {
         'plasma',
         'water',
       ] as const) {
-        expect(after[name][resource] - before[name][resource]).toBe(Math.floor(60 * rates[name][resource]))
+        expect(after[name][resource]).toBe(announced[name][resource])
+        expect(Math.abs(after[name][resource] - before[name][resource] - 60 * rates[name][resource])).toBeLessThan(1)
       }
     }
   })

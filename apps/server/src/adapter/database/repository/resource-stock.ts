@@ -1,4 +1,7 @@
-import { ResourceStockRepository } from '#app/port/repository/resource-stock'
+import type {
+  GatheredCredit,
+  ResourceStockRepository
+} from '#app/port/repository/resource-stock'
 import { PostgreSQLGenericRepository } from '#adapter/database/repository/generic'
 import { ResourceStockEntity } from '#core/resources/resource-stock/entity'
 import { ResourceStockError } from '#core/resources/resource-stock/error'
@@ -18,7 +21,7 @@ import {
 /** Rows per insert of a generated world's stocks (slice 055 §10). */
 const INSERT_BATCH = 4000
 
-/** Rows per bulk update: 9 parameters each, well under the 65 535 parameters of one statement. */
+/** Rows per bulk update: 11 parameters each, well under the 65 535 parameters of one statement. */
 const UPDATE_BATCH = 5000
 
 export class PostgresResourceStockRepository
@@ -57,22 +60,30 @@ export class PostgresResourceStockRepository
   }
 
   /**
-   * One `UPDATE … FROM (VALUES …)` per 5,000 stocks (slice 072 §4.2). Amounts are sent as `double precision`: the
-   * `integer` columns keep them rounded, as an assignment from a float does.
+   * One `UPDATE … FROM (VALUES …)` per 5,000 stocks (slice 072 §4.2) that adds the gathered amounts to the row as it
+   * is now (gathering precision fix, slice 006). Plastic and mushroom stop at the capacity, and a stock already above it
+   * is kept (`greatest`). Amounts are sent as `double precision`; the `integer` columns keep them rounded, as an
+   * assignment from a float does.
+   *
+   * Commands spend with `updateOne` (absolute amounts, clocks unchanged). Two orders are possible:
+   * - a command commits between the pulse's read and this write: the update applies to the committed row (Postgres
+   *   re-reads a row updated concurrently before updating it), so the pulse's gain lands on top and the spend is kept;
+   * - this write commits between a command's read and its write: the command writes its absolute amounts and the old
+   *   clocks, so the pulse's gain is erased, but its clocks go back with it and the next pulse credits that time again.
    */
-  async updateMany(stocks: ResourceStockEntity[]): Promise<void> {
-    for (let start = 0; start < stocks.length; start += UPDATE_BATCH) {
-      const values = sql.join(stocks.slice(start, start + UPDATE_BATCH).map(stock => sql`(${stock.id}::uuid, ${stock.plastic}::double precision, ${stock.mushroom}::double precision, ${stock.plasma}::double precision, ${stock.water}::double precision, ${toTimestampRequired(stock.last_plastic_gather)}::timestamptz, ${toTimestampRequired(stock.last_mushroom_gather)}::timestamptz, ${toTimestampRequired(stock.last_plasma_gather)}::timestamptz, ${toTimestampRequired(stock.last_water_gather)}::timestamptz)`))
+  async creditGathered(credits: GatheredCredit[]): Promise<void> {
+    for (let start = 0; start < credits.length; start += UPDATE_BATCH) {
+      const values = sql.join(credits.slice(start, start + UPDATE_BATCH).map(credit => sql`(${credit.stock_id}::uuid, ${credit.gathered.plastic}::double precision, ${credit.gathered.mushroom}::double precision, ${credit.gathered.plasma}::double precision, ${credit.gathered.water}::double precision, ${credit.capacity.plastic}::double precision, ${credit.capacity.mushroom}::double precision, ${toTimestampRequired(credit.last_plastic_gather)}::timestamptz, ${toTimestampRequired(credit.last_mushroom_gather)}::timestamptz, ${toTimestampRequired(credit.last_plasma_gather)}::timestamptz, ${toTimestampRequired(credit.last_water_gather)}::timestamptz)`))
       await sql`update resource_stock as stock set
-        plastic = gathered.plastic,
-        mushroom = gathered.mushroom,
-        plasma = gathered.plasma,
-        water = gathered.water,
+        plastic = greatest(stock.plastic, least(stock.plastic + gathered.plastic, gathered.plastic_capacity)),
+        mushroom = greatest(stock.mushroom, least(stock.mushroom + gathered.mushroom, gathered.mushroom_capacity)),
+        plasma = stock.plasma + gathered.plasma,
+        water = stock.water + gathered.water,
         last_plastic_gather = gathered.last_plastic_gather,
         last_mushroom_gather = gathered.last_mushroom_gather,
         last_plasma_gather = gathered.last_plasma_gather,
         last_water_gather = gathered.last_water_gather
-      from (values ${values}) as gathered (id, plastic, mushroom, plasma, water, last_plastic_gather, last_mushroom_gather, last_plasma_gather, last_water_gather)
+      from (values ${values}) as gathered (id, plastic, mushroom, plasma, water, plastic_capacity, mushroom_capacity, last_plastic_gather, last_mushroom_gather, last_plasma_gather, last_water_gather)
       where stock.id = gathered.id`.execute(this.db)
     }
   }

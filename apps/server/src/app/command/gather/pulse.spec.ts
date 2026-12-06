@@ -64,7 +64,7 @@ describe('gathering pulse', () => {
 
     await progressGatherAllCities()
 
-    expect(world.callCount('resource_stock.updateMany')).toBe(0)
+    expect(world.callCount('resource_stock.creditGathered')).toBe(0)
     expect(world.callCount('occupation.listOpenAt')).toBe(0)
     expect(world.callCount('occupation.saveTributes')).toBe(0)
     expect(world.events).toEqual([])
@@ -83,17 +83,18 @@ describe('gathering pulse', () => {
       buildings: PRODUCING,
       gathered_at: 0,
     }))
+    // Idle for 30 s only: its clocks lag by less than the refresh delay, so it is not written.
     const idle = world.addCity({
       player,
       name: 'idle',
       at: at(4),
       buildings: {},
-      gathered_at: 0,
+      gathered_at: 30_000,
     })
 
     await progressGatherAllCities()
 
-    expect(world.callCount('resource_stock.updateMany')).toBe(1)
+    expect(world.callCount('resource_stock.creditGathered')).toBe(1)
     expect(world.callCount('resource_stock.updateOne')).toBe(0)
     expect(world.callCount('occupation.listOpenAt')).toBe(1)
     // Nothing was taken, so no tribute is written.
@@ -102,7 +103,7 @@ describe('gathering pulse', () => {
       expect(world.stockOf(city).plastic).toBeGreaterThan(0)
       expect(world.stockOf(city).last_plastic_gather).toBe(60_000)
     }
-    expect(world.stockOf(idle).last_plastic_gather).toBe(0)
+    expect(world.stockOf(idle).last_plastic_gather).toBe(30_000)
     expect(world.events.map(({ event }) => event)).toEqual(cities.map(() => AppEvent.CityResourcesGathered))
   })
 
@@ -230,5 +231,188 @@ describe('gathering pulse', () => {
         },
       },
     ])
+  })
+  describe('gathering precision (slice 006, fix of 2026-12-06)', () => {
+    const FULL = {
+      [BuildingCode.RECYCLING_PLANT]: 5,
+      [BuildingCode.MUSHROOM_FARM]: 5,
+      [BuildingCode.SOLAR_PANEL]: 8,
+    }
+
+    it('writes a full warehouse for its moved clock, without tribute and without event', async () => {
+      const owner = world.addPlayer({ name: 'alpha' })
+      const occupier = world.addPlayer({ name: 'delta' })
+      const full = world.addCity({
+        player: owner,
+        name: 'full',
+        at: at(1),
+        buildings: FULL,
+        stock: {
+          plastic: 1_000_000,
+          mushroom: 1_000_000,
+        },
+        gathered_at: 0,
+      })
+      world.occupy({
+        place: full,
+        occupier,
+        policy: 'normal',
+        started_at: 0,
+      })
+
+      await progressGatherAllCities()
+
+      expect(world.callCount('resource_stock.creditGathered')).toBe(1)
+      expect(world.stockOf(full).last_plastic_gather).toBe(60_000)
+      expect(world.stockOf(full).last_mushroom_gather).toBe(60_000)
+      expect(world.stockOf(full).plastic).toBe(1_000_000)
+      // Nothing grew: no occupation read, no tribute, no event.
+      expect(world.callCount('occupation.listOpenAt')).toBe(0)
+      expect(world.callCount('occupation.saveTributes')).toBe(0)
+      expect(world.events).toEqual([])
+    })
+
+    it('takes tribute and emits an event only for the stocks that grew', async () => {
+      const owner = world.addPlayer({ name: 'alpha' })
+      const occupier = world.addPlayer({ name: 'delta' })
+      const full = world.addCity({
+        player: owner,
+        name: 'full',
+        at: at(1),
+        buildings: FULL,
+        stock: {
+          plastic: 1_000_000,
+          mushroom: 1_000_000,
+        },
+        gathered_at: 0,
+      })
+      const growing = world.addCity({
+        player: owner,
+        name: 'growing',
+        at: at(2),
+        buildings: PRODUCING,
+        gathered_at: 0,
+      })
+      for (const place of [
+        full,
+        growing,
+      ]) {
+        world.occupy({
+          place,
+          occupier,
+          policy: 'normal',
+          started_at: 0,
+        })
+      }
+
+      await progressGatherAllCities()
+
+      expect(world.callCount('resource_stock.creditGathered')).toBe(1)
+      expect(world.callCount('occupation.listOpenAt')).toBe(1)
+      const tributes = [ ...world.occupations.values() ].map(occupation => ({
+        place: occupation.location_id,
+        plastic: occupation.tribute.plastic,
+      }))
+      expect(tributes).toEqual([
+        {
+          place: full.id,
+          plastic: 0,
+        },
+        {
+          place: growing.id,
+          plastic: expect.any(Number),
+        },
+      ])
+      expect(tributes[1].plastic).toBeGreaterThan(0)
+      expect(world.events).toEqual([
+        {
+          event: AppEvent.CityResourcesGathered,
+          payload: {
+            city_id: growing.id,
+            player_id: owner.id,
+          },
+        },
+      ])
+    })
+
+    it('rewrites a fully idle settlement once its clocks lag by a minute, without crediting the idle time', async () => {
+      const player = world.addPlayer({ name: 'alpha' })
+      const recent = world.addCity({
+        player,
+        name: 'recent',
+        at: at(1),
+        buildings: {},
+        gathered_at: 1,
+      })
+      const frozen = world.addCity({
+        player,
+        name: 'frozen',
+        at: at(2),
+        buildings: {},
+        gathered_at: 0,
+      })
+      const before = world.stockOf(frozen)
+
+      await progressGatherAllCities()
+
+      expect(world.callCount('resource_stock.creditGathered')).toBe(1)
+      expect(world.stockOf(recent).last_plasma_gather).toBe(1)
+      expect(world.stockOf(frozen).last_plasma_gather).toBe(60_000)
+      expect(world.stockOf(frozen).last_water_gather).toBe(60_000)
+      expect(world.stockOf(frozen).plasma).toBe(before.plasma)
+      expect(world.events).toEqual([])
+    })
+
+    it('writes nothing for an idle settlement refreshed less than a minute ago', async () => {
+      const player = world.addPlayer({ name: 'alpha' })
+      world.addCity({
+        player,
+        name: 'recent',
+        at: at(1),
+        buildings: {},
+        gathered_at: 1,
+      })
+
+      await progressGatherAllCities()
+
+      expect(world.callCount('resource_stock.creditGathered')).toBe(0)
+    })
+
+    it('keeps a spend committed between the pulse read and its write', async () => {
+      const player = world.addPlayer({ name: 'alpha' })
+      const twin = (name: string, x: number) => world.addCity({
+        player,
+        name,
+        at: at(x),
+        buildings: PRODUCING,
+        stock: {
+          plastic: 1_000,
+          mushroom: 1_000,
+        },
+        gathered_at: 0,
+      })
+      const spender = twin('spender', 1)
+      const reference = twin('reference', 2)
+      const port = Factory.getOccupationPort()
+      const openAtPlaces = port.openAtPlaces.bind(port)
+      // A command spends 400 plastic while the pulse is between its read of the stocks and its write.
+      vi.spyOn(port, 'openAtPlaces').mockImplementation(async places => {
+        world.stocks.set(spender.cell_id, world.stockOf(spender).purchase({
+          resource: {
+            plastic: 400,
+            mushroom: 0,
+            plasma: 0,
+            water: 0,
+          },
+        }))
+        return openAtPlaces(places)
+      })
+
+      await progressGatherAllCities()
+
+      expect(world.stockOf(reference).plastic).toBeGreaterThan(1_000)
+      expect(world.stockOf(spender).plastic).toBe(world.stockOf(reference).plastic - 400)
+      expect(world.stockOf(spender).mushroom).toBe(world.stockOf(reference).mushroom)
+    })
   })
 })

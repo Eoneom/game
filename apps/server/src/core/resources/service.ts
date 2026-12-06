@@ -5,6 +5,13 @@ import {
 import { CityError } from '#core/city/error'
 import { Resource, WarehouseCapacity } from '#shared/resource'
 
+/**
+ * A pulse rewrites a stock for its idle resources (rate ≤ 0) only once their stored gathering clock lags by this much,
+ * so a fully idle settlement is written about once a minute and a rate that starts later never pays for more than about
+ * a minute of idle time (gathering precision fix, slice 006).
+ */
+export const IDLE_GATHER_CLOCK_REFRESH_MS = 60_000
+
 export type ResourceStockState = {
   plastic: number
   mushroom: number
@@ -83,6 +90,21 @@ export class ResourcesService {
     }
   }
 
+  /**
+   * Gathers a stock up to `gather_at_time` (slice 006, gathering precision fix of 2026-12-06):
+   * - **Whole units on an absolute grid.** A resource produced at `rate` per second earns its k-th unit at the instant
+   *   `k × 1000 / rate` ms since the epoch. A gather credits the grid instants in `(last, at]` and moves the clock to
+   *   `at`, so the fraction of a unit in progress is never lost: over any run of gathers the credited total is
+   *   `floor(rate × elapsed)` within one unit, whatever the pulse spacing. A rate change shifts the grid by less than
+   *   one unit. With no whole unit due the clock stays where it is.
+   * - **Idle resources.** A rate ≤ 0 moves the clock to `at`, so a later rate never applies to the idle time.
+   * - **Warehouses** (plastic, mushroom). A stock at or above capacity gains nothing and its clock moves to `at`
+   *   (production while full is lost); units that would exceed capacity fill it and the excess is lost. A stock above
+   *   capacity (an exchange delivery, slice 035) never shrinks. Plasma and water are not capped.
+   *
+   * `changed`: an amount grew (tribute and `*ResourcesGathered` events). `write`: the row must be saved by a pulse —
+   * an amount grew, the clock of a producing resource moved, or an idle clock lags by `IDLE_GATHER_CLOCK_REFRESH_MS`.
+   */
   static gatherResourceStock({
     state,
     gather_at_time,
@@ -95,79 +117,55 @@ export class ResourcesService {
     warehouses_capacity: WarehouseCapacity
   }): {
     next: ResourceStockState
-    updated: boolean
+    changed: boolean
+    write: boolean
   } {
-    const plastic_earnings = ResourcesService.getEarnings({
+    const plastic = ResourcesService.gatherResource({
+      amount: state.plastic,
+      last_gather: state.last_plastic_gather,
       earnings_per_second: earnings_per_second.plastic,
-      last_gather_time: state.last_plastic_gather,
-      gather_at_time
+      gather_at_time,
+      capacity: warehouses_capacity.plastic
     })
-    const mushroom_earnings = ResourcesService.getEarnings({
+    const mushroom = ResourcesService.gatherResource({
+      amount: state.mushroom,
+      last_gather: state.last_mushroom_gather,
       earnings_per_second: earnings_per_second.mushroom,
-      last_gather_time: state.last_mushroom_gather,
-      gather_at_time
+      gather_at_time,
+      capacity: warehouses_capacity.mushroom
     })
-    const plasma_earnings = ResourcesService.getEarnings({
+    const plasma = ResourcesService.gatherResource({
+      amount: state.plasma,
+      last_gather: state.last_plasma_gather,
       earnings_per_second: earnings_per_second.plasma,
-      last_gather_time: state.last_plasma_gather,
       gather_at_time
     })
-    const water_earnings = ResourcesService.getEarnings({
+    const water = ResourcesService.gatherResource({
+      amount: state.water,
+      last_gather: state.last_water_gather,
       earnings_per_second: earnings_per_second.water,
-      last_gather_time: state.last_water_gather,
       gather_at_time
     })
-    const updated = Boolean(plastic_earnings)
-      || Boolean(mushroom_earnings)
-      || Boolean(plasma_earnings)
-      || Boolean(water_earnings)
-    let next = state
-
-    if (plastic_earnings) {
-      const capped = ResourcesService.getCappedEarnings({
-        earnings: plastic_earnings,
-        capacity: warehouses_capacity.plastic,
-        current_resource: next.plastic
-      })
-      next = {
-        ...next,
-        last_plastic_gather: gather_at_time,
-        plastic: next.plastic + capped
-      }
-    }
-
-    if (mushroom_earnings) {
-      const capped = ResourcesService.getCappedEarnings({
-        earnings: mushroom_earnings,
-        capacity: warehouses_capacity.mushroom,
-        current_resource: next.mushroom
-      })
-      next = {
-        ...next,
-        last_mushroom_gather: gather_at_time,
-        mushroom: next.mushroom + capped
-      }
-    }
-
-    if (plasma_earnings) {
-      next = {
-        ...next,
-        last_plasma_gather: gather_at_time,
-        plasma: next.plasma + plasma_earnings
-      }
-    }
-
-    if (water_earnings) {
-      next = {
-        ...next,
-        last_water_gather: gather_at_time,
-        water: next.water + water_earnings
-      }
-    }
+    const gathered = [
+      plastic,
+      mushroom,
+      plasma,
+      water
+    ]
 
     return {
-      next: ResourcesService.normalizeResourceStockState(next),
-      updated 
+      next: ResourcesService.normalizeResourceStockState({
+        plastic: plastic.amount,
+        mushroom: mushroom.amount,
+        plasma: plasma.amount,
+        water: water.amount,
+        last_plastic_gather: plastic.last_gather,
+        last_mushroom_gather: mushroom.last_gather,
+        last_plasma_gather: plasma.last_gather,
+        last_water_gather: water.last_gather
+      }),
+      changed: gathered.some(resource => resource.changed),
+      write: gathered.some(resource => resource.write)
     }
   }
 
@@ -289,40 +287,89 @@ export class ResourcesService {
     return remaining / earnings_per_second
   }
 
-  private static getCappedEarnings({
-    earnings,
-    capacity,
-    current_resource
+  /** One resource of `gatherResourceStock`. */
+  private static gatherResource({
+    amount,
+    last_gather,
+    earnings_per_second,
+    gather_at_time,
+    capacity
   }: {
-    earnings: number
-    capacity: number
-    current_resource: number
-  }): number {
-    // A stock already above capacity (e.g. an exchange delivery, slice 035) gains nothing and never shrinks.
-    const capped = earnings + current_resource > capacity
-      ? Math.max(0, capacity - current_resource)
-      : earnings
-    return Math.floor(capped)
+    amount: number
+    last_gather: number
+    earnings_per_second: number
+    gather_at_time: number
+    /** Warehouse capacity; absent = unlimited (plasma, water). */
+    capacity?: number
+  }): {
+    amount: number
+    last_gather: number
+    changed: boolean
+    write: boolean
+  } {
+    const unchanged = {
+      amount,
+      last_gather,
+      changed: false,
+      write: false
+    }
+    if (!(earnings_per_second > 0)) {
+      // Idle: the clock follows `at`, so a later rate does not pay for this time. The row is only rewritten for it
+      // once the stored clock lags by the refresh delay.
+      return gather_at_time > last_gather
+        ? {
+          amount,
+          last_gather: gather_at_time,
+          changed: false,
+          write: gather_at_time - last_gather >= IDLE_GATHER_CLOCK_REFRESH_MS
+        }
+        : unchanged
+    }
+    if (gather_at_time <= last_gather) {
+      return unchanged
+    }
+    const moved = {
+      amount,
+      last_gather: gather_at_time,
+      changed: false,
+      write: true
+    }
+    if (capacity !== undefined && amount >= capacity) {
+      // Full: production is lost, and the clock moves so it is not credited once room is made.
+      return moved
+    }
+    const units = ResourcesService.unitsOnGrid({
+      at: gather_at_time,
+      earnings_per_second
+    }) - ResourcesService.unitsOnGrid({
+      at: last_gather,
+      earnings_per_second
+    })
+    if (units <= 0) {
+      return unchanged
+    }
+    const gained = capacity !== undefined && units > capacity - amount
+      ? Math.max(0, Math.floor(capacity - amount))
+      : units
+    return {
+      ...moved,
+      amount: amount + gained,
+      changed: gained > 0
+    }
   }
 
-  private static getEarnings({
-    earnings_per_second,
-    last_gather_time,
-    gather_at_time,
+  /**
+   * Whole units a resource produced at this rate has earned from the epoch to `at` (ms). Gathers subtract two of these,
+   * so the fraction of a unit in progress at `last` carries over to the next gather. The same expression is used for
+   * both ends, so the float rounding of an instant is the same whichever gather reads it.
+   */
+  private static unitsOnGrid({
+    at,
+    earnings_per_second
   }: {
+    at: number
     earnings_per_second: number
-    last_gather_time: number
-    gather_at_time: number
   }): number {
-    if (gather_at_time < last_gather_time) {
-      return 0
-    }
-
-    const seconds_since_last_gather = Math.floor((gather_at_time - last_gather_time) / 1000)
-    if (seconds_since_last_gather < 1) {
-      return 0
-    }
-
-    return Math.floor(seconds_since_last_gather * earnings_per_second)
+    return Math.floor(at * earnings_per_second / 1000)
   }
 }

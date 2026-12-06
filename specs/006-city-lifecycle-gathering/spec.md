@@ -32,7 +32,7 @@ Handler validation uses `RequestError` for missing ids/names where applicable (`
 | `city:no-settler-available` | No settler stack on target cell |
 | `city:cannot-settle-on-permanent-outpost` | Permanent outpost blocks settle |
 
-Tests: `apps/server/src/web/handler/city/{list,get,settle}.spec.ts`, `apps/server/src/app/command/city/settle.spec.ts`, `apps/server/src/app/command/gather/pulse.spec.ts`, `apps/server/src/app/command/gather-parity.spec.ts`, `apps/server/src/app/query/city/*.spec.ts`.
+Tests: `apps/server/src/web/handler/city/{list,get,settle}.spec.ts`, `apps/server/src/app/command/city/settle.spec.ts`, `apps/server/src/app/command/gather/pulse.spec.ts`, `apps/server/src/app/command/gather-parity.spec.ts`, `apps/server/src/core/resources/service.spec.ts`, `apps/server/src/adapter/database/repository/resource-stock.spec.ts`, `apps/server/src/app/query/city/*.spec.ts`.
 
 ## Background jobs
 
@@ -42,7 +42,7 @@ Tests: `apps/server/src/web/handler/city/{list,get,settle}.spec.ts`, `apps/serve
 
 Boot: `index.ts` calls `ensureCityResourcesGatherScheduled`. Worker registration: `adapter/job-queue/register-workers.ts`.
 
-Since [`072`](../072-performance-and-quality/spec.md) §4 the per-city `cityGather` command is gone. `progressGatherAllCities` loads the production inputs of every city once with `loadCityProductionInputs` (`app/service/production.ts`), and the stocks with `resource_stock.listByCellIds`. It computes earnings with the pure `cityEarningsPerSecond` and capacity with `cityWarehousesCapacity` (`core/production/city.ts`). `gatherSettlements` (`app/command/gather/pulse.ts`) applies `ResourcesService.gatherResourceStock` (plasma and water uncapped; plastic/mushroom capped, and a stock already above capacity gains nothing and never shrinks, slice [`035`](../035-faction-exchange/spec.md)); takes the occupation tribute (070); writes every changed stock with one `resource_stock.updateMany`; and emits `AppEvent.CityResourcesGathered` when the stock changes. HTTP reads use `ProductionService` (same loader, one city).
+Since [`072`](../072-performance-and-quality/spec.md) §4 the per-city `cityGather` command is gone. `progressGatherAllCities` loads the production inputs of every city once with `loadCityProductionInputs` (`app/service/production.ts`), and the stocks with `resource_stock.listByCellIds`. It computes earnings with the pure `cityEarningsPerSecond` and capacity with `cityWarehousesCapacity` (`core/production/city.ts`). `gatherSettlements` (`app/command/gather/pulse.ts`) applies `ResourcesService.gatherResourceStock` (plasma and water uncapped; plastic/mushroom capped, and a stock already above capacity gains nothing and never shrinks, slice [`035`](../035-faction-exchange/spec.md)); takes the occupation tribute (070); credits every stock to write with one `resource_stock.creditGathered` (a delta write); and emits `AppEvent.CityResourcesGathered` when the stock grew. See « Gathering precision (fix, 2026-12-06) » below. HTTP reads use `ProductionService` (same loader, one city).
 
 ## Domain rules
 
@@ -87,3 +87,70 @@ Cities claim the cells within 3 (Manhattan) of their seat from their founding (`
 ## Agrandissement de la ville (slice 074)
 
 The building level cap is `150 + 50 × Agrandissement level` (base raised from 100). `AppService.getCityMaximumBuildingLevels` reads the city's `city_extension` row, so `GET /city/:city_id` `maximum_building_levels` follows it; `building_levels_used` leaves out the Enceinte, the Agrandissement and Surélévation levels. See [`074`](../074-city-extension/spec.md).
+
+## Gathering precision (fix, 2026-12-06)
+
+**Why.** Production measurements (2026-12-06, one city, about 290 s between two stock reads) against the rates the game computes and displays:
+
+| Resource | Shown | Credited | Gap |
+| --- | --- | --- | --- |
+| Plastic | 18.42/s | 17.60/s | −4.5 % |
+| Mushroom | 21.62/s | 20.64/s | −4.5 % |
+| Plasma | 0.17/s | 0.149/s | −12 % |
+
+17 of the 22 settlement stocks had a `last_plasma_gather` (and 18 a `last_water_gather`) frozen for hours, up to 7 days.
+
+Three defects caused this in `ResourcesService.gatherResourceStock`:
+- each pulse floored the elapsed seconds and then the units, and reset the clock to the pulse instant, so the leftover fraction was dropped every pulse (every few seconds);
+- a resource with no production never moved its clock, so the first gather after it started producing (first Inducteur or Purificateur level, an outpost gaining production) credited the whole idle time at the new rate;
+- the pulse wrote absolute amounts read before tribute and other work, so a spend committed between the pulse's read and its write was undone.
+
+Rates, costs and displayed numbers do not change: players now receive what is displayed. No migration.
+
+### Rules
+
+1. **Whole units, nothing dropped.** A resource produced at `rate` per second earns its k-th unit at the instant `k × 1000 / rate` ms since the epoch: an absolute grid. A gather credits the units of the grid in `(last, at]`, `floor(at × rate / 1000) − floor(last × rate / 1000)`, and moves the clock to `at`. The fraction of a unit in progress is implicit in the grid, so it carries over. Over any run of gathers the credited total is `floor(rate × elapsed)` within one unit, whatever the pulse spacing. A rate change shifts the grid by less than one unit. While no whole unit is due, the clock stays where it is.
+2. **Idle clocks follow time.** A resource whose rate is ≤ 0 moves its clock to `at` with nothing credited, so a later rate never pays for the idle time.
+3. **Warehouses** (plastic and mushroom; plasma and water are not capped):
+   - a stock at or above capacity gains nothing, and its clock moves to `at`: production while full is lost, as before;
+   - when the whole units would exceed capacity, the stock fills to capacity and the clock moves to `at`: the excess is lost;
+   - a stock above capacity (an exchange delivery, slice 035) never shrinks.
+
+`gatherResourceStock` returns `changed` and `write` separately:
+- **changed**: an amount grew. It drives the tribute (070) and the `*ResourcesGathered` events. A full warehouse no longer emits an event every pulse; the web HUD ticks from its last fetch and stops at capacity, so it does not need one.
+- **write**: the pulse must write the row. That is the case when an amount grew, when the clock of a producing resource moved (a full warehouse), or when an idle resource's stored clock lags by `IDLE_GATHER_CLOCK_REFRESH_MS` (60 s) or more. A fully idle settlement is written about once a minute instead of every pulse, and a rate that starts later pays for at most about a minute of idle time.
+
+The HTTP reads (`GET /city/:id`, `GET /outpost/:id`, the admin system-player stats) call the same gather « as of now » without saving, so they show what the next pulse credits.
+
+**Deviation from the plan.** The plan advanced the clock by the time the whole units took, `last + ceil(units × 1000 / rate)`. The clock is a whole millisecond, so that rounding loses up to 1 ms per pulse and per resource. Simulated over 1,000 pulses every 6 s at 18.42/s, it credits 11 units fewer than `floor(rate × elapsed)`; over 100,000 irregular pulses, 91 fewer. The absolute grid has no such drift: within one unit in every simulated case.
+
+### Delta write
+
+`gatherSettlements` (`app/command/gather/pulse.ts`) sends, for every stock to write, what it gathered after tribute (`after − before`, each ≥ 0 since a tribute never takes more than was produced), the warehouse capacities (whole units) and the four new clocks. `resource_stock.creditGathered` (port in `app/port/repository/resource-stock.ts`, renamed from `updateMany`) applies them in one statement per 5,000 stocks:
+
+```sql
+update resource_stock as stock set
+  plastic = greatest(stock.plastic, least(stock.plastic + gathered.plastic, gathered.plastic_capacity)),
+  mushroom = greatest(stock.mushroom, least(stock.mushroom + gathered.mushroom, gathered.mushroom_capacity)),
+  plasma = stock.plasma + gathered.plasma,
+  water = stock.water + gathered.water,
+  last_plastic_gather = gathered.last_plastic_gather,
+  last_mushroom_gather = gathered.last_mushroom_gather,
+  last_plasma_gather = gathered.last_plasma_gather,
+  last_water_gather = gathered.last_water_gather
+from (values ($1::uuid, $2::double precision, …, $11::timestamptz), …) as gathered (id, plastic, mushroom, plasma, water,
+  plastic_capacity, mushroom_capacity, last_plastic_gather, last_mushroom_gather, last_plasma_gather, last_water_gather)
+where stock.id = gathered.id
+```
+
+Commands still read a stock, spend, refund or deposit, and save it with `updateOne`: absolute amounts, clocks unchanged. There are two possible orders:
+- **(a) A command writes between the pulse's read and its write.** The pulse's `UPDATE` applies to the committed row: Postgres re-reads a row updated concurrently, and waits for an uncommitted one. The pulse's gain lands on top and the spend is kept.
+- **(b) The pulse writes between a command's read and the command's write.** The command writes its absolute amounts and the old clocks. The pulse's credit is erased, but its clocks go back with it, so the next pulse credits that time again. For a full warehouse this can credit the few seconds of the window as production.
+
+Checked on a scratch copy of the local database with two connections: a spend of 400 committed between the pulse's read and its write, or still in flight when the pulse writes, leaves `1000 − 400 + 110`. In order (b), the command's amounts and old clocks win.
+
+**Tests**
+- `core/resources/service.spec.ts`: carry-over at 0.17/s, 18.42/s and 21.62/s over 1,000 regular or irregular pulses; an hour of 5-second pulses at the measured rates; the clock kept while no unit is due; idle clocks and the 60 s refresh; `at < last`; a full and a filling warehouse; a stock above capacity.
+- `app/command/gather/pulse.spec.ts`: written vs changed vs events, tribute only on changed stocks, the idle refresh, and a spend kept when it lands between the read and the write.
+- `adapter/database/repository/resource-stock.spec.ts`: the compiled SQL and the batches.
+- `app/command/gather-parity.spec.ts`: the reference changed once, on purpose. The stocks after the second and third pulses gain the 1–2 units that were dropped before, and full warehouses no longer emit events. The first-pulse test now checks that the pulse stores exactly the stock the reads announced at the same instant, within one unit of `rate × 60 s`.

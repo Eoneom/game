@@ -107,6 +107,8 @@ Foreign keys used in joins elsewhere (`queue`, `report_*` detail tables, `relic_
 
 ## 4. Gather pulse
 
+> Since 2026-12-06 the pulse keeps the fraction of a unit, moves idle clocks and writes deltas (`resource_stock.creditGathered`, which replaces `updateMany`): see [006 « Gathering precision »](../006-city-lifecycle-gathering/spec.md#gathering-precision-fix-2026-12-06).
+
 ### 4.1 Today
 
 `progressGatherAllCities` runs `cityGather` for every city in parallel. Each call reloads:

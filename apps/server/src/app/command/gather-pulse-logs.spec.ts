@@ -85,7 +85,7 @@ describe('gather pulse logs (slice 072 §2)', () => {
 
     await progressGatherAllCities()
 
-    expect(world.callCount('resource_stock.updateMany')).toBe(1)
+    expect(world.callCount('resource_stock.creditGathered')).toBe(1)
     expect(job_queue.scheduleCityResourcesGather).toHaveBeenCalledTimes(1)
     expect(lines.filter(line => line.level === 'info')).toEqual([])
     // The pulse is still traceable at debug: the run line, the summary lines and the event.
@@ -114,7 +114,7 @@ describe('gather pulse logs (slice 072 §2)', () => {
 
     await progressGatherAllPermanentOutposts()
 
-    expect(world.callCount('resource_stock.updateMany')).toBe(1)
+    expect(world.callCount('resource_stock.creditGathered')).toBe(1)
     expect(job_queue.scheduleOutpostResourcesGather).toHaveBeenCalledTimes(1)
     expect(lines.filter(line => line.level === 'info')).toEqual([])
     expect(lines.map(line => `${line.component} ${line.message}`)).toEqual(expect.arrayContaining([

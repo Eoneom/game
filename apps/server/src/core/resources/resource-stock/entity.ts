@@ -94,10 +94,15 @@ export class ResourceStockEntity extends BaseEntity {
     warehouses_capacity: WarehouseCapacity
   }): {
     stock: ResourceStockEntity
-    updated: boolean
+    /** An amount grew. */
+    changed: boolean
+    /** A gathering pulse must write the row (see `ResourcesService.gatherResourceStock`). */
+    write: boolean
   } {
     const {
-      next, updated 
+      next,
+      changed,
+      write
     } = ResourcesService.gatherResourceStock({
       state: this.toState(),
       gather_at_time,
@@ -106,7 +111,8 @@ export class ResourceStockEntity extends BaseEntity {
     })
     return {
       stock: this.withState(next),
-      updated
+      changed,
+      write
     }
   }
 

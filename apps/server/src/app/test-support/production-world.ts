@@ -6,6 +6,7 @@ import { EngineRelicPort } from '#app/service/relic/engine'
 import type { JobQueue } from '#app/port/job-queue'
 import type { Repository } from '#app/port/repository/generic'
 import type { SettlementRef } from '#app/port/repository/occupation'
+import type { GatheredCredit } from '#app/port/repository/resource-stock'
 import { WorldEventService } from '#app/service/world-event'
 import { BuildingCode } from '#core/building/constant/code'
 import { isOutsideLevelCap } from '#core/building/constant/level-cap'
@@ -66,6 +67,20 @@ const integral = (stock: ResourceStockEntity): ResourceStockEntity => ResourceSt
   last_plasma_gather: stock.last_plasma_gather,
   last_water_gather: stock.last_water_gather,
 })
+
+/** The Postgres delta write of a gathering pulse (`creditGathered`), applied to the stock as it is now. */
+const creditedStock = (stock: ResourceStockEntity, credit: GatheredCredit): ResourceStockEntity => integral(ResourceStockEntity.create({
+  id: stock.id,
+  cell_id: stock.cell_id,
+  plastic: Math.max(stock.plastic, Math.min(stock.plastic + credit.gathered.plastic, credit.capacity.plastic)),
+  mushroom: Math.max(stock.mushroom, Math.min(stock.mushroom + credit.gathered.mushroom, credit.capacity.mushroom)),
+  plasma: stock.plasma + credit.gathered.plasma,
+  water: stock.water + credit.gathered.water,
+  last_plastic_gather: credit.last_plastic_gather,
+  last_mushroom_gather: credit.last_mushroom_gather,
+  last_plasma_gather: credit.last_plasma_gather,
+  last_water_gather: credit.last_water_gather,
+}))
 
 /**
  * In-memory world for the gathering pulse and the production reads (slice 072 §4): players with factions and guilds,
@@ -627,9 +642,12 @@ export class ProductionWorld {
         updateOne: async (stock: ResourceStockEntity) => {
           this.stocks.set(stock.cell_id, integral(stock))
         },
-        updateMany: async (stocks: ResourceStockEntity[]) => {
-          for (const stock of stocks) {
-            this.stocks.set(stock.cell_id, integral(stock))
+        creditGathered: async (credits: GatheredCredit[]) => {
+          for (const credit of credits) {
+            const stock = [ ...this.stocks.values() ].find(candidate => candidate.id === credit.stock_id)
+            if (stock) {
+              this.stocks.set(stock.cell_id, creditedStock(stock, credit))
+            }
           }
         },
       },
