@@ -2,6 +2,7 @@ import {
   AppEvent,
   type OccupationEndedEventPayload,
   type OccupationStartedEventPayload,
+  type OccupationViewerRole,
   type OccupationUpdatedEventPayload,
 } from '@eoneom/api-client'
 
@@ -26,16 +27,19 @@ const reportLink = (report_id: string | null) => report_id
   ? { action: 'Lire', link: { to: '/inbox/report', search: { detail: formatDetail('report', report_id) } } }
   : {}
 
-/** The occupier's name for the owner's alert (« Rivebrune est occupée par … »); `null` when unreadable. */
-const readStart = async (occupation_id: string): Promise<{ viewer_is_owner: boolean, occupier: string | null }> => {
+/**
+ * The viewer's role and the occupier's name, read from the occupation (« Rivebrune est occupée par … »); no role and
+ * no name when unreadable.
+ */
+const readStart = async (occupation_id: string): Promise<{ role: OccupationViewerRole | null, occupier: string | null }> => {
   const token = sessionToken()
-  if (!token) return { viewer_is_owner: false, occupier: null }
+  if (!token) return { role: null, occupier: null }
   try {
     const res = await client.occupation.get(token, { occupation_id })
-    if (res.status !== 'ok' || !res.data) return { viewer_is_owner: false, occupier: null }
-    return { viewer_is_owner: res.data.occupation.role === 'owner', occupier: res.data.occupation.occupier.name }
+    if (res.status !== 'ok' || !res.data) return { role: null, occupier: null }
+    return { role: res.data.occupation.role, occupier: res.data.occupation.occupier.name }
   } catch {
-    return { viewer_is_owner: false, occupier: null }
+    return { role: null, occupier: null }
   }
 }
 
@@ -53,10 +57,14 @@ export function registerOccupationWsListeners(): void {
   wsClient.on<OccupationStartedEventPayload>(AppEvent.OccupationStarted, payload => {
     invalidateOccupations(queryClient)
     void queryClient.invalidateQueries({ queryKey: [ 'reports' ] })
-    void readStart(payload.occupation.id).then(({ viewer_is_owner, occupier }) => {
+    void readStart(payload.occupation.id).then(({ role, occupier }) => {
+      // The owner gets an alert; the occupier and the allies of either side a report.
+      const viewer_id = role === 'owner'
+        ? payload.occupation.owner_player_id
+        : role === 'occupier' ? payload.occupation.occupier_player_id : null
       pushRadio({
-        channel: viewer_is_owner ? 'alerte' : 'rapport',
-        text: startedRadioText(payload.occupation, viewer_is_owner ? payload.occupation.owner_player_id : null, occupier),
+        channel: role === 'owner' ? 'alerte' : 'rapport',
+        text: startedRadioText(payload.occupation, viewer_id, occupier),
         ...reportLink(payload.report_id),
       })
     })

@@ -71,6 +71,20 @@ describe('occupation websocket listeners (slice 070 §9)', () => {
     expect(invalidated()).toEqual(expect.arrayContaining([ [ 'occupation' ], [ 'reports' ], [ 'movements' ] ]))
   })
 
+  it('tells the occupier its garrison is in place, on « RAPPORT »', async () => {
+    window.localStorage.setItem('token', 't')
+    mocks.get.mockResolvedValue(ok({ occupation: { role: 'occupier', occupier: { name: 'Occupant' } } }))
+
+    emit(AppEvent.OccupationStarted, { occupation: summary, report_id: 'r1' })
+
+    await waitFor(() => expect(radio()).toHaveLength(1))
+    expect(radio()[0]).toMatchObject({
+      channel: 'rapport',
+      text: 'Occupation de Bourg-Sud : la garnison est en place',
+      action: 'Lire',
+    })
+  })
+
   it('reports the start to the others on « RAPPORT »', async () => {
     window.localStorage.setItem('token', 't')
     mocks.get.mockResolvedValue(ok({ occupation: { role: 'ally', occupier: { name: 'Occupant' } } }))
