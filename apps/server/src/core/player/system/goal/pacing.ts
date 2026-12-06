@@ -1,3 +1,4 @@
+import { BuildingCode } from '#core/building/constant/code'
 import type { SystemAiProfile } from '#core/player/system/ai-profile'
 import {
   SYSTEM_ARMY_POWER_UNIT_VALUE,
@@ -14,6 +15,14 @@ import { CombatRole } from '#core/troop/constant/combat-role'
 import { TroopCode } from '#core/troop/constant/code'
 import { combatRoleFor } from '#core/combat/troop-combat'
 import { gameHoursMs } from '#core/player/system/goal/roster'
+
+/**
+ * Building levels the pacing counts (slice 074): every level but the Agrandissement's, which is not a building level.
+ * A human's Agrandissement raises the targets through the ranking score only.
+ */
+export function pacingBuildingLevels(buildings: { code: BuildingCode, level: number }[]): number {
+  return buildings.reduce((sum, building) => sum + (building.code === BuildingCode.CITY_EXTENSION ? 0 : building.level), 0)
+}
 
 /** Army power in « combat units »: resource value of combat troops / 2500 (slice 058 §7). */
 export function armyPower(troops: { code: TroopCode, count: number }[]): number {

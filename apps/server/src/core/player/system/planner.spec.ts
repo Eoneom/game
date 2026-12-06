@@ -76,6 +76,27 @@ describe('planSystemPlayerSteps (slice 058 planner)', () => {
     assert.deepStrictEqual(plan.skipped.map(entry => entry.reason), [ 'file pleine' ])
   })
 
+  it('places an Agrandissement on a free queue slot of a full city, never a building level (slice 074)', () => {
+    const state = testAiState({
+      cities: [
+        testAiCity({
+          building_slots: 0,
+          building_queue_slots: 1,
+          room: 0,
+        }),
+      ],
+    })
+    const plan = planSystemPlayerSteps(state, [
+      goal(AiGoalCode.CORE_ECONOMY, 50, [ upgrade(BuildingCode.CITY_EXTENSION, 1) ]),
+      goal(AiGoalCode.ARMY, 40, [ upgrade(BuildingCode.CLONING_FACTORY, 3) ]),
+      goal(AiGoalCode.FORTIFY, 30, [ upgrade(BuildingCode.CITY_WALL, 1) ]),
+    ])
+
+    assert.deepStrictEqual(plan.steps.map(step => step.label), [ 'city_extension 1' ])
+    // The cloning factory has no room; the Enceinte finds the one queue slot taken.
+    assert.deepStrictEqual(plan.skipped.map(entry => entry.reason), [ 'file pleine', 'file pleine' ])
+  })
+
   it('keeps a saving goal\'s reserve from other goals, except the income steps of the core economy and defend', () => {
     const state = testAiState({
       cities: [

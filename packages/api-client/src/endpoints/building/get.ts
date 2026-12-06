@@ -139,6 +139,18 @@ export const isTerraformingStationBuilding = (b: BaseBuilding): b is Terraformin
   return b.code === BuildingCode.TERRAFORMING_STATION
 }
 
-export type BuildingGetDataResponse = TerraformingStationBuilding | ReliquaryBuilding | WarehouseBuilding | ProductionBuilding | EnergyBuilding | ConsumingBuilding | CommandCenterBuilding | ShelterBuilding | TradingPostBuilding | BaseBuilding
+/** Agrandissement (slice 074): the city's building level cap now and after the next level, max level 6. */
+export type CityExtensionBuilding = BaseBuilding & {
+  metadata: {
+    max_level: number | null
+    current_maximum_building_levels: number
+    next_maximum_building_levels: number
+  }
+}
+export const isCityExtensionBuilding = (b: BaseBuilding): b is CityExtensionBuilding => {
+  return b.code === BuildingCode.CITY_EXTENSION
+}
+
+export type BuildingGetDataResponse = CityExtensionBuilding | TerraformingStationBuilding | ReliquaryBuilding | WarehouseBuilding | ProductionBuilding | EnergyBuilding | ConsumingBuilding | CommandCenterBuilding | ShelterBuilding | TradingPostBuilding | BaseBuilding
 
 export type BuildingGetResponse = GenericResponse<BuildingGetDataResponse>

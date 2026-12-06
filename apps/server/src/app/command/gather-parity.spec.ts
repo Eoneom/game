@@ -625,7 +625,7 @@ describe('gathering parity (slice 072 §4.3)', () => {
             "plastic": 1,
             "water": 1,
           },
-          "maximum_building_levels": 100,
+          "maximum_building_levels": 150,
           "neutral_photovoltaic_energy": 608,
           "photovoltaic_optimization_level": 0,
           "pre_cell_earnings_per_second": {
@@ -733,7 +733,7 @@ describe('gathering parity (slice 072 §4.3)', () => {
             "plastic": 1,
             "water": 1,
           },
-          "maximum_building_levels": 100,
+          "maximum_building_levels": 150,
           "neutral_photovoltaic_energy": 6920,
           "photovoltaic_optimization_level": 2,
           "pre_cell_earnings_per_second": {
@@ -841,7 +841,7 @@ describe('gathering parity (slice 072 §4.3)', () => {
             "plastic": 1,
             "water": 1,
           },
-          "maximum_building_levels": 100,
+          "maximum_building_levels": 150,
           "neutral_photovoltaic_energy": 2050,
           "photovoltaic_optimization_level": 0,
           "pre_cell_earnings_per_second": {
@@ -902,7 +902,7 @@ describe('gathering parity (slice 072 §4.3)', () => {
             "plastic": 1,
             "water": 1,
           },
-          "maximum_building_levels": 100,
+          "maximum_building_levels": 150,
           "neutral_photovoltaic_energy": 2050,
           "photovoltaic_optimization_level": 0,
           "pre_cell_earnings_per_second": {
@@ -963,7 +963,7 @@ describe('gathering parity (slice 072 §4.3)', () => {
             "plastic": 1,
             "water": 1,
           },
-          "maximum_building_levels": 100,
+          "maximum_building_levels": 150,
           "neutral_photovoltaic_energy": 2050,
           "photovoltaic_optimization_level": 0,
           "pre_cell_earnings_per_second": {
@@ -1071,7 +1071,7 @@ describe('gathering parity (slice 072 §4.3)', () => {
             "plastic": 1,
             "water": 1,
           },
-          "maximum_building_levels": 100,
+          "maximum_building_levels": 150,
           "neutral_photovoltaic_energy": 80,
           "photovoltaic_optimization_level": 0,
           "pre_cell_earnings_per_second": {
@@ -1132,7 +1132,7 @@ describe('gathering parity (slice 072 §4.3)', () => {
             "plastic": 0.9,
             "water": 1.2,
           },
-          "maximum_building_levels": 100,
+          "maximum_building_levels": 150,
           "neutral_photovoltaic_energy": 3075,
           "photovoltaic_optimization_level": 1,
           "pre_cell_earnings_per_second": {
@@ -1215,7 +1215,7 @@ describe('gathering parity (slice 072 §4.3)', () => {
             "plastic": 1,
             "water": 1,
           },
-          "maximum_building_levels": 100,
+          "maximum_building_levels": 150,
           "neutral_photovoltaic_energy": 2050,
           "photovoltaic_optimization_level": 2,
           "pre_cell_earnings_per_second": {
@@ -1713,7 +1713,7 @@ describe('gathering parity (slice 072 §4.3)', () => {
             "plastic": 1,
             "water": 1,
           },
-          "maximum_building_levels": 100,
+          "maximum_building_levels": 150,
           "neutral_photovoltaic_energy": 608,
           "photovoltaic_optimization_level": 0,
           "pre_cell_earnings_per_second": {
@@ -1821,7 +1821,7 @@ describe('gathering parity (slice 072 §4.3)', () => {
             "plastic": 1,
             "water": 1,
           },
-          "maximum_building_levels": 100,
+          "maximum_building_levels": 150,
           "neutral_photovoltaic_energy": 6920,
           "photovoltaic_optimization_level": 2,
           "pre_cell_earnings_per_second": {
@@ -1929,7 +1929,7 @@ describe('gathering parity (slice 072 §4.3)', () => {
             "plastic": 1,
             "water": 1,
           },
-          "maximum_building_levels": 100,
+          "maximum_building_levels": 150,
           "neutral_photovoltaic_energy": 2050,
           "photovoltaic_optimization_level": 0,
           "pre_cell_earnings_per_second": {
@@ -1990,7 +1990,7 @@ describe('gathering parity (slice 072 §4.3)', () => {
             "plastic": 1,
             "water": 1,
           },
-          "maximum_building_levels": 100,
+          "maximum_building_levels": 150,
           "neutral_photovoltaic_energy": 2050,
           "photovoltaic_optimization_level": 0,
           "pre_cell_earnings_per_second": {
@@ -2051,7 +2051,7 @@ describe('gathering parity (slice 072 §4.3)', () => {
             "plastic": 1,
             "water": 1,
           },
-          "maximum_building_levels": 100,
+          "maximum_building_levels": 150,
           "neutral_photovoltaic_energy": 2050,
           "photovoltaic_optimization_level": 0,
           "pre_cell_earnings_per_second": {
@@ -2159,7 +2159,7 @@ describe('gathering parity (slice 072 §4.3)', () => {
             "plastic": 1,
             "water": 1,
           },
-          "maximum_building_levels": 100,
+          "maximum_building_levels": 150,
           "neutral_photovoltaic_energy": 80,
           "photovoltaic_optimization_level": 0,
           "pre_cell_earnings_per_second": {
@@ -2220,7 +2220,7 @@ describe('gathering parity (slice 072 §4.3)', () => {
             "plastic": 0.9,
             "water": 1.2,
           },
-          "maximum_building_levels": 100,
+          "maximum_building_levels": 150,
           "neutral_photovoltaic_energy": 3075,
           "photovoltaic_optimization_level": 1,
           "pre_cell_earnings_per_second": {
@@ -2303,7 +2303,7 @@ describe('gathering parity (slice 072 §4.3)', () => {
             "plastic": 1,
             "water": 1,
           },
-          "maximum_building_levels": 100,
+          "maximum_building_levels": 150,
           "neutral_photovoltaic_energy": 2050,
           "photovoltaic_optimization_level": 2,
           "pre_cell_earnings_per_second": {

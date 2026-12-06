@@ -1,6 +1,8 @@
 import { BuildingCode } from '@eoneom/api-client'
 
 export enum BuildingFamily {
+  /** The Agrandissement alone (slice 074), shown first. */
+  CITY = 'city',
   PRODUCTION = 'production',
   STORAGE = 'storage',
   MILITARY = 'military',
@@ -9,6 +11,7 @@ export enum BuildingFamily {
 
 /** Display order of families in the building catalogue (slice 043). */
 const building_family_order: BuildingFamily[] = [
+  BuildingFamily.CITY,
   BuildingFamily.PRODUCTION,
   BuildingFamily.STORAGE,
   BuildingFamily.MILITARY,
@@ -17,6 +20,7 @@ const building_family_order: BuildingFamily[] = [
 
 /** Every listed building; the Enceinte lives in the Défense tab (`isBuildingListed`). */
 export const building_family: Record<Exclude<BuildingCode, BuildingCode.CITY_WALL>, BuildingFamily> = {
+  [BuildingCode.CITY_EXTENSION]: BuildingFamily.CITY,
   [BuildingCode.RECYCLING_PLANT]: BuildingFamily.PRODUCTION,
   [BuildingCode.MUSHROOM_FARM]: BuildingFamily.PRODUCTION,
   [BuildingCode.SOLAR_PANEL]: BuildingFamily.PRODUCTION,

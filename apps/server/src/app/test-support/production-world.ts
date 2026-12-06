@@ -8,6 +8,7 @@ import type { Repository } from '#app/port/repository/generic'
 import type { SettlementRef } from '#app/port/repository/occupation'
 import { WorldEventService } from '#app/service/world-event'
 import { BuildingCode } from '#core/building/constant/code'
+import { isOutsideLevelCap } from '#core/building/constant/level-cap'
 import { BuildingEntity } from '#core/building/entity'
 import { BuildingError } from '#core/building/error'
 import { CityEntity } from '#core/city/entity'
@@ -550,8 +551,13 @@ export class ProductionWorld {
           city_id,
           code,
         }: { city_id: string, code: BuildingCode }) => this.buildingLevel(city_id, code),
+        list: async ({
+          city_id,
+          codes,
+        }: { city_id: string, codes?: BuildingCode[] }) => this.buildingsOf(city_id)
+          .filter(building => !codes || codes.length === 0 || codes.includes(building.code)),
         getTotalLevels: async ({ city_id }: { city_id: string }) => this.buildingsOf(city_id)
-          .filter(building => building.code !== BuildingCode.CITY_WALL)
+          .filter(building => !isOutsideLevelCap(building.code))
           .reduce((acc, building) => acc + building.level, 0),
         listByCityIds: async (city_ids: string[]) => city_ids.flatMap(city_id => this.buildingsOf(city_id)),
       },

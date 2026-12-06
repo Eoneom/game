@@ -27,10 +27,15 @@ import { TerritoryService } from '#core/territory/service'
 const SPAWN_FREE_DIAMOND_DRAWS = 200
 
 export class AppService {
+  /** The city's building level cap, from its Agrandissement level (slice 074); a missing row counts as level 0. */
   static async getCityMaximumBuildingLevels({ city_id }: { city_id: string }): Promise<number> {
     const repository = Factory.getRepository()
     await repository.city.get(city_id)
-    return CityService.getMaximumBuildingLevels()
+    const [ extension ] = await repository.building.list({
+      city_id,
+      codes: [ BuildingCode.CITY_EXTENSION ]
+    })
+    return CityService.getMaximumBuildingLevels(extension?.level ?? 0)
   }
 
   /** Levels for `codes`; a missing technology row counts as level 0. */

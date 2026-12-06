@@ -95,6 +95,7 @@ describe('AI tick (slice 058)', () => {
         testAiCity({
           levels: { [BuildingCode.CLONING_FACTORY]: 2 },
           building_slots: 0,
+          building_queue_slots: 0,
           recruit_slots: 0,
         }) 
       ] 

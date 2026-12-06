@@ -4,6 +4,7 @@ import { RequirementLevelsService } from '#app/service/requirement'
 import { assertBuildingDiscovered } from '#app/command/building/discovery'
 import { BuildingCode } from '#core/building/constant/code'
 import { isBelowMaxLevel } from '#core/building/constant/max-level'
+import { isOutsideLevelCap } from '#core/building/constant/level-cap'
 import { BuildingError } from '#core/building/error'
 import { GuildError } from '#core/guild/error'
 import { CityError } from '#core/city/error'
@@ -62,8 +63,8 @@ export async function startBuildingUpgrade({
     guild.engineerSpeed({ city_id }),
   ])
 
-  // The Enceinte is outside the city's building level cap (slice 029).
-  if (building_code !== BuildingCode.CITY_WALL && total_building_levels - raised_codes.length >= maximum_building_levels) {
+  // The Enceinte (slice 029) and the Agrandissement (slice 074) are outside the city's building level cap.
+  if (!isOutsideLevelCap(building_code) && total_building_levels - raised_codes.length >= maximum_building_levels) {
     throw new Error(CityError.NOT_ENOUGH_SPACE)
   }
 

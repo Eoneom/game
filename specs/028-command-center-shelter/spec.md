@@ -32,7 +32,7 @@ System players are **subject to the movement cap**, so the AI planner learns to 
 | `COMMAND_CENTER` | `command_center` | **Centre de commandement** | `base` 30, `multiplier` 1.2 |
 | `UNDERGROUND_SHELTER` | `underground_shelter` | **Abri souterrain** | none |
 
-Both start at level 0, count toward the city's building level cap (`MAIN_CITY_CELL_BUILDING_COUNT` = 100), and use the regular upgrade queue. French descriptions and artwork at implementation; placeholder art is acceptable for the first merge if tracked in tasks.
+Both start at level 0, count toward the city's building level cap (150 plus 50 per Agrandissement level since slice 074), and use the regular upgrade queue. French descriptions and artwork at implementation; placeholder art is acceptable for the first merge if tracked in tasks.
 
 ### Requirements ([`014`](../014-requirements-pricing/spec.md))
 
@@ -233,3 +233,7 @@ Every field post holds a movement slot: a halt hands the movement's slot to its 
 ## Occupation, milice et révolte (slice 070)
 
 Recruitment queues survive a lost battle. In an occupied city, combat units cost double, stay hidden from the occupier (spying reveals them) and are confined to the place. See [`070`](../070-occupation/spec.md).
+
+## Agrandissement de la ville (slice 074)
+
+The « 100 levels » cap mentioned above is now the city's building level cap: 150 plus 50 per Agrandissement level. See [`074`](../074-city-extension/spec.md).

@@ -237,7 +237,7 @@ Battle report outcome (`report_battle.outcome_json`, [`012`](../012-communicatio
 | Costs (`base` / `multiplier`) | plastic 6 000 / 1.9, mushroom 5 000 / 1.9, plasma 800 / 1.9, duration 900 s / 1.8 |
 | Energy | `base` 40, `multiplier` 1.25 |
 | Max level | **5** — new `BUILDING_MAX_LEVEL` map in `core/building/constant/` with this single entry; `building:max-level-reached` on upgrade beyond |
-| Counts toward | The city building cap (100 levels), like other buildings |
+| Counts toward | The city's building level cap (150 plus 50 per Agrandissement level since slice 074), like other buildings |
 
 | Level | Unlocks |
 | --- | --- |
@@ -626,3 +626,7 @@ Concealed attacks cannot be intercepted but are caught by ambushes; a redirected
 ## Occupation, milice et révolte (slice 070)
 
 The theft roll happens at the occupation start. Copies in an occupied place have their effects and study suspended until the occupation ends. See [`070`](../070-occupation/spec.md).
+
+## Agrandissement de la ville (slice 074)
+
+The « 100 levels » cap mentioned in §5 is now the city's building level cap: 150 plus 50 per Agrandissement level. See [`074`](../074-city-extension/spec.md).

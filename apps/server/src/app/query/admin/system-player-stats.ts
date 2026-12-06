@@ -20,7 +20,7 @@ import type {
   AdminSystemPlayerStatsSnapshot,
 } from '#core/system-player/observability/view'
 import type { SystemPlayerMemory } from '#core/player/system/memory'
-import { armyPower } from '#core/player/system/goal/pacing'
+import { armyPower, pacingBuildingLevels } from '#core/player/system/goal/pacing'
 import { listSystemControlledPlayersForObservability } from '#app/query/admin/observability-access'
 
 function resourceFromStock(stock: ResourceStockEntity): Resource {
@@ -416,7 +416,8 @@ export async function collectSystemPlayerStatsSnapshot({
           current: {
             cities: cities.length,
             outposts: outposts.length,
-            building_levels: buildings_by_city.reduce((sum, city) => sum + city.buildings.reduce((total, building) => total + building.level, 0), 0),
+            // Slice 074: the Agrandissement is left out, as in the generator's `ahead`.
+            building_levels: buildings_by_city.reduce((sum, city) => sum + pacingBuildingLevels(city.buildings), 0),
             army_power: armyPower([
               ...city_summaries.flatMap(city => city.troops),
               ...outpost_summaries.flatMap(outpost => outpost.troops),

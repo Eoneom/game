@@ -28,6 +28,8 @@ import { TroopCode } from '#core/troop/constant/code'
 import { MovementAction } from '#core/troop/constant/movement-action'
 import { Terrain } from '#core/world/value/terrain'
 import { gameHoursMs } from '#core/player/system/goal/roster'
+import { cityBuildingCapacity } from '#core/player/system/goal/city'
+import { pacingBuildingLevels } from '#core/player/system/goal/pacing'
 
 const goal = (state: AiState, code: AiGoalCode): AiGoalPlan => {
   const found = generateGoalPlans(state).plans.find(entry => entry.code === code)
@@ -669,5 +671,141 @@ describe('goal generator (slice 058)', () => {
 
     assert.strictEqual(expand.status, 'done')
     assert.strictEqual(expand.reason, '1/1 avant-postes')
+  })
+})
+
+describe('Agrandissement (slice 074)', () => {
+  /** A full city (no room left) with warehouses that hold the 5,000,000 of level 1. */
+  const fullCity = (levels: Partial<Record<BuildingCode, number>> = {}, projected: Partial<Record<BuildingCode, number>> = {}) => {
+    const all = {
+      [BuildingCode.RECYCLING_PLANT]: 10,
+      [BuildingCode.MUSHROOM_FARM]: 10,
+      [BuildingCode.SOLAR_PANEL]: 12,
+      [BuildingCode.PLASTIC_WAREHOUSE]: 14,
+      [BuildingCode.MUSHROOM_WAREHOUSE]: 14,
+      [BuildingCode.RESEARCH_LAB]: 5,
+      [BuildingCode.CLONING_FACTORY]: 2,
+      [BuildingCode.CITY_EXTENSION]: 0,
+      ...levels,
+    }
+    return testAiCity({
+      levels: all,
+      projected: {
+        ...all,
+        ...projected,
+      },
+      room: 0,
+      building_slots: 0,
+      building_queue_slots: 3,
+      building_levels_used: 150,
+      maximum_building_levels: 150,
+    })
+  }
+  const architecture = (level: number) => ({
+    technologies: { [TechnologyCode.ARCHITECTURE]: level },
+    projected_technologies: { [TechnologyCode.ARCHITECTURE]: level },
+  })
+  const extensionSteps = (state: AiState) => goal(state, AiGoalCode.CORE_ECONOMY).steps
+    .filter(step => step.step.kind === 'upgrade' && step.step.building === BuildingCode.CITY_EXTENSION)
+
+  it('queues the next level in a full city whose pacing asks for more levels', () => {
+    const steps = extensionSteps(testAiState({
+      cities: [ fullCity() ],
+      ...architecture(8),
+    }))
+    assert.strictEqual(steps.length, 1)
+    assert.deepStrictEqual(steps[0].step, {
+      kind: 'upgrade',
+      city_id: 'city-capital',
+      building: BuildingCode.CITY_EXTENSION,
+      level: 1,
+    })
+    assert.match(steps[0].label, /agrandissement/)
+  })
+
+  it('waits for Architecture 8', () => {
+    assert.strictEqual(extensionSteps(testAiState({
+      cities: [ fullCity() ],
+      ...architecture(7),
+    })).length, 0)
+  })
+
+  it('does nothing while the city has room, the pacing is met, one is already queued or level 6 is reached', () => {
+    const room = fullCity()
+    room.room = 5
+    assert.strictEqual(extensionSteps(testAiState({
+      cities: [ room ],
+      ...architecture(8),
+    })).length, 0)
+    assert.strictEqual(extensionSteps(testAiState({
+      cities: [ fullCity() ],
+      ...architecture(8),
+      pacing: {
+        ...testAiState().pacing,
+        building_levels: 10,
+      },
+    })).length, 0)
+    assert.strictEqual(extensionSteps(testAiState({
+      cities: [ fullCity({}, { [BuildingCode.CITY_EXTENSION]: 1 }) ],
+      ...architecture(8),
+    })).length, 0)
+    assert.strictEqual(extensionSteps(testAiState({
+      cities: [ fullCity({ [BuildingCode.CITY_EXTENSION]: 6 }) ],
+      ...architecture(8),
+    })).length, 0)
+  })
+
+  it('leaves the Agrandissement out of the levels the pacing compares', () => {
+    // 67 building levels: the pacing target of 68 is not met, though 67 + 1 Agrandissement level would be.
+    const steps = extensionSteps(testAiState({
+      cities: [ fullCity({ [BuildingCode.CITY_EXTENSION]: 1 }) ],
+      ...architecture(8),
+      pacing: {
+        ...testAiState().pacing,
+        building_levels: 68,
+      },
+    }))
+    assert.strictEqual(steps.length, 1)
+    assert.strictEqual(steps[0].step.kind === 'upgrade' && steps[0].step.level, 2)
+    assert.strictEqual(pacingBuildingLevels([
+      {
+        code: BuildingCode.RECYCLING_PLANT,
+        level: 10,
+      },
+      {
+        code: BuildingCode.CITY_EXTENSION,
+        level: 3,
+      },
+      {
+        code: BuildingCode.CITY_WALL,
+        level: 2,
+      },
+    ]), 12)
+  })
+
+  it('takes no room for pending Enceinte and Agrandissement levels', () => {
+    const capacity = (running_code: BuildingCode | null, queued_codes: BuildingCode[]) => cityBuildingCapacity({
+      maximum_building_levels: 150,
+      building_levels_used: 148,
+      running_code,
+      queued_codes,
+      queue_limit: 5,
+      queued_ahead: 2,
+    })
+    assert.deepStrictEqual(capacity(BuildingCode.CITY_EXTENSION, [ BuildingCode.CITY_WALL ]), {
+      room: 2,
+      building_slots: 2,
+      building_queue_slots: 2,
+    })
+    assert.deepStrictEqual(capacity(BuildingCode.RECYCLING_PLANT, [ BuildingCode.MUSHROOM_FARM ]), {
+      room: 0,
+      building_slots: 0,
+      building_queue_slots: 2,
+    })
+    assert.deepStrictEqual(capacity(null, []), {
+      room: 2,
+      building_slots: 2,
+      building_queue_slots: 3,
+    })
   })
 })

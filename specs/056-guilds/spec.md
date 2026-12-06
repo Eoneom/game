@@ -402,3 +402,7 @@ Spy movements made of Ombres alone raise passage alerts only from the owner's D�
 ## Halte, redirection et interception (slice 068)
 
 Guild deliveries can be neither halted nor redirected; other job movements can (the job waits). A wiped delivery fails its job with the usual strike, failure report and radio line, as a missed deadline. Ombre-only movements are hidden from interception below Détection 5 and from ambushes below the ambusher's Détection 5; the Caravane blindée rule applies to redirections. See [`068`](../068-halt-and-interception/spec.md).
+
+## Agrandissement de la ville (slice 074)
+
+Surélévation refuses the Agrandissement (`guild:invalid-params`) on both paths, the « Surélévation » service of the board (`GuildServiceCode.RAISE`) and the own raise (`POST /guild/raise`): a raised level would add 50 levels to the cap for free. Engineers and guild cost bonuses apply to it like to any building upgrade. See [`074`](../074-city-extension/spec.md).

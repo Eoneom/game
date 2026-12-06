@@ -1,6 +1,8 @@
 import { BuildingCode } from '#core/building/constant/code'
 
 export const building_order: Record<BuildingCode, number> = {
+  // Slice 074: the Agrandissement comes before the other buildings.
+  [BuildingCode.CITY_EXTENSION]: 0,
   [BuildingCode.RECYCLING_PLANT]: 1,
   [BuildingCode.PLASTIC_WAREHOUSE]: 2,
   [BuildingCode.MUSHROOM_FARM]: 3,

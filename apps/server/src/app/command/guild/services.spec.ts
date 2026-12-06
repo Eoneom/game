@@ -310,6 +310,12 @@ describe('guild services: parameters, requirements and direct deliveries (slice 
         city_id: requesterCity().id,
         building_code: 'castle',
       }), GuildError.INVALID_PARAMS)
+      // Slice 074: a raised Agrandissement level would add 50 levels to the cap for free.
+      setBuilding(requesterCity(), BuildingCode.CITY_EXTENSION, 6)
+      await rejects(validate(GuildServiceCode.RAISE, {
+        city_id: requesterCity().id,
+        building_code: BuildingCode.CITY_EXTENSION,
+      }), GuildError.INVALID_PARAMS)
     })
 
     it('prices a knowledge transfer at 10 % of the level in water at the last Bourse prices, with a floor without prices', async () => {
@@ -790,6 +796,17 @@ describe('guild services: parameters, requirements and direct deliveries (slice 
         city_id: memberCity().id,
         building_code: BuildingCode.TERRAFORMING_STATION,
       }), GuildError.RAISE_LIMIT)
+    })
+
+    it('never raises the Agrandissement (slice 074)', async () => {
+      setBuilding(memberCity(), BuildingCode.BUILDERS_WORKSHOP, 1)
+      setBuilding(memberCity(), BuildingCode.CITY_EXTENSION, 6)
+      await rejects(raiseOwnBuilding({
+        player_id: member_id,
+        city_id: memberCity().id,
+        building_code: BuildingCode.CITY_EXTENSION,
+      }), GuildError.INVALID_PARAMS)
+      assert.equal(buildings.get(`${memberCity().id}:${BuildingCode.CITY_EXTENSION}`)?.level, 6)
     })
 
     it('reveals up to one hidden chain site per Cartothèque level, once a week', async () => {

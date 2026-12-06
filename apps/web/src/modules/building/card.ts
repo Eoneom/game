@@ -1,5 +1,7 @@
+import React from 'react'
 import { BUILDING_UPGRADE_QUEUE_LIMIT, BuildingCode, Requirement } from '@eoneom/api-client'
 
+import { CityExtensionCardCap, isCityExtensionAtMaxLevel } from '#building/city-extension'
 import { buildingImageSrc } from '#building/image'
 import { isLevelCappedBuilding } from '#building/layer'
 import { BuildingUpgradeQueueItemWithLevel } from '#building/queue-levels'
@@ -44,12 +46,27 @@ export const buildingCardData = (building: BuildingItem, context: BuildingCardCo
   const isActive = context.inProgressCode === building.code
   const { city } = context
 
+  // Slice 074: the Agrandissement card shows the cap it gives; at level 6 it has no next level.
+  if (building.code === BuildingCode.CITY_EXTENSION && isCityExtensionAtMaxLevel(building.level)) {
+    return {
+      code: building.code,
+      name: BuildingTranslations[building.code].name,
+      image: buildingImageSrc(building.code),
+      amount: { kind: 'level', value: building.level },
+      extra: React.createElement(CityExtensionCardCap, { level: building.level }),
+      state: { kind: 'none' },
+    }
+  }
+
   return {
     code: building.code,
     name: building.guild?.name ?? BuildingTranslations[building.code].name,
     guild: building.guild,
     image: buildingImageSrc(building.code),
     amount: { kind: 'level', value: building.level },
+    extra: building.code === BuildingCode.CITY_EXTENSION
+      ? React.createElement(CityExtensionCardCap, { level: building.level })
+      : undefined,
     cost: {
       target_label: `▸ niv. ${building.level + 1}`,
       ...building.upgrade_cost,

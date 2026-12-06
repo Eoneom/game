@@ -324,6 +324,69 @@ describe('finishBuildingUpgrade', () => {
     assert.strictEqual(scheduleBuildingUpgradeFinish.mock.calls[0][0].building_id, next_building.id)
   })
 
+  describe('Agrandissement ahead of a queue row skipped for space (slice 074)', () => {
+    let extension: BuildingEntity
+    let queued: BuildingUpgradeQueueEntity
+
+    beforeEach(() => {
+      extension = BuildingEntity.create({
+        id: id(),
+        level: 0,
+        code: BuildingCode.CITY_EXTENSION,
+        city_id: city.id
+      })
+      building_to_finish = extension
+      repository.building.getById = vi.fn().mockResolvedValue(extension)
+      // A full city: 150 levels inside the cap, the Agrandissement left out.
+      repository.building.getTotalLevels = vi.fn().mockResolvedValue(150)
+      queued = BuildingUpgradeQueueEntity.create({
+        id: id(),
+        city_id: city.id,
+        building_code: BuildingCode.RECYCLING_PLANT,
+        created_at: now()
+      })
+      queueListByCity
+        .mockResolvedValueOnce([ queued ])
+        .mockResolvedValueOnce([])
+    })
+
+    it('starts the queued building once the finished level raises the cap to 200', async () => {
+      let finished = extension
+      buildingUpdateOne.mockImplementation(async (building: BuildingEntity) => {
+        finished = building
+      })
+      repository.building.list = vi.fn().mockImplementation(async () => [ finished ])
+
+      await finishBuildingUpgrade({
+        city_id: city.id,
+        player_id,
+        building_id: extension.id,
+        level: 0,
+        upgraded_at
+      })
+
+      assert.strictEqual(finished.level, 1)
+      assert.strictEqual(scheduleBuildingUpgradeFinish.mock.calls.length, 1)
+      assert.strictEqual(scheduleBuildingUpgradeFinish.mock.calls[0][0].building_id, next_building.id)
+      assert.strictEqual(queueDelete.mock.calls[0][0], queued.id)
+    })
+
+    it('drops the row for space while the cap is still 150', async () => {
+      repository.building.list = vi.fn().mockResolvedValue([ extension ])
+
+      await finishBuildingUpgrade({
+        city_id: city.id,
+        player_id,
+        building_id: extension.id,
+        level: 0,
+        upgraded_at
+      })
+
+      assert.strictEqual(scheduleBuildingUpgradeFinish.mock.calls.length, 0)
+      assert.ok(emit.mock.calls.some(([ event, payload ]) => event === AppEvent.BuildingQueueItemDropped && payload.error_code === CityError.NOT_ENOUGH_SPACE))
+    })
+  })
+
   it('counts buildings_finished once per finished level, not on the already-finished branch (slice 052)', async () => {
     const recorder = spyObjectiveRecorder()
     await finishBuildingUpgrade({

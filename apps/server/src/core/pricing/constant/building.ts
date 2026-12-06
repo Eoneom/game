@@ -158,6 +158,21 @@ export const building_costs: Record<BuildingCode, LevelCosts> = {
       multiplier: 1.7
     }
   },
+  // Slice 074: the Agrandissement, ×3 per level, max level 6 (`BUILDING_MAX_LEVEL`); no plasma, no water.
+  [BuildingCode.CITY_EXTENSION]: {
+    plastic: {
+      base: 5_000_000,
+      multiplier: 3
+    },
+    mushroom: {
+      base: 5_000_000,
+      multiplier: 3
+    },
+    duration: {
+      base: 43_200,
+      multiplier: 2
+    }
+  },
   [BuildingCode.WATER_PURIFIER]: {
     plastic: {
       base: 2500,

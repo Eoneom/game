@@ -85,7 +85,7 @@ import {
   decideTradeOrder,
   ordersToRenew,
 } from '#core/player/system/goal/trade'
-import { armyPower } from '#core/player/system/goal/pacing'
+import { armyPower, pacingBuildingLevels } from '#core/player/system/goal/pacing'
 import {
   AI_AMBUSH_EVALUATION_HOURS,
   AI_MAX_OPEN_INTERCEPTIONS,
@@ -897,11 +897,38 @@ function defenseStep(ctx: Ctx, city: AiCity, defense: DefenseCode, count: number
   }
 }
 
+/**
+ * Slice 074: a full city (no room left) whose pacing still asks for building levels queues its next Agrandissement
+ * level, once its requirement is met and while none is already running or queued.
+ */
+function extensionStep(ctx: Ctx, city: AiCity): AiCandidateStep | null {
+  if (ctx.ahead || city.room > 0) {
+    return null
+  }
+  const level = city.levels[BuildingCode.CITY_EXTENSION] ?? 0
+  if ((city.projected[BuildingCode.CITY_EXTENSION] ?? 0) > level) {
+    return null
+  }
+  const startable = isChainItemStartable({
+    kind: 'building',
+    code: BuildingCode.CITY_EXTENSION,
+    level: level + 1,
+  }, levelsOf(ctx, city))
+  return startable ? upgradeStep(ctx, city, BuildingCode.CITY_EXTENSION, level + 1, 'agrandissement') : null
+}
+
 function coreEconomyGoal(ctx: Ctx): AiGoalPlan {
   const { state } = ctx
   const steps: AiCandidateStep[] = []
   const reasons: string[] = []
   for (const city of state.cities) {
+    // A full city cannot take a building level: it extends itself instead (slice 074).
+    const extension = extensionStep(ctx, city)
+    if (extension) {
+      steps.push(extension)
+      reasons.push(`${city.name} : agrandissement`)
+      continue
+    }
     const upgrade = pickEconomyUpgrade({
       city,
       state,
@@ -2201,7 +2228,12 @@ function buildContext(state: AiState, deficits: AiDeficits): Ctx | null {
       outbound_by_cell.set(key(movement.origin), addTroops(outbound_by_cell.get(key(movement.origin)) ?? {}, movement.troops))
     }
   }
-  const building_levels = state.cities.reduce((sum, city) => sum + Object.values(city.levels).reduce((total, level) => total + (level ?? 0), 0), 0)
+  // The Agrandissement is not a building level (slice 074), as in the pacing reference.
+  const building_levels = state.cities.reduce((sum, city) => sum + pacingBuildingLevels(Object.entries(city.levels)
+    .map(([ code, level ]) => ({
+      code: code as BuildingCode,
+      level: level ?? 0,
+    }))), 0)
   return {
     state,
     roster,

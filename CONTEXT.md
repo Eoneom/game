@@ -148,6 +148,14 @@ _Avoid_: instance (in UI), token
 The city building that rebuilds Relics, studies their unknown powers and protects the Relics held in its city against theft.
 _Avoid_: vault, museum, temple
 
+**Agrandissement** (`city_extension`):
+A city's structural construction: each level adds 50 to the city's Building level cap, up to level 6. Outside the cap itself, not a building level. See [`specs/074`](specs/074-city-extension/spec.md).
+_Avoid_: expansion, extension building
+
+**Building level cap** (FR « plafond de niveaux »):
+The most building levels a city may hold: 150 plus 50 per Agrandissement level. The Enceinte, the Agrandissement and Surélévation levels are outside it.
+_Avoid_: max buildings, city size
+
 **Dormant** (FR « en sommeil »):
 A Relic copy whose powers do not work until something awakens it; also the state of a former Guild member's exclusives, which exist but give no effect and cannot be built, recruited or upgraded (slice 056).
 _Avoid_: inactive, locked, disabled

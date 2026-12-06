@@ -2,7 +2,8 @@ import React from 'react'
 import classNames from 'classnames'
 import { RequirementBuilding } from '#requirement/building'
 import { RequirementTechnology } from '#requirement/technology'
-import { Requirement as RequirementValue } from '@eoneom/api-client'
+import { BuildingCode, Requirement as RequirementValue } from '@eoneom/api-client'
+import { RequirementLink } from '#requirement/link'
 import { useRequirement } from '#requirement/hook'
 
 interface Props {
@@ -74,6 +75,15 @@ export const Requirement: React.FC<Props> = ({
           )}
         >
           Niveaux de bâtiments (ville) {building_levels_used} / {building_levels_capacity}
+          {/* Slice 074: the way out of a full city. */}
+          {!levels_ok && (
+            <>
+              {' · '}
+              <RequirementLink cityId={cityId} kind="building" code={BuildingCode.CITY_EXTENSION} className="font-normal">
+                Agrandir la ville
+              </RequirementLink>
+            </>
+          )}
         </p>
       )}
       {requirement_display}

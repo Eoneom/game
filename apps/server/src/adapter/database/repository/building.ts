@@ -3,6 +3,7 @@ import { BuildingRepository } from '#app/port/repository/building'
 import { PostgreSQLGenericRepository } from '#adapter/database/repository/generic'
 import { BuildingCode } from '#core/building/constant/code'
 import { BuildingError } from '#core/building/error'
+import { outsideLevelCapCodes } from '#core/building/constant/level-cap'
 import type { DB } from '#adapter/database/types'
 import {
   Insertable,
@@ -23,8 +24,8 @@ export class PostgresBuildingRepository
       .selectFrom('building')
       .select(({ fn }) => fn.sum<number>('level').as('total'))
       .where('city_id', '=', city_id)
-      // The Enceinte has its own layer, outside the city's building level cap (slice 029).
-      .where('code', '!=', BuildingCode.CITY_WALL)
+      // The Enceinte (slice 029) and the Agrandissement (slice 074) are outside the city's building level cap.
+      .where('code', 'not in', outsideLevelCapCodes())
       .executeTakeFirstOrThrow()
 
     return Number(result.total ?? 0)

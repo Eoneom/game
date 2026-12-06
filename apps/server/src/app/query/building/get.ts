@@ -11,6 +11,7 @@ import { BuildingCode } from '#core/building/constant/code'
 import { RequirementValue } from '#core/requirement/value/requirement'
 import { RequirementService } from '#core/requirement/service'
 import { CityError } from '#core/city/error'
+import { CityService } from '#core/city/service'
 import {
   isConsumingBuildingCode,
   isEnergyBuildingCode,
@@ -193,6 +194,15 @@ export class BuildingGetQuery extends GenericQuery<BuildingGetQueryRequest, Buil
         open_order_count: await this.repository.exchange.countOpenByCity(building.city_id),
         current_open_order_limit: building.level,
         next_open_order_limit: building.level + 1,
+      }
+    }
+
+    if (building.code === BuildingCode.CITY_EXTENSION) {
+      // Slice 074: the building level cap now and after the next level, max level 6.
+      return {
+        max_level: BUILDING_MAX_LEVEL[BuildingCode.CITY_EXTENSION] ?? null,
+        current_maximum_building_levels: CityService.getMaximumBuildingLevels(building.level),
+        next_maximum_building_levels: CityService.getMaximumBuildingLevels(building.level + 1),
       }
     }
 

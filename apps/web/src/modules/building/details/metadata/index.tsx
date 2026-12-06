@@ -1,6 +1,7 @@
 import React from 'react'
 
 import {
+  isCityExtensionBuilding,
   isCommandCenterBuilding,
   isConsumingBuilding,
   isEnergyBuilding,
@@ -22,12 +23,22 @@ import { BuildingDetailsMetadataCommandCenter } from '#building/details/metadata
 import { BuildingDetailsMetadataShelter } from '#building/details/metadata/shelter'
 import { BuildingDetailsMetadataTradingPost } from '#building/details/metadata/trading-post'
 import { BuildingDetailsMetadataReliquary } from '#building/details/metadata/reliquary'
+import { BuildingDetailsMetadataCityExtension } from '#building/details/metadata/city-extension'
 
 interface Props {
   building: Building
 }
 
 export const BuildingDetailsMetadata: React.FC<Props> = ({ building }) => {
+  if (isCityExtensionBuilding(building)) {
+    return <BuildingDetailsMetadataCityExtension
+      level={building.level}
+      currentMaximum={building.metadata.current_maximum_building_levels}
+      nextMaximum={building.metadata.next_maximum_building_levels}
+      maxLevel={building.metadata.max_level}
+    />
+  }
+
   if (isWarehouseBuilding(building)) {
     return <BuildingDetailsMetadataWarehouse
       currentCapacity={building.metadata.current_capacity}

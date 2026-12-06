@@ -18,6 +18,7 @@ import type {
 import { gameHoursMs } from '#core/player/system/goal/roster'
 import { isLivableTerrain } from '#core/world/constant/terrain'
 import type { BuildingCode } from '#core/building/constant/code'
+import { isOutsideLevelCap } from '#core/building/constant/level-cap'
 import { CombatRole } from '#core/troop/constant/combat-role'
 import type { TroopCode } from '#core/troop/constant/code'
 import { combatRoleFor } from '#core/combat/troop-combat'
@@ -126,4 +127,38 @@ export function nextBuildOrderItem(city: Pick<AiCity, 'projected'>): { building:
     }
   }
   return null
+}
+
+/**
+ * Room and building slots of a city (slice 074): levels pending inside the cap take room, pending Enceinte and
+ * Agrandissement levels do not. `building_queue_slots` ignores the room (constructions outside the cap),
+ * `building_slots` stays within it.
+ */
+export function cityBuildingCapacity({
+  maximum_building_levels,
+  building_levels_used,
+  running_code,
+  queued_codes,
+  queue_limit,
+  queued_ahead,
+}: {
+  maximum_building_levels: number
+  building_levels_used: number
+  /** The building upgrading now, `null` when none. */
+  running_code: BuildingCode | null
+  queued_codes: BuildingCode[]
+  queue_limit: number
+  queued_ahead: number
+}): { room: number, building_slots: number, building_queue_slots: number } {
+  const pending_levels = [
+    ...(running_code ? [ running_code ] : []),
+    ...queued_codes,
+  ].filter(code => !isOutsideLevelCap(code)).length
+  const room = maximum_building_levels - building_levels_used - pending_levels
+  const building_queue_slots = Math.max(0, (running_code ? 0 : 1) + Math.min(queued_ahead, queue_limit - queued_codes.length))
+  return {
+    room: Math.max(0, room),
+    building_slots: Math.max(0, Math.min(room, building_queue_slots)),
+    building_queue_slots,
+  }
 }

@@ -77,6 +77,8 @@ export function testAiCity(overrides: Partial<AiCity> = {}): AiCity {
     levels,
     projected: { ...levels },
     building_slots: 3,
+    building_queue_slots: 3,
+    room: 60,
     building_levels_used: 40,
     maximum_building_levels: 100,
     stock: {

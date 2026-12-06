@@ -49,7 +49,7 @@ Since [`072`](../072-performance-and-quality/spec.md) §4 the per-city `cityGath
 | Rule | Source |
 | --- | --- |
 | City count limit | `CityService.getCountLimit()` → `CITY_COUNT_LIMIT` |
-| Main cell max building levels | `CityService.getMaximumBuildingLevels()` → `MAIN_CITY_CELL_BUILDING_COUNT` |
+| Main cell max building levels | `CityService.getMaximumBuildingLevels(extension_level)` → `MAIN_CITY_CELL_BUILDING_COUNT` + `CITY_EXTENSION_LEVELS_PER_LEVEL` × Agrandissement level (slice 074) |
 | New city entity | `CityService.settle` / `CityEntity.initCity` |
 | Starting stock on first city cell | `ResourcesService.firstCityCanonicalResourceStockState` |
 
@@ -83,3 +83,7 @@ The cell repository returns **effective** coefficients (`min(3.5, base + bonus)`
 ## Territory (slice 065)
 
 Cities claim the cells within 3 (Manhattan) of their seat from their founding (`city.claimed_since`); a cell already claimed stays with its owner. The first-city spawn skips claimed cells and prefers a site whose whole diamond is free. Settling a camp into a city is refused with `territory:cell-claimed` when the camp's cell now belongs to another player's territory. See [`065`](../065-territory/spec.md).
+
+## Agrandissement de la ville (slice 074)
+
+The building level cap is `150 + 50 × Agrandissement level` (base raised from 100). `AppService.getCityMaximumBuildingLevels` reads the city's `city_extension` row, so `GET /city/:city_id` `maximum_building_levels` follows it; `building_levels_used` leaves out the Enceinte, the Agrandissement and Surélévation levels. See [`074`](../074-city-extension/spec.md).

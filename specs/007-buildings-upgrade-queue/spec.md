@@ -96,3 +96,7 @@ Guild buildings (`builders.workshop`, `scholars.library`, `merchants.house`, `ha
 | Queries | `apps/server/src/app/query/building/` |
 | Jobs | `apps/server/src/adapter/job-queue/building/` |
 | HTTP | `apps/server/src/web/handler/building/` |
+
+## Agrandissement de la ville (slice 074)
+
+`city_extension` (**Agrandissement**) uses this upgrade queue, its finish job, cancellation and refund, and sits outside the city's building level cap like `city_wall`: `getTotalLevels` leaves it out and `startBuildingUpgrade` lets it start in a full city. It stops at level 6 (`BUILDING_MAX_LEVEL`, `building:max-level-reached`). A queue row skipped for space behind it starts once it has finished and the cap has grown. Existing cities got a level-0 row in migration `00045_city_extension`. See [`074`](../074-city-extension/spec.md).

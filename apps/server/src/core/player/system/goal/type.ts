@@ -101,8 +101,15 @@ export type AiCity = {
   levels: Partial<Record<BuildingCode, number>>
   /** Levels once in-progress and queued upgrades are done. */
   projected: Partial<Record<BuildingCode, number>>
-  /** Upgrades the AI may still start or queue now. */
+  /** Upgrades the AI may still start or queue now: free queue slots, at most `room`. */
   building_slots: number
+  /**
+   * Free building queue slots whatever the room: the constructions outside the level cap (Enceinte, Agrandissement,
+   * slice 074) may take them in a full city.
+   */
+  building_queue_slots: number
+  /** Building levels the city may still add: cap − used − pending levels inside the cap (slice 074). */
+  room: number
   building_levels_used: number
   maximum_building_levels: number
   stock: Resource

@@ -136,6 +136,33 @@ describe('CityGetQuery', () => {
     expect(result.building_levels_used).toBe(6)
   })
 
+  it('reads the cap from the Agrandissement level: « 180 / 200 » at level 1 (slice 074)', async () => {
+    vi.mocked(AppService.getCityMaximumBuildingLevels).mockRestore()
+    repository.building.list = vi.fn().mockResolvedValue([
+      BuildingEntity.create({
+        id: id(),
+        city_id: city.id,
+        code: BuildingCode.CITY_EXTENSION,
+        level: 1,
+      }),
+    ])
+    // The repository already leaves the Enceinte and the Agrandissement out; one raised level comes off too.
+    repository.building.getTotalLevels = vi.fn().mockResolvedValue(181)
+    vi.spyOn(Factory.getGuildPort(), 'raisedCodes').mockResolvedValue([ BuildingCode.RESEARCH_LAB ])
+
+    const result = await new CityGetQuery().run({
+      city_id: city.id,
+      player_id
+    })
+
+    expect(repository.building.list).toHaveBeenCalledWith({
+      city_id: city.id,
+      codes: [ BuildingCode.CITY_EXTENSION ],
+    })
+    expect(result.maximum_building_levels).toBe(200)
+    expect(result.building_levels_used).toBe(180)
+  })
+
   it('returns warehouse_full_in_seconds after 50s of accrual', async () => {
     nowSpy.mockReturnValue(50_000)
 

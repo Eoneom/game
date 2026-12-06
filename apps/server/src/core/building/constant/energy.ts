@@ -13,6 +13,7 @@ export const building_energy: Record<BuildingCode.SOLAR_PANEL, Energy> = {
   }
 }
 
+/** Every other building, the Enceinte and the Agrandissement (slice 074) among them, consumes no energy. */
 export type ConsumingBuildingCode =
   | BuildingCode.RECYCLING_PLANT
   | BuildingCode.MUSHROOM_FARM

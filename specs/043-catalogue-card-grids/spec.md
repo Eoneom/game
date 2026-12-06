@@ -376,3 +376,7 @@ The catalogues open in the main panel (two card columns at 640 px, three at 960 
 | Server | `apps/server/src/app/query/building/list.ts` (+ spec), `app/query/technology/list.ts` (+ spec), `app/query/troop/list.ts` (+ spec), `web/handler/building/list.mapper.ts` (+ `list.spec.ts`), `web/handler/technology/list.ts`, `list.mapper.ts` (+ `list.spec.ts`), `web/handler/troop/list/mapper.ts` (+ `city.spec.ts`, `outpost.spec.ts`), `core/defense/constant/faction.ts` |
 | API client | `packages/api-client/src/endpoints/building/list.ts`, `technology/{list,index}.ts`, `troop/list/shared.ts`, `packages/api-client/src/index.ts` (`defense_faction`) |
 | Specs | `specs/007-buildings-upgrade-queue/spec.md`, `008-technology-research`, `009-troops-stationary`, `019-web-shell-routing`, `027-military-economy-technologies`, `029-city-defenses`, `specs/README.md` |
+
+## Agrandissement de la ville (slice 074)
+
+A family « Ville », shown first, holds only the Agrandissement card. Its line reads « Plafond : 200 → 250 niveaux » (the cap alone, no cost and no badge at level 6). It is never `capped`: `isLevelCappedBuilding` returns false for it, as for the Enceinte (`isOutsideLevelCap`). While the cap is reached, the level line of a capped building's requirement block links « Agrandir la ville » to the Agrandissement details. See [`074`](../074-city-extension/spec.md).

@@ -1,7 +1,5 @@
-import {
-  CITY_COUNT_LIMIT,
-  MAIN_CITY_CELL_BUILDING_COUNT
-} from '#core/city/constant'
+import { CITY_COUNT_LIMIT } from '#core/city/constant'
+import { cityMaximumBuildingLevels } from '#core/city/level-cap'
 import { CityEntity } from '#core/city/entity'
 import { CityError } from '#core/city/error'
 
@@ -14,8 +12,9 @@ export class CityService {
     return cities_count >= CITY_COUNT_LIMIT
   }
 
-  static getMaximumBuildingLevels(): number {
-    return MAIN_CITY_CELL_BUILDING_COUNT
+  /** The building level cap: 150 plus 50 per Agrandissement level (slice 074). */
+  static getMaximumBuildingLevels(extension_level: number): number {
+    return cityMaximumBuildingLevels(extension_level)
   }
 
   static settle({

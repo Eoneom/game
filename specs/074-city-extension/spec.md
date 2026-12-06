@@ -1,6 +1,6 @@
 # Slice 074 — Agrandissement de la ville
 
-**Status**: Planned.
+**Status**: Implemented on `main` (slice 074).
 
 ## Summary
 
@@ -27,7 +27,7 @@ What changes:
 - [056](../056-guilds/spec.md) (Surélévation);
 - [070](../070-occupation/spec.md) (militia).
 
-## Decisions (proposed, to confirm on review)
+## Decisions (locked)
 
 | Topic | Decision |
 | --- | --- |
@@ -234,7 +234,7 @@ What changes:
   - `modules/city/dashboard/index.tsx`.
 - **Specs and tests** for each, and the specs of the « Updates to other specs » table.
 
-## Numbers to confirm on review
+## Numbers confirmed on review
 
 1. Base cap 150, +50 per level (owner's numbers).
 2. Cost ×3 per level (owner's number), starting at 5,000,000 plastic and 5,000,000 mushroom.
@@ -243,3 +243,73 @@ What changes:
 5. Requirement Architecture 8.
 6. It counts in the building value, so in the rankings and the militia.
 7. It uses the building upgrade queue, so it delays building upgrades while it builds.
+
+## Implementation notes
+
+**Built.**
+- **Core.** `BuildingCode.CITY_EXTENSION`:
+  - first in `building_order` (order 0);
+  - priced `{ base: 5_000_000, multiplier: 3 }` (plastic and mushroom) and `{ base: 43_200, multiplier: 2 }` (duration);
+  - Architecture 8, max level 6 in `BUILDING_MAX_LEVEL`, no energy, level 0 in new cities.
+  - Constants: `MAIN_CITY_CELL_BUILDING_COUNT` = 150, `CITY_EXTENSION_LEVELS_PER_LEVEL` = 50, `CITY_EXTENSION_MAX_LEVEL` = 6.
+  - Two small shared files, imported by the web through the API client:
+    - `core/building/constant/level-cap.ts`: `isOutsideLevelCap` and `outsideLevelCapCodes` (the Enceinte and the Agrandissement);
+    - `core/city/level-cap.ts`: `cityMaximumBuildingLevels`, which `CityService.getMaximumBuildingLevels(extension_level)` calls.
+- **Server.**
+  - `AppService.getCityMaximumBuildingLevels` reads the city's row through `building.list({ codes: [ city_extension ] })`. A missing row counts as level 0.
+  - `getTotalLevels` leaves out both codes (`code not in (…)`).
+  - `startBuildingUpgrade` skips the cap check for both (`isOutsideLevelCap`) and refuses level 7 with `building:max-level-reached`.
+  - `app/query/city/get.ts` still subtracts raised levels.
+  - `GET /city/:city_id/building/city_extension` returns `metadata: { max_level, current_maximum_building_levels, next_maximum_building_levels }`.
+- **Surélévation.** Both paths answer `guild:invalid-params` for `city_extension`:
+  - `params.ts` (`GuildServiceCode.RAISE`);
+  - `raiseBuilding` in `board.ts`, which covers the own raise (`POST /guild/raise`) and board deliveries.
+- **AI.**
+  - `AiCity` gains `room` and `building_queue_slots`, computed by `cityBuildingCapacity` (`core/player/system/goal/city.ts`). Pending Enceinte and Agrandissement levels take no room. `building_slots` stays within the room.
+  - The core economy goal queues a city's next Agrandissement level when all of these hold:
+    - the city has no room;
+    - the pacing still asks for building levels (`!ahead`);
+    - `isChainItemStartable` holds (Architecture 8, below level 6);
+    - no Agrandissement level is already running or queued.
+  - That step (reason « agrandissement ») replaces the city's economy upgrade for the tick.
+  - `pacingBuildingLevels` (`goal/pacing.ts`) leaves out the Agrandissement. It feeds:
+    - the generator's `ahead`;
+    - the human reference `building_levels` of `loadHumanRanking`;
+    - the admin brain's `current.building_levels`.
+- **API client.** Exports `isOutsideLevelCap`, `cityMaximumBuildingLevels`, `CITY_EXTENSION_MAX_LEVEL`, `CityExtensionBuilding` and `isCityExtensionBuilding`.
+- **Web.**
+  - The family « Ville » (first) with the Agrandissement card alone. Its line reads « Plafond : 200 → 250 niveaux ».
+  - `isLevelCappedBuilding` uses `isOutsideLevelCap`.
+  - The details line « Plafond de niveaux de la ville : 150 (niv. 0) → 200 (niv. 1) ». At level 6: « Niveau maximum atteint » and a disabled « Niveau maximum » button.
+  - The requirement block of a capped building adds « Agrandir la ville » while the cap is reached.
+  - Translations: « Agrandissement », a description, an effect. The Enceinte effect text now reads « Hors du plafond de niveaux de bâtiments de la ville ».
+  - The dashboard already read `maximum_building_levels`.
+- **Picture.**
+  - `public/buildings/city_extension.webp` and `-256.webp` are a placeholder derived from the Enceinte picture (mirrored, hue-shifted, through `sharp`).
+  - `scripts/art/manifest.mts` holds a brief for a proper picture later.
+
+**Deviations.**
+- **Pacing reference.** Section 1 names `adapter/database/repository/player-counter.ts` as the pacing reference sum.
+  - That query is the objective backfill of `buildings_finished`, which must keep counting the Agrandissement (« Objectives » decision). It is unchanged.
+  - The pacing reference sum is `loadHumanRanking` in `app/query/player/system/ai-state.ts`. It now leaves the Agrandissement out.
+- **AI queue slots.** With room-capped `building_slots` alone, a full city could never place the Agrandissement step.
+  - The planner now checks upgrades outside the cap (Enceinte and Agrandissement) against `building_queue_slots`. Every building step spends one of them.
+  - A full AI city can therefore also place an Enceinte level, which it could not before.
+- **Card at level 6.** The spec only states the details at the maximum. The card then shows « Plafond : 450 niveaux », with no cost and no badge.
+- **Details metadata.** There is no new route, but the existing building read gains the `city_extension` metadata above, like the Reliquaire's.
+- **AI and small warehouses.** When the next level's cost does not fit the warehouses, `upgradeStep` offers a warehouse level instead.
+  - In a full city that step has no room, so the city waits.
+  - A city near 150 levels has warehouses well above level 11.
+
+**Migration.** `00045_city_extension`:
+- `up` inserts a level-0 row for every city without one;
+- `down` deletes the `building_upgrade_queue` rows naming the code, then the rows;
+- no boot data step.
+
+**Migration test.** Run on `eoneom_scratch074`, a copy of the local database migrated first to `00044_hot_indexes` (3 cities, 69 building rows), then dropped. The shared database was not modified.
+- Timings, including the connection: up 82.5 ms, down 89.1 ms, up 77.9 ms.
+- After `up`: 3 rows at level 0, one per city. An md5 over the other building rows was unchanged.
+- After `down`: no row left. A test queue row naming `city_extension` was removed; one naming `research_lab` stayed.
+- A city that already had a level-2 row kept it and got no second one.
+
+**Numbers.** Landing bundle 156.67 kB gzip (budget 200 kB).

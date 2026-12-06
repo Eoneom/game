@@ -28,9 +28,11 @@ import {
 import {
   armyPower,
   outpostTarget,
+  pacingBuildingLevels,
   pacingTargets,
 } from '#core/player/system/goal/pacing'
 import { gameHoursMs } from '#core/player/system/goal/roster'
+import { cityBuildingCapacity } from '#core/player/system/goal/city'
 import type {
   AiCell,
   AiCity,
@@ -147,7 +149,8 @@ export async function loadHumanRanking(): Promise<HumanRanking> {
         name: player.name,
         score,
         cities: cities.filter(city => city.player_id === player.id).length,
-        building_levels: own_buildings.reduce((sum, entry) => sum + entry.level, 0),
+        // Slice 074: the Agrandissement is not a building level; it raises the target through the score only.
+        building_levels: pacingBuildingLevels(own_buildings),
         army_power: armyPower(own_troops),
       }
     }
@@ -198,22 +201,29 @@ async function loadCity({
   ])
   const levels: Partial<Record<BuildingCode, number>> = {}
   const projected: Partial<Record<BuildingCode, number>> = {}
-  let in_progress = false
+  let running_code: BuildingCode | null = null
   for (const building of building_list.buildings) {
     levels[building.code] = building.level
     const running = 'upgrade_at' in building
-    in_progress = in_progress || running
+    running_code = running ? building.code : running_code
     projected[building.code] = building.level + (running ? 1 : 0)
   }
   for (const item of building_list.upgrade_queue) {
     projected[item.building_code] = (projected[item.building_code] ?? 0) + 1
   }
-  const pending_levels = (in_progress ? 1 : 0) + building_list.upgrade_queue.length
-  const room = details.maximum_building_levels - details.building_levels_used - pending_levels
-  const building_slots = Math.max(0, Math.min(
+  // Slice 074: pending Enceinte and Agrandissement levels take no room, they are outside the level cap.
+  const {
     room,
-    (in_progress ? 0 : 1) + Math.min(SYSTEM_QUEUED_AHEAD, BUILDING_UPGRADE_QUEUE_LIMIT - building_list.upgrade_queue.length),
-  ))
+    building_slots,
+    building_queue_slots,
+  } = cityBuildingCapacity({
+    maximum_building_levels: details.maximum_building_levels,
+    building_levels_used: details.building_levels_used,
+    running_code,
+    queued_codes: building_list.upgrade_queue.map(item => item.building_code),
+    queue_limit: BUILDING_UPGRADE_QUEUE_LIMIT,
+    queued_ahead: SYSTEM_QUEUED_AHEAD,
+  })
   const garrison = troopMap(ExchangeService.availableTroops({
     troops: troop_list.troops.filter(troop => troop.movement_id === null),
     reservations: [
@@ -250,6 +260,8 @@ async function loadCity({
     levels,
     projected,
     building_slots,
+    building_queue_slots,
+    room,
     building_levels_used: details.building_levels_used,
     maximum_building_levels: details.maximum_building_levels,
     stock: {

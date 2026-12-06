@@ -186,3 +186,7 @@ Field encounters credit military value with the post side as attacker and the mo
 ## Occupation, milice et révolte (slice 070)
 
 The militia is excluded from military value. The « destroyed with the capture » credit is removed: no settlement is captured any more. See [`070`](../070-occupation/spec.md).
+
+## Agrandissement de la ville (slice 074)
+
+The Agrandissement (`city_extension`) counts in the building value at its cumulative cost, like the Enceinte, with no code change: 10,000,000 at level 1. It raises the « Général » and « Économie » rankings, the city's militia (070) and, through the score, the pacing targets of system players. See [`074`](../074-city-extension/spec.md).

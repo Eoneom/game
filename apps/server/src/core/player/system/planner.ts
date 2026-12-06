@@ -1,3 +1,4 @@
+import { isOutsideLevelCap } from '#core/building/constant/level-cap'
 import { SYSTEM_MAX_ACTIONS_PER_TICK } from '#core/player/system/constants'
 import { canAfford } from '#core/player/system/goal/generator'
 import { gameHoursMs } from '#core/player/system/goal/roster'
@@ -73,6 +74,7 @@ function initialCapacities(state: AiState): Map<string, number> {
   const capacities = new Map<string, number>()
   for (const city of state.cities) {
     capacities.set(`building:${city.id}`, city.building_slots)
+    capacities.set(`building-queue:${city.id}`, city.building_queue_slots)
     capacities.set(`recruit:${city.id}`, city.recruit_slots)
     capacities.set(`defense:${city.id}`, city.defense.building ? 0 : 1)
     capacities.set(`bourse:${city.id}`, 1)
@@ -81,6 +83,17 @@ function initialCapacities(state: AiState): Map<string, number> {
   capacities.set('movement', Math.max(0, state.movement_limit - state.movement_used))
   capacities.set('instant', Infinity)
   return capacities
+}
+
+/**
+ * The capacity a step is checked against: an upgrade outside the level cap (Enceinte, Agrandissement, slice 074) only
+ * needs a free queue slot, every other building upgrade also needs room.
+ */
+function capacityKey(candidate: AiCandidateStep, queue_key: string): string {
+  const step = candidate.step
+  return candidate.queue.kind === 'building' && step.kind === 'upgrade' && isOutsideLevelCap(step.building)
+    ? `building-queue:${candidate.queue.city_id}`
+    : queue_key
 }
 
 function initialGarrisons(state: AiState): Map<string, AiTroops> {
@@ -185,7 +198,7 @@ export function planSystemPlayerSteps(
       if (identity && placed.has(identity)) {
         continue
       }
-      if ((capacities.get(queue_key) ?? 0) <= 0) {
+      if ((capacities.get(capacityKey(candidate, queue_key)) ?? 0) <= 0) {
         skipped.push({
           goal: goal.code,
           label: candidate.label,
@@ -251,6 +264,11 @@ export function planSystemPlayerSteps(
         garrisons.set(candidate.uses_troops.cell_id, garrison)
       }
       capacities.set(queue_key, (capacities.get(queue_key) ?? 0) - 1)
+      if (candidate.queue.kind === 'building') {
+        // Every building step takes a queue slot (slice 074).
+        const slots_key = `building-queue:${candidate.queue.city_id}`
+        capacities.set(slots_key, (capacities.get(slots_key) ?? 0) - 1)
+      }
       used_queues.add(queue_key)
       if (identity) {
         placed.add(identity)

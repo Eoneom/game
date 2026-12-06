@@ -10,6 +10,8 @@ export enum BuildingCode {
   COMMAND_CENTER = 'command_center',
   UNDERGROUND_SHELTER = 'underground_shelter',
   CITY_WALL = 'city_wall',
+  /** « Agrandissement » (slice 074): +50 to the city's building level cap per level, outside the cap itself. */
+  CITY_EXTENSION = 'city_extension',
   WATER_PURIFIER = 'water_purifier',
   TRADING_POST = 'trading_post',
   /** Relic rebuild, study and theft protection (slice 050). */

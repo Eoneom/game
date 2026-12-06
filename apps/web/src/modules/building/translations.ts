@@ -62,7 +62,13 @@ export const BuildingTranslations: Record<BuildingCode, BuildingTranslation> = {
   [BuildingCode.CITY_WALL]: {
     name: 'Enceinte',
     description: 'Un fossé sec, un talus de terre damée, puis un mur de ferraille soudée : portières de voitures, flancs de conteneurs, panneaux routiers arrachés aux autoroutes. Une ville qui veut durer commence par tracer sa limite. Sur le chemin de ronde, les guetteurs se relaient jour et nuit et connaissent chaque brèche colmatée par le nom de celui qui l\'a réparée. Derrière le mur, on peut dormir ; devant, c\'est le reste du monde.',
-    effect: 'Chaque niveau donne 20 points de défense et réduit le temps de fortification de 10%. Hors des 100 niveaux de bâtiments de la ville'
+    effect: 'Chaque niveau donne 20 points de défense et réduit le temps de fortification de 10%. Hors du plafond de niveaux de bâtiments de la ville'
+  },
+  // Slice 074.
+  [BuildingCode.CITY_EXTENSION]: {
+    name: 'Agrandissement',
+    description: 'Un jour, on démonte un pan du vieux mur et on le replante cinquante pas plus loin. Entre les deux, il n\'y a encore que des cordeaux tendus, des piquets et des tas de gravats que l\'on trie à la main. Puis les grues de fortune hissent les premiers conteneurs, les échafaudages de tuyaux montent, et une rue neuve sort de la poussière. Chaque fois que la ville repousse ses bords, il faut nourrir plus de bouches et garder plus de mur, mais personne ne veut revenir en arrière.',
+    effect: 'Chaque niveau ajoute 50 niveaux au plafond de niveaux de bâtiments de la ville. Hors de ce plafond. Niveau maximum 6'
   },
   [BuildingCode.WATER_PURIFIER]: {
     name: 'Purificateur d\'eau',
@@ -129,6 +135,7 @@ export const BuildingTranslations: Record<BuildingCode, BuildingTranslation> = {
 }
 
 export const BuildingFamilyLabels: Record<BuildingFamily, string> = {
+  [BuildingFamily.CITY]: 'Ville',
   [BuildingFamily.PRODUCTION]: 'Production',
   [BuildingFamily.STORAGE]: 'Stockage',
   [BuildingFamily.MILITARY]: 'Militaire',

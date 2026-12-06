@@ -404,4 +404,104 @@ describe('upgradeBuilding', () => {
 
     assert.ok(with_architecture.execute_at < without_architecture.execute_at)
   })
+  describe('Agrandissement (slice 074)', () => {
+    let extension_level: number
+
+    const entity = (code: BuildingCode, level: number) => BuildingEntity.create({
+      id: id(),
+      code,
+      level,
+      city_id: city.id
+    })
+
+    beforeEach(() => {
+      extension_level = 0
+      // The real cap: 150 + 50 per Agrandissement level, read from the city's row.
+      repository.building.list = vi.fn().mockImplementation(async ({ codes }: { codes?: BuildingCode[] }) =>
+        codes?.includes(BuildingCode.CITY_EXTENSION) ? [ entity(BuildingCode.CITY_EXTENSION, extension_level) ] : [])
+      repository.building.getTotalLevels = vi.fn().mockResolvedValue(150)
+      repository.technology.list = vi.fn().mockResolvedValue([
+        TechnologyEntity.create({
+          id: id(),
+          code: TechnologyCode.ARCHITECTURE,
+          player_id,
+          level: 8
+        })
+      ])
+      stock = testResourceStock({
+        cell_id: city_cell.id,
+        plastic: 20_000_000,
+        mushroom: 20_000_000,
+      })
+      repository.resource_stock.getByCellId = vi.fn().mockResolvedValue(stock)
+    })
+
+    it('starts in a full city, outside the level cap', async () => {
+      repository.building.get = vi.fn().mockResolvedValue(entity(BuildingCode.CITY_EXTENSION, 0))
+
+      await upgradeBuilding({
+        player_id,
+        city_id: city.id,
+        building_code: BuildingCode.CITY_EXTENSION
+      })
+
+      assert.strictEqual(scheduleBuildingUpgradeFinish.mock.calls.length, 1)
+      const [ updated ] = stockUpdateOne.mock.calls[0]
+      assert.strictEqual(updated.plastic, 15_000_000)
+      assert.strictEqual(updated.mushroom, 15_000_000)
+    })
+
+    it('refuses a building at 150 / 150, then starts it once the Agrandissement is level 1', async () => {
+      await assert.rejects(
+        () => upgradeBuilding({
+          player_id,
+          city_id: city.id,
+          building_code: BuildingCode.CLONING_FACTORY
+        }),
+        new RegExp(CityError.NOT_ENOUGH_SPACE)
+      )
+
+      extension_level = 1
+      await upgradeBuilding({
+        player_id,
+        city_id: city.id,
+        building_code: BuildingCode.CLONING_FACTORY
+      })
+      assert.strictEqual(scheduleBuildingUpgradeFinish.mock.calls.length, 1)
+    })
+
+    it('refuses level 7 with building:max-level-reached', async () => {
+      repository.building.get = vi.fn().mockResolvedValue(entity(BuildingCode.CITY_EXTENSION, 6))
+
+      await assert.rejects(
+        () => upgradeBuilding({
+          player_id,
+          city_id: city.id,
+          building_code: BuildingCode.CITY_EXTENSION
+        }),
+        new RegExp(BuildingError.MAX_LEVEL_REACHED)
+      )
+    })
+
+    it('refuses it below Architecture 8', async () => {
+      repository.building.get = vi.fn().mockResolvedValue(entity(BuildingCode.CITY_EXTENSION, 0))
+      repository.technology.list = vi.fn().mockResolvedValue([
+        TechnologyEntity.create({
+          id: id(),
+          code: TechnologyCode.ARCHITECTURE,
+          player_id,
+          level: 7
+        })
+      ])
+
+      await assert.rejects(
+        () => upgradeBuilding({
+          player_id,
+          city_id: city.id,
+          building_code: BuildingCode.CITY_EXTENSION
+        }),
+        new RegExp(RequirementError.TECHNOLOGY_NOT_FULFILLED)
+      )
+    })
+  })
 })

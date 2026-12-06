@@ -1,7 +1,7 @@
-import { BuildingCode } from '@eoneom/api-client'
+import { BuildingCode, isOutsideLevelCap } from '@eoneom/api-client'
 
-/** The Enceinte has its own layer (Défense tab) and is outside the city's building level cap (slice 029). */
-export const isLevelCappedBuilding = (code: BuildingCode): boolean => code !== BuildingCode.CITY_WALL
+/** The Enceinte (slice 029) and the Agrandissement (slice 074) are outside the city's building level cap. */
+export const isLevelCappedBuilding = (code: BuildingCode): boolean => !isOutsideLevelCap(code)
 
 /**
  * Buildings shown in the building list: the Enceinte is shown in the Défense tab instead, a guild building

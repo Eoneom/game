@@ -67,6 +67,16 @@ export const BuildingRequirement: Record<BuildingCode, RequirementValue> = {
       }
     ]
   },
+  // Slice 074: the Agrandissement.
+  [BuildingCode.CITY_EXTENSION]: {
+    buildings: [],
+    technologies: [
+      {
+        code: TechnologyCode.ARCHITECTURE,
+        level: 8
+      }
+    ]
+  },
   [BuildingCode.WATER_PURIFIER]: {
     buildings: [],
     technologies: [

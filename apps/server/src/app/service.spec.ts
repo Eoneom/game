@@ -68,14 +68,27 @@ describe('AppService', () => {
       cell_id: id()
     })
   
-    beforeEach(() => {
-      const repository = { city: { get: vi.fn().mockResolvedValue(city) } } as unknown as Repository
-      setRepositoryMock(repository)
+    const withExtension = (rows: { level: number }[]) => {
+      const list = vi.fn().mockResolvedValue(rows)
+      setRepositoryMock({
+        city: { get: vi.fn().mockResolvedValue(city) },
+        building: { list },
+      } as unknown as Repository)
+      return list
+    }
+
+    it('reads the Agrandissement level of the city (slice 074)', async () => {
+      const list = withExtension([ { level: 2 } ])
+      expect(await AppService.getCityMaximumBuildingLevels({ city_id })).toBe(250)
+      expect(list).toHaveBeenCalledWith({
+        city_id,
+        codes: [ BuildingCode.CITY_EXTENSION ],
+      })
     })
-  
-    it('delegates to CityService maximum building levels', async () => {
-      const result = await AppService.getCityMaximumBuildingLevels({ city_id })
-      expect(result).toBe(CityService.getMaximumBuildingLevels())
+
+    it('counts a missing Agrandissement row as level 0', async () => {
+      withExtension([])
+      expect(await AppService.getCityMaximumBuildingLevels({ city_id })).toBe(CityService.getMaximumBuildingLevels(0))
     })
   })
   

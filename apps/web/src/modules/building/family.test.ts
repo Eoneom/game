@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { BuildingCode } from '@eoneom/api-client'
 
 import { building_family, BuildingFamily, groupByBuildingFamily } from '#building/family'
-import { isBuildingListed } from '#building/layer'
+import { isBuildingListed, isLevelCappedBuilding } from '#building/layer'
 import { BuildingFamilyLabels } from '#building/translations'
 
 describe('building_family (043)', () => {
@@ -43,6 +43,7 @@ describe('building_family (043)', () => {
 
   it('has French labels for every family', () => {
     expect(BuildingFamilyLabels).toEqual({
+      [BuildingFamily.CITY]: 'Ville',
       [BuildingFamily.PRODUCTION]: 'Production',
       [BuildingFamily.STORAGE]: 'Stockage',
       [BuildingFamily.MILITARY]: 'Militaire',
@@ -52,6 +53,21 @@ describe('building_family (043)', () => {
 })
 
 describe('groupByBuildingFamily', () => {
+  it('shows the « Ville » family first, with the Agrandissement alone, never capped (slice 074)', () => {
+    expect(building_family[BuildingCode.CITY_EXTENSION]).toBe(BuildingFamily.CITY)
+    expect(Object.entries(building_family).filter(([ , family ]) => family === BuildingFamily.CITY).map(([ code ]) => code))
+      .toEqual([ BuildingCode.CITY_EXTENSION ])
+    expect(isBuildingListed({ code: BuildingCode.CITY_EXTENSION })).toBe(true)
+    expect(isLevelCappedBuilding(BuildingCode.CITY_EXTENSION)).toBe(false)
+    expect(isLevelCappedBuilding(BuildingCode.RECYCLING_PLANT)).toBe(true)
+    const groups = groupByBuildingFamily([
+      { code: BuildingCode.RECYCLING_PLANT },
+      { code: BuildingCode.RESEARCH_LAB },
+      { code: BuildingCode.CITY_EXTENSION },
+    ])
+    expect(groups.map(group => group.family)).toEqual([ BuildingFamily.CITY, BuildingFamily.PRODUCTION, BuildingFamily.SPECIAL ])
+  })
+
   it('groups in family order, keeps the server order and drops empty families and the Enceinte', () => {
     const groups = groupByBuildingFamily([
       { code: BuildingCode.RESEARCH_LAB },

@@ -184,7 +184,8 @@ export async function validateGuildParams({
   case GuildServiceCode.RAISE: {
     const city = await ownCity(raw.city_id)
     const building_code = text(raw.building_code) as BuildingCode
-    if (!Object.values(BuildingCode).includes(building_code) || GUILD_BUILDINGS[building_code]) {
+    // Slice 074: a raised Agrandissement level would add 50 levels to the cap for free.
+    if (!Object.values(BuildingCode).includes(building_code) || GUILD_BUILDINGS[building_code] || building_code === BuildingCode.CITY_EXTENSION) {
       return invalid()
     }
     const building = await repository.building.get({

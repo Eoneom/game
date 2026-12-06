@@ -74,7 +74,7 @@ Feature specs live under `specs/<slice>-<name>/spec.md`. Status reflects **imple
 | 071 | Nuages mobiles: storms and mists drift along a track, with their effects following the cloud | Implemented | [spec](./071-drifting-weather/spec.md) |
 | 072 | Performance et qualité: lighter gather pulse, job retention, indexes, logs, web code splitting, typecheck, lint and knip in CI | Implemented | [spec](./072-performance-and-quality/spec.md) |
 | 073 | Architecture hexagonale: handlers through app queries, read models in core, feature ports into app, Factory in app with a composition root, layer lint rules in CI | Implemented | [spec](./073-hexagonal-architecture/spec.md) |
-| 074 | Agrandissement de la ville: base building level cap 150, a structural construction outside the cap adds +50 per level (cost ×3 per level, max level 6) | Planned | [spec](./074-city-extension/spec.md) |
+| 074 | Agrandissement de la ville: base building level cap 150, a structural construction outside the cap adds +50 per level (cost ×3 per level, max level 6) | Implemented | [spec](./074-city-extension/spec.md) |
 
 **Merged slices** (stubs point to canonical spec): **003** → [002](./003-player-registration-signup/spec.md); **020** → [021](./020-system-player-observability/spec.md); **023** → [008](./023-technology-research-queue/spec.md).
 

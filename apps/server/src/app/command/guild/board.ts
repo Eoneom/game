@@ -459,6 +459,10 @@ export async function raiseBuilding({
   paid: boolean
 }): Promise<void> {
   const repository = Factory.getRepository()
+  // Slice 074: the Agrandissement is never raised, a raised level would add 50 levels to the cap for free.
+  if (building_code === BuildingCode.CITY_EXTENSION) {
+    throw new Error(GuildError.INVALID_PARAMS)
+  }
   if (raiser.guild_code !== GuildCode.BUILDERS) {
     throw new Error(GuildError.NOT_MEMBER)
   }
