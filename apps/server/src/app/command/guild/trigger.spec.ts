@@ -243,6 +243,8 @@ describe('guild completion triggers (slice 056 §3, §5)', () => {
       reveal: async (args: unknown) => {
         fog_reveals.push(args)
       },
+      // Slice 064: onward convoys plan their path with what the member knows; here, everything.
+      knownCells: async () => null,
     } as never)
   })
 

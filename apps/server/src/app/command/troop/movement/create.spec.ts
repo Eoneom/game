@@ -1,4 +1,5 @@
 import type { MockInstance } from 'vitest'
+import { MapKnowledge } from '#core/world/fog/knowledge'
 import { createTroopMovement } from '#app/command/troop/movement/create'
 import { Factory } from '#app/factory'
 import { AppService } from '#app/service'
@@ -164,6 +165,37 @@ describe('createTroopMovement', () => {
         path: encodePath(route_cells),
       }))
       expect(movementCreate.mock.calls[0][0].path).toBe('1,2:b3')
+    })
+
+    it('plans the path with the player\'s known cells, read once (slice 064)', async () => {
+      const known = MapKnowledge.fromIndices([ 5 ])
+      const knownCells = vi.spyOn(Factory.getFogPort(), 'knownCells').mockResolvedValue(known)
+      const plan = vi.fn().mockResolvedValue({
+        distance: 42_000,
+        cells: route_cells,
+        road_steps: 0,
+      })
+      Factory.setRoutePort({
+        plan,
+        isPassable: vi.fn().mockResolvedValue(true),
+        cumulativeCosts: vi.fn().mockResolvedValue([]),
+        reach: vi.fn(),
+      })
+
+      await callCreate([
+        {
+          code: TroopCode.EXPLORER,
+          count: 1,
+        },
+      ])
+
+      expect(knownCells).toHaveBeenCalledTimes(1)
+      expect(knownCells).toHaveBeenCalledWith(player_id)
+      expect(plan).toHaveBeenCalledWith({
+        origin,
+        destination,
+        known,
+      })
     })
 
     it('refuses a destination without any path: movement:unreachable', async () => {

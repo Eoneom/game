@@ -106,6 +106,7 @@ async function sendOnward({
   const route = await planMovementRoute({
     origin: inbound.destination,
     destination,
+    player_id: inbound.player_id,
   })
   const troop_codes = troops.map(troop => troop.code)
   const [

@@ -191,6 +191,7 @@ export async function layGuildRoad({
     const route = await planMovementRoute({
       origin,
       destination,
+      player_id,
     }).catch(() => {
       throw new Error(GuildError.INVALID_ROAD)
     })

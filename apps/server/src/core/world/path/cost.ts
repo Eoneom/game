@@ -6,6 +6,7 @@ import {
 } from '#core/world/constant/terrain'
 import {
   Feature,
+  FEATURE_BITS,
   hasFeature,
 } from '#core/world/value/feature'
 import type { Terrain } from '#core/world/value/terrain'
@@ -29,3 +30,12 @@ export const stepCostFactor = (terrain: Terrain, features: number): number | nul
   const crossing = hasFeature(features, Feature.RIVER) && !hasFeature(features, Feature.BRIDGE) && !hasFeature(features, Feature.DAM)
   return crossing ? base * RIVER_CROSSING_COST : base
 }
+
+/**
+ * Cost factor of a cell its traveller has not mapped (slice 064 « Paths under the fog »): the ground's own cost
+ * (terrain, river crossing) applies, while what would make the cell cheaper and that the fog hides (road, dry
+ * riverbed, bridge, dam) is ignored. A path never bends toward a road its player has not seen, and an unmapped cell is
+ * never cheaper than the same cell once mapped.
+ */
+export const unknownStepCostFactor = (terrain: Terrain, features: number): number | null =>
+  stepCostFactor(terrain, features & FEATURE_BITS[Feature.RIVER])

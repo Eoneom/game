@@ -243,6 +243,7 @@ export async function createCarriersReturnTrip({
   const route = await planMovementRoute({
     origin: attack_movement.destination,
     destination: attack_movement.origin,
+    player_id,
   })
   const {
     movement,

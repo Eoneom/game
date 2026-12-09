@@ -14,6 +14,7 @@ import { scaleGameDurationMs } from '#shared/game-time-scale'
 import { emptyExplorationRepositories } from '#app/test-support/exploration'
 import type { TerritoryPort } from '#app/port/territory'
 import { FactionCode } from '#core/faction/constant/code'
+import { MapKnowledge } from '#core/world/fog/knowledge'
 
 describe('TroopMovementEstimateQuery', () => {
   const origin = {
@@ -147,6 +148,39 @@ describe('TroopMovementEstimateQuery', () => {
         origin.y + 1,
       ],
     ])
+  })
+
+  it('plans the preview with the player\'s known cells, so its duration hides unmapped roads (slice 064)', async () => {
+    const known = MapKnowledge.fromIndices([ 3 ])
+    const knownCells = vi.spyOn(Factory.getFogPort(), 'knownCells').mockResolvedValue(known)
+    const plan = vi.fn().mockResolvedValue({
+      distance: 30_000,
+      cells: [
+        origin,
+        destination,
+      ],
+      road_steps: 0,
+    })
+    Factory.setRoutePort({
+      plan,
+      isPassable: vi.fn().mockResolvedValue(true),
+      cumulativeCosts: vi.fn().mockResolvedValue([]),
+      reach: vi.fn(),
+    })
+
+    await new TroopMovementEstimateQuery().run({
+      origin,
+      destination,
+      troop_codes: [ TroopCode.EXPLORER ],
+      player_id
+    })
+
+    expect(knownCells).toHaveBeenCalledWith(player_id)
+    expect(plan).toHaveBeenCalledWith({
+      origin,
+      destination,
+      known,
+    })
   })
 
   it('refuses an unreachable destination (slice 055)', async () => {

@@ -5,6 +5,7 @@ import {
   MEETING_REACH_CACHE_TTL_MS,
 } from '#core/troop/interception/constant'
 import { BASE_STEP } from '#core/world/constant/terrain'
+import { MapKnowledge } from '#core/world/fog/knowledge'
 import type { PathFinder } from '#core/world/path/finder'
 
 /** A path finder that records its calls; each `reach` answers a new map. */
@@ -47,7 +48,8 @@ describe('TerrainRoutePort', () => {
     })
     expect(path_finder.find).toHaveBeenCalledWith({
       origin,
-      destination
+      destination,
+      known: null,
     })
     expect(await port.cumulativeCosts([ origin, destination ])).toEqual([ 0, BASE_STEP ])
     expect(await port.isPassable(destination)).toBe(true)
@@ -76,6 +78,7 @@ describe('TerrainRoutePort', () => {
     expect(path_finder.reach).toHaveBeenCalledWith({
       origin,
       max_distance: 5 * BASE_STEP,
+      known: null,
     })
 
     await port.reach({
@@ -137,6 +140,68 @@ describe('TerrainRoutePort', () => {
     expect(path_finder.reach).toHaveBeenCalledTimes(MEETING_REACH_CACHE_SIZE + 1)
     await port.reach(at(2))
     expect(path_finder.reach).toHaveBeenCalledTimes(MEETING_REACH_CACHE_SIZE + 2)
+  })
+
+  it('plans with the traveller\'s known cells (slice 064)', async () => {
+    const path_finder = fakePathFinder()
+    bindPathFinder(path_finder)
+    const known = MapKnowledge.fromIndices([ 0 ])
+    const origin = {
+      x: 1,
+      y: 1
+    }
+    const destination = {
+      x: 2,
+      y: 1
+    }
+
+    await new TerrainRoutePort().plan({
+      origin,
+      destination,
+      known,
+    })
+    expect(path_finder.find).toHaveBeenCalledWith({
+      origin,
+      destination,
+      known,
+    })
+  })
+
+  it('keeps a reach per known map: the same cells share it, other cells do not (slice 064)', async () => {
+    const path_finder = fakePathFinder()
+    bindPathFinder(path_finder)
+    const port = new TerrainRoutePort()
+    const args = {
+      origin: {
+        x: 8,
+        y: 8
+      },
+      max_distance: BASE_STEP
+    }
+
+    const everything = await port.reach(args)
+    const first = await port.reach({
+      ...args,
+      known: MapKnowledge.fromIndices([ 1, 2 ]),
+    })
+    const same_cells = await port.reach({
+      ...args,
+      known: MapKnowledge.fromIndices([ 2, 1 ]),
+    })
+    const other_cells = await port.reach({
+      ...args,
+      known: MapKnowledge.fromIndices([ 3 ]),
+    })
+
+    expect(first).not.toBe(everything)
+    expect(same_cells).toBe(first)
+    expect(other_cells).not.toBe(first)
+    expect(path_finder.reach).toHaveBeenCalledTimes(3)
+    expect(path_finder.reach).toHaveBeenLastCalledWith({
+      origin: args.origin,
+      max_distance: 5 * BASE_STEP,
+      known: MapKnowledge.fromIndices([ 3 ]),
+    })
   })
 
   it('keeps one cache per path finder', async () => {

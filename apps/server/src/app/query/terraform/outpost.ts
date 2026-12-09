@@ -1,7 +1,10 @@
 import { Factory } from '#app/factory'
 import { terraformStationLevel } from '#app/command/terraform/shared'
 import { availableTroopsInCell } from '#app/command/terraform/work'
-import { planMovementRoute } from '#app/command/troop/movement/route'
+import {
+  loadPathKnowledge,
+  planMovementRoute,
+} from '#app/command/troop/movement/route'
 import {
   terraformCoefficient,
   terraformTierItem,
@@ -23,6 +26,7 @@ import { TroopCode } from '#core/troop/constant/code'
 import { TroopService } from '#core/troop/service'
 import type { CityEntity } from '#core/city/entity'
 import type { CellEntity } from '#core/world/cell/entity'
+import type { MapKnowledge } from '#core/world/fog/knowledge'
 import type {
   TerraformOutpostData,
   TerraformSourceCity,
@@ -34,10 +38,13 @@ async function sourceCity({
   player_id,
   city,
   outpost_cell,
+  known,
 }: {
   player_id: string
   city: CityEntity
   outpost_cell: CellEntity
+  /** The player's known cells (slice 064), read once for every source city. */
+  known: MapKnowledge | null
 }): Promise<TerraformSourceCity> {
   const repository = Factory.getRepository()
   const [
@@ -61,6 +68,8 @@ async function sourceCity({
   const distance = await planMovementRoute({
     origin: city_cell.coordinates,
     destination: outpost_cell.coordinates,
+    player_id,
+    known,
   }).then(route => route.distance, () => null)
 
   const tiers = {} as TerraformSourceCity['tiers']
@@ -149,10 +158,12 @@ export async function getOutpostTerraform({
     cell,
     work,
     cities,
+    known,
   ] = await Promise.all([
     repository.cell.getById(outpost.cell_id),
     repository.terraform.findWorkByOutpost(outpost_id),
     repository.city.list({ player_id }),
+    loadPathKnowledge(player_id),
   ])
 
   return {
@@ -175,6 +186,7 @@ export async function getOutpostTerraform({
       player_id,
       city,
       outpost_cell: cell,
+      known,
     }))),
   }
 }

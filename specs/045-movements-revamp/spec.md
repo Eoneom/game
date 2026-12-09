@@ -519,6 +519,8 @@ Movement list and details use `LocationLabel` (« Alpha (3, 4) » with a link); 
 
 New « Reconnaissance (N) » tab (« Avancer vers… », « Rentrer », « Prolonger »); the destination preview reads `unknown` (« Case inconnue ») and `seen_at` (« vu il y a 3 j »); a scout-only explore's summary says the scouts will stay 24 h. See [`064`](../064-fog-and-reconnaissance/spec.md).
 
+Since 2026-12-09 the estimate's path, duration and « dont 12 de route » use the player's known cells: a road on an Inconnu cell neither bends the drawn path nor shortens the ETA ([064 « Paths under the fog »](../064-fog-and-reconnaissance/spec.md#paths-under-the-fog-2026-12-09)).
+
 ## Territory (slice 065)
 
 The wizard disables `base` on an empty cell of another player's territory with « Territoire de [TAG] Joueur »; the summary of an `attack` or `spy` whose path crosses visible foreign land says only « Ce trajet traverse un territoire étranger ». See [`065`](../065-territory/spec.md).

@@ -8,7 +8,10 @@ import {
   type PlannedInterception,
   resolveInterceptTarget,
 } from '#app/command/troop/movement/intercept'
-import { planMovementRoute } from '#app/command/troop/movement/route'
+import {
+  loadPathKnowledge,
+  planMovementRoute,
+} from '#app/command/troop/movement/route'
 import { createTripHome } from '#app/command/troop/movement/shared'
 import {
   departureSpeed,
@@ -379,6 +382,8 @@ export async function redirectTroopMovement({
     const leg_started_at = at + scaleGameDurationMs(REDIRECT_REGROUP_MS)
     const strategy = combat_strategy ?? (action === movement.action ? movement.combat_strategy ?? undefined : undefined)
 
+    // Slice 064: the new path (and the meeting search) use what the player knows, read once.
+    const known = await loadPathKnowledge(player_id)
     let interception: PlannedInterception | null = null
     let destination = requested_destination ?? movement.destination
     if (action === MovementAction.INTERCEPT) {
@@ -398,6 +403,7 @@ export async function redirectTroopMovement({
         troop_codes,
         target,
         at: leg_started_at,
+        known,
       })
       if (!interception) {
         throw new Error(InterceptError.TOO_SLOW)
@@ -425,6 +431,8 @@ export async function redirectTroopMovement({
     const route = await planMovementRoute({
       origin: current,
       destination,
+      player_id,
+      known,
     })
     const going_home = action === MovementAction.BASE && await isOwnSettlement({
       player_id,

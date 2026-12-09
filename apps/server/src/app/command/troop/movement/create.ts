@@ -7,7 +7,10 @@ import {
   type PlannedInterception,
   resolveInterceptTarget,
 } from '#app/command/troop/movement/intercept'
-import { planMovementRoute } from '#app/command/troop/movement/route'
+import {
+  loadPathKnowledge,
+  planMovementRoute,
+} from '#app/command/troop/movement/route'
 import { validateMovementOrder } from '#app/command/troop/movement/validate'
 import {
   closePost,
@@ -110,6 +113,8 @@ export async function createTroopMovement({
     const job_queue = Factory.getJobQueue()
     const fog = Factory.getFogPort()
     const at = now()
+    // Slice 064: the path (and the meeting search) use what the player knows, read once.
+    const known = await loadPathKnowledge(player_id)
 
     // Slice 068 §6: an interception's destination is the meeting cell, computed here and never taken from the client.
     let interception: PlannedInterception | null = null
@@ -130,6 +135,7 @@ export async function createTroopMovement({
         troop_codes: move_troops.filter(troop => troop.count > 0).map(troop => troop.code),
         target,
         at,
+        known,
       })
       if (!interception) {
         throw new Error(InterceptError.TOO_SLOW)
@@ -277,6 +283,8 @@ export async function createTroopMovement({
     const route = await planMovementRoute({
       origin,
       destination,
+      player_id,
+      known,
     })
     const distance = route.distance
 

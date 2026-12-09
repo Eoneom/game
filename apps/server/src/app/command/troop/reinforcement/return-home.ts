@@ -77,6 +77,7 @@ async function sendHome({
   const route = await planMovementRoute({
     origin: host_cell.coordinates,
     destination,
+    player_id: owner_player_id,
   })
   const {
     movement,

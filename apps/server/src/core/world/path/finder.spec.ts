@@ -1,7 +1,14 @@
 import { WorldGenerator } from '#core/world/generation/generator'
 import { seededStream } from '#core/world/generation/random'
 import { PathFinder } from '#core/world/path/finder'
-import { stepCostFactor } from '#core/world/path/cost'
+import {
+  stepCostFactor,
+  unknownStepCostFactor,
+} from '#core/world/path/cost'
+import {
+  cellIndexOf,
+  MapKnowledge,
+} from '#core/world/fog/knowledge'
 import {
   featureFlags,
   Feature,
@@ -195,6 +202,8 @@ describe('PathFinder (slice 055 §4)', () => {
         }
       }
     }
+    // Slice 064: a traveller who knows the western half of the world, so the bitmap is read along the way.
+    const western = MapKnowledge.fromIndices(Array.from({ length: 400 * 400 }, (_, index) => index).filter(index => index % 400 < 200))
     const times: number[] = []
     for (let run = 0; run < 120; run += 1) {
       const origin = pick()
@@ -203,6 +212,7 @@ describe('PathFinder (slice 055 §4)', () => {
       const path = finder.find({
         origin,
         destination,
+        known: run % 2 === 0 ? null : western,
       })
       times.push(performance.now() - started)
       expect(path).not.toBeNull()
@@ -210,6 +220,131 @@ describe('PathFinder (slice 055 §4)', () => {
     times.sort((a, b) => a - b)
     expect(times[Math.floor(times.length * 0.95)]).toBeLessThan(30)
   }, 60_000)
+})
+
+describe('paths under the fog (slice 064)', () => {
+  const known = (cells: Coordinates[]) => MapKnowledge.fromIndices(cells.map(cellIndexOf))
+  const row = (y: number) => Array.from({ length: SIZE }, (_, index) => at(index + 1, y))
+  const roadWorld = (road: boolean) => world(set => {
+    for (let x = 1; x <= SIZE; x += 1) {
+      set(x, 10, Terrain.MARSH)
+      set(x, 12, Terrain.PLAIN, road ? [ Feature.ROAD ] : [])
+    }
+  })
+  const trip = {
+    origin: at(2, 10),
+    destination: at(18, 10),
+  }
+
+  it('costs an unknown cell its ground only: terrain and river crossing, no road, riverbed, bridge nor dam', () => {
+    expect(unknownStepCostFactor(Terrain.MOUNTAIN, featureFlags([ Feature.ROAD ]))).toBe(3)
+    expect(unknownStepCostFactor(Terrain.DESERT, featureFlags([ Feature.DRY_RIVERBED ]))).toBe(1.5)
+    expect(unknownStepCostFactor(Terrain.HILLS, featureFlags([ Feature.RIVER ]))).toBe(3)
+    expect(unknownStepCostFactor(Terrain.HILLS, featureFlags([
+      Feature.RIVER,
+      Feature.BRIDGE,
+      Feature.ROAD,
+    ]))).toBe(3)
+    expect(unknownStepCostFactor(Terrain.PLAIN, featureFlags([
+      Feature.RIVER,
+      Feature.DAM,
+    ]))).toBe(2)
+    expect(unknownStepCostFactor(Terrain.SEA, featureFlags([ Feature.ROAD ]))).toBeNull()
+  })
+
+  it('ignores a road its traveller has not mapped: same path cost as without the road, no road step', () => {
+    const without_road = roadWorld(false).find(trip)!
+    const hidden = roadWorld(true).find({
+      ...trip,
+      known: MapKnowledge.empty(),
+    })!
+
+    expect(hidden.road_steps).toBe(0)
+    expect(hidden.distance).toBe(without_road.distance)
+    expect(hidden.cells.some(cell => cell.y === 12)).toBe(false)
+  })
+
+  it('follows a road its traveller has mapped, as with full knowledge', () => {
+    const finder = roadWorld(true)
+    const everything = finder.find(trip)!
+    const mapped = finder.find({
+      ...trip,
+      known: known([
+        ...row(11),
+        ...row(12),
+      ]),
+    })!
+
+    expect(mapped.road_steps).toBeGreaterThan(10)
+    expect(mapped.distance).toBe(everything.distance)
+    expect(mapped.cells).toEqual(everything.cells)
+  })
+
+  it('counts only the road steps on mapped cells', () => {
+    const finder = world(set => {
+      for (let x = 1; x <= SIZE; x += 1) {
+        set(x, 5, Terrain.PLAIN, [ Feature.ROAD ])
+      }
+    })
+    const path = finder.find({
+      origin: at(1, 5),
+      destination: at(9, 5),
+      known: known(Array.from({ length: 4 }, (_, index) => at(index + 1, 5))),
+    })!
+
+    // The known road reaches (4, 5); the 5 steps beyond it are plain to the traveller.
+    expect(path.road_steps).toBe(3)
+    expect(path.distance).toBe(3 * 1250 + 5 * 2500)
+  })
+
+  it('pays the river crossing of an unknown bridge', () => {
+    const finder = world(set => {
+      for (let y = 1; y <= SIZE; y += 1) {
+        set(10, y, Terrain.PLAIN, [ Feature.RIVER ])
+      }
+      set(10, 5, Terrain.PLAIN, [
+        Feature.RIVER,
+        Feature.ROAD,
+        Feature.BRIDGE,
+      ])
+    })
+    expect(finder.find({
+      origin: at(9, 5),
+      destination: at(11, 5),
+      known: MapKnowledge.empty(),
+    })!.distance).toBe(2500 * 2 + 2500)
+  })
+
+  it('keeps impassable cells impassable, known or not', () => {
+    const finder = world(set => {
+      for (let x = 1; x <= SIZE; x += 1) {
+        set(x, 10, Terrain.SEA)
+      }
+    })
+    expect(finder.find({
+      origin: at(1, 1),
+      destination: at(1, 15),
+      known: MapKnowledge.empty(),
+    })).toBeNull()
+  })
+
+  it('reaches with the same costs: an unknown road costs its terrain', () => {
+    const finder = roadWorld(true)
+    const blind = finder.reach({
+      origin: at(1, 12),
+      max_distance: 4 * 2500,
+      known: MapKnowledge.empty(),
+    })
+    const sighted = finder.reach({
+      origin: at(1, 12),
+      max_distance: 4 * 2500,
+      known: known(row(12)),
+    })
+
+    expect(blind.get('5,12')).toBe(4 * 2500)
+    expect(blind.has('9,12')).toBe(false)
+    expect(sighted.get('9,12')).toBe(8 * 1250)
+  })
 })
 
 describe('PathFinder.reach (slice 058 AI radius)', () => {

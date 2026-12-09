@@ -115,6 +115,7 @@ export async function finishExchangeMovement({
     const route = await planMovementRoute({
       origin: movement.destination,
       destination: next_city.coordinates,
+      player_id,
     })
     const {
       movement: next_movement, arrive_at 

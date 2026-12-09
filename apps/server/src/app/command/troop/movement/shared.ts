@@ -85,6 +85,7 @@ export async function createTripHome({
   const route = await planMovementRoute({
     origin: from,
     destination: home,
+    player_id,
   })
   const distance = route.distance
 

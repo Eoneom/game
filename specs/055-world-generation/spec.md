@@ -386,3 +386,5 @@ Terrain coefficients never change: terraforming stores a bonus per resource in `
 ## Fog and reconnaissance (slice 064)
 
 `GET /world/terrain` is per viewer: Inconnu cells carry terrain index 255 (`unknown_index`), altitude 0 and no feature; `private, no-cache` with an ETag on the world key and the viewer's knowledge key (no more `?key` immutable cache). See [`064`](../064-fog-and-reconnaissance/spec.md).
+
+§4 step costs apply in full on cells the moving player knows; on Inconnu cells only the terrain and the river crossing count, without road, dry riverbed, bridge nor dam (2026-12-09, [064 « Paths under the fog »](../064-fog-and-reconnaissance/spec.md#paths-under-the-fog-2026-12-09)). System players and hordes plan with the whole map.

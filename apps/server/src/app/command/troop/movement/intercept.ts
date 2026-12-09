@@ -3,6 +3,7 @@ import {
   departureSpeed,
   durationOf,
 } from '#app/command/troop/movement/speed'
+import { loadPathKnowledge } from '#app/command/troop/movement/route'
 import { loadMovementTimeline } from '#app/command/troop/movement/timeline'
 import { isMovementVisibleTo } from '#app/query/world/sightings'
 import { CombatError } from '#core/combat/error'
@@ -20,6 +21,7 @@ import { MovementAction } from '#core/troop/constant/movement-action'
 import { TroopError } from '#core/troop/error'
 import type { MovementEntity } from '#core/troop/movement/entity'
 import type { MovementTimeline } from '#core/troop/movement/timeline'
+import type { MapKnowledge } from '#core/world/fog/knowledge'
 import { FIELD_POST_MAX_STAY_MS } from '#core/troop/post/constant'
 import type { Coordinates } from '#core/world/value/coordinates'
 
@@ -140,7 +142,8 @@ export interface PlannedInterception {
 /**
  * The meeting cell of an interception (§6.2), recomputed on every call: the target's timeline, the interceptor's
  * speed from `origin` (every modifier of a departure; storm and mist per candidate) and one bounded Dijkstra
- * (`RoutePort.reach`, cached). `null` when the interceptor is too slow.
+ * (`RoutePort.reach`, cached). `null` when the interceptor is too slow. The Dijkstra uses the interceptor's known
+ * cells (slice 064), as the path to the meeting cell will.
  */
 export async function planInterception({
   player_id,
@@ -148,13 +151,17 @@ export async function planInterception({
   troop_codes,
   target,
   at,
+  known,
 }: {
   player_id: string
   origin: Coordinates
   troop_codes: TroopCode[]
   target: MovementEntity
   at: number
+  /** The interceptor's known cells, when the caller has already read them. */
+  known?: MapKnowledge | null
 }): Promise<PlannedInterception | null> {
+  const known_cells = known !== undefined ? known : await loadPathKnowledge(player_id)
   const timeline = await loadMovementTimeline(target)
   const speed = await departureSpeed({
     player_id,
@@ -180,6 +187,7 @@ export async function planInterception({
     reach: max_distance => Factory.getRoutePort().reach({
       origin,
       max_distance,
+      known: known_cells,
     }),
     isFree: cell => !blocked.has(key(cell)),
     max_distance: INTERCEPT_MAX_DISTANCE,

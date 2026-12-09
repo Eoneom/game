@@ -3,7 +3,11 @@ import {
   DIAGONAL_FACTOR,
   MIN_STEP_COST,
 } from '#core/world/constant/terrain'
-import { stepCostFactor } from '#core/world/path/cost'
+import { WORLD_SIZE } from '#core/world/constant/size'
+import {
+  stepCostFactor,
+  unknownStepCostFactor,
+} from '#core/world/path/cost'
 import { CellHeap } from '#core/world/path/heap'
 import {
   hasFeature, Feature 
@@ -32,13 +36,21 @@ const DY = [
   -1,
 ]
 
+/**
+ * The cells a traveller knows (slice 064): bit `(y − 1) × 400 + (x − 1)` of the `MapKnowledge` bitmap. `null` means
+ * everything is known (system players, hordes, specs that do not test the fog).
+ */
+export interface KnownCells {
+  hasIndex(index: number): boolean
+}
+
 /** The fastest route of a movement (slice 055 §4). */
 interface FoundPath {
   /** Every cell crossed, origin and destination included. */
   cells: Coordinates[]
   /** Summed step costs in distance units: the movement distance. */
   distance: number
-  /** Steps whose destination cell has a road (« dont 12 de route »). */
+  /** Steps whose destination cell has a road the traveller knows (« dont 12 de route »). */
   road_steps: number
 }
 
@@ -47,10 +59,16 @@ interface FoundPath {
  * cell's cost is computed once; diagonal steps cost × 1.414 and are refused when both orthogonal neighbours are
  * impassable (no corner cutting). The heuristic (octile distance × `BASE_STEP` × 0.5, the road cost) never
  * overestimates, so the path is the fastest. Search buffers are reused between calls; the grid never changes.
+ *
+ * Slice 064: `find` and `reach` take the traveller's known cells. A cell they do not know costs its ground only
+ * (`unknownStepCostFactor`, precomputed too); the bitmap is read only on the few cells where the two costs differ.
+ * Passability is the same either way.
  */
 export class PathFinder {
   readonly size: number
   private readonly cost: Float32Array
+  /** Cost of each cell to a traveller who has not mapped it. */
+  private readonly unknown_cost: Float32Array
   private readonly road: Uint8Array
   private readonly component: Int32Array
   private readonly score: Float64Array
@@ -73,10 +91,13 @@ export class PathFinder {
     const total = size * size
     this.size = size
     this.cost = new Float32Array(total)
+    this.unknown_cost = new Float32Array(total)
     this.road = new Uint8Array(total)
     for (let index = 0; index < total; index += 1) {
       const factor = stepCostFactor(TERRAIN_IDS[terrain[index]], features[index])
+      const unknown_factor = unknownStepCostFactor(TERRAIN_IDS[terrain[index]], features[index])
       this.cost[index] = factor === null ? 0 : factor * BASE_STEP
+      this.unknown_cost[index] = unknown_factor === null ? 0 : unknown_factor * BASE_STEP
       this.road[index] = hasFeature(features[index], Feature.ROAD) ? 1 : 0
     }
     this.component = this.label()
@@ -95,6 +116,24 @@ export class PathFinder {
       return -1
     }
     return (y - 1) * this.size + (x - 1)
+  }
+
+  /** Whether the traveller knows the cell of grid index `index` (the bitmap is indexed on the 400-wide world). */
+  private knows(index: number, known: KnownCells | null): boolean {
+    if (known === null) {
+      return true
+    }
+    const world_index = this.size === WORLD_SIZE ? index : Math.floor(index / this.size) * WORLD_SIZE + (index % this.size)
+    return known.hasIndex(world_index)
+  }
+
+  /** Cost of stepping onto `index` for this traveller: the full cost where they know the cell or nothing differs. */
+  private stepCost(index: number, known: KnownCells | null): number {
+    const cost = this.cost[index]
+    if (known === null || cost === this.unknown_cost[index]) {
+      return cost
+    }
+    return this.knows(index, known) ? cost : this.unknown_cost[index]
   }
 
   isPassable(coordinates: Coordinates): boolean {
@@ -157,14 +196,16 @@ export class PathFinder {
 
   /**
    * Dijkstra from `origin` bounded by `max_distance` (slice 058): the path distance of every passable cell within it,
-   * keyed `x,y`, origin included at 0. Same step rule and costs as `find`.
+   * keyed `x,y`, origin included at 0. Same step rule and costs as `find`, for the same known cells.
    */
   reach({
     origin,
     max_distance,
+    known = null,
   }: {
     origin: Coordinates
     max_distance: number
+    known?: KnownCells | null
   }): Map<string, number> {
     const reached = new Map<string, number>()
     const start = this.indexOf(origin)
@@ -199,7 +240,7 @@ export class PathFinder {
         if (this.closed[next] === generation || !this.canStep(index, direction, next)) {
           continue
         }
-        const tentative = score + this.cost[next] * (direction % 2 === 1 ? DIAGONAL_FACTOR : 1)
+        const tentative = score + this.stepCost(next, known) * (direction % 2 === 1 ? DIAGONAL_FACTOR : 1)
         if (tentative > max_distance) {
           continue
         }
@@ -214,8 +255,10 @@ export class PathFinder {
   }
 
   /**
-   * Summed step costs along `cells` (slice 065 §4), the same costs as `find`: `0` at the first cell, then each step
-   * adds the destination cell's cost (× 1.414 on a diagonal). Cells off the grid or impassable add nothing.
+   * Summed step costs along `cells` (slice 065 §4), the costs of `find` with everything known: `0` at the first cell,
+   * then each step adds the destination cell's cost (× 1.414 on a diagonal). Cells off the grid or impassable add
+   * nothing. It spreads a stored path's duration over its cells, so it does not depend on knowledge that changes while
+   * the movement travels (slice 064 « Paths under the fog »).
    */
   cumulativeCosts(cells: readonly Coordinates[]): number[] {
     const costs: number[] = []
@@ -231,13 +274,18 @@ export class PathFinder {
     return costs
   }
 
-  /** The fastest path, or `null` when the destination is impassable or cut off from the origin. */
+  /**
+   * The fastest path for a traveller who knows `known`, or `null` when the destination is impassable or cut off from
+   * the origin.
+   */
   find({
     origin,
     destination,
+    known = null,
   }: {
     origin: Coordinates
     destination: Coordinates
+    known?: KnownCells | null
   }): FoundPath | null {
     const start = this.indexOf(origin)
     const goal = this.indexOf(destination)
@@ -294,7 +342,7 @@ export class PathFinder {
         if (this.closed[next] === generation || !this.canStep(index, direction, next)) {
           continue
         }
-        const tentative = score + this.cost[next] * (direction % 2 === 1 ? DIAGONAL_FACTOR : 1)
+        const tentative = score + this.stepCost(next, known) * (direction % 2 === 1 ? DIAGONAL_FACTOR : 1)
         if (this.stamp[next] !== generation || tentative < this.score[next]) {
           this.stamp[next] = generation
           this.score[next] = tentative
@@ -313,7 +361,9 @@ export class PathFinder {
     indices.reverse()
     let road_steps = 0
     for (let step = 1; step < indices.length; step += 1) {
-      road_steps += this.road[indices[step]]
+      if (this.road[indices[step]] === 1 && this.knows(indices[step], known)) {
+        road_steps += 1
+      }
     }
     return {
       cells: indices.map(index => ({

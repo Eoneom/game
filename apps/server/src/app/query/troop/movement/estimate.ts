@@ -7,7 +7,10 @@ import { TroopCount } from '#core/troop/type'
 import { TroopService } from '#core/troop/service'
 import { CellEntity } from '#core/world/cell/entity'
 import { Coordinates } from '#core/world/value/coordinates'
-import { planMovementRoute } from '#app/command/troop/movement/route'
+import {
+  loadPathKnowledge,
+  planMovementRoute,
+} from '#app/command/troop/movement/route'
 import {
   decodePath,
   pathWaypoints,
@@ -125,6 +128,8 @@ export class TroopMovementEstimateQuery extends GenericQuery<TroopMovementEstima
       origin = (await loadMovementTimeline(movement)).positionAt(at).cell
       regroup_ms = scaleGameDurationMs(REDIRECT_REGROUP_MS)
     }
+    // Slice 064: the preview plans with what the player knows, as the movement will (no hidden road in the ETA).
+    const known = await loadPathKnowledge(player_id)
     let meeting: { meet_at: number } | null = null
     let destination = requested_destination
     if (action === MovementAction.INTERCEPT) {
@@ -139,6 +144,7 @@ export class TroopMovementEstimateQuery extends GenericQuery<TroopMovementEstima
         troop_codes,
         target,
         at: at + regroup_ms,
+        known,
       })
       if (!planned) {
         return this.tooSlow(origin)
@@ -156,6 +162,8 @@ export class TroopMovementEstimateQuery extends GenericQuery<TroopMovementEstima
     const route = await planMovementRoute({
       origin,
       destination,
+      player_id,
+      known,
     })
     const distance = route.distance
 

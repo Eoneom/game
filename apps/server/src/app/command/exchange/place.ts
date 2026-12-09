@@ -561,6 +561,7 @@ async function sendConvoy({
   const route = await planMovementRoute({
     origin: from.coordinates,
     destination: to.coordinates,
+    player_id: from.order.player_id,
   })
 
   const {

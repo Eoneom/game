@@ -12,6 +12,7 @@ import { TroopCode } from '#core/troop/constant/code'
 import { MovementAction } from '#core/troop/constant/movement-action'
 import { InterceptError } from '#core/troop/interception/error'
 import { REDIRECT_REGROUP_MS } from '#core/troop/post/constant'
+import { MapKnowledge } from '#core/world/fog/knowledge'
 import { scaleGameDurationMs } from '#shared/game-time-scale'
 
 const T0 = 1_000_000
@@ -176,6 +177,31 @@ describe('movement estimate for redirections and interceptions (slice 068 §5, �
         interception.coordinates.x,
         interception.coordinates.y,
       ])
+    })
+
+    it('searches the meeting cell and plans the path with the interceptor\'s known cells, read once (slice 064)', async () => {
+      prey(28 * HOUR)
+      const known = MapKnowledge.fromIndices([ 7 ])
+      const knownCells = vi.spyOn(Factory.getFogPort(), 'knownCells').mockResolvedValue(known)
+      const reach = vi.spyOn(Factory.getRoutePort(), 'reach')
+      const plan = vi.spyOn(Factory.getRoutePort(), 'plan')
+
+      const estimate = await query.run({
+        player_id: 'me',
+        origin: {
+          x: 20,
+          y: 16,
+        },
+        action: MovementAction.INTERCEPT,
+        target_movement_id: 'prey',
+        troop_codes: [ TroopCode.LEGIONNAIRE ],
+      })
+
+      expect(estimate.interception).not.toBeNull()
+      expect(knownCells).toHaveBeenCalledTimes(1)
+      expect(knownCells).toHaveBeenCalledWith('me')
+      expect(reach).toHaveBeenCalledWith(expect.objectContaining({ known }))
+      expect(plan).toHaveBeenCalledWith(expect.objectContaining({ known }))
     })
 
     it('answers « too_slow » when no cell ahead can be reached in time', async () => {

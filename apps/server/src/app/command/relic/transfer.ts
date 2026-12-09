@@ -69,6 +69,7 @@ export async function transferRelic({
     const route = await planMovementRoute({
       origin: from_cell.coordinates,
       destination: to_cell.coordinates,
+      player_id,
     })
     const arrive_at = at + RelicService.transferDurationMs(route.distance)
     await clearCopyActivity(copy)

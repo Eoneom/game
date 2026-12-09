@@ -81,6 +81,7 @@ export async function abandonOutpost({
       const route = await planMovementRoute({
         origin: cell.coordinates,
         destination: home.coordinates,
+        player_id,
       })
       const [
         propulsion_level,
