@@ -67,6 +67,13 @@ yarn web:test            # web tests
 yarn typecheck           # tsc --noEmit for server, web and api-client
 yarn lint                # ESLint (flat config at the root)
 yarn knip                # unused files, dependencies and exports (knip.jsonc)
+yarn verify              # the whole « done » chain, steps in parallel, compact summary (logs in a temp folder)
+yarn verify:changed [base] # inner loop: tests related to the changed files, typecheck, ESLint on them (base: HEAD)
+yarn db:roundtrip [NNNNN] # a migration up, down, up on a throwaway postgres:16 with synthetic data, timed
+yarn content:guard       # denylisted terms (~/.config/eoneom/denylist.txt) in changes and unpushed commits
+scripts/new-migrations.sh [base]   # migration files added since base (origin/main): a production backup is due
+scripts/watch-deploy.sh [sha]      # watch the deploy run of a pushed commit, then the live readiness
+scripts/integrate-worktree.sh <path> # apply an agent worktree's changes here, auto-resolving doc conflicts
 ```
 
 - **Local Postgres**: `docker compose -f containers/docker-compose.yml up -d`, then `yarn workspace @eoneom/server db:migrate`.
@@ -86,6 +93,7 @@ yarn knip                # unused files, dependencies and exports (knip.jsonc)
 
 - **Never name or compare to other games**, anywhere: specs, docs, UI text, comments, commits.
 - **Never write real player names** (players of the live alpha) in specs, docs or tests: the repository is public. Use generic examples.
+  - A project hook (`.claude/hooks/block-denylisted-content.mjs`) runs `scripts/content-guard.mjs` before every `git commit` and `git push`: it refuses terms of the private denylist (`~/.config/eoneom/denylist.txt`, never in the repository) in the working tree, the unpushed commits and the commit message.
 - **UI text is French.** Code, specs and docs are in English, except quoted UI copy (« … »).
 - The owner writes in French: answer in French.
 

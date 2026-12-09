@@ -25,3 +25,6 @@ logs/
 
 # Claude Code worktrees of parallel sessions
 .claude/worktrees/
+
+# Local, never committed: drafts of production scripts (moved out of the repository by the owner)
+local-only/

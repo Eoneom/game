@@ -9,6 +9,10 @@
   "scripts": {
     "build": "yarn client:build && yarn server:build && yarn web:build",
     "dev": "yarn client:build && yarn server:build && concurrently -k -n server,web -c blue,green \"yarn server:start\" \"yarn web:start\"",
+    "verify": "node scripts/verify.mjs",
+    "verify:changed": "node scripts/verify.mjs --changed",
+    "db:roundtrip": "bash scripts/migration-roundtrip.sh",
+    "content:guard": "node scripts/content-guard.mjs",
     "server:build": "yarn workspace @eoneom/server build",
     "server:start": "yarn workspace @eoneom/server start",
     "server:test": "yarn workspace @eoneom/server test",

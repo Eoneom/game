@@ -28,8 +28,8 @@ The argument names the slice, for example `070` or `072 push 3`.
   - New screens are `*.lazy.tsx` routes.
   - UI text is French.
 - **Migration**, when needed: the next free number. Follow `CLAUDE.md` § « Database migrations ».
-  - Test it up, down, up on a scratch copy (`eoneom_scratch<NNN>`), migrated first to the version production runs.
-  - Time each step, then drop the copy.
+  - Test it with `yarn db:roundtrip`: up, down, up on a throwaway `postgres:16`, seeded with synthetic data larger than the live alpha at the level before it, each step timed. It fails on any error and warns when down does not restore the schema or the row counts; report its timings.
+  - When the migration backfills a new building or technology code for every city or player, add the code to `seed_code_since` in `scripts/lib/roundtrip-seed.sql`.
 - **Tests:** cover every case of the spec's « Testing » table, following existing patterns. Behaviour changes need a test that fails without the change.
 - **Content rules:** no names of other games, no real player names (the repository is public).
 
@@ -46,16 +46,9 @@ The argument names the slice, for example `070` or `072 push 3`.
 
 ## 4. Verify
 
-All of these must pass:
-
-```bash
-yarn client:build && yarn build
-CI=true yarn server:test
-yarn web:test
-yarn typecheck
-yarn lint
-yarn knip
-```
+- **While coding:** `yarn verify:changed` runs the tests related to the changed files, the typecheck, ESLint on the changed files and the content guard (~10–25 s).
+- **At the end:** `yarn verify` must pass: install, API client build, builds with the web bundle budget, server and web tests with their coverage thresholds, typecheck, lint, knip, the content guard and `specs:check` (~75 s). It prints one line per step, the test counts, coverage, the landing-page size and the failing tests or first errors, with the log paths.
+- In a worktree under `.claude/`, knip falsely reports `apps/server/src/adapter/database/migrate-cli.ts` as unused; `yarn verify` tolerates exactly that finding there.
 
 ## 5. Don't
 

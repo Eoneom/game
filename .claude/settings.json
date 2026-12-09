@@ -10,6 +10,12 @@
             "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/block-env-commit.mjs\"",
             "timeout": 10,
             "statusMessage": "Vérification .env"
+          },
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/block-denylisted-content.mjs\"",
+            "timeout": 30,
+            "statusMessage": "Vérification du contenu public"
           }
         ]
       }
