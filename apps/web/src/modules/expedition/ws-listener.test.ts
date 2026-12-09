@@ -16,7 +16,10 @@ vi.mock('#ui/radio/store', () => ({ pushRadio: mocks.pushRadio }))
 vi.mock('#ui/shell/completion', () => ({ burstOnDock: mocks.burstOnDock }))
 vi.mock('#journal/appearance', () => ({ announceJournal: mocks.announceJournal }))
 vi.mock('#expedition/hooks', () => ({ expeditionKeys: { journal: [ 'journal' ], sites: [ 'world', 'sites' ], pending: [ 'expedition', 'pending' ] } }))
-vi.mock('#troop/hooks', () => ({ troopKeys: { movements: [ 'movements' ] } }))
+vi.mock('#troop/hooks', () => ({
+  troopKeys: { movements: [ 'movements' ] },
+  invalidateMovementDetails: (client: { invalidateQueries: (filters: { queryKey: unknown[] }) => void }) => client.invalidateQueries({ queryKey: [ 'movement' ] }),
+}))
 vi.mock('#communication/report/hooks', () => ({ reportKeys: { unreadCount: [ 'reports' ] } }))
 vi.mock('#map/hooks', () => ({ mapKeys: { exploration: [ 'exploration' ] } }))
 

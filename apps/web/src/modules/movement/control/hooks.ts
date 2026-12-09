@@ -1,9 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import type {
-  CombatStrategy,
-  Coordinates,
-  MovementAction,
-  Stance,
+import {
+  type CombatStrategy,
+  type Coordinates,
+  type MovementAction,
+  type Stance,
+  TroopError,
 } from '@eoneom/api-client'
 
 import { client } from '#helpers/api'
@@ -23,7 +24,16 @@ class DetailedError extends Error {
   }
 }
 
-const radioDetailedError = (err: Error): void => {
+/** A halt or a new order sent as the movement arrives: the server no longer has it under way. */
+const MOVEMENT_ARRIVED = 'Trop tard : ce mouvement est déjà arrivé.'
+
+/** A refused halt or redirection on the radio; too late, the movement also leaves the lists and its detail. */
+const reportControlError = (err: Error, refresh: () => void): void => {
+  if (err.message === TroopError.MOVEMENT_NOT_FOUND) {
+    refresh()
+    radioError(MOVEMENT_ARRIVED)
+    return
+  }
   radioError(translateErrorWithDetail(err.message, err instanceof DetailedError ? err.detail : undefined))
 }
 
@@ -57,7 +67,7 @@ export const useHaltMovement = () => {
         ? `Vos troupes font halte en ${formatCoordinates(data.coordinates)}.`
         : `Vos troupes rejoignent la garnison en ${formatCoordinates(data.coordinates)}.`)
     },
-    onError: radioDetailedError,
+    onError: (err: Error, { movement_id }) => reportControlError(err, () => invalidate(movement_id)),
   })
 }
 
@@ -84,6 +94,6 @@ export const useRedirectMovement = () => {
       invalidate(movement_id)
       radioInfo('Nouvel ordre transmis : vos troupes se regroupent puis repartent.')
     },
-    onError: radioDetailedError,
+    onError: (err: Error, { movement_id }) => reportControlError(err, () => invalidate(movement_id)),
   })
 }

@@ -446,6 +446,27 @@ describe('MovementSendWizard: halt and interception (slice 068)', () => {
     expect(mutate).not.toHaveBeenCalled()
   })
 
+  it('says the movement has ended instead of turning « Modifier » into a new send', async () => {
+    queryClient.setQueryData(troopKeys.movement('m1'), null)
+    const onCancel = vi.fn()
+    render(wrap(
+      <MovementSendWizard
+        origin={{ kind: 'city', id: 'c1' }}
+        state={parseMovementSendSearch({ step: 'recap', ...ENEMY, action: MovementAction.ATTACK, redirect: 'm1' })}
+        onStateChange={vi.fn()}
+        onSent={vi.fn()}
+        onCancel={onCancel}
+      />
+    ))
+
+    expect(screen.getByText('Ce mouvement est terminé : il ne peut plus être modifié.')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Envoyer des troupes' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Envoyer' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Annuler' }))
+    expect(onCancel).toHaveBeenCalled()
+    expect(mutate).not.toHaveBeenCalled()
+  })
+
   it('intercepts without a destination step, showing the meeting', async () => {
     seed()
     estimate = {

@@ -9,7 +9,7 @@ import { translateError } from '#helpers/error-translations'
 import { formatGameTime } from '#ui/game-time'
 import { wsClient } from '#helpers/websocket'
 import { queryClient } from '#helpers/query-client'
-import { troopKeys } from '#troop/hooks'
+import { invalidateMovementDetails, troopKeys } from '#troop/hooks'
 import { cityKeys } from '#city/hooks'
 import { outpostKeys } from '#outpost/hooks'
 import { reportKeys } from '#communication/report/hooks'
@@ -44,7 +44,7 @@ const incomingLink = (movement_id: string) => {
 export function registerTroopWsListeners(): void {
   wsClient.on(AppEvent.TroopMovementFinished, () => {
     queryClient.invalidateQueries({ queryKey: troopKeys.movements })
-    queryClient.invalidateQueries({ queryKey: [ 'movement' ] })
+    invalidateMovementDetails(queryClient)
     queryClient.invalidateQueries({ queryKey: reportKeys.unreadCount })
     queryClient.invalidateQueries({ queryKey: activityKeys.all })
     // Map (slice 044): explore / spy successes explore cells, spy reports feed the targets, settlements may change.
@@ -57,7 +57,7 @@ export function registerTroopWsListeners(): void {
 
   wsClient.on(AppEvent.BattleFinished, () => {
     queryClient.invalidateQueries({ queryKey: troopKeys.movements })
-    queryClient.invalidateQueries({ queryKey: [ 'movement' ] })
+    invalidateMovementDetails(queryClient)
     queryClient.invalidateQueries({ queryKey: [ 'troops' ] })
     queryClient.invalidateQueries({ queryKey: reportKeys.unreadCount })
     queryClient.invalidateQueries({ queryKey: [ 'reports' ] })

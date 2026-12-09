@@ -4,6 +4,7 @@ import { AttackMode, CombatStrategy, Coordinates, MovementAction, OutpostType, T
 
 import { Button } from '#ui/button'
 import { LayoutPage } from '#ui/layout/page'
+import { EmptyState } from '#ui/state'
 import { formatCoordinates } from '#helpers/coordinates'
 import { useNow } from '#hook/now'
 import { useGetCity } from '#city/hooks'
@@ -111,6 +112,8 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
   // destination step.
   const redirectQuery = useGetMovement(state.redirect)
   const redirected = state.redirect ? redirectQuery.data : undefined
+  // The movement ended (arrival, halt, battle over) before the new order: nothing left to modify.
+  const redirectEnded = Boolean(state.redirect) && redirectQuery.data === null
   const { data: posts } = usePosts()
   const fromPost = state.post ? posts?.find(post => post.id === state.post) : undefined
   const interception = isInterception(state)
@@ -181,7 +184,7 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
       water: city?.water ?? 0,
     }
 
-  const estimateQuery = useMovementEstimate(originCoordinates && (destination || interception) && troops.length
+  const estimateQuery = useMovementEstimate(!redirectEnded && originCoordinates && (destination || interception) && troops.length
     ? {
       origin: originCoordinates,
       destination: destination ?? undefined,
@@ -237,7 +240,7 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
     step = 'ordre'
   }
   useEffect(() => {
-    if (state.step && state.step !== step) {
+    if (!redirectEnded && state.step && state.step !== step) {
       onStateChange({ ...state, step }, { push: false })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- corrects the step only when the step or its correction changes.
@@ -335,7 +338,15 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
     ? Boolean(destination) && Boolean(destinationInfo) && (!local || allowLocal)
     : step === 'ordre' ? blockers.length === 0 : false
 
-  const content = (
+  const content = redirectEnded ? (
+    <div className="space-y-4">
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="m-0 text-title text-amber">{'Modifier l\'ordre'}</h1>
+        <Button variant="ghost" onClick={onCancel}>Annuler</Button>
+      </header>
+      <EmptyState>Ce mouvement est terminé : il ne peut plus être modifié.</EmptyState>
+    </div>
+  ) : (
     <div className="space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="m-0 text-title text-amber">{title}</h1>
@@ -485,7 +496,7 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
   )
 
   // Step 3 is the full summary (order line, troops, cargo, strategy, arrival, movement cap): no side recap there.
-  const recap = step === 'recap' ? null : (
+  const recap = step === 'recap' || redirectEnded ? null : (
     <MovementSendRecapPanel
       originLabel={originLabel}
       destination={destination}

@@ -216,7 +216,10 @@ export const MovementPage: React.FC<MovementPageProps> = ({ cityId, outpostId, s
         ? <IncomingMovementDetails movement={selectedIncoming} />
         : movement
           ? <MovementDetails movementId={movementId ?? ''} movement={movement} showMapButton />
-          : <LayoutDetailsEmpty>Sélectionnez un mouvement pour voir son détail.</LayoutDetailsEmpty>
+          : movement === null
+            // Arrived, halted or its battle over while it was open: the server no longer knows it.
+            ? <LayoutDetailsEmpty>Ce mouvement est terminé.</LayoutDetailsEmpty>
+            : <LayoutDetailsEmpty>Sélectionnez un mouvement pour voir son détail.</LayoutDetailsEmpty>
   const detailTitle = routeForm ? (editedRoute ? 'Modifier la route' : 'Nouvelle route') : selectedRoute ? 'Route' : 'Mouvement'
 
   const tabRows = tab === 'entrants' ? incoming : tab === 'routes' ? routes : tab === 'terrain' ? posts : tab === 'occupations' ? occupations : ownRows(tab)

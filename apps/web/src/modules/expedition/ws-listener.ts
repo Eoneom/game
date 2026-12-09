@@ -9,7 +9,7 @@ import { formatCoordinates } from '#helpers/coordinates'
 import { wsClient } from '#helpers/websocket'
 import { queryClient } from '#helpers/query-client'
 import { expeditionKeys } from '#expedition/hooks'
-import { troopKeys } from '#troop/hooks'
+import { invalidateMovementDetails, troopKeys } from '#troop/hooks'
 import { reportKeys } from '#communication/report/hooks'
 import { mapKeys } from '#map/hooks'
 import { pushRadio } from '#ui/radio/store'
@@ -48,7 +48,7 @@ export function registerExpeditionWsListeners(): void {
     queryClient.invalidateQueries({ queryKey: expeditionKeys.sites })
     queryClient.invalidateQueries({ queryKey: [ 'expedition', 'event' ] })
     queryClient.invalidateQueries({ queryKey: troopKeys.movements })
-    queryClient.invalidateQueries({ queryKey: [ 'movement' ] })
+    invalidateMovementDetails(queryClient)
     queryClient.invalidateQueries({ queryKey: reportKeys.unreadCount })
     queryClient.invalidateQueries({ queryKey: mapKeys.exploration })
   })

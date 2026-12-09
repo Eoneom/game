@@ -6,7 +6,7 @@ import { client } from '#helpers/api'
 import { isError } from '#helpers/assertion'
 import { translateError } from '#helpers/error-translations'
 import { useAuth } from '#auth/context'
-import { troopKeys } from '#troop/hooks'
+import { invalidateMovementDetails, troopKeys } from '#troop/hooks'
 
 /** Query keys of slice 049: sites, site events and the Journal. */
 export const expeditionKeys = {
@@ -80,7 +80,7 @@ export const useChooseExpeditionChoice = (siteEventId: string) => {
       queryClient.invalidateQueries({ queryKey: expeditionKeys.sites })
       queryClient.invalidateQueries({ queryKey: expeditionKeys.journal })
       queryClient.invalidateQueries({ queryKey: troopKeys.movements })
-      queryClient.invalidateQueries({ queryKey: [ 'movement' ] })
+      invalidateMovementDetails(queryClient)
     },
     onError: (error: Error) => {
       radioError(translateError(error.message))

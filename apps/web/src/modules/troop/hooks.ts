@@ -1,6 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { radioError, radioInfo } from '#ui/radio/store'
-import { CombatStrategy, Coordinates, MovementAction, Resource, Stance, TroopCode, TroopListDataResponse } from '@eoneom/api-client'
+import { CombatStrategy, Coordinates, MovementAction, Resource, Stance, TroopCode, TroopError, TroopListDataResponse } from '@eoneom/api-client'
 
 import { client } from '#helpers/api'
 import { isError } from '#helpers/assertion'
@@ -206,6 +206,11 @@ export const useListMovements = ({ refetchInterval }: MovementListOptions = {}) 
   })
 }
 
+/**
+ * One own movement, or `null` once it has ended: the server answers `troop:movement:not-found` after an arrival, a
+ * halt or the end of its battle (slice 010), which is not an error for a screen that was showing it. An ended movement
+ * does not come back, so it is not read again on a remount or a focus.
+ */
 export const useGetMovement = (movementId: string | null | undefined) => {
   const { token } = useAuth()
 
@@ -214,11 +219,26 @@ export const useGetMovement = (movementId: string | null | undefined) => {
     queryFn: async () => {
       if (!token || !movementId) throw new Error('no token')
       const res = await client.troop.getMovement(token, { movement_id: movementId })
-      if (isError(res)) throw new Error(res.error_code)
+      if (isError(res)) {
+        if (res.error_code === TroopError.MOVEMENT_NOT_FOUND) return null
+        throw new Error(res.error_code)
+      }
       if (!res.data) throw new Error('no data')
       return res.data
     },
+    staleTime: query => query.state.data === null ? Infinity : 0,
     enabled: !!token && !!movementId,
+  })
+}
+
+/**
+ * After an arrival, a battle or an expedition choice: refreshes every movement shown in detail, except the ones
+ * already known to have ended (`null`), which would only answer `troop:movement:not-found` again.
+ */
+export const invalidateMovementDetails = (queryClient: QueryClient): void => {
+  void queryClient.invalidateQueries({
+    queryKey: [ 'movement' ],
+    predicate: query => query.queryKey.length === 2 && query.state.data !== null,
   })
 }
 

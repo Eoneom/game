@@ -242,6 +242,14 @@ describe('MovementPage (slice 045)', () => {
     expect(screen.getByText('Ces informations dépendent de votre niveau de Détection.')).toBeInTheDocument()
   })
 
+  it('says a selected movement has ended once the server no longer knows it', () => {
+    seed({})
+    queryClient.setQueryData(troopKeys.movement('m9'), null)
+    renderPage({ detail: 'movement:m9' })
+    expect(screen.getByText('Ce mouvement est terminé.')).toBeInTheDocument()
+    expect(screen.queryByText('Sélectionnez un mouvement pour voir son détail.')).not.toBeInTheDocument()
+  })
+
   it('shows the empty details panel without a selection', () => {
     seed({})
     renderPage()

@@ -201,6 +201,21 @@ describe('movement hooks', () => {
       expect(radioError).toHaveBeenCalledWith('Une erreur est survenue')
     })
 
+    it('says « too late » when a halt or a redirection meets the arrival', async () => {
+      vi.spyOn(client.troop, 'haltMovement').mockResolvedValue(nok(TroopError.MOVEMENT_NOT_FOUND) as never)
+      vi.spyOn(client.troop, 'redirectMovement').mockResolvedValue(nok(TroopError.MOVEMENT_NOT_FOUND) as never)
+      const { wrapper } = createQueryWrapper()
+
+      const { result } = renderHook(() => ({ halt: useHaltMovement(), redirect: useRedirectMovement() }), { wrapper })
+      await settle(() => result.current.halt.mutateAsync({ movement_id: 'm1' }))
+      await settle(() => result.current.redirect.mutateAsync({ movement_id: 'm1', destination: { x: 2, y: 2 } }))
+
+      expect(vi.mocked(radioError).mock.calls).toEqual([
+        [ 'Trop tard : ce mouvement est déjà arrivé.' ],
+        [ 'Trop tard : ce mouvement est déjà arrivé.' ],
+      ])
+    })
+
     it('redirects a movement with the new order', async () => {
       const redirect = vi.spyOn(client.troop, 'redirectMovement').mockResolvedValue(ok({ movement_id: 'm1' }) as never)
       const { wrapper } = createQueryWrapper()

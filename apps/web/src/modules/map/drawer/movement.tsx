@@ -35,7 +35,7 @@ export const MapDrawerMovement: React.FC<Props> = ({ origin, movementId, source,
   }
 
   if (isPending) return <p className="text-body text-label">Chargement du mouvement…</p>
-  if (isError || !movement) return <p className="text-body text-label">Ce mouvement est arrivé.</p>
+  if (isError || !movement) return <p className="text-body text-label">Ce mouvement est terminé.</p>
 
   return (
     <div className="space-y-3">
