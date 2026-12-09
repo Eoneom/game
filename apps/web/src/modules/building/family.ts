@@ -31,6 +31,7 @@ export const building_family: Record<Exclude<BuildingCode, BuildingCode.CITY_WAL
   [BuildingCode.UNDERGROUND_SHELTER]: BuildingFamily.STORAGE,
   [BuildingCode.CLONING_FACTORY]: BuildingFamily.MILITARY,
   [BuildingCode.COMMAND_CENTER]: BuildingFamily.MILITARY,
+  [BuildingCode.REFECTORY]: BuildingFamily.MILITARY,
   [BuildingCode.RESEARCH_LAB]: BuildingFamily.SPECIAL,
   [BuildingCode.TRADING_POST]: BuildingFamily.SPECIAL,
   [BuildingCode.RELIQUARY]: BuildingFamily.SPECIAL,

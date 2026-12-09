@@ -14,6 +14,8 @@ export const building_order: Record<BuildingCode, number> = {
   [BuildingCode.COMMAND_CENTER]: 9,
   [BuildingCode.UNDERGROUND_SHELTER]: 10,
   [BuildingCode.CITY_WALL]: 11,
+  // Slice 077: right after the military buildings.
+  [BuildingCode.REFECTORY]: 11.5,
   [BuildingCode.WATER_PURIFIER]: 12,
   [BuildingCode.TRADING_POST]: 13,
   [BuildingCode.RELIQUARY]: 14,

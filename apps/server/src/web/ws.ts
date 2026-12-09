@@ -767,6 +767,13 @@ export function setupWebSocketServer(
     type: AppEvent.InterceptionUpdated,
     ...payload,
   }))
+  // Slice 077: troop upkeep.
+  eventBus.on(AppEvent.UpkeepUpdated, ({
+    player_id, ...payload
+  }) => sendToPlayer(player_id, {
+    type: AppEvent.UpkeepUpdated,
+    ...payload,
+  }))
   // Slice 070: occupations.
   eventBus.on(AppEvent.OccupationStarted, ({
     player_id, ...payload

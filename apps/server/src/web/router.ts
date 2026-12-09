@@ -174,6 +174,10 @@ import { troopMovementCapacityHandler } from '#web/handler/troop/movement/capaci
 import { troopListIncomingMovementHandler } from '#web/handler/troop/movement/incoming'
 import { troopCancelQueuedHandler } from '#web/handler/troop/cancel-queued'
 import { troopReorderQueueHandler } from '#web/handler/troop/reorder-queue'
+import {
+  troopDisbandHandler,
+  troopUpkeepHandler,
+} from '#web/handler/troop/upkeep'
 import { citySettleHandler } from '#web/handler/city/settle'
 import { defenseListHandler } from '#web/handler/defense/list'
 import { defenseBuildHandler } from '#web/handler/defense/build'
@@ -317,6 +321,9 @@ export const router = (): Router => {
   r.put('/technology/research', authMiddleware, technologyResearchHandler)
   r.get('/city/:city_id/technology/:technology_code', authMiddleware, technologyGetHandler)
 
+  // Slice 077: troop upkeep and « Démobiliser ».
+  r.get('/troop/upkeep', authMiddleware, troopUpkeepHandler)
+  r.post('/troop/disband', authMiddleware, troopDisbandHandler)
   r.get('/troop/movement', authMiddleware, troopListMovementHandler)
   r.post('/troop/movement', authMiddleware, troopCreateMovementHandler)
   r.get('/troop/movement/capacity', authMiddleware, troopMovementCapacityHandler)

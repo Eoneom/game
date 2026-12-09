@@ -9,6 +9,15 @@ import { Cost } from '#cost/index'
 import { TechnologyDetailsResearch } from '#technology/details/research'
 import { EntityHero } from '#ui/entity-hero'
 import { LoreText } from '#ui/lore-text'
+import { TechnologyCode } from '@eoneom/api-client'
+import { fieldRationsEffectLine, rationingEffectLine } from '#troop/upkeep/format'
+
+/** Slice 077: the upkeep technologies show their reduction now and at the next level. */
+const upkeepEffectLine = (technology: Technology): string | null => {
+  if (technology.code === TechnologyCode.RATIONING) return rationingEffectLine(technology.level)
+  if (technology.code === TechnologyCode.FIELD_RATIONS) return fieldRationsEffectLine(technology.level)
+  return null
+}
 
 interface Props {
   cityId: string
@@ -24,6 +33,7 @@ export const TechnologyDetails: React.FC<Props> = ({ cityId, technology }) => {
       <div className="space-y-2">
         <h2>{name}</h2>
         <p>{effect}</p>
+        {upkeepEffectLine(technology) && <p>{upkeepEffectLine(technology)}</p>}
       </div>
     </LayoutDetailsContent>
 

@@ -330,3 +330,7 @@ Prices, lot sizes, lots and escrow are shown with resource icons (`ExchangePrice
 ## Occupation, milice et révolte (slice 070)
 
 Exchange orders are no longer cancelled by a lost battle: the place keeps its owner. See [`070`](../070-occupation/spec.md).
+
+## Entretien des troupes (slice 077)
+
+Carriers reserved by an Order are never taken by Desertion nor by « Démobiliser ». See [`077`](../077-troop-upkeep/spec.md).

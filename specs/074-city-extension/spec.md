@@ -313,3 +313,7 @@ What changes:
 - A city that already had a level-2 row kept it and got no second one.
 
 **Numbers.** Landing bundle 156.67 kB gzip (budget 200 kB).
+
+## Réfectoire (slice 077)
+
+The Réfectoire counts inside the Building level cap. See [`077`](../077-troop-upkeep/spec.md).

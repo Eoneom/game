@@ -67,6 +67,7 @@ const response_mapper = ({
   rebase,
   occupation,
   occupation_sabotage,
+  upkeep,
 }: CommunicationGetReportQueryResponse): CommunicationGetReportDataResponse => {
   const report_response: CommunicationGetReportDataResponse = {
     id: report.id,
@@ -112,6 +113,7 @@ const response_mapper = ({
     ...(rebase ? { rebase } : {}),
     ...(occupation ? { occupation } : {}),
     ...(occupation_sabotage ? { occupation_sabotage } : {}),
+    ...(upkeep ? { upkeep } : {}),
   }
 
   return report_response

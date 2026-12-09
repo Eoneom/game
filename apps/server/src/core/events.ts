@@ -106,4 +106,6 @@ export enum AppEvent {
   OccupationUpdated = 'occupation:updated',
   /** Slice 070: an occupation ended (owner, occupier and their alliances). */
   OccupationEnded = 'occupation:ended',
+  /** Slice 077: the Player's upkeep status changed or units deserted, optionally with a radio line. */
+  UpkeepUpdated = 'upkeep:updated',
 }

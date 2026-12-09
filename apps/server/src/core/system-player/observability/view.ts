@@ -7,6 +7,7 @@ import type { TechnologyCode } from '../../technology/constant/code'
 import type { TroopCode } from '../../troop/constant/code'
 import type { MovementAction } from '../../troop/constant/movement-action'
 import type { Coordinates } from '../../world/value/coordinates'
+import type { UpkeepStatus } from '../../troop/view'
 
 /** Plastic and mushroom warehouse caps, as the API client's `WarehouseCapacity`. */
 type WarehouseCapacity = {
@@ -142,6 +143,18 @@ export type AdminSystemPlayerBrain = {
   }[]
   attackers: { name: string, attacks: number, last_at: number, captured: boolean }[]
   abandoned: { coordinates: Coordinates, reason: string, at: number }[]
+  /** Slice 077 §6: the stored troop upkeep, its share of city mushroom production and the affordable army power. */
+  upkeep?: AdminSystemPlayerUpkeep | null
+}
+
+export type AdminSystemPlayerUpkeep = {
+  rate_per_hour: number
+  mushroom_production_per_hour: number
+  /** `null` with upkeep and no production. */
+  share: number | null
+  status: UpkeepStatus
+  /** `null` when unbounded. */
+  affordable_army_power: number | null
 }
 
 export type AdminSystemPlayerStatsSnapshot = {

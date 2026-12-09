@@ -27,6 +27,7 @@ export const ReportTypeLabels: Record<ReportType, string> = {
   [ReportType.INTERCEPTION]: 'Interception manquée',
   [ReportType.OCCUPATION]: 'Occupation',
   [ReportType.OCCUPATION_SABOTAGE]: 'Sabotage',
+  [ReportType.UPKEEP]: 'Entretien',
 }
 
 /** The list's outcome word (slice 075 §2), next to the type label of battle and spy rows. */

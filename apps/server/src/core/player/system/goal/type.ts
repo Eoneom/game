@@ -18,6 +18,7 @@ import type { FieldPostStance } from '#core/troop/post/constant'
 import type { Terrain } from '#core/world/value/terrain'
 import type { Coordinates } from '#core/world/value/coordinates'
 import type { Resource } from '#shared/resource'
+import type { UpkeepStatus } from '#core/troop/view'
 
 /** The goals an AI empire works toward (slice 058 §1). */
 export enum AiGoalCode {
@@ -277,6 +278,14 @@ export type AiPacingTargets = {
   computed_at: number
 }
 
+/** The empire's troop upkeep as the last `troop.upkeep` tick stored it (slice 077), per game hour. */
+export type AiUpkeep = {
+  rate_per_hour: number
+  raw_rate_per_hour: number
+  mushroom_production_per_hour: number
+  status: UpkeepStatus
+}
+
 /** Everything one tick knows about one AI empire (read once, pure data). */
 export type AiState = {
   now: number
@@ -315,6 +324,8 @@ export type AiState = {
   army_power: number
   /** Real milliseconds between two ticks (evacuations wait for the last ticks before an attack). */
   tick_interval_ms: number
+  /** Slice 077: absent before the first upkeep tick (and in older specs): no upkeep rule applies. */
+  upkeep?: AiUpkeep
 }
 
 /** Where a step runs: one upgrade queue per city, one research queue, one recruitment queue per city, … */
@@ -375,6 +386,8 @@ export type AiStep =
   | { kind: 'occupation_haul', occupation_id: string, troops: AiMoveTroops, destination: Coordinates }
   | { kind: 'occupation_withdraw', occupation_id: string }
   | { kind: 'revolt', occupation_id: string, strategy: CombatStrategy }
+  /** Slice 077 §6: « Démobiliser » combat units of a city garrison in Shortage. */
+  | { kind: 'disband', city_id: string, troop: TroopCode, count: number }
 
 export type AiStepKind = AiStep['kind']
 

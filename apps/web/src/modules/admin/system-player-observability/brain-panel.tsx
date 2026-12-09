@@ -134,6 +134,18 @@ export const SystemPlayerBrainPanel: React.FC<{ brain?: AdminSystemPlayerBrain }
         </section>
       )}
 
+      {brain.upkeep ? (
+        <section aria-label="Entretien">
+          <h3 className="field-label m-0 mb-1 text-label">Entretien</h3>
+          <p className="m-0 text-caption text-amber" data-upkeep>
+            {formatCompact(Math.round(brain.upkeep.rate_per_hour))}/h
+            {' · '}{brain.upkeep.share === null ? 'sans production' : `${Math.round(brain.upkeep.share * 100)} % de la production`}
+            {' · '}statut {brain.upkeep.status}
+            {' · '}puissance abordable {brain.upkeep.affordable_army_power === null ? 'illimitée' : formatCompact(brain.upkeep.affordable_army_power)}
+          </p>
+        </section>
+      ) : null}
+
       <section aria-label="Mémoire">
         <h3 className="field-label m-0 mb-1 text-label">Mémoire</h3>
         <ul className="m-0 list-none space-y-0.5 p-0 text-caption text-amber">

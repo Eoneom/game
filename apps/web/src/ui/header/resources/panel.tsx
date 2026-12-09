@@ -14,6 +14,7 @@ import {
   ProductionBreakdownTable,
 } from '#ui/production-breakdown-table'
 import { WAREHOUSE_WARN_RATIO } from '#ui/header/resources/format'
+import { UpkeepProductionLines } from '#troop/upkeep/production-lines'
 
 export const RESOURCE_PANEL_ID = 'resource-panel'
 
@@ -208,6 +209,7 @@ export const HeaderResourcePanel = React.forwardRef<HTMLDivElement, Props>(({ ci
           ) : outpost ? (
             <ProductionBreakdownTable rows={outpostProductionRows(outpost)} />
           ) : null}
+          {city ? <UpkeepProductionLines upkeep={city.upkeep} mushroomPerSecond={city.earnings_per_second.mushroom} footer /> : null}
         </section>
       ) : null}
 

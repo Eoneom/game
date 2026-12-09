@@ -108,6 +108,7 @@ describe('troopListOutpostHandler', () => {
             count: 3,
             exchange_reserved: 0,
             route_reserved: 0,
+            upkeep_per_hour: 0,
             ongoing_recruitment: undefined,
             cost: {
               plastic: 30,

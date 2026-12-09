@@ -33,6 +33,7 @@ import { expeditionView } from '#communication/report/expedition-details'
 import { relicView } from '#communication/report/relic-details'
 import { worldEventView } from '#communication/report/world-event-details'
 import { guildView } from '#communication/report/guild-details'
+import { upkeepView } from '#communication/report/upkeep-details'
 import { terraformView } from '#terraform/report-details'
 import { territoryPassageView } from '#territory/report-details'
 import { territoryPostView } from '#territory/post-report-details'
@@ -62,6 +63,7 @@ const BUILDERS: Record<ReportType, ReportBuilder> = {
   [ReportType.TERRITORY_POST]: territoryPostView,
   [ReportType.OCCUPATION]: occupationView,
   [ReportType.OCCUPATION_SABOTAGE]: occupationSabotageView,
+  [ReportType.UPKEEP]: upkeepView,
 }
 
 /** A report whose metadata is missing: the type, the route, the amounts and the troops. */

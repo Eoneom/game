@@ -16,6 +16,7 @@ import { BuildingService } from '#core/building/service'
 import { CarrierReservation } from '#core/exchange/type'
 import { RequirementService } from '#core/requirement/service'
 import { RequirementValue } from '#core/requirement/value/requirement'
+import { stackUpkeep } from '#core/troop/upkeep'
 
 type Location = { type: 'city', city_id: string } | { type: 'outpost', outpost_id: string }
 
@@ -43,6 +44,8 @@ export interface TroopListQueryResponse {
   exchange_reservations: CarrierReservation[]
   /** Carriers assigned to the player's resource routes leaving from here while home (slice 061). */
   route_reservations: CarrierReservation[]
+  /** Slice 077: Upkeep per unit and game hour here, with the owner's Rationnement and the city's Réfectoire. */
+  upkeep_per_hour: Record<TroopCode, number>
 }
 
 export class TroopListQuery extends GenericQuery<TroopListQueryRequest, TroopListQueryResponse> {
@@ -124,7 +127,14 @@ export class TroopListQuery extends GenericQuery<TroopListQueryRequest, TroopLis
       [troop.code]: RequirementService.getTroopRequirement({ troop_code: troop.code })
     }), {} as Record<TroopCode, RequirementValue>)
 
+    const upkeep_per_hour = await this.upkeepPerHour({
+      location,
+      player_id,
+      codes: troops.map(troop => troop.code),
+    })
+
     return {
+      upkeep_per_hour,
       troops: TroopService.sortTroops({ troops }),
       costs,
       requirements,
@@ -142,6 +152,51 @@ export class TroopListQuery extends GenericQuery<TroopListQueryRequest, TroopLis
       exchange_reservations,
       route_reservations,
     }
+  }
+
+  /** En ville in a city (its Réfectoire), En campagne on an outpost (Vivres de campagne), slice 077. */
+  private async upkeepPerHour({
+    location,
+    player_id,
+    codes,
+  }: {
+    location: Location
+    player_id: string
+    codes: TroopCode[]
+  }): Promise<Record<TroopCode, number>> {
+    const [
+      rationing_level,
+      field_rations_level,
+      refectory_level,
+    ] = await Promise.all([
+      this.repository.technology.getLevel({
+        player_id,
+        code: TechnologyCode.RATIONING,
+      }),
+      this.repository.technology.getLevel({
+        player_id,
+        code: TechnologyCode.FIELD_RATIONS,
+      }),
+      location.type === 'city'
+        ? this.repository.building.getLevel({
+          city_id: location.city_id,
+          code: BuildingCode.REFECTORY,
+        })
+        : Promise.resolve(0),
+    ])
+    return Object.fromEntries(codes.map(code => [
+      code,
+      stackUpkeep({
+        code,
+        count: 1,
+        position: location.type === 'city' ? 'en_ville' : 'en_campagne',
+        refectory_level,
+        levels: {
+          rationing_level,
+          field_rations_level,
+        },
+      }),
+    ])) as Record<TroopCode, number>
   }
 
   private async getCellOfLocation({

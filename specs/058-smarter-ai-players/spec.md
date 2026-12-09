@@ -361,3 +361,7 @@ AI policy of 068 §12.1: an `intercept` reaction in « React to attacks » (hold
 ## Occupation, milice et révolte (slice 070)
 
 AI players raid cities (« Piller »); Alpha may occupy above 1.5 × the required garrison with carriers, reinforces, hauls the tribute and lifts a failing occupation; an AI owner revolts above 1.2 × the garrison and liberates its places (070 §8). See [`070`](../070-occupation/spec.md).
+
+## Entretien des troupes (slice 077)
+
+The AI state carries the stored Upkeep. The deficit adds the Upkeep to the mushroom need; the army goal stops at the affordable power (Upkeep up to 50 % of production, reason « entretien »); no recruitment from `deficit` on except to defend; a Réfectoire above a 20 % share, Rationnement 3 above 15 %; `disband` steps in Shortage. The headless simulation runs the upkeep and checks that no AI enters a Shortage. See [`077`](../077-troop-upkeep/spec.md).

@@ -64,6 +64,12 @@ export const BuildingTranslations: Record<BuildingCode, BuildingTranslation> = {
     description: 'Un fossé sec, un talus de terre damée, puis un mur de ferraille soudée : portières de voitures, flancs de conteneurs, panneaux routiers arrachés aux autoroutes. Une ville qui veut durer commence par tracer sa limite. Sur le chemin de ronde, les guetteurs se relaient jour et nuit et connaissent chaque brèche colmatée par le nom de celui qui l\'a réparée. Derrière le mur, on peut dormir ; devant, c\'est le reste du monde.',
     effect: 'Chaque niveau donne 20 points de défense et réduit le temps de fortification de 10%. Hors du plafond de niveaux de bâtiments de la ville'
   },
+  // Slice 077.
+  [BuildingCode.REFECTORY]: {
+    name: 'Réfectoire',
+    description: 'Une ancienne halle de marché, ses tables de chantier alignées sous les poutres. Matin et soir, la garnison y défile, gamelle en main, devant les marmites où mijote le bouillon de champignons des réserves de la ville. Les intendants y tiennent le registre des rations au gramme près : rien ne se perd, rien ne se vole, et un soldat bien nourri coûte moins cher qu\'un soldat qui se sert lui-même.',
+    effect: 'Réduit l\'entretien des troupes en ville ici (garnison et renforts alliés) : divisé par 1 + 8 % par niveau'
+  },
   // Slice 074.
   [BuildingCode.CITY_EXTENSION]: {
     name: 'Agrandissement',

@@ -114,6 +114,34 @@ export const TechnologyRequirement: Record<TechnologyCode, RequirementValue> = {
     ],
     technologies: []
   },
+  // Slice 077.
+  [TechnologyCode.RATIONING]: {
+    buildings: [
+      {
+        code: BuildingCode.RESEARCH_LAB,
+        level: 4
+      },
+      {
+        code: BuildingCode.COMMAND_CENTER,
+        level: 1
+      }
+    ],
+    technologies: []
+  },
+  [TechnologyCode.FIELD_RATIONS]: {
+    buildings: [
+      {
+        code: BuildingCode.RESEARCH_LAB,
+        level: 5
+      }
+    ],
+    technologies: [
+      {
+        code: TechnologyCode.RATIONING,
+        level: 2
+      }
+    ]
+  },
   [TechnologyCode.STORAGE_COMPRESSION]: {
     buildings: [
       {

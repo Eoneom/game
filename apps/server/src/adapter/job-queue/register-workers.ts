@@ -102,6 +102,11 @@ import {
 } from '#adapter/job-queue/route/check'
 import { runRouteCheck } from '#app/command/route/check'
 import {
+  TROOP_UPKEEP_QUEUE,
+  type TroopUpkeepJobData,
+} from '#adapter/job-queue/troop/upkeep'
+import { runUpkeepTick } from '#app/command/troop/upkeep-tick'
+import {
   SESSION_PURGE_QUEUE,
   type SessionPurgeJobData,
 } from '#adapter/job-queue/auth/purge-sessions'
@@ -674,6 +679,17 @@ export const registerJobWorkers = async (jobQueue: JobQueue = Factory.getJobQueu
     async (jobs) => {
       for (const job of jobs) {
         await runRouteCheck({ at: Math.max(Date.now(), job.startAfter.getTime()) })
+      }
+    }
+  )
+
+  // Slice 077: troop upkeep, every game minute; reschedules itself.
+  await queue.work<TroopUpkeepJobData, void, RareQueueWorkOptions>(
+    TROOP_UPKEEP_QUEUE,
+    rareQueueWorkOptions(TROOP_UPKEEP_QUEUE),
+    async (jobs) => {
+      for (const job of jobs) {
+        await runUpkeepTick({ at: Math.max(Date.now(), job.startAfter.getTime()) })
       }
     }
   )

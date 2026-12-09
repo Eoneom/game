@@ -1,3 +1,4 @@
+import type { PlayerUpkeepState } from '#core/troop/upkeep'
 import { Factory } from '#app/factory'
 import type { Repository } from '#app/port/repository/generic'
 import { AppService } from '#app/service'
@@ -83,6 +84,7 @@ function buildCells(): CellEntity[] {
 class AiWorld {
   cells = buildCells()
   memory: SystemPlayerMemory = { ...EMPTY_SYSTEM_PLAYER_MEMORY }
+  upkeep_row: PlayerUpkeepState | null = null
   cities = [
     {
       id: 'city-a',
@@ -181,6 +183,7 @@ class AiWorld {
         },
       },
       system_player_memory: { get: async () => this.memory },
+      player_upkeep: { get: async () => this.upkeep_row },
       city: {
         list: async () => this.cities.map(city => ({
           id: city.id,

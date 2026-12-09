@@ -38,4 +38,6 @@ export enum ReportType {
   OCCUPATION = 'occupation',
   /** The garrison's sabotage losses of the last 6 h (slice 070), for the occupier and the owner. */
   OCCUPATION_SABOTAGE = 'occupation_sabotage',
+  /** Troop upkeep (slice 077): low reserves, shortage, desertions, supply restored. */
+  UPKEEP = 'upkeep',
 }

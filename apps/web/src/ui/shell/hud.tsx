@@ -17,6 +17,7 @@ import { formatParisTime, formatResetCountdown, nextDailyResetAt } from '#ui/she
 import { BugReportButton } from '#communication/bug-report/button'
 import { VersionNotice } from '#ui/version/notice'
 import { PlayerMenu } from '#ui/shell/player-menu'
+import { HudUpkeepBadge } from '#troop/upkeep/badge'
 
 const RouterLink = Link as unknown as React.ComponentType<{
   to: string
@@ -131,6 +132,7 @@ export const Hud: React.FC = () => {
       <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
         <HudEventBadges now={now} />
         <GuildEmblem now={now} />
+        <HudUpkeepBadge />
         <HudIncoming now={now} />
       </div>
       <VersionNotice />

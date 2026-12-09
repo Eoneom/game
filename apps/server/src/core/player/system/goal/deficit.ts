@@ -84,6 +84,12 @@ export function computeDeficits({
 }): AiDeficits {
   const production = horizonProduction(state)
   const stock = totalStock(state)
+  // Slice 077: the troop upkeep eats mushroom over the horizon too; production stays gross.
+  const upkeep_need = (state.upkeep?.rate_per_hour ?? 0) * SYSTEM_DEFICIT_HORIZON_HOURS
+  const all_needs: Resource = {
+    ...needs,
+    mushroom: needs.mushroom + upkeep_need,
+  }
   const shortfall: Resource = {
     plastic: 0,
     mushroom: 0,
@@ -91,14 +97,14 @@ export function computeDeficits({
     water: 0,
   }
   const weight = (key: keyof Resource): number => {
-    shortfall[key] = Math.max(0, needs[key] - stock[key] - production[key])
+    shortfall[key] = Math.max(0, all_needs[key] - stock[key] - production[key])
     if (blocking.has(key)) {
       return SYSTEM_DEFICIT_WEIGHT_MAX
     }
-    if (shortfall[key] <= 0 || needs[key] <= 0) {
+    if (shortfall[key] <= 0 || all_needs[key] <= 0) {
       return SYSTEM_DEFICIT_WEIGHT_MIN
     }
-    const ratio = Math.min(1, shortfall[key] / needs[key])
+    const ratio = Math.min(1, shortfall[key] / all_needs[key])
     return SYSTEM_DEFICIT_WEIGHT_MIN + (SYSTEM_DEFICIT_WEIGHT_MAX - SYSTEM_DEFICIT_WEIGHT_MIN) * ratio
   }
   const starving = state.cities.some(city => city.production_energy_ratio < 1)

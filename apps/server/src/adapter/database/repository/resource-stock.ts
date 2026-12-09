@@ -1,5 +1,6 @@
 import type {
   GatheredCredit,
+  MushroomDebit,
   ResourceStockRepository
 } from '#app/port/repository/resource-stock'
 import { PostgreSQLGenericRepository } from '#adapter/database/repository/generic'
@@ -85,6 +86,17 @@ export class PostgresResourceStockRepository
         last_water_gather = gathered.last_water_gather
       from (values ${values}) as gathered (id, plastic, mushroom, plasma, water, plastic_capacity, mushroom_capacity, last_plastic_gather, last_mushroom_gather, last_plasma_gather, last_water_gather)
       where stock.id = gathered.id`.execute(this.db)
+    }
+  }
+
+  /** Slice 077 §2.3: the minute's upkeep, a delta never below 0 (mirrors `creditGathered`). */
+  async debitMushroom(debits: MushroomDebit[]): Promise<void> {
+    const positive = debits.filter(debit => debit.amount > 0)
+    for (let start = 0; start < positive.length; start += UPDATE_BATCH) {
+      const values = sql.join(positive.slice(start, start + UPDATE_BATCH).map(debit => sql`(${debit.stock_id}::uuid, ${Math.floor(debit.amount)}::integer)`))
+      await sql`update resource_stock as stock set mushroom = greatest(0, stock.mushroom - debit.amount)
+      from (values ${values}) as debit (id, amount)
+      where stock.id = debit.id`.execute(this.db)
     }
   }
 

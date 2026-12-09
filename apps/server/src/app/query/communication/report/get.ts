@@ -35,6 +35,7 @@ import type {
   ReportOccupationMetadata,
   ReportOccupationSabotageMetadata,
 } from '#core/occupation/report'
+import type { ReportUpkeepMetadata } from '#core/troop/view'
 
 interface CommunicationGetReportQueryRequest {
   player_id: string
@@ -80,6 +81,8 @@ export interface CommunicationGetReportQueryResponse {
   occupation?: ReportOccupationMetadata & { owner_name: string, occupier_name: string }
   /** `occupation_sabotage` report: the losses of the last 6 h and the resistance trend (slice 070). */
   occupation_sabotage?: ReportOccupationSabotageMetadata & { owner_name: string, occupier_name: string }
+  /** `upkeep` report: low reserves, shortage, desertions or supply restored (slice 077). */
+  upkeep?: ReportUpkeepMetadata
   /** `rebase` report: why the troops came back (slice 065); old reports read as `outpost_limit`. */
   rebase?: { reason: RebaseReason, claimant: { id: string, name: string, alliance_tag: string | null } | null }
 }
@@ -152,6 +155,15 @@ export class CommunicationGetReportQuery extends GenericQuery<CommunicationGetRe
             ...named,
           },
         }
+    }
+    if (report.type === ReportType.UPKEEP) {
+      const upkeep = await this.repository.player_upkeep.getReport(report.id)
+      return upkeep
+        ? {
+          ...result,
+          upkeep,
+        }
+        : result
     }
     if (report.type === ReportType.INTERCEPTION) {
       const interception = await this.repository.report.getInterceptionByReportId(report.id)

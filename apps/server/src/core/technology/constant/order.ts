@@ -11,6 +11,9 @@ export const technology_order: Record<TechnologyCode, number> = {
   [TechnologyCode.TACTICAL_PROPULSION]: 8,
   [TechnologyCode.ADVANCED_RECYCLING]: 9,
   [TechnologyCode.AGRONOMY]: 10,
+  // Slice 077.
+  [TechnologyCode.RATIONING]: 10.1,
+  [TechnologyCode.FIELD_RATIONS]: 10.2,
   [TechnologyCode.STORAGE_COMPRESSION]: 11,
   [TechnologyCode.PLASMA_CONTAINMENT]: 12,
   [TechnologyCode.FORTIFICATION]: 13,

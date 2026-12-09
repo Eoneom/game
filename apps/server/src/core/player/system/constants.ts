@@ -11,6 +11,15 @@ export const SYSTEM_REACH_STEPS = 25
 
 /** Horizon of the deficit computation, game hours (§4). */
 export const SYSTEM_DEFICIT_HORIZON_HOURS = 6
+
+/** Slice 077 §6: the army stops where its upkeep would pass 50 % of the cities' mushroom production. */
+export const AI_UPKEEP_SHARE_MAX = 0.5
+/** In Shortage, combat units are disbanded down to 90 % of the affordable army. */
+export const AI_UPKEEP_DISBAND_TARGET = 0.9
+/** A Réfectoire in the city with the largest garrison above this share of mushroom production. */
+export const AI_REFECTORY_UPKEEP_SHARE = 0.2
+/** Rationnement joins the research order (after Agronomie 5) above this share. */
+export const AI_RATIONING_UPKEEP_SHARE = 0.15
 /** Deficit weight of a comfortable resource and of one that blocks the current goal (§2). */
 export const SYSTEM_DEFICIT_WEIGHT_MIN = 0.2
 export const SYSTEM_DEFICIT_WEIGHT_MAX = 3

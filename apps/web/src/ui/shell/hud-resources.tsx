@@ -12,7 +12,10 @@ import { HeaderResourcePanel, RESOURCE_PANEL_ID } from '#ui/header/resources/pan
 import { useResourcePanel } from '#ui/header/resources/context'
 import { WAREHOUSE_WARN_RATIO } from '#ui/header/resources/format'
 
-/** Stock `elapsedMs` after the fetch at the production rate, capped by the warehouse (never lowered). */
+/**
+ * Stock `elapsedMs` after the fetch at the net rate, capped by the warehouse. A full store stays put while the rate is
+ * positive and goes down when the troop upkeep makes it negative (slice 077 §9).
+ */
 export const tickedStock = ({ value, perSecond, elapsedMs, capacity }: {
   value: number
   perSecond: number
@@ -21,8 +24,17 @@ export const tickedStock = ({ value, perSecond, elapsedMs, capacity }: {
 }): number => {
   const next = Math.max(0, value + perSecond * Math.max(0, elapsedMs) / 1000)
   if (capacity === undefined || capacity <= 0) return next
-  return value >= capacity ? value : Math.min(capacity, next)
+  if (value >= capacity) return perSecond < 0 ? next : value
+  return Math.min(capacity, next)
 }
+
+/** The troop upkeep a city pays per real second once charged (slice 077 §1.3), 0 otherwise and for outposts. */
+const cityUpkeepPerSecond = (city: Pick<City, 'upkeep'> | null): number =>
+  city?.upkeep?.charged ? city.upkeep.mushroom_per_second : 0
+
+/** « (production +93 k/h, entretien −41 k/h) » after the mushroom net rate. */
+const upkeepBreakdown = (production: number, upkeep: number): string =>
+  `(production ${formatHourlyRate(production)}, entretien ${formatHourlyRate(-upkeep)})`
 
 /** « +640/h », « −12/h ». */
 export const formatHourlyRate = (perSecond: number): string => {
@@ -35,6 +47,8 @@ interface StockCounterProps {
   icon: React.ReactNode
   value: number
   perSecond: number
+  /** Extra words after the hourly rate in the tooltip (the mushroom upkeep, slice 077). */
+  rateDetail?: string
   capacity?: number
   expanded: boolean
   onToggle: () => void
@@ -55,7 +69,7 @@ const counterClass = 'hud-counter relative flex cursor-pointer items-center gap-
  * One resource: icon, live amount and compact warehouse capacity, hourly rate below, a 2 px fill gauge along the
  * bottom; red and slowly blinking when the store is full.
  */
-const StockCounter: React.FC<StockCounterProps> = ({ name, icon, value, perSecond, capacity, expanded, onToggle }) => {
+const StockCounter: React.FC<StockCounterProps> = ({ name, icon, value, perSecond, rateDetail, capacity, expanded, onToggle }) => {
   const full = capacity !== undefined && capacity > 0 && value >= capacity
   const near = !full && capacity !== undefined && capacity > 0 && value >= capacity * WAREHOUSE_WARN_RATIO
   const limited = capacity !== undefined && capacity > 0
@@ -63,7 +77,7 @@ const StockCounter: React.FC<StockCounterProps> = ({ name, icon, value, perSecon
   const toFull = capacity !== undefined && capacity > 0 && perSecond > 0 && !full ? (capacity - value) / perSecond : null
   const title = [
     `${name} : ${formatInteger(value)}${capacity !== undefined ? ` / ${formatInteger(capacity)}` : ''}`,
-    formatHourlyRate(perSecond),
+    rateDetail ? `${formatHourlyRate(perSecond)} ${rateDetail}` : formatHourlyRate(perSecond),
     capacity === undefined ? 'stockage illimité' : full ? 'Plein' : toFull !== null ? `plein dans ${formatDuration(toFull)}` : null,
   ].filter(Boolean).join(' · ')
 
@@ -180,9 +194,12 @@ export const HudResources: React.FC<Props> = ({ city, outpost, fetchedAt }) => {
   const location = city ?? outpost
   if (!location) return null
   const elapsedMs = now - fetchedAt
+  // Slice 077: the city's upkeep share comes off its mushroom rate once charged.
+  const upkeep = cityUpkeepPerSecond(city)
+  const mushroomNet = location.earnings_per_second.mushroom - upkeep
   const stock = (key: 'plastic' | 'mushroom' | 'plasma' | 'water', capacity?: number) => tickedStock({
     value: (location as City)[key] ?? 0,
-    perSecond: (location.earnings_per_second as City['earnings_per_second'])[key] ?? 0,
+    perSecond: key === 'mushroom' ? mushroomNet : (location.earnings_per_second as City['earnings_per_second'])[key] ?? 0,
     elapsedMs,
     capacity,
   })
@@ -202,7 +219,7 @@ export const HudResources: React.FC<Props> = ({ city, outpost, fetchedAt }) => {
       }}
     >
       <StockCounter name="Plastique" icon={<ResourceIcon resource="plastic" />} value={stock('plastic', location.warehouses_capacity.plastic)} perSecond={location.earnings_per_second.plastic} capacity={location.warehouses_capacity.plastic} expanded={isOpen} onToggle={toggle} />
-      <StockCounter name="Champignon" icon={<ResourceIcon resource="mushroom" />} value={stock('mushroom', location.warehouses_capacity.mushroom)} perSecond={location.earnings_per_second.mushroom} capacity={location.warehouses_capacity.mushroom} expanded={isOpen} onToggle={toggle} />
+      <StockCounter name="Champignon" icon={<ResourceIcon resource="mushroom" />} value={stock('mushroom', location.warehouses_capacity.mushroom)} perSecond={mushroomNet} rateDetail={upkeep > 0 ? upkeepBreakdown(location.earnings_per_second.mushroom, upkeep) : undefined} capacity={location.warehouses_capacity.mushroom} expanded={isOpen} onToggle={toggle} />
       <StockCounter name="Plasma" icon={<ResourceIcon resource="plasma" />} value={stock('plasma')} perSecond={location.earnings_per_second.plasma} expanded={isOpen} onToggle={toggle} />
       {city ? (
         <>

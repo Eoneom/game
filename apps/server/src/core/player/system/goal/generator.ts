@@ -62,6 +62,14 @@ import {
   warehouseFor,
 } from '#core/player/system/goal/economy'
 import {
+  affordableArmyPower,
+  aiResearchOrder,
+  disbandSteps,
+  recruitBlockedByUpkeep,
+  refectoryCity,
+  refectoryWeight,
+} from '#core/player/system/goal/upkeep'
+import {
   affordableUnits,
   combatUnitCount,
   pickCombatUnit,
@@ -921,6 +929,9 @@ function coreEconomyGoal(ctx: Ctx): AiGoalPlan {
   const { state } = ctx
   const steps: AiCandidateStep[] = []
   const reasons: string[] = []
+  // Slice 077 §6: a Réfectoire where the largest garrison sits, weighed like a producer under deficit.
+  const refectory_city = refectoryCity(state)
+  const refectory_weight = refectoryWeight(state.upkeep)
   for (const city of state.cities) {
     // A full city cannot take a building level: it extends itself instead (slice 074).
     const extension = extensionStep(ctx, city)
@@ -928,6 +939,18 @@ function coreEconomyGoal(ctx: Ctx): AiGoalPlan {
       steps.push(extension)
       reasons.push(`${city.name} : agrandissement`)
       continue
+    }
+    if (city.id === refectory_city?.id && refectory_weight >= ctx.deficits.weights.mushroom) {
+      const refectory = chainSteps(ctx, city, {
+        kind: 'building',
+        code: BuildingCode.REFECTORY,
+        level: (city.projected[BuildingCode.REFECTORY] ?? 0) + 1,
+      }, 'entretien').steps
+      if (refectory.length > 0) {
+        steps.push(...refectory)
+        reasons.push(`${city.name} : entretien`)
+        continue
+      }
     }
     const upgrade = pickEconomyUpgrade({
       city,
@@ -945,7 +968,7 @@ function coreEconomyGoal(ctx: Ctx): AiGoalPlan {
     const city = ctx.capital
     steps.push(upgradeStep(ctx, city, BuildingCode.COMMAND_CENTER, (city.projected[BuildingCode.COMMAND_CENTER] ?? 0) + 1, 'mouvements saturés'))
   }
-  const research = SYSTEM_ECONOMY_RESEARCH.find(entry => (state.projected_technologies[entry.technology] ?? 0) < entry.level)
+  const research = aiResearchOrder(SYSTEM_ECONOMY_RESEARCH, state.upkeep).find(entry => (state.projected_technologies[entry.technology] ?? 0) < entry.level)
   let chain: AiChainStepView[] = []
   if (research && !ctx.ahead) {
     const result = chainSteps(ctx, researchCity(ctx), {
@@ -1766,11 +1789,25 @@ function armyGoal(ctx: Ctx): AiGoalPlan {
     code: code as TroopCode,
     count: count ?? 0,
   }))))
-  const gap = state.pacing.army_power - state.army_power - recruiting_power
+  // Slice 077 §6: the army stops where its upkeep would pass half the mushroom production; in Shortage it shrinks.
+  const affordable = affordableArmyPower(state)
+  const target = Math.min(state.pacing.army_power, affordable)
+  const capped = affordable < state.pacing.army_power
+  steps.push(...disbandSteps(state))
+  const gap = target - state.army_power - recruiting_power
+  if (recruitBlockedByUpkeep(state.upkeep)) {
+    return plan(AiGoalCode.ARMY, ctx, {
+      status: steps.length > 0 ? 'active' : 'blocked',
+      reason: `entretien (${state.upkeep?.status}) · puissance ${state.army_power}/${state.pacing.army_power}`,
+      steps,
+    })
+  }
   if (gap <= 0) {
     return plan(AiGoalCode.ARMY, ctx, {
       status: steps.length > 0 ? 'active' : 'done',
-      reason: `puissance ${state.army_power}/${state.pacing.army_power}`,
+      reason: capped && state.army_power + recruiting_power < state.pacing.army_power
+        ? `entretien · puissance ${state.army_power}/${state.pacing.army_power} (abordable ${affordable})`
+        : `puissance ${state.army_power}/${state.pacing.army_power}`,
       steps,
     })
   }
@@ -2251,7 +2288,7 @@ function buildContext(state: AiState, deficits: AiDeficits): Ctx | null {
 
 function buildPlans(ctx: Ctx, needs: Resource): AiGoalPlan[] {
   const army = armyGoal(ctx)
-  return [
+  return withoutRecruitmentInDeficit(ctx.state, [
     defendGoal(ctx),
     coreEconomyGoal(ctx),
     unlockGatherersGoal(ctx),
@@ -2268,7 +2305,20 @@ function buildPlans(ctx: Ctx, needs: Resource): AiGoalPlan[] {
     collectWreckageGoal(ctx),
     tradeGoal(ctx, needs),
     ambushGoal(ctx, army.status === 'done'),
-  ]
+  ])
+}
+
+/** Slice 077 §6: no recruitment from `deficit` on, except to answer an attack (`defend`). */
+function withoutRecruitmentInDeficit(state: AiState, plans: AiGoalPlan[]): AiGoalPlan[] {
+  if (!recruitBlockedByUpkeep(state.upkeep)) {
+    return plans
+  }
+  return plans.map(entry => entry.code === AiGoalCode.DEFEND
+    ? entry
+    : {
+      ...entry,
+      steps: entry.steps.filter(step => step.step.kind !== 'recruit'),
+    })
 }
 
 /** Needs of the active goals (first step per queue) and the resources the top goal's step lacks. */

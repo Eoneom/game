@@ -155,3 +155,7 @@ Checked on a scratch copy of the local database with two connections: a spend of
 - `app/command/gather/pulse.spec.ts`: written vs changed vs events, tribute only on changed stocks, the idle refresh, and a spend kept when it lands between the read and the write.
 - `adapter/database/repository/resource-stock.spec.ts`: the compiled SQL and the batches.
 - `app/command/gather-parity.spec.ts`: the reference changed once, on purpose. The stocks after the second and third pulses gain the 1–2 units that were dropped before, and full warehouses no longer emit events. The first-pulse test now checks that the pulse stores exactly the stock the reads announced at the same instant, within one unit of `rate × 60 s`.
+
+## Troop upkeep (slice 077)
+
+The gathering pulse is unchanged. Every game minute `troop.upkeep` debits city mushroom with `resource_stock.debitMushroom` (a delta, never below 0, clocks untouched). `GET /city/:city_id` adds `upkeep: { mushroom_per_second, charged }`, the city's Upkeep share; `earnings_per_second` stays gross. See [`077`](../077-troop-upkeep/spec.md).

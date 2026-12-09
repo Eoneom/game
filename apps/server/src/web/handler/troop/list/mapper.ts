@@ -10,6 +10,7 @@ export const troopListResponseMapper = ({
   recruit_queue_limit,
   exchange_reservations,
   route_reservations,
+  upkeep_per_hour,
 }: TroopListQueryResponse): TroopListDataResponse => {
   const response_troops: TroopListDataResponse['troops'] = troops.map(troop => {
     const cost = costs[troop.code]
@@ -37,6 +38,7 @@ export const troopListResponseMapper = ({
         duration: cost.duration
       },
       requirement: requirements[troop.code],
+      upkeep_per_hour: upkeep_per_hour?.[troop.code] ?? 0,
     }
   })
 

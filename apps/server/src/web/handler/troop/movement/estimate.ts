@@ -9,6 +9,7 @@ import {
   TroopMovementEstimateResponse
 } from '@eoneom/api-client/src/endpoints/troop/movement/estimate'
 import { TroopMovementEstimateQuery } from '#query/troop/movement/estimate'
+import { movementUpkeep } from '#app/service/upkeep'
 import { MovementAction } from '#core/troop/constant/movement-action'
 import {
   getPlayerIdFromContext,
@@ -74,6 +75,13 @@ export const troopEstimateMovementHandler = async (
       ...(req.body.action ? { action: req.body.action } : {}),
     })
 
+    // Slice 077: the Upkeep of the units on campaign, and at home for comparison.
+    const upkeep = await movementUpkeep({
+      player_id,
+      troops: Array.isArray(req.body.troops) ? req.body.troops : [],
+      origin,
+    })
+
     const response: TroopMovementEstimateResponse = {
       status: 'ok',
       data: {
@@ -99,6 +107,7 @@ export const troopEstimateMovementHandler = async (
         intercept_error,
         regroup,
         ...(attack_target ? { attack_target } : {}),
+        ...upkeep,
       }
     }
 

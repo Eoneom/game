@@ -165,6 +165,11 @@ import {
   scheduleOccupationTick,
 } from '#adapter/job-queue/occupation/jobs'
 import {
+  TROOP_UPKEEP_QUEUE,
+  ensureTroopUpkeepScheduled,
+  scheduleTroopUpkeep,
+} from '#adapter/job-queue/troop/upkeep'
+import {
   ROUTE_CHECK_QUEUE,
   ensureRouteCheckScheduled,
   getPendingRouteCheck,
@@ -238,6 +243,7 @@ export class JobQueue implements JobQueuePort {
     await this.ctx.boss.createQueue(GUILD_BOOST_FADE_QUEUE, { policy: 'stately' })
     await this.ctx.boss.createQueue(OCCUPATION_TICK_QUEUE, { policy: 'stately' })
     await this.ctx.boss.createQueue(ROUTE_CHECK_QUEUE, { policy: 'stately' })
+    await this.ctx.boss.createQueue(TROOP_UPKEEP_QUEUE, { policy: 'stately' })
     await this.ctx.boss.createQueue(SESSION_PURGE_QUEUE, { policy: 'stately' })
     for (const queue of Object.values(RELIC_JOB_QUEUES)) {
       await this.ctx.boss.createQueue(queue)
@@ -516,6 +522,14 @@ export class JobQueue implements JobQueuePort {
 
   async ensureOccupationTickScheduled(args: { execute_at: number }): Promise<string | null> {
     return ensureOccupationTickScheduled(this.ctx, args)
+  }
+
+  async scheduleTroopUpkeep(args: { execute_at: number }): Promise<string | null> {
+    return scheduleTroopUpkeep(this.ctx, args)
+  }
+
+  async ensureTroopUpkeepScheduled(args: { execute_at: number }): Promise<string | null> {
+    return ensureTroopUpkeepScheduled(this.ctx, args)
   }
 
   async scheduleGuildTick(args: { execute_at: number }): Promise<string | null> {

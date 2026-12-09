@@ -11,6 +11,7 @@ import { OCCUPATION_TICK_QUEUE } from '#adapter/job-queue/occupation/jobs'
 import { GUILD_BOOST_FADE_QUEUE, GUILD_TICK_QUEUE } from '#adapter/job-queue/guild/jobs'
 import { ROUTE_CHECK_QUEUE } from '#adapter/job-queue/route/check'
 import { SESSION_PURGE_QUEUE } from '#adapter/job-queue/auth/purge-sessions'
+import { TROOP_UPKEEP_QUEUE } from '#adapter/job-queue/troop/upkeep'
 
 /**
  * Slice 072 follow-up: polling of rare queues.
@@ -41,6 +42,7 @@ export const RARE_QUEUE_POLLING_SECONDS = {
   // Every minute.
   [SYSTEM_PLAYER_TICK_QUEUE]: 15,
   [GUILD_TICK_QUEUE]: 15,
+  [TROOP_UPKEEP_QUEUE]: 15,
 } as const
 
 type RareQueue = keyof typeof RARE_QUEUE_POLLING_SECONDS

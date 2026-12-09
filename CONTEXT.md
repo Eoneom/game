@@ -548,3 +548,41 @@ The 24 h after an Occupation ends during which the place cannot be occupied. Rai
 _Avoid_: siège (not a mechanic)
 
 The 024 field-cell « occupy » outcome (attacker survivors staying on a field cell) is not an Occupation: it is a Field post (068).
+
+**Upkeep** (FR « entretien »):
+The mushroom a Player's troops consume per game hour: 1 % of each unit's resource value, less reductions. The Player's cities pay it in proportion to their mushroom production; outposts never pay. Charged every game minute, from 72 real hours after the Player's arrival (display only before).
+_Avoid_: maintenance, wages, salary, food cost
+
+**Upkeep share** (FR « part d'entretien »):
+The part of the Player's Upkeep one city pays, shown as « Entretien des troupes : −X/h » next to that city's mushroom production.
+_Avoid_: city upkeep, local cost
+
+**En ville / En campagne**:
+The two upkeep positions of a troop. « En ville »: stationed in a city, in its owner's garrison or as an allied Reinforcement; the Réfectoire applies. « En campagne »: everywhere else (outposts, Field posts, movements, Occupation garrisons, and the owner's troops in a city someone else occupies); Vivres de campagne applies.
+_Avoid_: garrison (alone: the host's own troops), field (alone: a Field post or field battle)
+
+**Coverage** (upkeep, FR « couverture »):
+The share of the Upkeep owed over a game hour that the cities actually paid, 0 to 1. Below 1 only in Shortage. Not the Occupation garrison's power over its Required garrison.
+_Avoid_: ratio, supply level
+
+**Shortage** (FR « pénurie de vivres »):
+The state of a Player whose cities cannot pay the whole Upkeep: every city mushroom stock is empty and production does not cover it. It ends after a fully paid game hour.
+_Avoid_: famine, starvation, debt
+
+**Desertion** (FR « désertion »):
+The loss of stationed units after 6 game hours of Shortage: `4 % × (1 − coverage)` of them per game hour, never from movements under way nor from a cell in battle. Not a battle loss.
+_Avoid_: attrition (that is Sabotage), starvation deaths, disband
+
+**Démobiliser**:
+Disbanding free units of an own city or outpost garrison on purpose, with no refund. Refused during a battle on the cell and on an occupied place.
+_Avoid_: dismiss, delete, release, kill
+
+**Réfectoire** (`refectory`):
+The city building that lowers the Upkeep of troops stationed in its city, allied Reinforcements included: divisor `1 + 0.08 × level`.
+_Avoid_: canteen, mess hall, barracks (« Caserne d'élite » is a guild building)
+
+**Rationnement** (`rationing`):
+The Économie technology that lowers the Upkeep of every troop of the Player: divisor `1 + 0.05 × level`.
+
+**Vivres de campagne** (`field_rations`):
+The Économie technology that lowers the Upkeep of the Player's troops En campagne: divisor `1 + 0.05 × level`.

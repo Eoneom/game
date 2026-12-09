@@ -20,6 +20,11 @@ import {
   TroopCancelRequest,
   TroopCancelResponse
 } from './cancel'
+import type {
+  TroopDisbandRequest,
+  TroopDisbandResponse,
+  TroopUpkeepResponse,
+} from './upkeep'
 import { TroopListCityRequest } from './list/city'
 import { TroopListMovementResponse } from './movement/list'
 import {
@@ -129,6 +134,19 @@ export class TroopEndpoint {
     return this.fetcher.post('/troop/movement/estimate', {
       token,
       body
+    })
+  }
+
+  /** The Player's troop upkeep (slice 077). */
+  public async upkeep(token: string): Promise<TroopUpkeepResponse> {
+    return this.fetcher.get('/troop/upkeep', { token })
+  }
+
+  /** « Démobiliser » (slice 077 §3.4). */
+  public async disband(token: string, body: TroopDisbandRequest): Promise<TroopDisbandResponse> {
+    return this.fetcher.post('/troop/disband', {
+      body,
+      token
     })
   }
 

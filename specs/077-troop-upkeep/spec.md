@@ -1,6 +1,6 @@
 # Slice 077 — Entretien des troupes
 
-**Status**: Planned.
+**Status**: Implemented on `main` (slice 077): migration `00046_troop_upkeep` (`player_upkeep`, level-0 `refectory` and `rationing` / `field_rations` rows, `report_upkeep`), the boot step `troop_upkeep_letter`, the `troop.upkeep` job (charged after 72 real hours of display only), Shortage and Desertion, « Démobiliser », the Réfectoire, Rationnement and Vivres de campagne, the HUD, production, troop page and report UI, and the AI rules of §6. See [Implementation notes](#implementation-notes).
 
 ## Summary
 
@@ -50,7 +50,7 @@ What changes:
 - [072](../072-performance-and-quality/spec.md) (light pulses);
 - [074](../074-city-extension/spec.md) (Building level cap).
 
-## Decisions (proposed, to confirm on review)
+## Decisions (locked)
 
 | Topic | Decision |
 | --- | --- |
@@ -464,7 +464,7 @@ Every message opens the « Entretien de l'armée » card of the troop page.
 
 ## 11. Persistence and migration
 
-- **Migration**: the next free number at implementation (`00046_troop_upkeep` if no other slice lands first). It must not import app code.
+- **Migration**: `00046_troop_upkeep` (077 ships before 076, which takes `00047`). It must not import app code.
   - **New table `player_upkeep`**, one row per Player, `player_id` primary key referencing `player` on delete cascade:
     - `charge_from` and `charged_at` timestamptz;
     - `carry` double;
@@ -575,7 +575,7 @@ Every message opens the « Entretien de l'armée » card of the troop page.
   - the send wizard summary, and the report details.
 - **Specs and tests** for each, and the specs of the « Updates to other specs » table.
 
-## Numbers to confirm on review
+## Numbers confirmed on review
 
 1. **Resource: mushroom only.** Alternatives are plastic and mushroom in proportion to each unit's cost, or plasma for machines.
 2. **Rate: 1 % of the unit's resource value per game hour** (a Légionnaire 25/h). An army worth one day of production then costs 40–50 % of mushroom production, and the plateau is about 50–60 h of production. At 0.5 % both are halved: 20–25 % share and 100–120 h. At 2 % they are doubled.
@@ -589,3 +589,51 @@ Every message opens the « Entretien de l'armée » card of the troop page.
 10. **Démobiliser** with no refund.
 11. **AI:** `AI_UPKEEP_SHARE_MAX` 50 %, a Réfectoire above a 20 % share, Rationnement above 15 %.
 12. **Tick:** one game minute. The HUD sawtooth is at most one minute of a city's share.
+
+## Implementation notes
+
+**Built.**
+- **Core.**
+  - `core/troop/constant/upkeep.ts`: `TROOP_UPKEEP` (§1.2, tested against `round(1 % × value, 2)` for every code), the reduction, Shortage, Desertion and rollout constants. Shared with the web through `@server-core/troop/constant/upkeep` (relative imports).
+  - `core/troop/upkeep.ts`: divisors, positions (§1.1), `playerUpkeep`, `upkeepShares` (Fed, deficit, `ΣP = 0`), `distributeDebit`, `desertionLosses`, `upkeepStatus` and the hourly evaluation. `core/troop/view.ts`: `UpkeepView`, `ReportUpkeepMetadata`.
+  - `BuildingCode.REFECTORY` (« Militaire »), `TechnologyCode.RATIONING` and `FIELD_RATIONS` (Économie), with the §10 costs and requirements. `TroopError.DISBAND_NOT_ALLOWED`, `ReportType.UPKEEP`, `AppEvent.UpkeepUpdated`.
+  - `core/troop/upkeep-letter.ts`: the French copy of the rollout Letter.
+- **Server.**
+  - Migration `00046_troop_upkeep` (§11). Repository `player_upkeep` (rows, the grouped stack query, battle cells, `report_upkeep`); `resource_stock.debitMushroom` (§2.3).
+  - `app/service/upkeep.ts`: `readUpkeep` (one grouped `troop` query, open occupations, `refectory` levels, the two technologies, the 072 production loader and the city stocks), `cityUpkeepShare`, `movementUpkeep`, `upkeepStateOf`.
+  - `app/command/troop/upkeep-tick.ts` on the stately pg-boss queue `troop.upkeep` (`adapter/job-queue/troop/upkeep.ts`), every `upkeepTickIntervalMs()` = `max(5_000, 60_000 / gameTimeScale)`, retention 15 (high-frequency list). It creates missing rows (`charge_from` 72 h ahead), charges from `charge_from`, runs the hourly evaluation, writes the four reports (`upkeep-report.ts`) and applies Desertion: a Field post emptied leaves its cargo as Wreckage, an Occupation garrison without combat units ends `abandoned`, a stack at 0 outside an own settlement is deleted, carriers reserved by an Order and cells in battle are skipped, and carriers Assigned to a route are reconciled by the next `route.check`. `upkeep:updated` goes to real Players only.
+  - `app/command/troop/disband.ts` (`POST /troop/disband`), `app/query/troop/upkeep.ts` (`GET /troop/upkeep`).
+  - `GET /city/:city_id` gains `upkeep` (`earnings_per_second` stays gross); the city troop catalogue gains `upkeep_per_hour`; the movement estimate gains `upkeep_per_hour` and `upkeep_per_hour_en_ville`; the report read gains `upkeep` metadata.
+  - Boot data step `ensureTroopUpkeepLetter` (`data_backfill` key `troop_upkeep_letter`), run before the queue is ensured.
+- **AI (058).** `AiState.upkeep` from the stored row. `core/player/system/goal/upkeep.ts`:
+  - `affordableArmyPower` caps the army goal (reason « entretien · puissance X/Y (abordable Z) »); no recruitment from `deficit` on, except for the defense goal (reason « entretien (deficit) »);
+  - the deficit adds `rate_per_hour × SYSTEM_DEFICIT_HORIZON_HOURS` to the mushroom need;
+  - a Réfectoire chain in the city with the largest garrison once the share passes 20 % and its weight is at least the mushroom deficit weight;
+  - Rationnement 3 after Agronomie 5 once the share passes 15 %;
+  - `disband` steps in `shortage` and `desertion`, combat stacks with the lowest power per upkeep first, down to 90 % of the affordable power (`execute.ts` case `disband`, summary label « Démobilisation »).
+  - The admin brain panel shows an « Entretien » section (`AdminSystemPlayerBrain.upkeep`).
+  - `scripts/ai-simulate.ts` runs the upkeep at each AI tick, charged from the start, and checks that no AI enters a Shortage.
+- **Web.**
+  - `modules/troop/upkeep/`: `UpkeepCard` (« Entretien de l'armée », id `entretien`), `TroopDisband`, `HudUpkeepBadge`, `UpkeepProductionLines`, the ws listener and its radio copy, `useUpkeep` / `useDisbandTroops`, formatters.
+  - HUD net mushroom rate and tooltip, `tickedStock` lowering a full store, the resource panel lines and footer, the dashboard production card, recruitment lines (per unit and batch), the send wizard line, the four report details, Réfectoire and technology effect lines, translations.
+  - Placeholder pictures (`public/buildings/refectory*`, `public/technologies/{rationing,field_rations}*`), tinted variants made with `sharp`.
+
+**Measurements** (throwaway `postgres:16` container on port 55447; 400 Players, 2,000 cities, 40,000 cells, 16,001 buildings, 1,600 technology rows, 8,000 troop rows, which is larger than the live alpha):
+- Migration `00046`: up ≈ 330 ms, down ≈ 190 ms, up ≈ 320 ms. These are the `db:migrate` times (1,137 / 1,001 / 1,127 ms) minus the 810 ms of a no-op run (tsx start and connection).
+- After up: 400 `player_upkeep` rows with `charge_from` 72 h ahead, 2,000 `refectory` rows (an existing level-2 row kept, not duplicated), 800 technology rows. Down removes them all; up again restores them.
+- Boot step `troop_upkeep_letter`: 380 Letters (the 20 System-controlled Players are skipped) in 510 ms; the second run does nothing in 2 ms.
+- Upkeep tick on the same data: 260–360 ms per minute during the grace, 1.9 s on an hour boundary where all 400 Players are evaluated.
+- AI simulation (`ai:simulate`, 7 game days, scale 20, upkeep charged from the start): every check passes, both AIs found 2 cities and reach army power 40, no AI is ever in Shortage, no tick or job error; at the end each AI pays about 1,455 mushroom per game hour for about 208,000 produced (0.7 %).
+
+**Deviations.**
+- **Reads are live.** `GET /troop/upkeep`, the city share and the HUD read the upkeep with the tick's loader, so a Démobiliser or a finished Réfectoire shows at once. The stored rates feed the AI state and the admin stats. The Shortage state always comes from the row.
+- **Positions.** An occupied city is En campagne for everyone, its owner's troops included (the occupied city still pays its share). Troops in a foreign city that is not occupied count as a Reinforcement (host Réfectoire) with no alliance check: no other troops can stand there.
+- **Grouped query and battle cells** live on the new `player_upkeep` repository, not on `troop`.
+- **Report coordinates** are the Player's first city.
+- **Rates in the web** are per real hour, from per-second city figures.
+- **Production card.** « Entretien des troupes » is a line under the breakdown table, not a row of `ui/production-breakdown-table.tsx`, to keep that table untouched (slice 076 changes it).
+- **Démobiliser** sits in the troop details panel of each garrison stack (city or outpost), which opens from the garrison list, with the count input and the `ConfirmButton`.
+- **Radio links** go to the troop page of the stored location.
+- **Report details** use slice 075's layout: `upkeepView` (`report/upkeep-details.tsx`) builds the headline, key facts, next steps (« Démobiliser des unités » or « Voir l'entretien de l'armée » toward the troop page, « Acheter des champignons » toward the exchange) and details. The headlines are in 075 §3.5. The list shows no outcome word for `upkeep` (075 keeps it for battles and spy missions).
+- **AI.** The affordable power scales each power unit's upkeep by `U / U_raw`, so reductions raise it. Rationnement stops at level 3. The Réfectoire is chosen only when its weight reaches the mushroom deficit weight. Vivres de campagne stays out of the AI order (out of scope).
+- **File layout.** The web files live under `modules/troop/upkeep/` rather than `modules/troop/{upkeep-card,ws-listener,…}`; divisors are in `core/troop/upkeep.ts`, not `core/technology/constant/bonus.ts`.

@@ -18,6 +18,7 @@ import { registerTerraformWsListeners } from '#terraform/ws-listener'
 import { registerOnboardingWsListeners } from '#onboarding/ws-listener'
 import { registerTerritoryWsListeners } from '#territory/ws-listener'
 import { registerOccupationWsListeners } from '#occupation/ws-listener'
+import { registerUpkeepWsListeners } from '#troop/upkeep/ws-listener'
 
 /** Realtime listeners are module-wide: register them once, however many times a session starts (StrictMode mounts effects twice). */
 let registered = false
@@ -46,4 +47,5 @@ export const registerRealtimeListeners = (): void => {
   registerOnboardingWsListeners()
   registerTerritoryWsListeners()
   registerOccupationWsListeners()
+  registerUpkeepWsListeners()
 }

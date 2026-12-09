@@ -40,6 +40,8 @@ export const cityGetHandler = async (
     const response = {
       ...response_mapper(result),
       ...result.place_occupation,
+      // Slice 077: the city's Upkeep share.
+      upkeep: result.upkeep,
     }
 
     return res.json({

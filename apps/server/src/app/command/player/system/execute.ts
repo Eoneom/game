@@ -11,6 +11,7 @@ import { recruitTroop } from '#app/command/troop/recruit'
 import { createTroopMovement } from '#app/command/troop/movement/create'
 import { redirectTroopMovement } from '#app/command/troop/movement/control'
 import { returnFromPost } from '#app/command/troop/post/actions'
+import { disbandTroops } from '#app/command/troop/disband'
 import {
   haulTribute,
   launchRevolt,
@@ -237,6 +238,22 @@ export async function executeSystemStep({
     return {
       occupation_id: step.occupation_id,
       ...result,
+    }
+  }
+  case 'disband': {
+    const { disbanded } = await disbandTroops({
+      player_id,
+      location: {
+        kind: 'city',
+        id: step.city_id,
+      },
+      code: step.troop,
+      count: step.count,
+    })
+    return {
+      city_id: step.city_id,
+      troop_code: step.troop,
+      count: disbanded,
     }
   }
   case 'post_return': {

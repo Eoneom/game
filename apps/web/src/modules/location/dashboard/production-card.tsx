@@ -14,6 +14,7 @@ import { DashboardCard, queryCardState } from '#location/dashboard/card'
 import { useNow } from '#hook/now'
 import { useWorldEvents } from '#world-event/hooks'
 import { weatherChips } from '#world-event/drift'
+import { UpkeepProductionLines } from '#troop/upkeep/production-lines'
 
 /** Fill from 90 % shows in danger (slice 042). */
 const WAREHOUSE_DANGER_PERCENT = 90
@@ -177,6 +178,7 @@ export const CityProductionCard: React.FC<{ cityId: string }> = ({ cityId }) => 
         <>
           <WeatherChips coordinates={city.coordinates} />
           <StockTable rows={cityRows(city)} />
+          <UpkeepProductionLines upkeep={city.upkeep} mushroomPerSecond={city.earnings_per_second.mushroom} />
           {city.production_energy_ratio < 1 ? (
             <p className="m-0 mt-2 text-meta text-danger">
               Production réduite à {Math.round(city.production_energy_ratio * 100)} % par manque d&apos;énergie.

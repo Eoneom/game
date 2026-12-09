@@ -7,6 +7,19 @@ import {
 import type { PlaceOccupationView } from '#core/occupation/view'
 import * as time from '#shared/time'
 
+// Slice 077: the upkeep reads are stubbed here (their own specs cover them).
+vi.mock('#app/service/upkeep', async importOriginal => ({
+  ...await importOriginal<typeof import('#app/service/upkeep')>(),
+  cityUpkeepShare: vi.fn(async () => ({
+    mushroom_per_second: 0.5,
+    charged: true,
+  })),
+  movementUpkeep: vi.fn(async () => ({
+    upkeep_per_hour: 25,
+    upkeep_per_hour_en_ville: 20,
+  })),
+}))
+
 /** Slice 073: the city screen read gets the occupation view and the relic names through `app/`. */
 describe('getCityView', () => {
   const place_occupation: PlaceOccupationView = {
@@ -54,6 +67,10 @@ describe('getCityView', () => {
       energy: 15,
       relic_production_lines: undefined,
       place_occupation,
+      upkeep: {
+        mushroom_per_second: 0.5,
+        charged: true,
+      },
     })
   })
 

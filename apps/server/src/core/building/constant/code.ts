@@ -10,6 +10,8 @@ export enum BuildingCode {
   COMMAND_CENTER = 'command_center',
   UNDERGROUND_SHELTER = 'underground_shelter',
   CITY_WALL = 'city_wall',
+  /** « Réfectoire » (slice 077): lowers the Upkeep of troops stationed in its city. */
+  REFECTORY = 'refectory',
   /** « Agrandissement » (slice 074): +50 to the city's building level cap per level, outside the cap itself. */
   CITY_EXTENSION = 'city_extension',
   WATER_PURIFIER = 'water_purifier',

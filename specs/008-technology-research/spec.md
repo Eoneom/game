@@ -185,3 +185,7 @@ Web: the waiting rows of the « Recherche » panel use the shared `ui/sortable-q
 | `technology:queue-order-invalid` | Reorder swapping two levels of one technology |
 
 Queue tests mirror `apps/server/src/app/command/technology/` and building queue specs. Depends also on [`014`](../014-requirements-pricing/spec.md), [`016`](../016-system-controlled-players/spec.md).
+
+## Rationnement et Vivres de campagne (slice 077)
+
+Two Économie technologies, `rationing` (every troop) and `field_rations` (troops En campagne), each divisor `1 + 0.05 × level`, level 0 for every Player (migration `00046`). The catalogue grows to 21 codes including guild exclusives. See [`077`](../077-troop-upkeep/spec.md).

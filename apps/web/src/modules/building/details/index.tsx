@@ -18,6 +18,7 @@ import { LoreText } from '#ui/lore-text'
 import { BuildingCode, isCommandCenterBuilding, isConsumingBuilding, isProductionBuilding, isReliquaryBuilding } from '@eoneom/api-client'
 import { RelicPanel } from '#relic/panel'
 import { TerraformStationPanel } from '#terraform/city-panel'
+import { refectoryEffectLine } from '#troop/upkeep/format'
 
 interface Props {
   cityId: string
@@ -39,6 +40,7 @@ export const BuildingDetails: React.FC<Props> = ({ cityId, building }) => {
       <div className="space-y-2">
         <h2>{name}</h2>
         <p>{effect}</p>
+        {building.code === BuildingCode.REFECTORY && <p>{refectoryEffectLine(building.level)}</p>}
       </div>
     </LayoutDetailsContent>
 

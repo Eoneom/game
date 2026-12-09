@@ -46,6 +46,7 @@ import { BugReportRepository } from '#app/port/repository/bug-report'
 import { OnboardingRepository } from '#app/port/repository/onboarding'
 import { TerritoryRepository } from '#app/port/repository/territory'
 import { OccupationRepository } from '#app/port/repository/occupation'
+import { PlayerUpkeepRepository } from '#app/port/repository/player-upkeep'
 
 export interface GenericRepository<Entity extends BaseEntity> {
   create(entity: Entity | Omit<Entity, 'id'>): Promise<string>
@@ -113,4 +114,6 @@ export interface Repository {
   territory: TerritoryRepository
   /** Slice 070: occupations, their reports, the militia and the répit of settlements. */
   occupation: OccupationRepository
+  /** Slice 077: troop upkeep state, its grouped troop read and the `upkeep` reports. */
+  player_upkeep: PlayerUpkeepRepository
 }

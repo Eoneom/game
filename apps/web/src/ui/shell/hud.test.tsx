@@ -12,6 +12,8 @@ const data = vi.hoisted(() => ({
   events: [] as WorldEventView[],
   guild: null as null | { code: string, multiplier: number },
   incoming: [] as unknown[],
+  upkeep: undefined as undefined | { status: string, reserves_hours: number | null },
+  city_upkeep: undefined as undefined | { mushroom_per_second: number, charged: boolean },
 }))
 
 vi.mock('@tanstack/react-router', () => ({
@@ -34,11 +36,13 @@ vi.mock('#city/hooks', () => ({
       warehouses_capacity: { plastic: 5000, mushroom: 5000 },
       energy: 106,
       energy_consumption: 40,
+      upkeep: data.city_upkeep,
     },
     dataUpdatedAt: NOW,
   }),
   useListCities: () => ({ data: { cities: [ { id: 'c1', name: 'Rouille-Mère', coordinates: { x: 98, y: 89 } }, { id: 'c2', name: 'Ferraille', coordinates: { x: 10, y: 12 } } ], count_limit: 3 } }),
 }))
+vi.mock('#troop/upkeep/hooks', () => ({ useUpkeep: () => ({ data: data.upkeep }) }))
 vi.mock('#outpost/hooks', () => ({
   useGetOutpost: () => ({ data: undefined, dataUpdatedAt: 0 }),
   useListOutposts: () => ({ data: { outposts: [], count_limit: 2 } }),
@@ -84,6 +88,8 @@ describe('HUD (slice 057)', () => {
     data.events = []
     data.guild = null
     data.incoming = []
+    data.upkeep = undefined
+    data.city_upkeep = undefined
   })
 
   afterEach(() => {
@@ -109,6 +115,9 @@ describe('HUD (slice 057)', () => {
     expect(tickedStock({ value: 1000, perSecond: 2, elapsedMs: 5000, capacity: 5000 })).toBe(1010)
     expect(tickedStock({ value: 4990, perSecond: 2, elapsedMs: 60_000, capacity: 5000 })).toBe(5000)
     expect(tickedStock({ value: 6000, perSecond: 2, elapsedMs: 60_000, capacity: 5000 })).toBe(6000)
+    // Slice 077: a negative net rate (troop upkeep) lowers a full store.
+    expect(tickedStock({ value: 5000, perSecond: -1, elapsedMs: 10_000, capacity: 5000 })).toBe(4990)
+    expect(tickedStock({ value: 6000, perSecond: -2, elapsedMs: 1000, capacity: 5000 })).toBe(5998)
     expect(tickedStock({ value: 10, perSecond: 1, elapsedMs: 1000 })).toBe(11)
     expect(formatHourlyRate(2)).toBe('+7,2\u202fk/h')
     expect(formatHourlyRate(-0.01)).toBe('−36/h')
@@ -183,6 +192,45 @@ describe('HUD (slice 057)', () => {
     renderHud()
     expect(screen.getByRole('group', { name: 'Événements en cours' })).toHaveTextContent('Tempête radioactive · 3 h 12')
     expect(screen.getByRole('link', { name: /Élan \+50 %/ })).toHaveAttribute('href', '/guilds')
+  })
+
+  it('takes the city\'s upkeep share off the mushroom rate once charged, with the breakdown in the tooltip (slice 077)', () => {
+    data.city_upkeep = { mushroom_per_second: 3, charged: true }
+    renderHud()
+    const counters = screen.getByRole('group', { name: 'Ressources' })
+    const mushroom = within(counters).getByRole('button', { name: /^Champignon/ })
+    expect(mushroom).toHaveTextContent('−3,6 k/h')
+    expect(mushroom.getAttribute('title')).toMatch(/−3,6\sk\/h \(production \+7,2\sk\/h, entretien −10,8\sk\/h\)/u)
+    act(() => {
+      vi.advanceTimersByTime(10_000)
+    })
+    expect(mushroom).toHaveTextContent('4,9 k')
+    expect(mushroom).not.toHaveAttribute('data-full')
+  })
+
+  it('leaves the mushroom rate gross during the grace period (slice 077)', () => {
+    data.city_upkeep = { mushroom_per_second: 3, charged: false }
+    renderHud()
+    const mushroom = within(screen.getByRole('group', { name: 'Ressources' })).getByRole('button', { name: /^Champignon/ })
+    expect(mushroom).toHaveTextContent('+7,2 k/h')
+    expect(mushroom.getAttribute('title')).not.toContain('entretien')
+  })
+
+  it('shows the upkeep badge in deficit, shortage and desertion only (slice 077)', () => {
+    data.upkeep = { status: 'fed', reserves_hours: null }
+    const { unmount } = renderHud()
+    expect(screen.queryByTitle('Entretien de l\'armée')).not.toBeInTheDocument()
+    unmount()
+
+    data.upkeep = { status: 'deficit', reserves_hours: 9.6 }
+    const second = renderHud()
+    expect(screen.getByTitle('Entretien de l\'armée')).toHaveTextContent('Réserves 9 h')
+    expect(screen.getByTitle('Entretien de l\'armée')).toHaveAttribute('href', '/city/c1/base/troop')
+    second.unmount()
+
+    data.upkeep = { status: 'desertion', reserves_hours: null }
+    renderHud()
+    expect(screen.getByTitle('Entretien de l\'armée')).toHaveTextContent('Désertions')
   })
 
   it('shows the incoming attacks with the earliest arrival', () => {

@@ -329,3 +329,7 @@ A halted recall at its host is stationed there again (`joined: 'host'`). See [`0
 ## Occupation, milice et révolte (slice 070)
 
 Reinforcements may join an ally's occupation garrison (a `reinforce` toward the occupied place). Reinforcement non-combat survivors go home after a lost place. Allies of the owner may liberate an occupied place. See [`070`](../070-occupation/spec.md).
+
+## Entretien des renforts (slice 077)
+
+A Reinforcement is paid by its owner, En ville, with the host city's Réfectoire. See [`077`](../077-troop-upkeep/spec.md).

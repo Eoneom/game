@@ -164,6 +164,7 @@ const ErrorTranslations: Record<string, string> = {
   [TroopError.QUEUE_FULL]: 'La file de recrutement est pleine',
   [TroopError.QUEUE_ITEM_NOT_FOUND]: 'Élément de file de recrutement introuvable',
   [TroopError.QUEUE_MISMATCH]: 'La file de recrutement a changé entre-temps : ordre non enregistré',
+  [TroopError.DISBAND_NOT_ALLOWED]: 'Démobilisation impossible ici : un combat est en cours ou la position est occupée',
 
   [CombatError.SAME_FACTION_ATTACK]: 'Impossible d\'attaquer un allié de faction',
   [CombatError.NO_VALID_TARGET]: 'Aucune cible ennemie à cette destination',

@@ -5,6 +5,7 @@ import { Button } from '#ui/button'
 import { EntityThumb } from '#ui/entity-thumb'
 import { formatSpeed } from '#helpers/transform'
 import { formatDuration } from '#helpers/duration'
+import { formatInteger } from '#helpers/number'
 import { useNow } from '#hook/now'
 import { TroopTranslations } from '#troop/translations'
 import { troopImageSrc } from '#troop/image'
@@ -31,6 +32,10 @@ type Troops = { code: TroopCode; count: number }[]
 type Estimate = TroopMovementEstimateDataResponse
 
 const percent = (multiplier: number): number => Math.round((multiplier - 1) * 100)
+
+/** Slice 077 §9: « 1 900/h (en ville : 1 050/h) ». */
+export const formatMovementUpkeep = (campaign: number, home: number): string =>
+  `${formatInteger(Math.round(campaign))}/h (en ville : ${formatInteger(Math.round(home))}/h)`
 
 /** « Bonus appliqués » of the estimate: Propulsion tactique, Confederation logistics (slices 027, 039). */
 export const appliedBonuses = (modifiers: Estimate['modifiers'], troops: Troops): string[] => {
@@ -177,6 +182,9 @@ export const MovementSendStepSummary: React.FC<Props> = ({
             </Line>
             <Line label="Capacité de transport">{estimate.transport_capacity}</Line>
             {bonuses.length > 0 && <Line label="Bonus appliqués">{bonuses.join(' · ')}</Line>}
+            {(estimate.upkeep_per_hour ?? 0) > 0 && (
+              <Line label="Entretien en campagne">{formatMovementUpkeep(estimate.upkeep_per_hour ?? 0, estimate.upkeep_per_hour_en_ville ?? 0)}</Line>
+            )}
           </ul>
         ) : (
           <p className="m-0 text-body text-label">Calcul de l&apos;estimation…</p>

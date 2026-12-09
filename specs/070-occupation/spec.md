@@ -580,3 +580,7 @@ The occupier's name is hidden on map markers while the drifting mist covers the 
 Since [`072`](../072-performance-and-quality/spec.md) §4 the tribute is taken inside the bulk gathering pulse. `gatherSettlements` (`app/command/gather/pulse.ts`) reads the open occupations of the gathered places in one query (`OccupationPort.openAtPlaces`). `collectTributes` (`app/command/occupation/tribute.ts`) replaces the per-place `collectTribute`. It keeps the same share, cap and « tribute full » alert, and writes every changed tribute in one `occupation.saveTributes` query, on the tribute columns only.
 
 The stock left in an occupied place is rounded to whole units before it is written. Before 072, a fractional share made the `integer` stock update fail, and that failure aborted the whole pulse transaction.
+
+## Entretien des troupes (slice 077)
+
+Occupation garrisons are En campagne, never helped by the occupied city's Réfectoire. Desertion can end an Occupation (`abandoned`) like Sabotage. An occupied city still pays its owner's Upkeep share. See [`077`](../077-troop-upkeep/spec.md).

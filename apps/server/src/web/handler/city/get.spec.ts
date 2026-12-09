@@ -6,6 +6,19 @@ import {
 import { cityGetHandler } from './get'
 import { CityGetQuery } from '#query/city/get'
 
+// Slice 077: the upkeep reads are stubbed here (their own specs cover them).
+vi.mock('#app/service/upkeep', async importOriginal => ({
+  ...await importOriginal<typeof import('#app/service/upkeep')>(),
+  cityUpkeepShare: vi.fn(async () => ({
+    mushroom_per_second: 0.5,
+    charged: true,
+  })),
+  movementUpkeep: vi.fn(async () => ({
+    upkeep_per_hour: 25,
+    upkeep_per_hour_en_ville: 20,
+  })),
+}))
+
 type MockRes = {
   status: MockInstance
   json: MockInstance
@@ -132,6 +145,10 @@ describe('cityGetHandler', () => {
         },
         occupation: null,
         occupation_immune_until: null,
+        upkeep: {
+          mushroom_per_second: 0.5,
+          charged: true,
+        },
         id: 'c1',
         name: 'Aliceton',
         default_combat_strategy: 'balanced',

@@ -125,3 +125,7 @@ Guild units (`builders.engineer`, `merchants.caravan`, `haulers.megahauler`, `ar
 ## Liens d'objectifs et notification de recrutement (slice 078)
 
 Recruitment progress emits `troop:recruitment-updated` on every run, for data refresh only, and `troop:recruitment-finished` once per batch, from the run that adds its last units (unit, ordered count, city name, batch start). The progress job carries the batch's ordered count as `total_count` from its start; a job scheduled before the slice has none and its finish event sends `count: null`. A cancelled batch sends no finish event. `GET /city` lists the cities oldest claim first (`claimed_since`, then `id`). See [`078`](../078-objective-links-and-recruit-notice/spec.md).
+
+## Entretien et Démobiliser (slice 077)
+
+Every unit pays an Upkeep in mushroom per game hour (1 % of its value), paid by its owner's cities. A garrison stack of an own city or outpost can be disbanded (« Démobiliser », `POST /troop/disband`): free units only, no refund, refused during a battle on the cell and on an occupied place. The city troop catalogue gains `upkeep_per_hour`. See [`077`](../077-troop-upkeep/spec.md).

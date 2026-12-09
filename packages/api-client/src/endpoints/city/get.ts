@@ -67,6 +67,11 @@ export interface CityGetDataResponse {
     resource: 'plastic' | 'mushroom' | 'plasma' | 'water'
     multiplier: number
   }[]
+  /**
+   * Slice 077: the city's Upkeep share per real second. `earnings_per_second` stays gross; the HUD subtracts this once
+   * `charged` (before, it is shown as « prélevé à partir du … »).
+   */
+  upkeep?: { mushroom_per_second: number, charged: boolean }
   warehouses_capacity: {
     plastic: number
     mushroom: number

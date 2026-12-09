@@ -7,6 +7,11 @@ import { CombatStrategy, OutpostType } from '@eoneom/api-client'
 
 import { HeaderResourcePanel } from './panel'
 
+const upkeep = vi.hoisted(() => ({
+  view: undefined as undefined | { charge_from: number, rate_per_hour: number, share: number | null },
+}))
+vi.mock('#troop/upkeep/hooks', () => ({ useUpkeep: () => ({ data: upkeep.view }) }))
+
 const city = (overrides: Partial<City> = {}): City => ({
   id: 'city-1',
   name: 'Testville',
@@ -112,6 +117,30 @@ describe('HeaderResourcePanel', () => {
 
     expect(screen.queryByText(/Production réduite/)).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Énergie' })).toBeInTheDocument()
+  })
+
+  it('adds the city\'s upkeep share and the army total once charged (slice 077)', () => {
+    upkeep.view = { charge_from: 0, rate_per_hour: 41_000, share: 0.44 }
+    render(<HeaderResourcePanel city={city({ upkeep: { mushroom_per_second: 1, charged: true } })} outpost={null} onClose={vi.fn()} />)
+    const lines = document.querySelector('[data-upkeep-lines]') as HTMLElement
+    expect(lines).toHaveTextContent(/Entretien des troupes −3,6\sk\/h \(part de cette ville\)/u)
+    expect(lines).toHaveTextContent('net champignon')
+    expect(lines).toHaveTextContent(/Entretien de l'armée : −41\sk\/h au total · 44\s% de la production de champignons de vos villes/u)
+    upkeep.view = undefined
+  })
+
+  it('dates the upkeep without a net during the grace period (slice 077)', () => {
+    upkeep.view = { charge_from: Date.UTC(2026, 11, 12, 17), rate_per_hour: 41_000, share: 0.44 }
+    render(<HeaderResourcePanel city={city({ upkeep: { mushroom_per_second: 1, charged: false } })} outpost={null} onClose={vi.fn()} />)
+    const lines = document.querySelector('[data-upkeep-lines]') as HTMLElement
+    expect(lines).toHaveTextContent('prélevé à partir de')
+    expect(lines).not.toHaveTextContent('net champignon')
+    upkeep.view = undefined
+  })
+
+  it('shows no upkeep line for a city without troops', () => {
+    render(<HeaderResourcePanel city={city()} outpost={null} onClose={vi.fn()} />)
+    expect(document.querySelector('[data-upkeep-lines]')).toBeNull()
   })
 
   it('shows a permanent outpost without water, energy column or energy section', () => {

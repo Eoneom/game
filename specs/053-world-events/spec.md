@@ -702,3 +702,7 @@ The horde case of the defender's loot (`resources` = what was taken) is now the 
 - chronicle: « Chroniques — … ».
 
 See [`075`](../075-reports-readability/spec.md).
+
+## Entretien des troupes (slice 077)
+
+Horde troops pay no Upkeep. A storm lowers a city's mushroom production, and so the Player's Coverage when stocks are empty. See [`077`](../077-troop-upkeep/spec.md).

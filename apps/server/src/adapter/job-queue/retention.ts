@@ -11,6 +11,7 @@ import { ROUTE_CHECK_QUEUE } from '#adapter/job-queue/route/check'
 import { SITE_MAINTAIN_QUEUE } from '#adapter/job-queue/exploration/site-maintain'
 import { TERRITORY_PASSAGE_QUEUE } from '#adapter/job-queue/territory/passage'
 import { FIELD_ENCOUNTER_QUEUE } from '#adapter/job-queue/troop/encounter'
+import { TROOP_UPKEEP_QUEUE } from '#adapter/job-queue/troop/upkeep'
 
 /** Slice 072 §1: finished jobs of the high-frequency queues are deleted after one hour. */
 export const SHORT_RETENTION_SECONDS = 3600
@@ -30,6 +31,7 @@ export const SHORT_RETENTION_QUEUES: readonly string[] = [
   OUTPOST_RESOURCES_GATHER_QUEUE, // every 5 s
   SYSTEM_PLAYER_TICK_QUEUE, // every minute
   GUILD_TICK_QUEUE, // every minute
+  TROOP_UPKEEP_QUEUE, // every game minute (slice 077)
   WORLD_EVENT_TICK_QUEUE, // every 5 min
   ROUTE_CHECK_QUEUE, // every 5 min
   OCCUPATION_TICK_QUEUE, // every 10 game minutes

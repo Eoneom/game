@@ -1,3 +1,4 @@
+import type { PlayerUpkeepState } from '#core/troop/upkeep'
 import { Factory } from '#app/factory'
 import type { JobQueue } from '#app/port/job-queue'
 import type { Repository } from '#app/port/repository/generic'
@@ -55,6 +56,7 @@ const troop = (id: string, code: TroopCode, count: number, extra: Partial<{ cell
 /** One AI with a city, a permanent and a temporary outpost, two movements (one already arrived) and a memory. */
 class StatsWorld {
   memory: SystemPlayerMemory = EMPTY_SYSTEM_PLAYER_MEMORY
+  upkeep_row: PlayerUpkeepState | null = null
   pending_recruit: { troop_id: string, finish_at: number, remaining_count: number } | null = null
   city = CityEntity.create({
     id: 'city-1',
@@ -205,6 +207,7 @@ class StatsWorld {
         ],
       },
       system_player_memory: { get: async () => this.memory },
+      player_upkeep: { get: async () => this.upkeep_row },
       player: {
         listSystemControlled: async () => [
           {

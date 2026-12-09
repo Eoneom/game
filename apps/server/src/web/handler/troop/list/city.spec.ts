@@ -127,6 +127,7 @@ describe('troopListCityHandler', () => {
             count: 5,
             exchange_reserved: 2,
             route_reserved: 1,
+            upkeep_per_hour: 0,
             ongoing_recruitment: undefined,
             cost: {
               plastic: 30,

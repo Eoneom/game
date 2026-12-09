@@ -308,6 +308,10 @@ export interface JobQueue {
   scheduleOccupationTick(args: { execute_at: number }): Promise<string | null>
   ensureOccupationTickScheduled(args: { execute_at: number }): Promise<string | null>
 
+  /** Troop upkeep (slice 077, queue `troop.upkeep`), every game minute, self-rescheduling; ensured at boot. */
+  scheduleTroopUpkeep(args: { execute_at: number }): Promise<string | null>
+  ensureTroopUpkeepScheduled(args: { execute_at: number }): Promise<string | null>
+
   /** Guild board sweep (slice 056, queue `guild.tick`), self-rescheduling; ensured at boot. */
   scheduleGuildTick(args: { execute_at: number }): Promise<string | null>
   ensureGuildTickScheduled(args: { execute_at: number }): Promise<string | null>

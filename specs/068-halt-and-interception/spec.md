@@ -734,3 +734,7 @@ Combat units heading to an occupied own place halt at the door as a `halt` post;
 ## Nuages mobiles (slice 071)
 
 « Misted » (interception targets, `movement:incoming-withdrawn`, the storm and mist speed multiplier of a redirection) means inside the cloud at the instant of the check, the cloud standing where its drift has taken it. See [`071`](../071-drifting-weather/spec.md).
+
+## Entretien des troupes (slice 077)
+
+Field posts are En campagne. A post emptied by Desertion leaves its cargo as Wreckage and closes. See [`077`](../077-troop-upkeep/spec.md).

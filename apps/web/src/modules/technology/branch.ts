@@ -30,6 +30,8 @@ export const technology_branch: Record<TechnologyCode, TechnologyBranch> = {
   [TechnologyCode.FORTIFICATION]: TechnologyBranch.ARSENAL,
   [TechnologyCode.ADVANCED_RECYCLING]: TechnologyBranch.ECONOMY,
   [TechnologyCode.AGRONOMY]: TechnologyBranch.ECONOMY,
+  [TechnologyCode.RATIONING]: TechnologyBranch.ECONOMY,
+  [TechnologyCode.FIELD_RATIONS]: TechnologyBranch.ECONOMY,
   [TechnologyCode.STORAGE_COMPRESSION]: TechnologyBranch.ECONOMY,
   [TechnologyCode.PLASMA_CONTAINMENT]: TechnologyBranch.ECONOMY,
   [TechnologyCode.ESPIONAGE]: TechnologyBranch.INTELLIGENCE,

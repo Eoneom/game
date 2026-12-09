@@ -67,6 +67,20 @@ export const BuildingRequirement: Record<BuildingCode, RequirementValue> = {
       }
     ]
   },
+  // Slice 077: the Réfectoire.
+  [BuildingCode.REFECTORY]: {
+    buildings: [
+      {
+        code: BuildingCode.COMMAND_CENTER,
+        level: 1
+      },
+      {
+        code: BuildingCode.MUSHROOM_FARM,
+        level: 5
+      }
+    ],
+    technologies: []
+  },
   // Slice 074: the Agrandissement.
   [BuildingCode.CITY_EXTENSION]: {
     buildings: [],

@@ -221,6 +221,29 @@ export type {
   ReportOccupationSabotageMetadata,
 } from '@server-core/occupation/report'
 export type { MilitiaView } from '@server-core/city/militia'
+export type {
+  DesertionLoss,
+  ReportUpkeepMetadata,
+  UpkeepCityView,
+  UpkeepReportKind,
+  UpkeepStatus,
+  UpkeepUpdatedPayload,
+  UpkeepView,
+} from '@server-core/troop/view'
+export {
+  DESERTION_RATE_PER_HOUR,
+  TROOP_UPKEEP,
+  UPKEEP_SHORTAGE_GRACE_HOURS,
+  fieldRationsDivisor,
+  rationingDivisor,
+  refectoryDivisor,
+  upkeepReduction,
+} from '@server-core/troop/constant/upkeep'
+export type {
+  TroopDisbandRequest,
+  TroopDisbandResponse,
+  TroopUpkeepResponse,
+} from './endpoints/troop/upkeep'
 export {
   ROUTE_INTERVAL_MAX_MS,
   ROUTE_INTERVAL_MIN_MS,

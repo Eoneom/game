@@ -286,6 +286,10 @@ The headline is shown first; the key facts follow it, separated by « · ».
 | `world_event`, `story` | « Chroniques — {title} » | neutral | none. The body shows openly under « Détails », not folded. |
 | `guild` (« Guilde ») | The first sentence of today's `guildReportLines` | success for `delivered`, failure for `failed`, `expired` and `reopened`, neutral otherwise | « Guilde » name · « Récompense » / « Remboursé » · « Pénalité » |
 | `terraform` (« Terraformation ») | « Chantier terminé {lieu} : {ressource} {+gain} », or « Travaux interrompus {lieu} » | success / failure | « Chantier » (`terraformRunLabel`) · « Coefficient » « {avant} → {après} » · « Raison » |
+| `upkeep`, `low_reserves` (« Entretien », slice 077) | « Vivres : vos réserves de champignons tiendront encore {n} h » | alert | « Entretien » · « Production » · « Déficit » (mushroom per hour) · « Réserves » « encore {n} h ». Next steps « Démobiliser des unités » (troop page) and « Acheter des champignons » (exchange). The levers go in the details. |
+| `upkeep`, `shortage` | « Pénurie de vivres : l'entretien de l'armée n'est plus payé en entier » | failure | The same figures · « Premières désertions » `GameTime`. Same next steps. |
+| `upkeep`, `desertion` | « Désertions : {n} unité(s) a/ont quitté vos rangs faute de vivres » | failure while the Shortage lasts, neutral for the last summary | « Unités parties » · « Période » · « Entretien couvert » per hour · « Prévision ». The units lost per place (`ReportTroopList`) go in the details. |
+| `upkeep`, `restored` | « Ravitaillement rétabli : vos troupes sont de nouveau nourries » | success | « Durée de la pénurie » · « Unités désertées ». Next step « Voir l'entretien de l'armée ». |
 
 ### 3.6 Next steps
 

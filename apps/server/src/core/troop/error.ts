@@ -23,5 +23,7 @@ export enum TroopError {
   QUEUE_FULL = 'troop:queue-full',
   QUEUE_ITEM_NOT_FOUND = 'troop:queue-item-not-found',
   /** Reordering (slice 009): the sent ids are not exactly the waiting batches (stale client). */
-  QUEUE_MISMATCH = 'troop:queue-mismatch'
+  QUEUE_MISMATCH = 'troop:queue-mismatch',
+  /** « Démobiliser » refused (slice 077 §3.4): battle in progress, occupied place; the reason is sent as `detail`. */
+  DISBAND_NOT_ALLOWED = 'troop:disband-not-allowed'
 }

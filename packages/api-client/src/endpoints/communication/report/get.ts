@@ -104,6 +104,8 @@ export interface CommunicationGetReportDataResponse {
   occupation?: ReportOccupationMetadata & { owner_name: string, occupier_name: string }
   /** `occupation_sabotage` reports (slice 070): the garrison's losses of the last 6 h and the resistance trend. */
   occupation_sabotage?: ReportOccupationSabotageMetadata & { owner_name: string, occupier_name: string }
+  /** `upkeep` reports (slice 077): low reserves, shortage, desertions, supply restored. */
+  upkeep?: import('@server-core/troop/view').ReportUpkeepMetadata
 }
 
 export type CommunicationGetReportResponse = GenericResponse<CommunicationGetReportDataResponse>

@@ -98,3 +98,7 @@ Guild exclusives follow the pricing and requirements of their kind (`core/pricin
 | Core | `apps/server/src/core/requirement/`, `apps/server/src/core/pricing/` |
 | Consumers | building/technology/troop commands, `LocationActivityQuery` |
 | Web | `apps/web/src/modules/requirement/`, `apps/web/src/modules/cost/` |
+
+## Entretien des troupes (slice 077)
+
+Réfectoire: plastic `{ 1500, 1.6 }`, mushroom `{ 2500, 1.6 }`, duration `{ 60, 1.6 }`; requires `command_center` 1 and `mushroom_farm` 5. Rationnement: `{ 4000, 1.6 }` / `{ 6000, 1.6 }` / `{ 120, 2 }`; requires `research_lab` 4 and `command_center` 1. Vivres de campagne: `{ 6000, 1.7 }` / `{ 6000, 1.7 }` / `{ 150, 2 }`; requires `research_lab` 5 and `rationing` 2. See [`077`](../077-troop-upkeep/spec.md).

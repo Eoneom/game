@@ -19,6 +19,12 @@ export interface GatheredCredit {
   last_water_gather: number
 }
 
+/** Whole mushroom units the upkeep takes from one stock (slice 077). */
+export interface MushroomDebit {
+  stock_id: string
+  amount: number
+}
+
 export type ResourceStockRepository = GenericRepository<ResourceStockEntity> & {
   getByCellId({ cell_id }: { cell_id: string }): Promise<ResourceStockEntity>
   /** The stocks of these cells in one query (slice 072); cells without a stock are left out. */
@@ -29,6 +35,11 @@ export type ResourceStockRepository = GenericRepository<ResourceStockEntity> & {
    * pulse's read and its write is kept.
    */
   creditGathered(credits: GatheredCredit[]): Promise<void>
+  /**
+   * Troop upkeep (slice 077 §2.3): subtracts whole mushroom units from the stocks **as they are when written**, never
+   * below 0, clocks untouched, in one `UPDATE … FROM (VALUES …)` per 5,000 stocks. A spend committed meanwhile is kept.
+   */
+  debitMushroom(debits: MushroomDebit[]): Promise<void>
   ensureWorldStockForCell({ cell_id }: { cell_id: string }): Promise<void>
   /** Bulk insert of the stocks of a generated world (slice 055 §10), in batches. */
   createMany(stocks: ResourceStockEntity[]): Promise<void>

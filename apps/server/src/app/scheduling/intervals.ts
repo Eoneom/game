@@ -12,5 +12,8 @@ export const SYSTEM_PLAYER_TICK_INTERVAL_MS = 60_000
 /** Delay between chained combat round jobs; 0 = resolve all rounds in one burst. */
 export const COMBAT_ROUND_INTERVAL_MS = 0
 
+/** Real time between two `troop.upkeep` ticks: one game minute, at least 5 s (slice 077 §2.1). */
+export const upkeepTickIntervalMs = (): number => Math.max(5_000, Math.round(60_000 / gameTimeScale))
+
 /** Real time between two AI ticks: one game minute, at least 2 s (slice 058: the AI keeps pace with a scaled game). */
 export const systemPlayerTickIntervalMs = (): number => Math.max(2_000, Math.round(SYSTEM_PLAYER_TICK_INTERVAL_MS / gameTimeScale))

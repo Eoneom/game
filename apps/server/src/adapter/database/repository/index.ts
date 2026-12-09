@@ -99,6 +99,8 @@ import { TerritoryRepository } from '#app/port/repository/territory'
 import { PostgresTerritoryRepository } from '#adapter/database/repository/territory'
 import { OccupationRepository } from '#app/port/repository/occupation'
 import { PostgresOccupationRepository } from '#adapter/database/repository/occupation'
+import { PlayerUpkeepRepository } from '#app/port/repository/player-upkeep'
+import { PostgresPlayerUpkeepRepository } from '#adapter/database/repository/player-upkeep'
 import {
   Kysely,
   sql
@@ -152,6 +154,7 @@ export class PostgresRepository implements Repository {
   onboarding: OnboardingRepository
   territory: TerritoryRepository
   occupation: OccupationRepository
+  player_upkeep: PlayerUpkeepRepository
 
   private db: Kysely<DB>
 
@@ -207,6 +210,7 @@ export class PostgresRepository implements Repository {
     this.onboarding = new PostgresOnboardingRepository()
     this.territory = new PostgresTerritoryRepository()
     this.occupation = new PostgresOccupationRepository()
+    this.player_upkeep = new PostgresPlayerUpkeepRepository()
   }
 
   async connect(): Promise<void> {

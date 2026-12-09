@@ -198,3 +198,7 @@ Relic multipliers stack multiplicatively with the Économie and Arsenal technolo
 | System AI | `apps/server/src/app/command/player/system/technologies.ts` (+ `.spec.ts`), `apps/server/src/core/player/system/ai-profile.ts` (`research_arsenal_first`, + `.spec.ts`), `apps/server/src/app/command/player/system/actions.ts` (`tryResearch`) |
 | Admin simulator | `apps/server/src/web/handler/admin/combat-simulator/post.ts` (+ `.spec.ts`), `apps/web/src/modules/admin/combat-simulator/page.tsx` |
 | Web | `apps/web/src/modules/technology/branch.ts` (+ `branch.test.ts`), `translations.ts`, `image.ts`, `list/index.tsx`, `apps/web/src/ui/list/index.tsx` (groups), `apps/web/src/modules/communication/report/details.tsx`, `translations.ts` (`formatCombatModifiers`, + test), `apps/web/src/ui/production-terrain-readout.tsx` (+ test), `apps/web/src/modules/city/page.tsx`, `apps/web/src/modules/outpost/page.tsx` |
+
+## Rationnement et Vivres de campagne (slice 077)
+
+The Économie branch gains `rationing` and `field_rations` (plastic and mushroom only, no plasma), which lower the troop Upkeep. See [`077`](../077-troop-upkeep/spec.md).

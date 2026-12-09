@@ -14,6 +14,9 @@ export enum TechnologyCode {
   FORTIFICATION = 'fortification',
   ESPIONAGE = 'espionage',
   DETECTION = 'detection',
+  /** Économie (slice 077): lower the Upkeep of every troop, and of troops En campagne. */
+  RATIONING = 'rationing',
+  FIELD_RATIONS = 'field_rations',
   /** Guild exclusives (slice 056). */
   BUILDERS_PREFAB = 'builders.prefab',
   SCHOLARS_REVERSE = 'scholars.reverse',

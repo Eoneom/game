@@ -156,6 +156,35 @@ export const technology_costs: Record<TechnologyCode, LevelCosts> = {
       multiplier: 2
     }
   },
+  // Slice 077: Rationnement and Vivres de campagne.
+  [TechnologyCode.RATIONING]: {
+    plastic: {
+      base: 4000,
+      multiplier: 1.6
+    },
+    mushroom: {
+      base: 6000,
+      multiplier: 1.6
+    },
+    duration: {
+      base: 120,
+      multiplier: 2
+    }
+  },
+  [TechnologyCode.FIELD_RATIONS]: {
+    plastic: {
+      base: 6000,
+      multiplier: 1.7
+    },
+    mushroom: {
+      base: 6000,
+      multiplier: 1.7
+    },
+    duration: {
+      base: 150,
+      multiplier: 2
+    }
+  },
   [TechnologyCode.STORAGE_COMPRESSION]: {
     plastic: {
       base: 5000,

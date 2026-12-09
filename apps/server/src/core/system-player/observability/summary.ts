@@ -31,6 +31,7 @@ const CATEGORY_LABEL: Record<SystemTickCategory, string> = {
   occupation_haul: 'Tribut rapatrié',
   occupation_withdraw: 'Occupation levée',
   revolt: 'Révolte',
+  disband: 'Démobilisation',
 }
 
 function formatCoordinates(payload: Record<string, unknown>): string | null {

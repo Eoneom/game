@@ -408,6 +408,31 @@ export interface ReportOccupationSabotage {
   report_id: string;
 }
 
+export interface PlayerUpkeep {
+  carry: Generated<number>;
+  charge_from: Timestamp;
+  charged_at: Timestamp;
+  desertion_carry: Generated<number>;
+  desertion_pending_json: Generated<Json>;
+  desertion_reported_at: Timestamp | null;
+  en_campagne_per_hour: Generated<number>;
+  en_ville_per_hour: Generated<number>;
+  hour_owed: Generated<number>;
+  hour_paid: Generated<number>;
+  hour_started_at: Timestamp;
+  low_reserves_warned: Generated<boolean>;
+  mushroom_production_per_hour: Generated<number>;
+  player_id: string;
+  rate_per_hour: Generated<number>;
+  raw_rate_per_hour: Generated<number>;
+  shortage_since: Timestamp | null;
+}
+
+export interface ReportUpkeep {
+  metadata_json: Json;
+  report_id: string;
+}
+
 export interface PgbossBam {
   command: string;
   completed_on: Timestamp | null;
@@ -1204,6 +1229,8 @@ export interface DB {
   occupation: Occupation;
   report_occupation: ReportOccupation;
   report_occupation_sabotage: ReportOccupationSabotage;
+  player_upkeep: PlayerUpkeep;
+  report_upkeep: ReportUpkeep;
   report_exploration: ReportExploration;
   report_guild: ReportGuild;
   report_relic: ReportRelic;

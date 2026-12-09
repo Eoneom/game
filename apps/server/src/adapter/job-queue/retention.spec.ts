@@ -80,6 +80,7 @@ describe('short job retention at boot (slice 072 §1)', () => {
       'player.system.tick',
       'route.check',
       'territory.passage',
+      'troop.upkeep',
       'world-event.tick',
       'world.sites.maintain',
     ])

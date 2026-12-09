@@ -219,3 +219,7 @@ A halted or redirected trip leaves its route (pause `convoy_diverted`, carriers 
 ## Occupation, milice et révolte (slice 070)
 
 Routes no longer change hands; no route trip may start from an occupied place. See [`070`](../070-occupation/spec.md).
+
+## Entretien des troupes (slice 077)
+
+Assigned carriers lost to Desertion are reconciled by `route.check` like losses. « Démobiliser » never takes Assigned carriers. See [`077`](../077-troop-upkeep/spec.md).

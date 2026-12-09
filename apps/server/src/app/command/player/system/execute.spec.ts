@@ -19,6 +19,7 @@ import { redirectTroopMovement } from '#app/command/troop/movement/control'
 import { createTroopMovement } from '#app/command/troop/movement/create'
 import { returnFromPost } from '#app/command/troop/post/actions'
 import { recruitTroop } from '#app/command/troop/recruit'
+import { disbandTroops } from '#app/command/troop/disband'
 import { BuildingCode } from '#core/building/constant/code'
 import { CombatStrategy } from '#core/combat/value/combat-strategy'
 import { DefenseCode } from '#core/defense/constant/code'
@@ -39,6 +40,7 @@ vi.mock('#app/command/outpost/abandon', () => ({ abandonOutpost: vi.fn(async () 
 vi.mock('#app/command/outpost/set-permanent', () => ({ outpostSetPermanent: vi.fn(async () => undefined) }))
 vi.mock('#app/command/technology/research', () => ({ researchTechnology: vi.fn(async () => undefined) }))
 vi.mock('#app/command/troop/recruit', () => ({ recruitTroop: vi.fn(async () => undefined) }))
+vi.mock('#app/command/troop/disband', () => ({ disbandTroops: vi.fn(async ({ count }: { count: number }) => ({ disbanded: count })) }))
 vi.mock('#app/command/troop/movement/create', () => ({
   createTroopMovement: vi.fn(async () => ({
     movement_id: 'movement-1',
@@ -472,6 +474,28 @@ describe('system player step executors (slices 058, 068, 070)', () => {
       player_id: BOT,
       occupation_id: 'occ-2',
       combat_strategy: CombatStrategy.HOLD_THE_LINE,
+    })
+  })
+
+  it('disbands city combat units in a Shortage (slice 077 §6)', async () => {
+    assert.deepEqual(await run({
+      kind: 'disband',
+      city_id: 'c1',
+      troop: TroopCode.LEGIONNAIRE,
+      count: 12,
+    }), {
+      city_id: 'c1',
+      troop_code: TroopCode.LEGIONNAIRE,
+      count: 12,
+    })
+    assert.deepEqual(vi.mocked(disbandTroops).mock.calls[0][0], {
+      player_id: BOT,
+      location: {
+        kind: 'city',
+        id: 'c1',
+      },
+      code: TroopCode.LEGIONNAIRE,
+      count: 12,
     })
   })
 

@@ -34,6 +34,7 @@ import { nextGuildFadeAt } from '#app/command/guild/schedule'
 import { ensureTerritoryBuilt } from '#app/command/territory/ensure-built'
 import { ensureFieldPosts } from '#app/command/troop/post/ensure'
 import { ensureMilitiaFull } from '#app/command/occupation/ensure-militia'
+import { ensureTroopUpkeepLetter } from '#app/command/troop/upkeep-letter'
 
 // Slice 073: the composition root registers the infrastructure before any getter of `Factory` runs.
 wireServer()
@@ -145,6 +146,9 @@ void (async () => {
   await jobQueue.ensureGuildBoostFadeScheduled({ execute_at: nextGuildFadeAt(now()) })
   // Slice 061: resource route departures, checked now then every 5 game minutes.
   await jobQueue.ensureRouteCheckScheduled({ execute_at: now() })
+  // Slice 077: the rollout Letter once, then the upkeep charged every game minute.
+  await ensureTroopUpkeepLetter({ at: now() })
+  await jobQueue.ensureTroopUpkeepScheduled({ execute_at: now() })
   // Slice 062: expired sessions purged now, then daily.
   await jobQueue.ensureSessionPurgeScheduled({ execute_at: now() })
 

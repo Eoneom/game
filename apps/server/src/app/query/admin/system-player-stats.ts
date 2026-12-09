@@ -18,7 +18,14 @@ import type {
   AdminSystemPlayerOngoingMovement,
   AdminSystemPlayerPacing,
   AdminSystemPlayerStatsSnapshot,
+  AdminSystemPlayerUpkeep,
 } from '#core/system-player/observability/view'
+import { affordableArmyPower } from '#core/player/system/goal/upkeep'
+import {
+  upkeepShareOfProduction,
+  upkeepStatus,
+} from '#core/troop/upkeep'
+import { gameHourMs } from '#app/service/upkeep'
 import type { SystemPlayerMemory } from '#core/player/system/memory'
 import { armyPower, pacingBuildingLevels } from '#core/player/system/goal/pacing'
 import { listSystemControlledPlayersForObservability } from '#app/query/admin/observability-access'
@@ -343,6 +350,41 @@ function brainOf({
   }
 }
 
+/** The AI's troop upkeep for the admin brain (slice 077 §6), from the row the last upkeep tick stored. */
+async function adminUpkeep({
+  player_id,
+  army_power,
+}: {
+  player_id: string
+  army_power: number
+}): Promise<AdminSystemPlayerUpkeep | null> {
+  const row = await Factory.getRepository().player_upkeep.get(player_id)
+  if (!row) {
+    return null
+  }
+  const status = upkeepStatus({
+    state: row,
+    at: now(),
+    game_hour_ms: gameHourMs(),
+  })
+  const affordable = affordableArmyPower({
+    army_power,
+    upkeep: {
+      rate_per_hour: row.rate_per_hour,
+      raw_rate_per_hour: row.raw_rate_per_hour,
+      mushroom_production_per_hour: row.mushroom_production_per_hour,
+      status,
+    },
+  })
+  return {
+    rate_per_hour: row.rate_per_hour,
+    mushroom_production_per_hour: row.mushroom_production_per_hour,
+    share: upkeepShareOfProduction(row),
+    status,
+    affordable_army_power: Number.isFinite(affordable) ? affordable : null,
+  }
+}
+
 export async function collectSystemPlayerStatsSnapshot({
   player_id,
   player_name,
@@ -395,6 +437,11 @@ export async function collectSystemPlayerStatsSnapshot({
     }
     return left.coordinates.y - right.coordinates.y
   })
+  const army_power = armyPower([
+    ...city_summaries.flatMap(city => city.troops),
+    ...outpost_summaries.flatMap(outpost => outpost.troops),
+    ...ongoing_movements.flatMap(movement => movement.troops),
+  ])
 
   return {
     player_id,
@@ -411,20 +458,22 @@ export async function collectSystemPlayerStatsSnapshot({
     movement_limit: movement_capacity.limit,
     ...(memory.goals.length > 0
       ? {
-        brain: brainOf({
-          memory,
-          current: {
-            cities: cities.length,
-            outposts: outposts.length,
-            // Slice 074: the Agrandissement is left out, as in the generator's `ahead`.
-            building_levels: buildings_by_city.reduce((sum, city) => sum + pacingBuildingLevels(city.buildings), 0),
-            army_power: armyPower([
-              ...city_summaries.flatMap(city => city.troops),
-              ...outpost_summaries.flatMap(outpost => outpost.troops),
-              ...ongoing_movements.flatMap(movement => movement.troops),
-            ]),
-          },
-        }),
+        brain: {
+          ...brainOf({
+            memory,
+            current: {
+              cities: cities.length,
+              outposts: outposts.length,
+              // Slice 074: the Agrandissement is left out, as in the generator's `ahead`.
+              building_levels: buildings_by_city.reduce((sum, city) => sum + pacingBuildingLevels(city.buildings), 0),
+              army_power,
+            },
+          }),
+          upkeep: await adminUpkeep({
+            player_id,
+            army_power,
+          }),
+        },
       }
       : {}),
     updated_at: now(),

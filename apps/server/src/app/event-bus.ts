@@ -17,6 +17,7 @@ import type { AchievementTier } from '#core/objective/constant/achievement'
 import { AppLogger } from '#app/port/logger'
 import type { InterceptionOutcome } from '#core/troop/interception/constant'
 import type { OccupationEndReason } from '#core/occupation/constant'
+import type { UpkeepUpdatedPayload } from '#core/troop/view'
 
 type CityResourcesGatheredPayload = {
   city_id: string
@@ -544,7 +545,11 @@ type OccupationEndedPayload = {
   report_id: string | null
 }
 
+/** Slice 077: `upkeep:updated` to the Player. */
+type UpkeepUpdatedEventPayload = UpkeepUpdatedPayload & { player_id: string }
+
 type AppEventMap = {
+  [AppEvent.UpkeepUpdated]: UpkeepUpdatedEventPayload
   [AppEvent.GuildBoostChanged]: GuildBoostChangedPayload
   [AppEvent.GuildJobUpdated]: GuildJobUpdatedPayload
   [AppEvent.GuildBoardUpdated]: GuildBoardUpdatedPayload

@@ -11,6 +11,7 @@ import { useGetCity, useSetCityCombatStrategy } from '#city/hooks'
 import { useGetOutpost, useSetOutpostCombatStrategy } from '#outpost/hooks'
 import { GarrisonCombatStrategy } from '#troop/garrison-strategy'
 import { ReinforcementsAbroad, StationedReinforcements } from '#alliance/reinforcements'
+import { UpkeepCard } from '#troop/upkeep/card'
 
 interface SelectionProps {
   selectedCode: TroopCode | null
@@ -58,6 +59,7 @@ export const TroopPage: React.FC<{ cityId: string } & SelectionProps> = ({ cityI
           selectedCode={selectedCode}
           onSelect={onSelect}
         />
+        <UpkeepCard cityId={cityId} />
         <StationedReinforcements cityId={cityId} />
         <ReinforcementsAbroad cityId={cityId} />
       </div>
@@ -80,7 +82,7 @@ export const OutpostTroopPage: React.FC<{ outpostId: string } & SelectionProps> 
   const details = troopDetailsPanel(
     troop as Troop | undefined,
     Boolean(selectedTroopId) && isFetching,
-    value => <TroopDetails troop={value} readOnly />
+    value => <TroopDetails troop={value} readOnly outpostId={outpostId} />
   )
 
   return (
@@ -98,6 +100,7 @@ export const OutpostTroopPage: React.FC<{ outpostId: string } & SelectionProps> 
           selectedCode={selectedCode}
           onSelect={onSelect}
         />
+        <UpkeepCard />
       </div>
     </LayoutPage>
   )

@@ -11,6 +11,10 @@ import { ResourcesService } from '#core/resources/service'
 import { ResourceStockEntity } from '#core/resources/resource-stock/entity'
 import type { PlaceOccupationView } from '#core/occupation/view'
 import type { RelicProductionLine } from '#core/relic/modifiers'
+import {
+  cityUpkeepShare,
+  type CityUpkeepShare,
+} from '#app/service/upkeep'
 
 interface CityGetQueryRequest {
   city_id: string
@@ -145,6 +149,8 @@ export type CityViewResponse = Omit<CityGetQueryResponse, 'relic_production_line
   relic_production_lines?: CityRelicProductionLine[]
   /** Slice 070: the militia, the occupation and the répit, as the viewer sees them. */
   place_occupation: PlaceOccupationView
+  /** Slice 077: the city's Upkeep share; `earnings_per_second` stays gross. */
+  upkeep: CityUpkeepShare
 }
 
 /**
@@ -169,6 +175,11 @@ export async function getCityView({
     at: now(),
   })
   const relics = Factory.getRelicContent().by_code
+  const upkeep = await cityUpkeepShare({
+    city_id,
+    player_id,
+    at: now(),
+  })
   return {
     ...result,
     relic_production_lines: result.relic_production_lines?.map(line => ({
@@ -176,5 +187,6 @@ export async function getCityView({
       name: line.revealed ? relics.get(line.relic_code)?.name ?? line.relic_code : null,
     })),
     place_occupation,
+    upkeep,
   }
 }

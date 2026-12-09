@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -79,6 +79,7 @@ const troopRow = (id: string, code: TroopCode, count: number): TroopListDataResp
   count,
   exchange_reserved: 0,
   route_reserved: 0,
+  upkeep_per_hour: 25,
   cost: cost(20),
   requirement: noRequirement,
 })
@@ -188,6 +189,11 @@ describe('catalogue pages (043)', () => {
     expect(screen.getByRole('checkbox', { name: 'Masquer les unités absentes' })).not.toBeChecked()
     expect(screen.getByRole('heading', { level: 2, name: 'Légionnaire' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Recruter' })).toBeInTheDocument()
+    // Slice 077: the upkeep of one unit recruited here, the batch total, and « Démobiliser » on the garrison stack.
+    expect(screen.getByText(/Entretien : 25\/h par unité/)).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Quantité'), { target: { value: '100' } })
+    expect(screen.getByText(/Entretien : 25\/h par unité/)).toHaveTextContent(/\+2\s500.*\/h d'entretien/u)
+    expect(screen.getByRole('button', { name: 'Démobiliser' })).toBeInTheDocument()
   })
 
   it('renders the Enceinte card, then common and faction defenses', () => {
@@ -227,6 +233,7 @@ describe('catalogue pages (043)', () => {
     expect(card.querySelector('.catalogue-card__cost')).toBeNull()
     expect(screen.queryByRole('option', { name: 'Explorateur' })).not.toBeInTheDocument()
     expect(screen.getByText('Stationnées ici :')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Démobiliser' })).toBeInTheDocument()
     expect(screen.queryByText('Coût')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Recruter' })).not.toBeInTheDocument()
   })

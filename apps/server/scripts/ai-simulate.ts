@@ -9,6 +9,8 @@
  * movements, battles) runs at its exact time through the same commands as the server; gathering runs before each AI
  * tick. Prints a daily summary and checks the slice's expectations: each AI founds ≥ 2 cities, every kept outpost has
  * a gatherer, both build an army, Alpha's outposts are not all on desert, no tick error. Exits 1 when one fails.
+ * Slice 077: the troop upkeep runs at each AI tick, charged from the start (no display-only grace), and no AI may enter
+ * a Shortage.
  */
 const sim_url = process.env.AI_SIM_DATABASE_URL
 if (!sim_url) {
@@ -93,6 +95,7 @@ const main = async (): Promise<void> => {
   const { progressDefenseBuild } = await import('#app/command/defense/progress-build')
   const { sagaFinishOneMovement } = await import('#app/saga/finish/movement')
   const { advanceCombatRound } = await import('#app/command/combat/advance-round')
+  const { tickUpkeep } = await import('#app/command/troop/upkeep-tick')
   const { AppEvent } = await import('#core/events')
   const { BuildingCode } = await import('#core/building/constant/code')
   const { OutpostType } = await import('#core/outpost/constant/type')
@@ -339,6 +342,9 @@ const main = async (): Promise<void> => {
           count 
         ]) => `${role} ${count}`).join(' / ')}, open orders ${orders.length}`)
       lines.push(`    terrains ${JSON.stringify(terrains)}`)
+      const upkeep = await repository.player_upkeep.get(player.id)
+      lines.push(`    upkeep ${Math.round(upkeep?.rate_per_hour ?? 0)}/h of ${Math.round(upkeep?.mushroom_production_per_hour ?? 0)}/h, `
+        + `shortage ${upkeep?.shortage_since === null || !upkeep ? 'no' : 'yes'} (game hours in shortage so far: ${shortage_hours.get(player.id) ?? 0})`)
       lines.push(`    goals ${memory.goals.filter(goal => goal.status !== 'done').slice(0, 6).map(goal => `${goal.code}[${goal.status}] ${goal.reason}`).join(' | ')}`)
     }
     return {
@@ -347,6 +353,9 @@ const main = async (): Promise<void> => {
     }
   }
 
+  // Slice 077: game hours each AI spent in Shortage (sampled at each AI tick).
+  const shortage_hours = new Map<string, number>()
+  let upkeep_charged_from_start = false
   let tick_index = 0
   let next_day = start + game_ms(24 * 60)
   for (let tick_at = start; tick_at < end; tick_at += tick_ms) {
@@ -370,6 +379,20 @@ const main = async (): Promise<void> => {
     virtual_now = tick_at
     await progressGatherAllCities()
     await progressGatherAllPermanentOutposts()
+    await tickUpkeep({ at: tick_at })
+    const upkeep_rows = await repository.player_upkeep.listAll()
+    for (const row of upkeep_rows) {
+      if (!upkeep_charged_from_start) {
+        await repository.player_upkeep.save({
+          ...row,
+          charge_from: start,
+        })
+      }
+      if (row.shortage_since !== null) {
+        shortage_hours.set(row.player_id, (shortage_hours.get(row.player_id) ?? 0) + tick_game_minutes / 60)
+      }
+    }
+    upkeep_charged_from_start = true
     await tickSystemPlayers({ tick_index })
     tick_index += 1
     if (tick_at >= next_day) {
@@ -412,6 +435,13 @@ const main = async (): Promise<void> => {
     checks.push([
       `${name} builds an army (power ${entry.army_power})`,
       entry.army_power > 0 
+    ])
+  }
+  for (const player of await repository.player.listSystemControlled()) {
+    const hours = shortage_hours.get(player.id) ?? 0
+    checks.push([
+      `${player.name} is never in Shortage (${hours} game hours)`,
+      hours === 0,
     ])
   }
   const alpha = result.Alpha

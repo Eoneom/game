@@ -1001,3 +1001,7 @@ pg-boss polls each worker's queue every 2 s by default, about 30 fetches a minut
 ## Follow-up — layer lint rules (slice 073)
 
 The lint config of §6 now also holds the server's layer boundaries: `no-restricted-imports` (and, for `web/`, `no-restricted-syntax`) rules for `core/`, `content/`, `app/`, `adapter/` and `web/`. They are described in [073](../073-hexagonal-architecture/spec.md) §7 and its implementation notes; `yarn lint` fails on a forbidden import, so CI blocks the deploy.
+
+## Entretien des troupes (slice 077)
+
+`troop.upkeep` joins the high-frequency queues (retention 15): one grouped `troop` query, one stock read and one delta update per game minute. See [`077`](../077-troop-upkeep/spec.md).

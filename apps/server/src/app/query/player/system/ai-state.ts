@@ -46,8 +46,11 @@ import type {
   AiSpyIntel,
   AiState,
   AiTroops,
+  AiUpkeep,
 } from '#core/player/system/goal/type'
 import { RankingService } from '#core/ranking/service'
+import { upkeepStatus } from '#core/troop/upkeep'
+import { gameHourMs } from '#app/service/upkeep'
 import { RESEARCH_QUEUE_LIMIT } from '#core/technology/constant/research-queue'
 import type { TechnologyCode } from '#core/technology/constant/code'
 import type { TroopCode } from '#core/troop/constant/code'
@@ -324,14 +327,29 @@ export async function collectAiState({
     player,
     memory,
     city_entities,
+    upkeep_row,
   ] = await Promise.all([
     repository.player.get(player_id),
     repository.system_player_memory.get(player_id),
     repository.city.list({ player_id }),
+    repository.player_upkeep.get(player_id),
   ])
   if (city_entities.length === 0) {
     return null
   }
+  // Slice 077: the rates the last upkeep tick stored; none before it.
+  const upkeep: AiUpkeep | undefined = upkeep_row
+    ? {
+      rate_per_hour: upkeep_row.rate_per_hour,
+      raw_rate_per_hour: upkeep_row.raw_rate_per_hour,
+      mushroom_production_per_hour: upkeep_row.mushroom_production_per_hour,
+      status: upkeepStatus({
+        state: upkeep_row,
+        at: now,
+        game_hour_ms: gameHourMs(),
+      }),
+    }
+    : undefined
   const profile = resolveSystemAiProfile({
     player_name: player.name,
     faction_code: player.faction_code,
@@ -897,5 +915,6 @@ export async function collectAiState({
     own_score,
     army_power,
     tick_interval_ms,
+    ...(upkeep ? { upkeep } : {}),
   }
 }

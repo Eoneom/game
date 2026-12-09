@@ -307,3 +307,7 @@ Radio lines for halts, expiries, losses and interceptions waiting or missed (wit
 ## Readable reports (slice 075)
 
 Dock « Rapports et courrier » opens `/inbox/mail` when no report is unread and at least one letter is; otherwise `/inbox/report`, which lists unread reports first. See [`075`](../075-reports-readability/spec.md).
+
+## Entretien des troupes (slice 077)
+
+The HUD mushroom rate is net of the city's Upkeep share once charged, with the breakdown in the tooltip; a full store goes down when the net rate is negative. A badge (« Réserves 9 h », « Pénurie », « Désertions ») links to the « Entretien de l'armée » card, and the radio carries the upkeep lines (INFO, ALERTE, RAPPORT). See [`077`](../077-troop-upkeep/spec.md).

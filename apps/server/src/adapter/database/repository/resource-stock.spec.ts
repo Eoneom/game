@@ -104,4 +104,48 @@ describe('resource stock persistence: the gathering credit', () => {
       11
     ])
   })
+
+  it('debits the upkeep as a delta never below 0, skipping empty debits (slice 077 §2.3)', async () => {
+    const repository = new PostgresResourceStockRepository(db)
+    await repository.debitMushroom([])
+    await repository.debitMushroom([ {
+      stock_id: 'stock-0',
+      amount: 0,
+    } ])
+    expect(queries).toHaveLength(0)
+
+    await repository.debitMushroom([
+      {
+        stock_id: '00000000-0000-4000-8000-000000000001',
+        amount: 13.7,
+      },
+      {
+        stock_id: '00000000-0000-4000-8000-000000000002',
+        amount: 4,
+      },
+    ])
+    expect(queries).toHaveLength(1)
+    expect(queries[0].sql.replace(/\s+/g, ' ').trim()).toBe([
+      'update resource_stock as stock set mushroom = greatest(0, stock.mushroom - debit.amount)',
+      'from (values ($1::uuid, $2::integer), ($3::uuid, $4::integer)) as debit (id, amount)',
+      'where stock.id = debit.id',
+    ].join(' '))
+    expect(queries[0].parameters).toEqual([
+      '00000000-0000-4000-8000-000000000001',
+      13,
+      '00000000-0000-4000-8000-000000000002',
+      4,
+    ])
+  })
+
+  it('debits in one statement per 5,000 stocks', async () => {
+    await new PostgresResourceStockRepository(db).debitMushroom(Array.from({ length: 5_001 }, (_, index) => ({
+      stock_id: `stock-${index}`,
+      amount: 1,
+    })))
+    expect(queries.map(query => query.parameters.length)).toEqual([
+      10_000,
+      2,
+    ])
+  })
 })

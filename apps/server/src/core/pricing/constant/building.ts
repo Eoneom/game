@@ -159,6 +159,21 @@ export const building_costs: Record<BuildingCode, LevelCosts> = {
     }
   },
   // Slice 074: the Agrandissement, ×3 per level, max level 6 (`BUILDING_MAX_LEVEL`); no plasma, no water.
+  // Slice 077: the Réfectoire.
+  [BuildingCode.REFECTORY]: {
+    plastic: {
+      base: 1500,
+      multiplier: 1.6
+    },
+    mushroom: {
+      base: 2500,
+      multiplier: 1.6
+    },
+    duration: {
+      base: 60,
+      multiplier: 1.6
+    }
+  },
   [BuildingCode.CITY_EXTENSION]: {
     plastic: {
       base: 5_000_000,

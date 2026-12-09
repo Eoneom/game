@@ -59,6 +59,17 @@ export const TechnologyTranslations: Record<TechnologyCode, TechnologyTranslatio
     description: 'Dans un vieux parking souterrain, les étagères de culture montent jusqu\'au plafond, noyées dans la brume des buses. Des jauges de substrat, des thermomètres, des carnets où l\'on note l\'humidité heure par heure : rien n\'est laissé au hasard. Les agronomes ont appris quel mélange de paille et de sciure fait pousser les plus beaux chapeaux, et sous quelle lumière ils s\'arrondissent. Leurs secrets se transmettent à voix basse, comme des recettes de famille.',
     effect: 'Augmente la production de champignons (fermes et troupes) de 5% par niveau'
   },
+  // Slice 077.
+  [TechnologyCode.RATIONING]: {
+    name: 'Rationnement',
+    description: 'Des tableaux à la craie dans chaque cantine, des tickets numérotés, des balances vérifiées chaque semaine. Les intendants ont appris à compter les bouches et les bols, à sécher ce qui ne se mange pas tout de suite, à ne rien laisser pourrir. Une armée qui mange à heure fixe mange moins, et mieux.',
+    effect: 'Réduit l\'entretien de toutes vos troupes : divisé par 1 + 5 % par niveau'
+  },
+  [TechnologyCode.FIELD_RATIONS]: {
+    name: 'Vivres de campagne',
+    description: 'Galettes de champignons pressées, bouillon en poudre, bocaux scellés à la cire : de quoi tenir des jours loin des marmites de la ville. Chaque colonne part avec ses sacs de vivres, pesés et comptés, et ne revient plus affamée.',
+    effect: 'Réduit l\'entretien de vos troupes en campagne (en mouvement, en avant-poste, en poste) : divisé par 1 + 5 % par niveau'
+  },
   [TechnologyCode.STORAGE_COMPRESSION]: {
     name: 'Compression',
     description: 'Une presse hydraulique gémit, et un tas de plastique en vrac devient un cube dense, cerclé de feuillards d\'acier. Les manomètres de laiton tremblent à chaque coup de piston. Dans les entrepôts, les cubes s\'empilent au cordeau, sans un vide entre eux, et les champignons séchés suivent le même chemin dans des sacs pressés à la main. Là où l\'on manquait de place, on en trouve soudain, et chaque recoin gagné est une récolte sauvée.',

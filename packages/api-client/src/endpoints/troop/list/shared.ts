@@ -32,6 +32,8 @@ export interface TroopListDataResponse {
       duration: number
     }
     requirement: Requirement
+    /** Slice 077: mushroom per game hour per unit here (« Entretien : 25/h par unité »). */
+    upkeep_per_hour: number
     /** Slice 056: guild exclusives only. */
     guild?: GuildExclusiveInfo
   }[]
