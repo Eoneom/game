@@ -1,16 +1,13 @@
 import React from 'react'
-import { Link } from '@tanstack/react-router'
 import type { ReportCaravanMetadata, ReportWorldEventMetadata } from '@eoneom/api-client'
 
-import { Report } from '#types'
-import { LayoutDetailsContent } from '#ui/layout/details/content'
-import { ReportTypeLabels } from '#communication/report/translations'
+import type { ReportAction, ReportBuilder } from '#communication/report/layout'
 import { CoordinatesLink } from '#ui/coordinates-link'
 import { GameTime } from '#ui/game-time'
 import { LinkifiedText } from '#ui/linkified-text'
 import { ResourceAmount } from '#ui/resource/resource-amount'
 import { ResourceList } from '#ui/resource/resource-list'
-import { CARAVAN_RESOURCE_NAMES, HORDE_TIER_LABELS, WORLD_EVENT_NAMES, formatPercent } from '#world-event/translations'
+import { HORDE_TIER_LABELS, WORLD_EVENT_NAMES, formatPercent } from '#world-event/translations'
 import { formatInteger } from '#helpers/number'
 import { towardCompass } from '@server-core/world-event/drift'
 import { formatWindow } from '#world-event/drift'
@@ -60,16 +57,57 @@ export const worldEventReportLines = (metadata: ReportWorldEventMetadata, record
   }
 }
 
-/** `world_event` report (slice 053). */
-export const WorldEventReportDetails: React.FC<{ report: Report, metadata: ReportWorldEventMetadata }> = ({ report, metadata }) => (
-  <LayoutDetailsContent>
-    <h1>{metadata.kind === 'story' ? `Chroniques — ${metadata.title}` : `${ReportTypeLabels[report.type]} — ${WORLD_EVENT_NAMES[metadata.code] ?? ''}`}</h1>
-    {metadata.kind === 'story' ? (
-      <p className="m-0 whitespace-pre-line text-body text-ink"><LinkifiedText text={metadata.body} /></p>
-    ) : worldEventReportLines(metadata, report.recorded_at).map((line, index) => <p key={index} className="m-0 text-body text-amber-dim">{line}</p>)}
-    <Link to="/events" className="mt-2 block text-meta text-amber underline">Voir les événements</Link>
-  </LayoutDetailsContent>
-)
+const plainLine = (count: number, one: string, many: string): string => `${formatInteger(count)} ${count > 1 ? many : one}`
+
+/** `world_event` report (slice 053, 075 §3.5): a horde summary, an environment notice or a story. */
+export const worldEventView: ReportBuilder = report => {
+  const metadata = report.world_event
+  if (!metadata) return null
+  const events: ReportAction = { label: 'Voir les événements', to: '/events' }
+  if (metadata.kind === 'story') {
+    return {
+      headline: `Chroniques — ${metadata.title}`,
+      tone: 'neutral',
+      facts: [],
+      actions: [ events ],
+      details: <p className="whitespace-pre-line text-ink"><LinkifiedText text={metadata.body} /></p>,
+    }
+  }
+  const details = worldEventReportLines(metadata, report.recorded_at).map((line, index) => <p key={index}>{line}</p>)
+  if (metadata.kind === 'horde') {
+    const total = metadata.waves_held + metadata.waves_lost
+    const rewards = metadata.rewards.filter(reward => Object.values(reward.resources).some(amount => (amount ?? 0) > 0))
+    return {
+      headline: `${WORLD_EVENT_NAMES[metadata.code] ?? 'Événement'} terminée : ${plainLine(metadata.waves_held, 'vague tenue', 'vagues tenues')} sur ${formatInteger(total)}`,
+      tone: metadata.waves_lost === 0 ? 'success' : metadata.waves_held === 0 ? 'failure' : 'neutral',
+      facts: [
+        {
+          label: 'Score personnel',
+          value: `${formatInteger(metadata.score)}${metadata.rank ? ` (rang ${metadata.rank})` : ''}${metadata.alliance_rank ? ` · alliance au rang ${metadata.alliance_rank}` : ''}`,
+        },
+        {
+          label: 'Sur le serveur',
+          value: `${formatPercent(metadata.destroyed_ratio)} des hordes repoussées, palier ${HORDE_TIER_LABELS[metadata.tier as 0 | 1 | 2 | 3]}`,
+        },
+        ...(rewards.length > 0
+          ? [ { label: 'Récompenses', value: <>{rewards.map(reward => <span key={reward.label} className="block">{reward.label} : <ResourceList amounts={reward.resources} empty={null} /></span>)}</> } ]
+          : []),
+      ],
+      actions: rewards.length > 0 ? [ { label: 'Récupérer dans Objectifs', to: '/objectives' }, events ] : [ events ],
+      details,
+    }
+  }
+  const name = WORLD_EVENT_NAMES[metadata.code] ?? 'Un événement'
+  return {
+    headline: typeof metadata.heading === 'number'
+      ? <>{DRIFTING_NAMES[metadata.code] ?? name} passera sur {formatInteger(metadata.locations.length)} de vos emplacements</>
+      : <>{name} sur vos emplacements jusqu&apos;à <GameTime at={metadata.ends_at} /></>,
+    tone: 'alert',
+    facts: [ { label: 'Fin prévue', value: <GameTime at={metadata.ends_at} /> } ],
+    actions: [ events ],
+    details,
+  }
+}
 
 /** The lines of a `caravan` report (slice 053). */
 export const caravanReportLines = (caravan: ReportCaravanMetadata): React.ReactNode[] => caravan.lots_sold > 0
@@ -78,12 +116,3 @@ export const caravanReportLines = (caravan: ReportCaravanMetadata): React.ReactN
     ...(caravan.unsold_lots > 0 ? [ `${formatInteger(caravan.unsold_lots)} lots invendus repartent avec vos transporteurs.` ] : []),
   ]
   : [ caravan.world_event_id ? 'La caravane n\'a rien acheté : demande épuisée ou votre part atteinte. Tout repart avec vos transporteurs.' : 'La caravane était repartie. Tout repart avec vos transporteurs.' ]
-
-/** `caravan` report (slice 053). */
-export const CaravanReportDetails: React.FC<{ report: Report, caravan: ReportCaravanMetadata }> = ({ report, caravan }) => (
-  <LayoutDetailsContent>
-    <h1>{ReportTypeLabels[report.type]} — {CARAVAN_RESOURCE_NAMES[caravan.resource]}</h1>
-    <p className="details-meta">Caravane en <CoordinatesLink coordinates={report.destination} /></p>
-    {caravanReportLines(caravan).map((line, index) => <p key={index} className="m-0 text-body text-amber-dim">{line}</p>)}
-  </LayoutDetailsContent>
-)

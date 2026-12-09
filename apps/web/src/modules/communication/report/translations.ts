@@ -1,20 +1,20 @@
-import { DefenseCode, ReportBattleMetadata, ReportType, Terrain } from '@eoneom/api-client'
+import { DefenseCode, ReportBattleMetadata, ReportType, Terrain, type ReportOutcome } from '@eoneom/api-client'
 import { TERRAIN_LABELS } from '#map/relief'
 import { DefenseTranslations } from '#defense/translations'
-import { formatCoordinates } from '#helpers/coordinates'
+import { battleOutcome } from '@server-core/communication/report/outcome'
 
 export const ReportTypeLabels: Record<ReportType, string> = {
   [ReportType.EXPLORATION]: 'Exploration',
-  [ReportType.BASE]: 'Base',
-  [ReportType.REBASE]: 'Rebase',
+  [ReportType.BASE]: 'Arrivée de troupes',
+  [ReportType.REBASE]: 'Installation impossible',
   [ReportType.TRANSPORT]: 'Transport',
   [ReportType.BATTLE]: 'Bataille',
   [ReportType.SPY]: 'Espionnage',
-  [ReportType.SPY_DETECTED]: 'Espion repéré',
+  [ReportType.SPY_DETECTED]: 'Espion ennemi repoussé',
   [ReportType.REINFORCEMENT]: 'Renforts alliés',
   [ReportType.TRADE]: 'Bourse',
   [ReportType.COLLECT]: 'Récupération',
-  [ReportType.EXPEDITION]: 'Rapport d\'expédition',
+  [ReportType.EXPEDITION]: 'Expédition',
   [ReportType.RELIC]: 'Relique',
   [ReportType.WORLD_EVENT]: 'Événement',
   [ReportType.CARAVAN]: 'Caravane marchande',
@@ -24,33 +24,19 @@ export const ReportTypeLabels: Record<ReportType, string> = {
   [ReportType.CONTACT]: 'Premier contact',
   [ReportType.TERRITORY_PASSAGE]: 'Passage sur votre territoire',
   [ReportType.TERRITORY_POST]: 'Troupes sur votre territoire',
-  [ReportType.INTERCEPTION]: 'Interception',
+  [ReportType.INTERCEPTION]: 'Interception manquée',
   [ReportType.OCCUPATION]: 'Occupation',
   [ReportType.OCCUPATION_SABOTAGE]: 'Sabotage',
 }
 
-/**
- * Field encounter titles (slice 068 §10): post side « Interception réussie en (x, y) » / « Embuscade en (x, y) »;
- * movement side « Vos troupes ont été interceptées » / « … sont tombées dans une embuscade ». `null` for a 024 attack.
- */
-export const battleReportTitle = ({
-  context,
-  perspective,
-  cell,
-}: {
-  context?: ReportBattleMetadata['context']
-  perspective: ReportBattleMetadata['perspective']
-  cell: { x: number, y: number }
-}): string | null => {
-  if (!context || context === 'attack') return null
-  // Slice 070: a revolt and a liberation are fought on the occupied place.
-  if (context === 'revolt') return perspective === 'attacker' ? 'Révolte' : 'Révolte contre votre garnison'
-  if (context === 'liberation') return perspective === 'attacker' ? 'Libération' : 'Libération contre votre garnison'
-  const where = formatCoordinates(cell)
-  if (perspective === 'attacker') {
-    return context === 'interception' ? `Interception réussie en ${where}` : `Embuscade en ${where}`
-  }
-  return context === 'interception' ? 'Vos troupes ont été interceptées' : 'Vos troupes sont tombées dans une embuscade'
+/** The list's outcome word (slice 075 §2), next to the type label of battle and spy rows. */
+export const ReportOutcomeLabels: Record<ReportOutcome, string> = {
+  victory: 'Victoire',
+  defeat: 'Défaite',
+  draw: 'Indécis',
+  success: 'Réussi',
+  failure: 'Échec',
+  cancelled: 'Annulé',
 }
 
 const MINUTE_MS = 60_000
@@ -66,29 +52,15 @@ export const encounterLine = (
     : `${subject} ont été anéanties`
 }
 
-type BattleResultKind = 'victory' | 'defeat' | 'draw'
-
-/** A `reinforcement` perspective fought on the defender side (slice 033). */
-export const battleResultKind = ({
-  perspective,
-  winner,
-}: {
-  perspective: 'attacker' | 'defender' | 'reinforcement'
-  winner: 'attacker' | 'defender' | 'draw'
-}): BattleResultKind => {
-  if (winner === 'draw') return 'draw'
-  const side = perspective === 'reinforcement' ? 'defender' : perspective
-  return winner === side ? 'victory' : 'defeat'
-}
-
-const BattleResultLabels: Record<BattleResultKind, string> = {
+const BattleResultLabels: Record<ReturnType<typeof battleOutcome>, string> = {
   victory: 'Victoire',
   defeat: 'Défaite',
   draw: 'Égalité',
 }
 
-export const battleResultLabel = (args: Parameters<typeof battleResultKind>[0]): string =>
-  BattleResultLabels[battleResultKind(args)]
+/** The battle radio's word (slice 057), from the core rule of slice 075. */
+export const battleResultLabel = (args: Parameters<typeof battleOutcome>[0]): string =>
+  BattleResultLabels[battleOutcome(args)]
 
 type CombatModifiers = {
   attack: number

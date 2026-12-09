@@ -1,11 +1,8 @@
 import React from 'react'
-import { Link } from '@tanstack/react-router'
 import type { ReportBattleRelic, ReportRelicMetadata } from '@eoneom/api-client'
 
-import { Report } from '#types'
 import { EntityHero } from '#ui/entity-hero'
-import { LayoutDetailsContent } from '#ui/layout/details/content'
-import { ReportTypeLabels } from '#communication/report/translations'
+import type { ReportAction, ReportBuilder, ReportTone } from '#communication/report/layout'
 import { relicImageSrc } from '#relic/image'
 import { CoordinatesLink } from '#ui/coordinates-link'
 import { ResourceList } from '#ui/resource/resource-list'
@@ -76,25 +73,31 @@ export const relicReportLines = (relic: ReportRelicMetadata): React.ReactNode[] 
   }
 }
 
-/** `relic` report (slice 050). */
-export const RelicReportDetails: React.FC<{ report: Report, relic: ReportRelicMetadata }> = ({ report, relic }) => (
-  <LayoutDetailsContent>
-    <EntityHero src={relicImageSrc(relic.relic.code)} alt="" />
-    <div className="flex gap-4">
-      <div className="min-w-0 flex-1 space-y-2">
-        <h1>{ReportTypeLabels[report.type]} — {relic.relic.name}</h1>
-        <p className="details-meta">Exemplaire {relic.copy_index}/3</p>
-        {relicReportLines(relic).map((line, index) => <p key={index} className="m-0 text-body text-amber-dim">{line}</p>)}
-        {relic.theft?.battle_report_id && (
-          <Link to="/inbox/report" search={{ report_id: relic.theft.battle_report_id }} className="text-meta text-amber underline">
-            Voir le rapport de bataille
-          </Link>
-        )}
-        <Link to="/journal" search={{ tab: 'relics' }} className="block text-meta text-amber underline">Voir dans le Journal</Link>
-      </div>
-    </div>
-  </LayoutDetailsContent>
-)
+/** `relic` tone (slice 075 §3.5): gains in green, a theft suffered or a dispersal in red. */
+const relicTone = (relic: ReportRelicMetadata): ReportTone => {
+  if (relic.event === 'dispersed' || (relic.event === 'stolen' && relic.theft?.role !== 'thief')) return 'failure'
+  if (relic.event === 'rebuilt' || relic.event === 'excavated' || relic.event === 'stolen') return 'success'
+  return 'neutral'
+}
+
+/** `relic` report (slice 050, 075 §3.5): the first sentence leads, the picture sits under the key facts. */
+export const relicView: ReportBuilder = report => {
+  const relic = report.relic
+  if (!relic) return null
+  const [ headline, ...rest ] = relicReportLines(relic)
+  const actions: ReportAction[] = [
+    ...(relic.theft?.battle_report_id ? [ { label: 'Voir le rapport de bataille', to: '/inbox/report', search: { report_id: relic.theft.battle_report_id } } ] : []),
+    { label: 'Voir dans le Journal', to: '/journal', search: { tab: 'relics' } },
+  ]
+  return {
+    headline,
+    tone: relicTone(relic),
+    facts: [ { label: 'Exemplaire', value: `${relic.copy_index}/3` } ],
+    hero: <EntityHero src={relicImageSrc(relic.relic.code)} alt="" />,
+    actions,
+    details: rest.length > 0 ? <>{rest.map((line, index) => <p key={index}>{line}</p>)}</> : undefined,
+  }
+}
 
 const BATTLE_RESULT: Record<ReportBattleRelic['result'], string> = {
   stolen: 'volée',

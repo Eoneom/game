@@ -193,8 +193,8 @@ export async function createBattleReports({
     recorded_at: finished_at,
     origin: movement.origin,
     destination: movement.destination,
-    // What a horde carried away (slice 053), credited to no one.
-    resources: horde && outcome.loot_applied ? loot : NOTHING,
+    // What was taken from the defender: a player's loot (slice 075) or what a horde carried away (slice 053).
+    resources: outcome.loot_applied ? loot : NOTHING,
     remaining_resources: NOTHING,
   })
 

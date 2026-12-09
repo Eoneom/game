@@ -3,7 +3,9 @@ import { render, screen } from '@testing-library/react'
 import { FactionCode, ReportType } from '@eoneom/api-client'
 
 import { Report } from '#types'
-import { ContactReportDetails, ReportMapSection, reportMapLines } from '#communication/report/map-details'
+import { EMPTY_DIRECTORY } from '#communication/report/context'
+import type { ReportViewModel } from '#communication/report/layout'
+import { ReportMapSection, contactView, reportMapLines } from '#communication/report/map-details'
 
 vi.mock('#player/link', () => ({ PlayerLink: ({ name }: { name: string }) => <span>{name}</span> }))
 
@@ -36,16 +38,18 @@ describe('report map block (slice 064)', () => {
     expect(screen.getByText('(12, 9)')).toBeTruthy()
   })
 
-  it('describes a first contact', () => {
-    const report = { type: ReportType.CONTACT } as Report
-    render(<ContactReportDetails report={report} contact={{
+  it('describes a first contact (slice 075)', () => {
+    const report = { type: ReportType.CONTACT, contact: {
       other_player_id: 'p2',
-      other_name: 'Vesna',
+      other_name: 'Voisine',
       coordinates: { x: 3, y: 4 },
       kind: 'outpost',
       faction_code: FactionCode.THE_ASH_LITURGY,
-    }} />)
-    expect(screen.getByRole('heading', { name: 'Premier contact' })).toBeTruthy()
-    expect(screen.getByText(/un avant-poste repéré en/)).toBeTruthy()
+    } } as Report
+    const model = contactView(report, { directory: EMPTY_DIRECTORY, viewerId: 'me', origin: null, now: 0 }) as ReportViewModel
+    render(<>{model.headline}{model.facts.map(fact => <span key={fact.label}>{fact.value}</span>)}</>)
+    expect(document.body).toHaveTextContent(/^Premier contact : Voisine \(Liturgie des cendres\)un avant-poste en \(3, 4\)$/)
+    expect(model.tone).toBe('neutral')
+    expect(contactView({ type: ReportType.CONTACT } as Report, { directory: EMPTY_DIRECTORY, viewerId: 'me', origin: null, now: 0 })).toBeNull()
   })
 })

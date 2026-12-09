@@ -1,6 +1,6 @@
 # Slice 075 — Reports: unread first and readable details
 
-**Status**: Planned.
+**Status**: Implemented on `main` (slice 075).
 
 ## Summary
 
@@ -41,7 +41,7 @@ The owner asked for two things: every way into the reports should show the unrea
 
 It reads the report kinds of [`033`](../033-alliances/spec.md), [`035`](../035-faction-exchange/spec.md), [`048`](../048-battle-wreckage/spec.md), [`049`](../049-exploration-sites-events/spec.md), [`050`](../050-relics/spec.md), [`053`](../053-world-events/spec.md), [`056`](../056-guilds/spec.md), [`060`](../060-terraforming/spec.md), [`061`](../061-resource-routes/spec.md), [`064`](../064-fog-and-reconnaissance/spec.md), [`065`](../065-territory/spec.md), [`068`](../068-halt-and-interception/spec.md) and [`070`](../070-occupation/spec.md).
 
-## Decisions (proposed, to confirm on review)
+## Decisions (locked)
 
 | Topic | Decision |
 | --- | --- |
@@ -419,7 +419,9 @@ The next steps only use destinations that exist today. The send wizard is `movem
 | Web | `apps/web/src/routes/inbox/report.tsx`, `modules/communication/{page.tsx,ws-listener.ts}`, `modules/communication/report/{list,hooks,details,translations,layout}.tsx?`, `modules/communication/report/views/*.tsx`, the kind files listed under « Web UI », `ui/shell/dock.tsx`, tests next to each, `ui/a11y.test.tsx` |
 | Docs | this spec, the « Updates to other specs », `CONTEXT.md` vocabulary, `specs/README.md` row |
 
-## Numbers to confirm on review
+## Numbers confirmed on review
+
+The owner accepted all of them as written on 2026-12-09.
 
 1. **Unread first is an order**, not a preselected « Non lus » filter. The alternative is to open on « Non lus » when there are unread reports and on « Tous » otherwise; it hides read reports and empties itself as the player reads.
 2. **No auto-open** of the newest unread report when entering the inbox.
@@ -431,3 +433,47 @@ The next steps only use destinations that exist today. The send wizard is `movem
 8. **Round table folded** by default; key facts capped at 6.
 9. **« Marquer comme non lu »** at the end of every detail.
 10. **No new index**, unless one production inbox sorts more than 5,000 rows (to measure with `prod-check` before shipping).
+
+## Implementation notes
+
+**Built.**
+- **Core.**
+  - `core/communication/report/outcome.ts`: `ReportOutcome`, `battleOutcome({ perspective, winner })` (a reinforcement counts as the defender side) and `spyOutcome({ success, aborted })`. Relative imports only: the web calls both.
+  - `core/communication/report/view.ts`: `ReportListItemView` (`outcome: ReportOutcome | null`).
+  - `core/combat/report-survivors.ts`: `ownSurvivors(...)` reads the battle's final stacks and keeps the reader's own lines with `count > 0`. A stack line without `player_id` belongs to its side's owner. It returns `null` when the stored state has no such side.
+  - `ReportBattleMetadata` gains `target_name` and `own_survivors`, both optional and filled only at read time.
+- **Server.**
+  - `ReportRepository.list` returns `ReportListEntry` rows: the report, plus `battle: { perspective, winner }` and `spy: { success, aborted }` from LEFT JOINs on `report_battle` and `report_spy` (`metadata_json->>'success'` / `'aborted'`). It orders by `was_read asc, recorded_at desc, id desc`. `count` is unchanged.
+  - `ListReportQuery` maps those fields to the outcome through the core rule; the handler adds `outcome` to each item.
+  - `GetReportQuery` (battle) reads the target city's name in parallel (`CityRepository.findById`, now on the port, only for a `city` target) and adds `own_survivors`.
+  - `CreateBattleReportCommand`: the defender row's `resources` is the loot taken whenever `loot_applied`, for every battle; it was nothing outside hordes.
+- **API client.** `ReportListItemView` for list items; `ReportOutcome` re-exported; `ReportBattleMetadata` gains `target_name` and `own_survivors`.
+- **Web.**
+  - `report/layout.tsx`: `ReportView`, the one detail layout. It holds the eyebrow (type label · time), one `<h1>` Headline with its tone colour, the `<dl aria-label="L'essentiel">` (capped at 6), the hero, next-step links, `<h2>Détails</h2>`, then « Marquer comme non lu ». The file also holds the shared helpers: `plural`, `resolvePlace`, `placePhrase`, `ReportPlace` and `ReportTroopList`.
+  - `report/context.ts`: `ReportContext` (directory, viewer id from the onboarding answer, acting origin, now) and `useReportContext`. Builders are pure functions `(report, context) => view | null`.
+  - `report/details.tsx` dispatches through a `Record<ReportType, ReportBuilder>`. When a kind's metadata is missing, it falls back to a generic view (route, amounts, troops).
+  - Builders:
+    - `views/battle.tsx`: verdict table, bilan, tone, Key facts, next steps, details with the round table folded;
+    - `views/movement.tsx`: exploration, base, rebase, transport, collect, reinforcement, delivery;
+    - `views/trade.tsx`: trade, caravan;
+    - in the existing kind files: spy, spy_detected, interception, contact, occupation, occupation_sabotage, expedition, relic, world_event, guild, terraform, territory_passage, territory_post.
+  - The list:
+    - group headings « Non lus (N) » and « Déjà lus » under « Tous », one per group the page holds;
+    - the outcome word, coloured `text-terminal` / `text-danger` / `text-amber`;
+    - places named through `LocationLabel`;
+    - `aria-pressed` on the filters.
+  - `filter=unread|read` on `/inbox/report` (`validateSearch`). The `report_id` redirect keeps it, and a filter change keeps the open report.
+  - `useGetReport` patches the cached list pages in place and refetches only the unread count. `useMarkReportUnread` backs « Marquer comme non lu ».
+  - Dock: `inboxEntryPath` opens `/inbox/mail` when only letters are unread.
+  - Type labels renamed. `formatSpyRoll` reads « Tirage 42 % · chance 65 % ».
+- **No migration.**
+
+**Deviations.**
+- Builders are grouped in three `views/` files (battle, movement arrivals, trade and caravan). The other kinds keep their builder in their existing `*-details.tsx` file, next to the lines it reuses. The spec suggested one `views/<kind>.tsx` per kind.
+- `own_survivors` keeps the stack lines whose owner is the reader rather than the reader's whole side. An allied helper in a liberation (070) therefore sees only their own survivors, and a defender's survivors include its defenses and militia but never the reinforcements.
+- The repository returns the raw join fields (`perspective`, `winner`, `success`, `aborted`). The query, not SQL, turns them into the outcome, so the core rule stays the one place that decides.
+- « Récupérer » left the battle « Épaves » section: it is now the « Récupérer les épaves » next step. The collect report gains « Récupérer le reste » when wreckage remains.
+- The battle details end with an « Issue » list: occupation result, order, start or end lines, loot taken or carried by the horde, temporary outpost destroyed, attacker retreat. This keeps the outcome flags that do not fit in six Key facts.
+- The expedition skirmish rounds are folded in the report only. The expedition dialog keeps them open (`ExpeditionOutcome` gains `foldSkirmish`).
+- When only the shelter applied, the defender's « Ressources pillées » reads « aucune · Protégé par l'abri : … ».
+- An occupation or sabotage read before the onboarding answer arrives (no viewer id) gets a neutral headline (« Occupation à … », « Sabotage à … »).

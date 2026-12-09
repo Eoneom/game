@@ -305,6 +305,70 @@ describe('createBattleReports', () => {
       assert.deepStrictEqual(call.attacker_report.resources, loot)
     })
 
+    it('records the loot taken from the defender in its report (slice 075); the attacker row is unchanged', async () => {
+      await createBattleReports({
+        battle: battle(),
+        movement,
+        outcome,
+        loot,
+        finished_at: 2_000,
+      })
+
+      const call = createBattleReportsRepo.mock.calls[0][0]
+      assert.deepStrictEqual(call.defender_report.resources, loot)
+      assert.deepStrictEqual(call.attacker_report.resources, loot)
+      // Reinforcements lose nothing of their own.
+      assert.deepStrictEqual(call.reinforcement_reports[0].report.resources, {
+        plastic: 0,
+        mushroom: 0,
+        plasma: 0,
+        water: 0,
+      })
+    })
+
+    it('records no loot for the defender when none was applied (slice 075)', async () => {
+      await createBattleReports({
+        battle: battle(),
+        movement,
+        outcome: {
+          ...outcome,
+          loot_applied: false,
+        },
+        loot,
+        finished_at: 2_000,
+      })
+
+      const call = createBattleReportsRepo.mock.calls[0][0]
+      const nothing = {
+        plastic: 0,
+        mushroom: 0,
+        plasma: 0,
+        water: 0,
+      }
+      assert.deepStrictEqual(call.defender_report.resources, nothing)
+      assert.deepStrictEqual(call.attacker_report.resources, nothing)
+    })
+
+    it('keeps a horde\'s loot on the defender row and writes no attacker report (slice 053)', async () => {
+      await createBattleReports({
+        battle: battle(),
+        movement,
+        outcome,
+        loot,
+        horde: {
+          id: 'event-id',
+          wave: 2,
+          wave_count: 5,
+          label: 'Nuit des cendres — vague 2/5',
+        },
+        finished_at: 2_000,
+      })
+
+      const call = createBattleReportsRepo.mock.calls[0][0]
+      assert.strictEqual(call.attacker_report, null)
+      assert.deepStrictEqual(call.defender_report.resources, loot)
+    })
+
     it('omits the block when no wreckage is given (older reports render without it)', async () => {
       await createBattleReports({
         battle: battle(),

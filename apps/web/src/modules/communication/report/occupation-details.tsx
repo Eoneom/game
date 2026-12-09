@@ -1,105 +1,140 @@
 import React from 'react'
-import type { ReportOccupationMetadata, ReportOccupationSabotageMetadata } from '@eoneom/api-client'
+import type { ReportOccupationMetadata } from '@eoneom/api-client'
 
-import { LayoutDetailsContent } from '#ui/layout/details/content'
 import { CoordinatesLink } from '#ui/coordinates-link'
 import { ResourceList } from '#ui/resource/resource-list'
 import { GameTime } from '#ui/game-time'
 import { formatDuration } from '#helpers/duration'
-import { TroopTranslations } from '#troop/translations'
+import { PlayerLink } from '#player/link'
 import { OCCUPATION_END_LABELS, OCCUPATION_POLICY_LABELS, formatIn, formatTrend } from '#occupation/format'
 import { ATTACK_MODE_LABELS } from '#movement/send/attack-mode'
 import { Report } from '#types'
 import { formatInteger } from '#helpers/number'
+import type { ReportContext } from '#communication/report/context'
+import {
+  placePhrase,
+  plural,
+  ReportBuilder,
+  ReportFact,
+  ReportPlace,
+  ReportTone,
+  ReportTroopList,
+  resolvePlace,
+  sumCounts,
+} from '#communication/report/layout'
 
-type Place = Pick<ReportOccupationMetadata, 'location' | 'coordinates'>
+type Place = Pick<ReportOccupationMetadata, 'location' | 'coordinates' | 'owner_player_id' | 'occupier_player_id'>
+type Role = 'owner' | 'occupier' | null
 
-/** « Rivebrune (10, 12) » / « l'avant-poste (4, 7) », the coordinates as a link (slice 067). */
-const PlaceLabel: React.FC<{ place: Place }> = ({ place }) => (
-  <>
-    {place.location.name ?? (place.location.kind === 'city' ? 'la ville' : 'l\'avant-poste')}{' '}
-    <CoordinatesLink coordinates={place.coordinates} />
-  </>
-)
-
-/** Title of an `occupation` report by its event. */
-const occupationReportTitle = (event: ReportOccupationMetadata['event']): string =>
-  event === 'started' ? 'Occupation' : event === 'ended' ? 'Fin d\'occupation' : 'Politique de tribut'
-
-/** `occupation` report (slice 070 §9): a start, an end (reason, duration, tribute hauled) or a policy change. */
-export const OccupationReportDetails: React.FC<{
-  occupation: ReportOccupationMetadata & { owner_name: string, occupier_name: string }
-}> = ({ occupation }) => (
-  <LayoutDetailsContent>
-    <h1>{occupationReportTitle(occupation.event)}</h1>
-    <p className="details-meta">
-      Lieu : <PlaceLabel place={occupation} />
-    </p>
-    <p className="details-meta">Propriétaire : {occupation.owner_name} · Occupant : {occupation.occupier_name}</p>
-    {occupation.event === 'started' && (
-      <>
-        <p className="details-meta">Début : <GameTime at={occupation.started_at} /></p>
-        <p className="details-meta">
-          La garnison tient le lieu. Rien n&apos;est détruit ni transféré : la population résiste, l&apos;occupant prélève un tribut.
-        </p>
-      </>
-    )}
-    {occupation.event === 'ended' && (
-      <>
-        {occupation.end_reason && <p className="details-meta">Raison : {OCCUPATION_END_LABELS[occupation.end_reason]}</p>}
-        {occupation.duration_ms !== null && (
-          <p className="details-meta">Durée : {formatDuration(Math.round(occupation.duration_ms / 1000))}</p>
-        )}
-        {occupation.tribute_hauled !== null && (
-          <p className="details-meta">Tribut rapatrié au total : <span className="font-mono tabular-nums text-amber">{formatInteger(Math.round(occupation.tribute_hauled))}</span> ressources</p>
-        )}
-        {occupation.tribute_returned && (
-          <p className="details-meta">Tribut rendu au lieu : <ResourceList amounts={occupation.tribute_returned} /></p>
-        )}
-        {occupation.end_reason !== 'replaced' && <p className="details-meta">Le lieu entre en répit : aucune occupation pendant 24 h.</p>}
-      </>
-    )}
-    {occupation.event === 'policy' && occupation.policy && (
-      <p className="details-meta">
-        {occupation.previous_policy ? `${OCCUPATION_POLICY_LABELS[occupation.previous_policy]} → ` : ''}{OCCUPATION_POLICY_LABELS[occupation.policy]}
-      </p>
-    )}
-  </LayoutDetailsContent>
-)
-
-/** `occupation_sabotage` report (slice 070 §9): the garrison's losses of the last 6 h and the resistance trend. */
-export const OccupationSabotageReportDetails: React.FC<{
-  sabotage: ReportOccupationSabotageMetadata & { owner_name: string, occupier_name: string }
-}> = ({ sabotage }) => {
-  const hours = Math.max(1, (sabotage.period_end - sabotage.period_start) / 3_600_000)
-  const trend = (sabotage.resistance_to - sabotage.resistance_from) / hours
-  const total = sabotage.losses.reduce((sum, row) => sum + row.count, 0)
-  return (
-    <LayoutDetailsContent>
-      <h1>Sabotage</h1>
-      <p className="details-meta">
-        Lieu : <PlaceLabel place={sabotage} />
-      </p>
-      <p className="details-meta">Propriétaire : {sabotage.owner_name} · Occupant : {sabotage.occupier_name}</p>
-      <p className="details-meta">Période : <GameTime at={sabotage.period_start} /> → <GameTime at={sabotage.period_end} /></p>
-      <p className="details-meta">
-        Résistance : {Math.round(sabotage.resistance_from)} → {Math.round(sabotage.resistance_to)} ({formatTrend(trend)})
-      </p>
-      {total > 0 ? (
-        <ul className="m-0 list-none space-y-0.5 p-0 text-meta">
-          {sabotage.losses.map(row => (
-            <li key={row.code}>
-              <span className="font-mono tabular-nums text-amber">{row.count}</span> {TroopTranslations[row.code].name} perdu{row.count > 1 ? 's' : ''}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="details-meta">Aucune perte de la garnison.</p>
-      )}
-    </LayoutDetailsContent>
-  )
+/** The viewer's side (slice 075 §3.4), from the onboarding answer's player id; `null` while unknown. */
+const roleOf = (place: Place, context: ReportContext): Role => {
+  if (!context.viewerId) return null
+  if (context.viewerId === place.owner_player_id) return 'owner'
+  return context.viewerId === place.occupier_player_id ? 'occupier' : null
 }
 
+const resolved = (place: Place, context: ReportContext) => resolvePlace(place.coordinates, context.directory, {
+  name: place.location.name,
+  outpost: place.location.kind === 'outpost',
+})
+
+/** `{nom du lieu}`: the location name, or « l'avant-poste » + coordinates (« L'avant-poste » to open a sentence). */
+const placeName = (place: Place, capital: boolean): React.ReactNode => place.location.name
+  ?? <>{capital ? 'L\'avant-poste' : 'l\'avant-poste'} <CoordinatesLink coordinates={place.coordinates} /></>
+
+const ownerLink = (occupation: { owner_player_id: string, owner_name: string }) =>
+  <PlayerLink id={occupation.owner_player_id} name={occupation.owner_name} />
+const occupierLink = (occupation: { occupier_player_id: string, occupier_name: string }) =>
+  <PlayerLink id={occupation.occupier_player_id} name={occupation.occupier_name} />
+
+/** `occupation` (slice 070 §9): a start, an end or a policy change, told from the viewer's side. */
+export const occupationView: ReportBuilder = (report, context) => {
+  const occupation = report.occupation
+  if (!occupation) return null
+  const role = roleOf(occupation, context)
+  const where = placePhrase(resolved(occupation, context))
+  const place_fact: ReportFact = { label: 'Lieu', value: <ReportPlace place={resolved(occupation, context)} /> }
+  const owner_fact: ReportFact = { label: 'Propriétaire', value: ownerLink(occupation) }
+  const occupier_fact: ReportFact = { label: 'Occupant', value: occupierLink(occupation) }
+
+  if (occupation.event === 'started') {
+    const tone: ReportTone = role === 'occupier' ? 'success' : role === 'owner' ? 'alert' : 'neutral'
+    return {
+      headline: role === 'occupier'
+        ? <>Vous occupez {placeName(occupation, false)}</>
+        : role === 'owner' ? <>{occupierLink(occupation)} occupe {placeName(occupation, false)}</> : <>Occupation {where}</>,
+      tone,
+      facts: [
+        place_fact,
+        { label: 'Début', value: <GameTime at={occupation.started_at} /> },
+        ...(role === 'occupier' ? [ owner_fact ] : role === 'owner' ? [ occupier_fact ] : [ owner_fact, occupier_fact ]),
+      ],
+      details: <p>La garnison tient le lieu. Rien n&apos;est détruit ni transféré : la population résiste, l&apos;occupant prélève un tribut.</p>,
+    }
+  }
+
+  if (occupation.event === 'ended') {
+    const reason = occupation.end_reason ? OCCUPATION_END_LABELS[occupation.end_reason].toLowerCase() : 'occupation terminée'
+    const facts: (ReportFact | null)[] = [
+      occupation.duration_ms !== null ? { label: 'Durée', value: formatDuration(Math.round(occupation.duration_ms / 1000)) } : null,
+      occupation.tribute_hauled !== null ? { label: 'Tribut rapatrié', value: `${formatInteger(Math.round(occupation.tribute_hauled))} ressources` } : null,
+      occupation.tribute_returned ? { label: 'Tribut rendu', value: <ResourceList amounts={occupation.tribute_returned} empty="rien" /> } : null,
+      occupation.end_reason !== 'replaced' ? { label: 'Répit', value: 'aucune occupation pendant 24 h' } : null,
+    ]
+    return {
+      headline: role === 'occupier'
+        ? <>Fin de votre occupation {where} : {reason}</>
+        : role === 'owner' ? <>{placeName(occupation, true)} est libre : {reason}</> : <>Fin d&apos;occupation {where}</>,
+      tone: role === 'owner' ? 'success' : 'neutral',
+      facts: facts.filter((fact): fact is ReportFact => fact !== null),
+      details: <p>Propriétaire : {ownerLink(occupation)} · Occupant : {occupierLink(occupation)}</p>,
+    }
+  }
+
+  const policy = occupation.policy ? OCCUPATION_POLICY_LABELS[occupation.policy] : '—'
+  return {
+    headline: occupation.previous_policy
+      ? <>Politique de tribut {where} : {OCCUPATION_POLICY_LABELS[occupation.previous_policy]} → {policy}</>
+      : <>Politique de tribut {where} : {policy}</>,
+    tone: 'neutral',
+    facts: [ place_fact, occupier_fact ],
+  }
+}
+
+/** `occupation_sabotage` (slice 070 §9): the garrison's losses of the last 6 h and the resistance trend. */
+export const occupationSabotageView: ReportBuilder = (report, context) => {
+  const sabotage = report.occupation_sabotage
+  if (!sabotage) return null
+  const role = roleOf(sabotage, context)
+  const where = placePhrase(resolved(sabotage, context))
+  const hours = Math.max(1, (sabotage.period_end - sabotage.period_start) / 3_600_000)
+  const trend = (sabotage.resistance_to - sabotage.resistance_from) / hours
+  const total = sumCounts(sabotage.losses)
+  const tone: ReportTone = total === 0 || !role ? 'neutral' : role === 'occupier' ? 'failure' : 'success'
+  return {
+    headline: !role
+      ? <>Sabotage {where}</>
+      : total > 0
+        ? <>Sabotage {where} : {plural(total, 'unité de la garnison perdue', 'unités de la garnison perdues')}</>
+        : <>Sabotage {where} : aucune perte</>,
+    tone,
+    facts: [
+      {
+        label: 'Résistance',
+        value: `${Math.round(sabotage.resistance_from)} → ${Math.round(sabotage.resistance_to)} (${formatTrend(trend)})`,
+      },
+      { label: 'Période', value: <><GameTime at={sabotage.period_start} /> → <GameTime at={sabotage.period_end} /></> },
+    ],
+    details: (
+      <>
+        <p>Propriétaire : {ownerLink(sabotage)} · Occupant : {occupierLink(sabotage)}</p>
+        {total > 0
+          ? <ReportTroopList lines={sabotage.losses.filter(line => line.count > 0)} own={role === 'occupier'} label="Pertes de la garnison" />
+          : <p>Aucune perte de la garnison.</p>}
+      </>
+    ),
+  }
+}
 
 type BattleMetadata = NonNullable<Report['battle']>
 

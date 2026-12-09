@@ -36,6 +36,30 @@ _Avoid_: building, troop, tower
 A private message with a subject, sent by one Player to another, or by the game itself (shown as « L'équipe d'Eoneom », no reply, no report; see [`specs/063`](specs/063-bug-reports/spec.md)).
 _Avoid_: mail item, email, DM
 
+**Report** (FR « rapport »):
+A dated notice the game writes into one Player's inbox about something that happened to them: a battle, an arrival, a spy mission, a world event… It has one Report type and is read or unread. Read reports are deleted after 30 days.
+_Avoid_: notification, message, log, letter (a Letter is 032's mail)
+
+**Report type** (FR « type de rapport »):
+The kind of a Report (`ReportType`: `battle`, `spy`, `exploration`…). The list shows it by its French label.
+_Avoid_: category, kind (in UI copy)
+
+**Headline** (FR « titre du rapport »):
+The one French sentence at the top of a Report detail. It says what happened, where, and how it ended for the reader. It is built on the web from the report's data (075).
+_Avoid_: title (the panel title is « Rapport »), summary, subject
+
+**Key facts** (FR « l'essentiel »):
+The two to six labelled lines under the Headline, such as « Vos troupes », « Butin » or « Cible ». Everything else is in the details.
+_Avoid_: stats, summary, highlights
+
+**Report outcome** (`ReportOutcome`):
+How a battle or spy mission ended for the reader: `victory`, `defeat`, `draw` (battle) or `success`, `failure`, `cancelled` (spy). It is computed by one core rule and shown as a word in the list (« Victoire », « Échec »).
+_Avoid_: result (the winner side is `winner`), status
+
+**Unread first** (FR « non lus d'abord »):
+The inbox order: unread Reports newest first, then read ones newest first, each group under its heading.
+_Avoid_: unread filter (« Non lus » is a separate filter), priority inbox
+
 **Alliance**:
 A named group of Players of the same Faction who coordinate. A Player belongs to at most one Alliance.
 _Avoid_: guild, clan, team, faction

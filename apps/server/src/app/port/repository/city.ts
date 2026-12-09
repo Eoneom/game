@@ -10,6 +10,8 @@ export type CityInBounds = {
 export type CityRepository = GenericRepository<CityEntity> & {
   count(query: { player_id: string }): Promise<number>
   get(id: string): Promise<CityEntity>
+  /** `null` for a city that no longer exists (slice 075: a battle report's target name). */
+  findById(id: string): Promise<CityEntity | null>
   list (query: { player_id: string }): Promise<CityEntity[]>
   listAll(): Promise<CityEntity[]>
   listInBounds(query: {

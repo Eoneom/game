@@ -7,7 +7,9 @@ vi.mock('@tanstack/react-router', () => ({
   Link: ({ children, to }: { children: React.ReactNode; to: string }) => <a href={to}>{children}</a>,
 }))
 
-import { RelicReportDetails, battleRelicLines, relicReportLines } from '#communication/report/relic-details'
+import { battleRelicLines, relicView, relicReportLines } from '#communication/report/relic-details'
+import { EMPTY_DIRECTORY } from '#communication/report/context'
+import type { ReportViewModel } from '#communication/report/layout'
 import type { Report } from '#types'
 
 /** The text of report lines, now React nodes (slice 067). */
@@ -28,14 +30,31 @@ const base: ReportRelicMetadata = {
 }
 
 describe('relic reports (slice 050)', () => {
-  it('tells a theft from the victim side, with the odds and the battle report', () => {
+  it('tells a theft from the victim side, with the odds and the battle report (slice 075)', () => {
     const report = { id: 'r1', type: ReportType.RELIC, relic: base } as unknown as Report
-    render(<RelicReportDetails report={report} relic={base} />)
-    expect(screen.getByRole('heading', { name: 'Relique — Le Prisme Ostrel' })).toBeInTheDocument()
-    expect(document.body).toHaveTextContent('Le Prisme Ostrel vous a été volée à la chute de Cendrelune (10, 12).')
+    const model = relicView(report, { directory: EMPTY_DIRECTORY, viewerId: 'me', origin: null, now: 0 }) as ReportViewModel
+    expect(textOf([ model.headline ])).toEqual([ 'Le Prisme Ostrel vous a été volée à la chute de Cendrelune (10, 12).' ])
+    expect(model.tone).toBe('failure')
+    expect(model.facts).toEqual([ { label: 'Exemplaire', value: '2/3' } ])
+    expect(model.actions).toEqual([
+      { label: 'Voir le rapport de bataille', to: '/inbox/report', search: { report_id: 'b1' } },
+      { label: 'Voir dans le Journal', to: '/journal', search: { tab: 'relics' } },
+    ])
+    render(<>{model.details}</>)
     expect(screen.getByText('Plus aucun refuge : aucune autre ville ne pouvait l\'accueillir.')).toBeInTheDocument()
     expect(screen.getByText('Risque de vol : 57 % · tirage : 31 %.')).toBeInTheDocument()
-    expect(screen.getByText('Voir le rapport de bataille')).toBeInTheDocument()
+  })
+
+  it.each([
+    [ { event: 'stolen', theft: { role: 'thief', battle_report_id: null, p_theft: 0.5, roll: 0.2 } }, 'success' ],
+    [ { event: 'rebuilt', theft: undefined }, 'success' ],
+    [ { event: 'dispersed', theft: undefined }, 'failure' ],
+    [ { event: 'awakened', theft: undefined }, 'neutral' ],
+  ] as [ Partial<ReportRelicMetadata>, string ][])('colours %o as %s', (overrides, tone) => {
+    const relic = { ...base, ...overrides } as ReportRelicMetadata
+    const model = relicView({ id: 'r1', type: ReportType.RELIC, relic } as unknown as Report, { directory: EMPTY_DIRECTORY, viewerId: 'me', origin: null, now: 0 }) as ReportViewModel
+    expect(model.tone).toBe(tone)
+    expect(relicView({ id: 'r1', type: ReportType.RELIC } as unknown as Report, { directory: EMPTY_DIRECTORY, viewerId: 'me', origin: null, now: 0 })).toBeNull()
   })
 
   it('words every event', () => {

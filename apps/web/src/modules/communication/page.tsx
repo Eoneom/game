@@ -3,6 +3,7 @@ import React, { useState } from 'react'
 import { ReportList, type ReportReadFilter } from '#communication/report/list'
 import { ReportDetails } from '#communication/report/details'
 import { InboxTabs } from '#communication/inbox-tabs'
+import { useLocationDirectory } from '#movement/location-label'
 import {
   useListReports,
   useGetReport,
@@ -10,24 +11,31 @@ import {
   useMarkAllReportsAsRead,
 } from '#communication/report/hooks'
 
+/** The `filter` search param (slice 075): `unread`, `read`, absent for « Tous ». */
+type InboxFilter = 'unread' | 'read' | undefined
+
+const toReadFilter = (filter: InboxFilter): ReportReadFilter => filter === undefined ? undefined : filter === 'read'
+
+const toInboxFilter = (filter: ReportReadFilter): InboxFilter => filter === undefined ? undefined : filter ? 'read' : 'unread'
+
 export const ReportPage: React.FC<{
   selectedReportId: string | null
   onReportSelect: (reportId: string) => void
-}> = ({ selectedReportId, onReportSelect }) => {
-  const [ currentPage, setCurrentPage ] = useState(1)
-  const [ wasReadFilter, setWasReadFilter ] = useState<ReportReadFilter>(undefined)
+  filter?: InboxFilter
+  onFilterChange: (filter: InboxFilter) => void
+}> = ({ selectedReportId, onReportSelect, filter, onFilterChange }) => {
+  const [ page, setPage ] = useState({ filter, number: 1 })
+  // A filter change (from the URL) resets the page to 1.
+  const currentPage = page.filter === filter ? page.number : 1
+  const wasReadFilter = toReadFilter(filter)
 
   const { data: reportsData } = useListReports(currentPage, wasReadFilter)
   const { data: report } = useGetReport(selectedReportId)
   const { data: unreadCount = 0 } = useCountUnreadReports()
   const markAllAsRead = useMarkAllReportsAsRead()
+  const directory = useLocationDirectory()
 
   const reports = reportsData?.reports ?? []
-
-  const handleFilterChange = (filter: ReportReadFilter) => {
-    setWasReadFilter(filter)
-    setCurrentPage(1)
-  }
 
   return <LayoutPage details={report && <ReportDetails report={report}/>} detail={{ title: 'Rapport', open: Boolean(selectedReportId) }}>
     <InboxTabs active="report" />
@@ -40,8 +48,9 @@ export const ReportPage: React.FC<{
       wasReadFilter={wasReadFilter}
       unreadCount={unreadCount}
       markAllPending={markAllAsRead.isPending}
-      onPageChange={setCurrentPage}
-      onFilterChange={handleFilterChange}
+      directory={directory}
+      onPageChange={number => setPage({ filter, number })}
+      onFilterChange={next => onFilterChange(toInboxFilter(next))}
       onReportSelect={onReportSelect}
       onMarkAllAsRead={() => markAllAsRead.mutate()}
     />

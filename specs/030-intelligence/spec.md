@@ -239,3 +239,12 @@ Passage alerts need Détection ≥ 1 (nothing at 0, as incoming attacks, read wh
 ## Halte, redirection et interception (slice 068)
 
 « Entrants » lists interceptions aimed at the player's troops by Détection level, and `movement:incoming-withdrawn` drops a halted or redirected attack; incoming attacks with a known path (Détection ≥ 2, not hordes) offer « Intercepter ». Effective Détection 3 shows foreign ambushes in sightings; Détection 5 lets ambushes catch Ombre-only movements; stationing alerts on one's own land need no Détection. See [`068`](../068-halt-and-interception/spec.md).
+
+## Readable reports (slice 075)
+
+The spy report detail follows 075 §3.4:
+- the Headline is « Espionnage réussi à {lieu} : N unités sur place », « Espionnage échoué … : N éclaireurs perdus » or « Espionnage annulé … »;
+- the Key facts are the target, what the tier revealed, the defenses, the stock and the scouts lost;
+- next steps: « Attaquer cette cible » and « Espionner à nouveau ».
+
+The roll reads « Tirage 42 % · chance 65 % ». The `spy_detected` label is now « Espion ennemi repoussé », and the list shows the mission's outcome word (« Réussi », « Échec », « Annulé »). See [`075`](../075-reports-readability/spec.md).

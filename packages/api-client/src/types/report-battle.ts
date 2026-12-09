@@ -140,6 +140,13 @@ export type ReportBattleMetadata = {
   context?: 'attack' | 'interception' | 'ambush' | 'revolt' | 'liberation'
   /** Slice 068: the field encounter block. */
   encounter?: ReportBattleEncounter
+  /** Slice 075: the target city's current name; `null` for outposts, fields, movements and a city that is gone. */
+  target_name?: string | null
+  /**
+   * Slice 075: the reader's own stacks at the battle end (troops, the defender's defenses and militia); `null` when the
+   * battle state has no stacks. Engaged = survivors + losses. The enemy's stacks are never sent.
+   */
+  own_survivors?: ReportBattleLossLine[] | null
 }
 
 /** A field encounter (slice 068 §10): what happened to the movement that was met. */

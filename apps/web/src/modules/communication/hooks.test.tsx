@@ -20,6 +20,7 @@ import {
   useGetReport,
   useListReports,
   useMarkAllReportsAsRead,
+  useMarkReportUnread,
 } from './report/hooks'
 import { prependChatMessage, useChatHistory, usePostChatMessage } from './chat/hooks'
 
@@ -181,6 +182,49 @@ describe('communication hooks', () => {
 
       await waitFor(() => expect(result.current.data).toEqual({ id: 'r1', was_read: true }))
       expect(markReport).toHaveBeenCalledWith('tok', { report_id: 'r1', was_read: true })
+    })
+
+    it('patches the opened row in the cached lists and refetches only the unread count (slice 075)', async () => {
+      vi.spyOn(client.communication, 'getReport').mockResolvedValue(ok({ id: 'r1', was_read: false }) as never)
+      vi.spyOn(client.communication, 'markReport').mockResolvedValue(ok() as never)
+      const { wrapper, queryClient } = createQueryWrapper()
+      const page = { reports: [ { id: 'r2', was_read: false }, { id: 'r1', was_read: false } ], total: 2, page_size: 10, page: 1 }
+      queryClient.setQueryData([ 'reports', 1, undefined ], page)
+      queryClient.setQueryData([ 'reports', 1, false ], page)
+      queryClient.setQueryData([ 'reports', 2, undefined ], { ...page, reports: [ { id: 'r9', was_read: true } ] })
+      const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
+
+      const { result } = renderHook(() => useGetReport('r1'), { wrapper })
+      await waitFor(() => expect(result.current.data).toEqual({ id: 'r1', was_read: true }))
+
+      const expected = [ { id: 'r2', was_read: false }, { id: 'r1', was_read: true } ]
+      expect(queryClient.getQueryData<typeof page>([ 'reports', 1, undefined ])?.reports).toEqual(expected)
+      expect(queryClient.getQueryData<typeof page>([ 'reports', 1, false ])?.reports).toEqual(expected)
+      expect(queryClient.getQueryData<typeof page>([ 'reports', 2, undefined ])?.reports).toEqual([ { id: 'r9', was_read: true } ])
+      expect(invalidate).toHaveBeenCalledTimes(1)
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: [ 'reports', 'unread-count' ] })
+    })
+
+    it('marks a report unread and refetches the lists (slice 075)', async () => {
+      const markReport = vi.spyOn(client.communication, 'markReport').mockResolvedValue(ok() as never)
+      const { wrapper, queryClient } = createQueryWrapper()
+      const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
+
+      const { result } = renderHook(() => useMarkReportUnread(), { wrapper })
+      await settle(() => result.current.mutateAsync('r1'))
+
+      expect(markReport).toHaveBeenCalledWith('tok', { report_id: 'r1', was_read: false })
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: [ 'reports' ] })
+    })
+
+    it('reports a refusal to mark a report unread', async () => {
+      vi.spyOn(client.communication, 'markReport').mockResolvedValue(nok(CommunicationError.REPORT_NOT_FOUND) as never)
+      const { wrapper } = createQueryWrapper()
+
+      const { result } = renderHook(() => useMarkReportUnread(), { wrapper })
+      await settle(() => result.current.mutateAsync('r1'))
+
+      expect(radioError).toHaveBeenCalledWith('Rapport introuvable')
     })
 
     it('does not mark an already read report again', async () => {

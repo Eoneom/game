@@ -12,16 +12,10 @@ import { troop_characteristics } from '@server-core/troop/constant/characteristi
 import { Link } from '@tanstack/react-router'
 
 import { Report } from '#types'
-import { LayoutDetailsContent } from '#ui/layout/details/content'
-import { TroopTranslations } from '#troop/translations'
-import { troopImageSrc } from '#troop/image'
 import { useOptionalLocation } from '#location/context'
 import { LocationLabel, useLocationDirectory } from '#movement/location-label'
-import { MovementOrigin, movementListPath, movementSendPath } from '#movement/navigation'
-import { ReportTypeLabels } from '#communication/report/translations'
-import { artImageProps } from '#ui/art-image'
+import { MovementOrigin, movementListPath } from '#movement/navigation'
 import { Wreckage, isWreckageEmpty } from '#map/wreckage'
-import { formatInteger } from '#helpers/number'
 import { CoordinatesLink } from '#ui/coordinates-link'
 import { ResourceList } from '#ui/resource/resource-list'
 
@@ -61,19 +55,7 @@ export const battleWreckageLines = (wreckage: ReportBattleWreckage, cell: Coordi
   left: isWreckageEmpty(wreckage.left)
     ? 'Plus aucune épave sur la case.'
     : <>Restent sur la case <CoordinatesLink coordinates={cell} /> : <Amounts wreckage={wreckage.left} /></>,
-  can_collect: !isWreckageEmpty(wreckage.left),
 })
-
-/** The send wizard prefilled with « Récupérer » on the cell. */
-const CollectLink: React.FC<{ cell: Coordinates; className?: string }> = ({ cell, className }) => {
-  const origin = useActingOrigin()
-  if (!origin) return null
-  return (
-    <AnyLink to={movementSendPath(origin)} search={{ action: 'collect', x: cell.x, y: cell.y }} className={className}>
-      Récupérer
-    </AnyLink>
-  )
-}
 
 export const BattleWreckageSection: React.FC<{ wreckage: ReportBattleWreckage; report: Report }> = ({ wreckage, report }) => {
   const directory = useLocationDirectory()
@@ -102,10 +84,7 @@ export const BattleWreckageSection: React.FC<{ wreckage: ReportBattleWreckage; r
           {lines.overflow && <p className="details-meta">{lines.overflow}</p>}
         </>
       )}
-      <p className="details-meta">
-        {lines.left}
-        {lines.can_collect && <> <CollectLink cell={report.destination} /></>}
-      </p>
+      <p className="details-meta">{lines.left}</p>
     </section>
   )
 }
@@ -123,45 +102,6 @@ export const collectCapacity = (troops: { code: TroopCode; count: number }[]): n
     : 1
   return total + (multiplier === 1 ? base : Math.round(base * multiplier)) * troop.count
 }, 0)
-
-/** `collect` report lines (slice 048). */
-export const collectReportLines = (report: Pick<Report, 'resources' | 'remaining_resources' | 'troops'>) => {
-  const collected = asWreckage(report.resources)
-  const left = asWreckage(report.remaining_resources)
-  const capacity = collectCapacity(report.troops)
-  return {
-    collected: isWreckageEmpty(collected)
-      ? 'Il n\'y avait plus rien à récupérer : d\'autres sont passés avant vous.'
-      : <>Récupéré : <Amounts wreckage={collected} /></>,
-    left: isWreckageEmpty(left) ? 'La case est vide.' : <>Reste sur place : <Amounts wreckage={left} /></>,
-    // Collectors take what they can carry: anything left means they filled up.
-    capacity: !isWreckageEmpty(left) && !isWreckageEmpty(collected)
-      ? `Capacité pleine (${formatInteger(capacity)})`
-      : `Capacité : ${formatInteger(capacity)}`,
-  }
-}
-
-export const CollectReportDetails: React.FC<{ report: Report }> = ({ report }) => {
-  const lines = collectReportLines(report)
-  return (
-    <LayoutDetailsContent>
-      <h1>{ReportTypeLabels[report.type]}</h1>
-      <p className="details-meta">Récupération en <CoordinatesLink coordinates={report.destination} /></p>
-      <p className="details-meta">{lines.collected}</p>
-      <p className="details-meta">{lines.left}</p>
-      <p className="details-meta">{lines.capacity}</p>
-      <h2 className="details-section">Collecteurs envoyés</h2>
-      <ul>
-        {report.troops.map(troop => (
-          <li key={troop.code} className="flex items-center gap-2">
-            <img {...artImageProps(troopImageSrc(troop.code), 32)} alt={TroopTranslations[troop.code].name} className="h-8 w-8" />
-            {TroopTranslations[troop.code].name} × {troop.count}
-          </li>
-        ))}
-      </ul>
-    </LayoutDetailsContent>
-  )
-}
 
 /** Spy report line: present on successful reports written since slice 048. */
 export const spyWreckageLine = (wreckage: Wreckage | undefined): React.ReactNode => {

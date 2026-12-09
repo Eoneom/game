@@ -51,6 +51,7 @@ export { TroopRole, troop_role } from '@server-core/troop/constant/role'
 export { troop_faction } from '@server-core/troop/constant/faction'
 export { faction_logistics_modifier } from '@server-core/faction/constant/logistics-modifier'
 export { ReportType } from '@server-core/communication/value/report-type'
+export type { ReportOutcome } from '@server-core/communication/report/outcome'
 export { ChatChannel } from '@server-core/communication/chat/channel'
 export { AllianceRole } from '@server-core/alliance/constant/role'
 export {

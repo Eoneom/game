@@ -16,6 +16,8 @@ import type {
   ReportWorldEventMetadata,
 } from '#core/world-event/type'
 import { Resource } from '#shared/resource'
+import { ReportPerspective } from '#core/combat/value/report-perspective'
+import { BattleWinner } from '#core/combat/value/battle-winner'
 
 /** One `spy` or `spy_detected` report with its `report_spy` row (slice 030). */
 export type SpyReportEntry = {
@@ -40,6 +42,16 @@ export type TradeReportEntry = {
   trade_id: string
   counterparty_player_id: string
   metadata: ReportTradeMetadata
+}
+
+/**
+ * One row of the report list (slice 075): the report and what its outcome word needs, read by LEFT JOINs. `battle`
+ * is `null` without a `report_battle` row, `spy` without a `report_spy` row (and for every other type).
+ */
+export type ReportListEntry = {
+  report: ReportEntity
+  battle: { perspective: ReportPerspective, winner: BattleWinner } | null
+  spy: { success: boolean, aborted: boolean } | null
 }
 
 /** A `battle` report with its `report_battle` row. */
@@ -112,12 +124,13 @@ export type ReportRepository = GenericRepository<ReportEntity> & {
   /** Per cell, the player's latest `spy` report with `success = true`; cells without one are left out. */
   listLatestSpyIntel(query: { player_id: string, coordinates: Coordinates[] }): Promise<SpyIntelEntry[]>
 
+  /** Unread first, then newest first (`was_read ASC, recorded_at DESC, id DESC`, slice 075), under every filter. */
   list(query: {
     player_id: string
     limit: number
     offset: number
     was_read?: boolean
-  }): Promise<{ reports: ReportEntity[]; total: number }>
+  }): Promise<{ reports: ReportListEntry[]; total: number }>
 
   getById(id: string): Promise<ReportEntity>
 

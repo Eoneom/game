@@ -97,6 +97,10 @@ const DockButton: React.FC<DockButtonProps> = ({ entry, to, label, current, badg
   )
 }
 
+/** « Rapports et courrier » (slice 075 §1.3): Courrier when only letters are unread, else the reports. */
+const inboxEntryPath = (unreadReports: number, unreadMail: number): string =>
+  unreadReports === 0 && unreadMail > 0 ? '/inbox/mail' : '/inbox/report'
+
 const Separator: React.FC = () => <div aria-hidden className="mx-auto my-1 h-px w-8 shrink-0 bg-rust/60" />
 
 /** Outposts show their own three entries, always (an outpost only exists once the player has units). */
@@ -171,7 +175,7 @@ export const Dock: React.FC<{ active: DockEntryKey | null }> = ({ active }) => {
           {index > 0 ? <Separator /> : null}
           <ul aria-label={group.label} className="m-0 flex list-none flex-col items-center gap-1.5 p-0 [@media(max-height:860px)]:gap-0.5">
             {group.entries.map(entry => {
-              const to = dockEntryPath(entry, location)
+              const to = entry === 'reports' ? inboxEntryPath(unreadReports, unreadMail) : dockEntryPath(entry, location)
               if (!to) return null
               const outpost = !cityId && group.code === 'city'
               return (

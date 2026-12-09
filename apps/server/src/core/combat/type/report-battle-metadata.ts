@@ -113,4 +113,14 @@ export type ReportBattleMetadata = {
   context?: BattleContext
   /** Slice 068: the encounter block of a field battle. */
   encounter?: ReportBattleEncounter
+  /**
+   * Slice 075, detail only: the target city's current name; `null` for an outpost, a field, a movement and a city that
+   * no longer exists. Read at read time, never stored.
+   */
+  target_name?: string | null
+  /**
+   * Slice 075, detail only: the reader's own stacks at the battle end (troops, and the defender's defenses and militia);
+   * `null` when the battle state has no stacks. Read at read time from `battle.state_json`, never stored.
+   */
+  own_survivors?: BattleCasualtyLine[] | null
 }

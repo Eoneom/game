@@ -5,13 +5,13 @@ import { ReportTypeLabels } from '#communication/report/translations'
 import React from 'react'
 import { render } from '@testing-library/react'
 
-import { formatSpyRoll, spyOutcomeLabel } from '#communication/report/spy-translations'
+import { formatSpyRoll } from '#communication/report/spy-translations'
 import { SpyTargetLabel } from '#communication/report/spy-target-label'
 
 describe('spy report labels (slice 030)', () => {
   it('labels both report types', () => {
     expect(ReportTypeLabels[ReportType.SPY]).toBe('Espionnage')
-    expect(ReportTypeLabels[ReportType.SPY_DETECTED]).toBe('Espion repéré')
+    expect(ReportTypeLabels[ReportType.SPY_DETECTED]).toBe('Espion ennemi repoussé')
   })
 
   it('describes the spied target', () => {
@@ -33,11 +33,8 @@ describe('spy report labels (slice 030)', () => {
     }} />).container.textContent).toBe('Case (4, 4)')
   })
 
-  it('states the outcome and the roll', () => {
-    expect(spyOutcomeLabel({ success: true, aborted: false, tier: 3 })).toBe('Succès — rapport de niveau 3')
-    expect(spyOutcomeLabel({ success: false, aborted: false, tier: 0 })).toMatch(/^Échec/)
-    expect(spyOutcomeLabel({ success: false, aborted: true, tier: 0 })).toMatch(/^Mission annulée/)
-    expect(formatSpyRoll({ roll: 0.4213, p_success: 0.65 })).toBe('Jet 0.42 / chance 65 %')
+  it('states the roll', () => {
+    expect(formatSpyRoll({ roll: 0.4213, p_success: 0.65 })).toBe('Tirage 42 % · chance 65 %')
     expect(formatSpyRoll({ roll: null, p_success: null })).toBeNull()
   })
 })

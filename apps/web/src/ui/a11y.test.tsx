@@ -28,7 +28,7 @@ vi.mock('@tanstack/react-router', () => ({
     </a>
   ),
   useNavigate: () => vi.fn(),
-  useRouterState: ({ select }: { select: (state: { location: { pathname: string } }) => unknown }) => select({ location: { pathname: '/city/c1/base/building' } }),
+  useRouterState: ({ select }: { select: (state: { location: { pathname: string, search: Record<string, unknown> } }) => unknown }) => select({ location: { pathname: '/city/c1/base/building', search: {} } }),
 }))
 vi.mock('#location/context', () => {
   const location = { cityId: 'c1', outpostId: null, setCity: vi.fn(), setOutpost: vi.fn() }
@@ -72,7 +72,7 @@ vi.mock('#ui/header/resources/panel', () => ({
   HeaderResourcePanel: () => <div id="resource-panel">détail</div>,
 }))
 vi.mock('#auth/hooks', () => ({ useLogout: () => ({ mutate: vi.fn() }) }))
-vi.mock('#communication/report/hooks', () => ({ useCountUnreadReports: () => ({ data: 3 }), useGetReport: () => ({ data: undefined }) }))
+vi.mock('#communication/report/hooks', () => ({ useCountUnreadReports: () => ({ data: 3 }), useGetReport: () => ({ data: undefined }), useMarkReportUnread: () => ({ mutate: vi.fn(), isPending: false }) }))
 vi.mock('#communication/mail/hooks', () => ({ useCountUnreadMail: () => ({ data: 1 }) }))
 vi.mock('#communication/bug-report/hooks', () => ({ useSendBugReport: () => ({ mutate: vi.fn(), isPending: false, error: null }) }))
 vi.mock('#admin/system-player-observability/hooks', () => ({ useObservabilitySession: () => ({ data: { is_admin: false } }) }))
@@ -184,8 +184,8 @@ const battleReport = {
 } as unknown as Report
 
 const reportItems = [
-  { id: 'r1', type: ReportType.BATTLE, recorded_at: NOW, origin: { x: 1, y: 1 }, destination: { x: 4, y: 5 }, was_read: false },
-  { id: 'r2', type: ReportType.SPY, recorded_at: NOW, origin: { x: 1, y: 1 }, destination: { x: 6, y: 2 }, was_read: true },
+  { id: 'r1', type: ReportType.BATTLE, recorded_at: NOW, origin: { x: 1, y: 1 }, destination: { x: 4, y: 5 }, was_read: false, outcome: 'victory' },
+  { id: 'r2', type: ReportType.SPY, recorded_at: NOW, origin: { x: 1, y: 1 }, destination: { x: 6, y: 2 }, was_read: true, outcome: 'failure' },
 ] as unknown as ReportItem[]
 
 describe('accessibility (axe-core, WCAG 2.2 AA)', () => {

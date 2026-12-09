@@ -1,10 +1,7 @@
 import React from 'react'
-import { Link } from '@tanstack/react-router'
 import type { ReportGuildMetadata } from '@eoneom/api-client'
 
-import { Report } from '#types'
-import { LayoutDetailsContent } from '#ui/layout/details/content'
-import { ReportTypeLabels } from '#communication/report/translations'
+import type { ReportBuilder, ReportFact, ReportTone } from '#communication/report/layout'
 import { PlayerLink } from '#player/link'
 import { ResourceAmount } from '#ui/resource/resource-amount'
 import { ResourceList } from '#ui/resource/resource-list'
@@ -55,11 +52,29 @@ const guildReportLines = (metadata: ReportGuildMetadata): React.ReactNode[] => {
   return lines
 }
 
-/** `guild` report (slice 056). */
-export const GuildReportDetails: React.FC<{ report: Report, guild: ReportGuildMetadata }> = ({ report, guild }) => (
-  <LayoutDetailsContent>
-    <h1>{ReportTypeLabels[report.type]} — {guild.guild_name}</h1>
-    {guildReportLines(guild).map((line, index) => <p key={index} className="m-0 text-body text-amber-dim">{line}</p>)}
-    <Link to="/guilds" className="mt-2 block text-meta text-amber underline">Voir les guildes</Link>
-  </LayoutDetailsContent>
-)
+const GUILD_TONES: Partial<Record<ReportGuildMetadata['event'], ReportTone>> = {
+  delivered: 'success',
+  failed: 'failure',
+  expired: 'failure',
+  reopened: 'failure',
+}
+
+/** `guild` report (slice 056, 075 §3.5): the first sentence leads, the others go in the details. */
+export const guildView: ReportBuilder = report => {
+  const guild = report.guild
+  if (!guild) return null
+  const [ headline, ...rest ] = guildReportLines(guild)
+  const facts: ReportFact[] = [ { label: 'Guilde', value: guild.guild_name } ]
+  if (guild.event === 'delivered' && guild.water !== undefined) {
+    facts.push({ label: 'Récompense', value: <ResourceAmount resource="water" amount={guild.water} /> })
+  }
+  if (guild.refund) facts.push({ label: 'Remboursé', value: <ResourceList amounts={guild.refund} /> })
+  if (guild.strike) facts.push({ label: 'Pénalité', value: 'plus de commande pendant un temps' })
+  return {
+    headline,
+    tone: GUILD_TONES[guild.event] ?? 'neutral',
+    facts,
+    actions: [ { label: 'Voir les guildes', to: '/guilds' } ],
+    details: rest.length > 0 ? <>{rest.map((line, index) => <p key={index}>{line}</p>)}</> : undefined,
+  }
+}

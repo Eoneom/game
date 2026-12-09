@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { radioError } from '#ui/radio/store'
 
 import { client } from '#helpers/api'
@@ -33,6 +33,18 @@ export const useListReports = (page: number, was_read?: boolean) => {
   })
 }
 
+type ListPage = { reports: { id: string, was_read: boolean }[] }
+
+/** Every cached list page: the opened row's `was_read` becomes `true` in place, no refetch. */
+const markReadInLists = (queryClient: QueryClient, reportId: string): void => {
+  queryClient.setQueriesData<ListPage>(
+    { queryKey: [ 'reports' ], predicate: query => typeof query.queryKey[1] === 'number' },
+    page => page && page.reports.some(row => row.id === reportId && !row.was_read)
+      ? { ...page, reports: page.reports.map(row => (row.id === reportId ? { ...row, was_read: true } : row)) }
+      : page
+  )
+}
+
 export const useGetReport = (reportId: string | null | undefined) => {
   const { token } = useAuth()
   const queryClient = useQueryClient()
@@ -51,7 +63,9 @@ export const useGetReport = (reportId: string | null | undefined) => {
           was_read: true,
         })
         if (isError(markRes)) throw new Error(markRes.error_code)
-        queryClient.invalidateQueries({ queryKey: [ 'reports' ] })
+        // Slice 075: the row keeps its place, drawn as read; it moves to « Déjà lus » at the next list fetch.
+        markReadInLists(queryClient, reportId)
+        queryClient.invalidateQueries({ queryKey: reportKeys.unreadCount })
         return { ...res.data, was_read: true }
       }
 
@@ -69,6 +83,27 @@ export const useMarkAllReportsAsRead = () => {
     mutationFn: async () => {
       if (!token) throw new Error('empty token')
       const res = await client.communication.markAllReports(token)
+      if (isError(res)) throw new Error(res.error_code)
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [ 'reports' ] })
+    },
+    onError: (err: Error) => radioError(translateError(err.message)),
+  })
+}
+
+/**
+ * « Marquer comme non lu » (slice 075 §1.2): the report comes back under « Non lus ». The caller closes the Detail
+ * panel first, which would otherwise mark it read again.
+ */
+export const useMarkReportUnread = () => {
+  const { token } = useAuth()
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async (reportId: string) => {
+      if (!token) throw new Error('empty token')
+      const res = await client.communication.markReport(token, { report_id: reportId, was_read: false })
       if (isError(res)) throw new Error(res.error_code)
     },
     onSuccess: () => {

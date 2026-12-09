@@ -153,7 +153,11 @@ describe('CommunicationGetReportQuery', () => {
       round_summaries: [],
     }
 
-    function mockBattle(state_json: Record<string, unknown>) {
+    function mockBattle(
+      state_json: Record<string, unknown>,
+      overrides: Record<string, unknown> = {},
+      city_find = vi.fn().mockResolvedValue(null)
+    ) {
       const battle_report = ReportEntity.create({
         ...report,
         type: ReportType.BATTLE,
@@ -162,9 +166,13 @@ describe('CommunicationGetReportQuery', () => {
       vi.spyOn(Factory, 'getRepository').mockReturnValue({
         report: {
           getById: vi.fn().mockResolvedValue(battle_report),
-          getBattleMetadataByReportId: vi.fn().mockResolvedValue(battle_metadata),
+          getBattleMetadataByReportId: vi.fn().mockResolvedValue({
+            ...battle_metadata,
+            ...overrides,
+          }),
         },
         battle: { getById: battle_get },
+        city: { findById: city_find },
         player: { listByIds: vi.fn().mockResolvedValue([]) },
         alliance: { listTagsByPlayerIds: vi.fn().mockResolvedValue([]) },
       } as unknown as Repository)
@@ -229,6 +237,162 @@ describe('CommunicationGetReportQuery', () => {
       })
 
       expect(result.battle?.terrain).toBeUndefined()
+    })
+
+    describe('target name (slice 075)', () => {
+      it('names a city target by its current name', async () => {
+        const city_find = vi.fn().mockResolvedValue({ name: 'Bourg-Sud' })
+        mockBattle({}, {
+          target_kind: BattleTargetKind.CITY,
+          target_id: 'city-id',
+        }, city_find)
+
+        const result = await new CommunicationGetReportQuery().run({
+          player_id,
+          report_id
+        })
+
+        expect(city_find).toHaveBeenCalledWith('city-id')
+        expect(result.battle?.target_name).toBe('Bourg-Sud')
+      })
+
+      it('is null for a city that no longer exists', async () => {
+        mockBattle({}, {
+          target_kind: BattleTargetKind.CITY,
+          target_id: 'gone-id',
+        })
+
+        const result = await new CommunicationGetReportQuery().run({
+          player_id,
+          report_id
+        })
+
+        expect(result.battle?.target_name).toBeNull()
+      })
+
+      it.each([
+        BattleTargetKind.OUTPOST,
+        BattleTargetKind.FIELD,
+        BattleTargetKind.MOVEMENT,
+      ])('is null for a %s target, without a city lookup', async target_kind => {
+        const city_find = vi.fn()
+        mockBattle({}, {
+          target_kind,
+          target_id: 'target-id',
+        }, city_find)
+
+        const result = await new CommunicationGetReportQuery().run({
+          player_id,
+          report_id
+        })
+
+        expect(city_find).not.toHaveBeenCalled()
+        expect(result.battle?.target_name).toBeNull()
+      })
+    })
+
+    describe('own survivors (slice 075)', () => {
+      const state_json = {
+        attacker_stacks: [
+          {
+            code: 'legionnaire',
+            count: 7,
+          },
+        ],
+        defender_stacks: [
+          {
+            code: 'war_machine',
+            count: 2,
+          },
+          {
+            kind: 'defense',
+            code: 'turret',
+            count: 1,
+          },
+          {
+            kind: 'militia',
+            count: 4,
+          },
+          {
+            code: 'legionnaire',
+            count: 3,
+            player_id: 'ally-id',
+          },
+        ],
+      }
+
+      it('gives the attacker its final stacks', async () => {
+        mockBattle(state_json)
+
+        const result = await new CommunicationGetReportQuery().run({
+          player_id,
+          report_id
+        })
+
+        expect(result.battle?.own_survivors).toEqual([
+          {
+            code: 'legionnaire',
+            count: 7,
+          },
+        ])
+      })
+
+      it('gives the defender its troops, defenses and militia, without the reinforcement stacks', async () => {
+        mockBattle(state_json, {
+          perspective: ReportPerspective.DEFENDER,
+          attacker_player_id: other_player_id,
+          defender_player_id: player_id,
+        })
+
+        const result = await new CommunicationGetReportQuery().run({
+          player_id,
+          report_id
+        })
+
+        expect(result.battle?.own_survivors).toEqual(state_json.defender_stacks.slice(0, 3))
+      })
+
+      it('gives a reinforcement only its own player id\'s stacks', async () => {
+        mockBattle({
+          ...state_json,
+          defender_stacks: [
+            ...state_json.defender_stacks,
+            {
+              code: 'explorer',
+              count: 9,
+              player_id,
+            },
+          ],
+        }, {
+          perspective: ReportPerspective.REINFORCEMENT,
+          attacker_player_id: other_player_id,
+          defender_player_id: 'host-id',
+        })
+
+        const result = await new CommunicationGetReportQuery().run({
+          player_id,
+          report_id
+        })
+
+        expect(result.battle?.own_survivors).toEqual([
+          {
+            code: 'explorer',
+            count: 9,
+            player_id,
+          },
+        ])
+      })
+
+      it('is null when the battle state has no stacks', async () => {
+        mockBattle({})
+
+        const result = await new CommunicationGetReportQuery().run({
+          player_id,
+          report_id
+        })
+
+        expect(result.battle?.own_survivors).toBeNull()
+      })
     })
 
     it('defaults to neutral modifiers for battles started before slice 027', async () => {

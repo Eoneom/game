@@ -1,6 +1,5 @@
-import { ReportType } from '@server-core/communication/value/report-type'
+import type { ReportListItemView } from '@server-core/communication/report/view'
 import { GenericResponse } from '../../../response'
-import { Coordinates } from '../../shared/coordinates'
 
 export interface CommunicationListReportRequest {
   page?: number
@@ -8,14 +7,8 @@ export interface CommunicationListReportRequest {
 }
 
 export interface CommunicationListReportDataResponse {
-  reports: {
-    id: string
-    type: ReportType
-    recorded_at: number
-    was_read: boolean
-    origin: Coordinates
-    destination: Coordinates
-  }[]
+  /** Unread first, then newest first, under every filter (slice 075). */
+  reports: ReportListItemView[]
   total: number
   page_size: number
 }

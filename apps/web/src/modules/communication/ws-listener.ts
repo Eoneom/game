@@ -4,7 +4,8 @@ import { wsClient } from '#helpers/websocket'
 import { queryClient } from '#helpers/query-client'
 import { mailKeys } from '#communication/mail/hooks'
 import { registerChatWsListeners } from '#communication/chat/ws-listener'
-import { battleResultKind, battleResultLabel } from '#communication/report/translations'
+import { battleOutcome } from '@server-core/communication/report/outcome'
+import { battleResultLabel } from '#communication/report/translations'
 import { pushRadio } from '#ui/radio/store'
 import { formatDetail } from '#ui/shell/detail'
 
@@ -17,7 +18,7 @@ export function registerCommunicationWsListeners(): void {
   // Slice 057: « RAPPORT » radio; a lost defense (own city or stationed troops beaten) is an « ALERTE ».
   wsClient.on<BattleFinishedEventPayload>(AppEvent.BattleFinished, (payload) => {
     if (!payload.report_id) return
-    const lostDefense = battleResultKind(payload) === 'defeat' && payload.perspective !== 'attacker'
+    const lostDefense = battleOutcome(payload) === 'defeat' && payload.perspective !== 'attacker'
     pushRadio({
       id: `battle-report-${payload.report_id}`,
       channel: lostDefense ? 'alerte' : 'rapport',

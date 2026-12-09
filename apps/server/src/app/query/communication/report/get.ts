@@ -5,6 +5,8 @@ import { getPlayerDisplayNames } from '#query/alliance/display-names'
 import { NEUTRAL_COMBAT_MODIFIERS } from '#core/combat/type/battle-stack'
 import { ReportBattleMetadata } from '#core/combat/type/report-battle-metadata'
 import { ReportPerspective } from '#core/combat/value/report-perspective'
+import { BattleTargetKind } from '#core/combat/value/battle-target-kind'
+import { ownSurvivors } from '#core/combat/report-survivors'
 import { ReportEntity } from '#core/communication/report/entity'
 import { CommunicationError } from '#core/communication/error'
 import { ReportType } from '#core/communication/value/report-type'
@@ -364,17 +366,26 @@ export class CommunicationGetReportQuery extends GenericQuery<CommunicationGetRe
       return { report }
     }
 
-    const names = await getPlayerDisplayNames([
-      battle.attacker_player_id,
-      battle.defender_player_id
+    const [
+      names,
+      target_name,
+    ] = await Promise.all([
+      getPlayerDisplayNames([
+        battle.attacker_player_id,
+        battle.defender_player_id
+      ]),
+      this.targetName(battle),
     ])
 
     return {
       report,
-      battle: await this.withCombatModifiers({
-        battle,
-        viewer_id: player_id
-      }),
+      battle: {
+        ...await this.withCombatModifiers({
+          battle,
+          viewer_id: player_id
+        }),
+        target_name,
+      },
       battle_players: {
         attacker_name: names.get(battle.attacker_player_id) ?? '',
         defender_name: names.get(battle.defender_player_id) ?? '',
@@ -382,7 +393,19 @@ export class CommunicationGetReportQuery extends GenericQuery<CommunicationGetRe
     }
   }
 
-  /** A `reinforcement` perspective shows its owner's Arsenal with the host's Fortification (slice 033). */
+  /** Slice 075: the target city's current name; `null` for any other target and for a city that is gone. */
+  private async targetName(battle: ReportBattleMetadata): Promise<string | null> {
+    if (battle.target_kind !== BattleTargetKind.CITY || !battle.target_id) {
+      return null
+    }
+    const city = await this.repository.city.findById(battle.target_id)
+    return city?.name ?? null
+  }
+
+  /**
+   * A `reinforcement` perspective shows its owner's Arsenal with the host's Fortification (slice 033). Slice 075: the
+   * reader's own survivors come from the same state.
+   */
   private async withCombatModifiers({
     battle,
     viewer_id
@@ -398,6 +421,13 @@ export class CommunicationGetReportQuery extends GenericQuery<CommunicationGetRe
     const terrain = state_json.terrain && isTerrain(state_json.terrain) ? state_json.terrain : null
     return {
       ...battle,
+      own_survivors: ownSurvivors({
+        state: state_json,
+        perspective: battle.perspective,
+        attacker_player_id: battle.attacker_player_id,
+        defender_player_id: battle.defender_player_id,
+        viewer_id,
+      }),
       ...(terrain
         ? {
           terrain: {

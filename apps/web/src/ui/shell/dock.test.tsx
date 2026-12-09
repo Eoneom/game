@@ -14,6 +14,8 @@ const state = vi.hoisted(() => ({
   events: [] as unknown[],
   journal: { visible: true, unread_count: 0 } as { visible: boolean, unread_count: number } | undefined,
   onboarding: { data: undefined as OnboardingDataResponse | undefined, isError: false },
+  unreadReports: 3,
+  unreadMail: 1,
 }))
 
 vi.mock('@tanstack/react-router', () => ({
@@ -23,8 +25,8 @@ vi.mock('@tanstack/react-router', () => ({
 }))
 vi.mock('#location/context', () => ({ useLocation: () => state.location }))
 vi.mock('#location/activity-hooks', () => ({ useLocationActivity: () => ({ data: { movements: { count: 2, next_arrive_at: null } } }) }))
-vi.mock('#communication/report/hooks', () => ({ useCountUnreadReports: () => ({ data: 3 }) }))
-vi.mock('#communication/mail/hooks', () => ({ useCountUnreadMail: () => ({ data: 1 }) }))
+vi.mock('#communication/report/hooks', () => ({ useCountUnreadReports: () => ({ data: state.unreadReports }) }))
+vi.mock('#communication/mail/hooks', () => ({ useCountUnreadMail: () => ({ data: state.unreadMail }) }))
 vi.mock('#troop/hooks', () => ({ useListIncomingMovements: () => ({ data: state.incoming }) }))
 vi.mock('#objective/hooks', () => ({ useObjectiveOverview: () => ({ data: { claimable_count: 2 } }) }))
 vi.mock('#expedition/hooks', () => ({ useJournal: () => ({ data: state.journal }) }))
@@ -58,6 +60,8 @@ describe('dock (slices 057, 066)', () => {
     state.events = []
     state.journal = { visible: true, unread_count: 0 }
     state.onboarding = { data: answer(ALL), isError: false }
+    state.unreadReports = 3
+    state.unreadMail = 1
     resetUnseen()
     resetDockAppearance()
     window.matchMedia = vi.fn().mockReturnValue({ matches: true }) as unknown as typeof window.matchMedia
@@ -141,6 +145,18 @@ describe('dock (slices 057, 066)', () => {
     expect(screen.getByRole('link', { name: 'Événements, événement en cours' })).toBeInTheDocument()
     const movements = screen.getByRole('link', { name: 'Déplacements, 2 en cours, attaque entrante' })
     expect(movements.querySelector('.bg-danger-deep')).not.toBeNull()
+  })
+
+  it.each([
+    [ 3, 1, '/inbox/report' ],
+    [ 0, 2, '/inbox/mail' ],
+    [ 0, 0, '/inbox/report' ],
+    [ 2, 0, '/inbox/report' ],
+  ])('opens the inbox on its letters only when they alone are unread: %i reports, %i letters → %s (slice 075)', (reports, mail, path) => {
+    state.unreadReports = reports
+    state.unreadMail = mail
+    const { container } = render(<Dock active={null} />)
+    expect(container.querySelector('[data-dock-entry="reports"]')).toHaveAttribute('href', path)
   })
 
   it('shows the Journal entry once revealed, with its unread badge (slices 059, 066)', () => {

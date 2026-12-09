@@ -47,21 +47,20 @@ afterEach(() => {
 })
 
 describe('battle report « Épaves » section (slice 048)', () => {
-  it('links the return trip and « Récupérer » from the current city', () => {
+  it('links the return trip from the current city; « Récupérer » moved to the next steps (slice 075)', () => {
     mocks.location = { cityId: 'c1' }
     render(<BattleWreckageSection wreckage={wreckage({ return_movement_id: 'm7' })} report={report} />)
 
     expect(within(section()).getByRole('link', { name: 'En route' })).toHaveAttribute('href', '/city/c1/world/movement/m7')
     expect(section()).toHaveTextContent('En route vers Ville Mère (1, 1)')
-    expect(within(section()).getByRole('link', { name: 'Récupérer' })).toHaveAttribute('href', '/city/c1/world/movement/send?action=collect&x=4&y=5')
+    expect(within(section()).queryByRole('link', { name: 'Récupérer' })).toBeNull()
   })
 
-  it('names the return without a link outside a location, and offers no « Récupérer »', () => {
+  it('names the return without a link outside a location', () => {
     render(<BattleWreckageSection wreckage={wreckage({ return_movement_id: 'm7' })} report={report} />)
 
     expect(within(section()).queryByRole('link', { name: 'En route' })).toBeNull()
     expect(section()).toHaveTextContent('En route vers Ville Mère (1, 1)')
-    expect(within(section()).queryByRole('link', { name: 'Récupérer' })).toBeNull()
   })
 
   it('acts from an outpost too', () => {

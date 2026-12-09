@@ -29,7 +29,6 @@ const PASSAGE_ACTION_LABELS: Record<PassageAction, string> = {
   spy: 'Espionnage',
 }
 
-export const PASSAGE_REPORT_TITLE = 'Passage sur votre territoire'
 export const PASSAGE_GONE = 'Ce mouvement a quitté votre territoire'
 export const SHOW_ON_MAP = 'Voir sur la carte'
 export const TERRITORY_CROSSING_NOTE = 'Ce trajet traverse un territoire étranger'
@@ -67,8 +66,6 @@ export const passageRadioText = ({
     : `${PASSAGE_ACTION_LABELS[action]}, ${formatPassageClock(entry_at)}`
   return `Passage hostile sur votre territoire : ${who} — ${what}`
 }
-
-export const POST_REPORT_TITLE = 'Troupes sur votre territoire'
 
 /**
  * The stationing ALERTE (slice 068 §4.4): « Des troupes de [TAG] Joueur stationnent sur votre territoire en (x, y) »;

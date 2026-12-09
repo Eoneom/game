@@ -1,13 +1,10 @@
 import React from 'react'
 import { Link } from '@tanstack/react-router'
-import type { ReportExpeditionMetadata } from '@eoneom/api-client'
+import type { ReportExpeditionMetadata, ReportExpeditionRound } from '@eoneom/api-client'
 
 import { Report } from '#types'
 import { TroopTranslations } from '#troop/translations'
-import { troopImageSrc } from '#troop/image'
-import { EntityThumb } from '#ui/entity-thumb'
-import { LayoutDetailsContent } from '#ui/layout/details/content'
-import { ReportTypeLabels } from '#communication/report/translations'
+import { plural, ReportBuilder, ReportFact, ReportTone, ReportTroopList, sumCounts } from '#communication/report/layout'
 import { STANCE_LABELS, dangerLabel } from '#expedition/translations'
 import { CoordinatesLink } from '#ui/coordinates-link'
 import { LinkifiedText } from '#ui/linkified-text'
@@ -19,29 +16,41 @@ type Amounts = { plastic: number; mushroom: number; plasma: number; water?: numb
 
 const hasAny = (resources: Amounts): boolean => Object.values(resources).some(amount => (amount ?? 0) > 0)
 
-const TroopLines: React.FC<{ lines: { code: keyof typeof TroopTranslations; count: number }[] }> = ({ lines }) => (
-  <ul className="m-0 list-none space-y-1 p-0">
-    {lines.map(line => (
-      <li key={line.code} className="flex items-center gap-2 text-body">
-        <EntityThumb src={troopImageSrc(line.code)} alt="" size="sm" />
-        <span className="flex-1 text-amber-dim">{TroopTranslations[line.code].name}</span>
-        <span className="font-mono tabular-nums text-ink">{line.count}</span>
-      </li>
-    ))}
-  </ul>
-)
-
 const SKIRMISH_WINNER: Record<'attacker' | 'defender' | 'draw', string> = {
   attacker: 'Victoire de vos troupes',
   defender: 'Vos troupes ont été repoussées',
   draw: 'Combat indécis',
 }
 
+/** The guardian skirmish rounds (slice 049). */
+const SkirmishTable: React.FC<{ rounds: ReportExpeditionRound[] }> = ({ rounds }) => (
+  <table className="w-full border-collapse text-meta">
+    <thead>
+      <tr className="text-left text-caption uppercase tracking-wider text-label">
+        <th scope="col" className="px-2 py-1 font-normal">Manche</th>
+        <th scope="col" className="px-2 py-1 text-right font-normal">Attaque (vous / gardiens)</th>
+        <th scope="col" className="px-2 py-1 text-right font-normal">Pertes (vous / gardiens)</th>
+      </tr>
+    </thead>
+    <tbody>
+      {rounds.map(round => (
+        <tr key={round.round} className="border-t border-rust/30">
+          <td className="px-2 py-1">{round.round}</td>
+          <td className="px-2 py-1 text-right font-mono tabular-nums">{formatInteger(Math.round(round.attacker_attack_pool))} / {formatInteger(Math.round(round.defender_attack_pool))}</td>
+          <td className="px-2 py-1 text-right font-mono tabular-nums">
+            {round.attacker_losses.reduce((total, line) => total + line.count, 0)} / {round.defender_losses.reduce((total, line) => total + line.count, 0)}
+          </td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+)
+
 /**
  * What an expedition brought back (slice 049): outcome, loot found and left behind, losses, recruits, fragments,
  * revealed site, skirmish. Shared by the report page and the expedition dialog.
  */
-export const ExpeditionOutcome: React.FC<{ expedition: ReportExpeditionMetadata; carried: Amounts }> = ({ expedition, carried }) => {
+export const ExpeditionOutcome: React.FC<{ expedition: ReportExpeditionMetadata; carried: Amounts; foldSkirmish?: boolean }> = ({ expedition, carried, foldSkirmish = false }) => {
 
   return (
     <div className="space-y-3">
@@ -67,40 +76,21 @@ export const ExpeditionOutcome: React.FC<{ expedition: ReportExpeditionMetadata;
           <p className="m-0 text-meta text-label">
             Gardiens : {expedition.skirmish.guardians.map(guardian => `${guardian.count} ${TroopTranslations[guardian.code].name}`).join(', ')}
           </p>
-          {expedition.skirmish.round_summaries.length > 0 && (
-            <table className="w-full border-collapse text-meta">
-              <thead>
-                <tr className="text-left text-caption uppercase tracking-wider text-label">
-                  <th scope="col" className="px-2 py-1 font-normal">Manche</th>
-                  <th scope="col" className="px-2 py-1 text-right font-normal">Attaque (vous / gardiens)</th>
-                  <th scope="col" className="px-2 py-1 text-right font-normal">Pertes (vous / gardiens)</th>
-                </tr>
-              </thead>
-              <tbody>
-                {expedition.skirmish.round_summaries.map(round => (
-                  <tr key={round.round} className="border-t border-rust/30">
-                    <td className="px-2 py-1">{round.round}</td>
-                    <td className="px-2 py-1 text-right font-mono tabular-nums">{formatInteger(Math.round(round.attacker_attack_pool))} / {formatInteger(Math.round(round.defender_attack_pool))}</td>
-                    <td className="px-2 py-1 text-right font-mono tabular-nums">
-                      {round.attacker_losses.reduce((total, line) => total + line.count, 0)} / {round.defender_losses.reduce((total, line) => total + line.count, 0)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
+          {expedition.skirmish.round_summaries.length > 0 && (foldSkirmish
+            ? <details><summary className="cursor-pointer text-amber">Déroulé de l&apos;escarmouche</summary><SkirmishTable rounds={expedition.skirmish.round_summaries} /></details>
+            : <SkirmishTable rounds={expedition.skirmish.round_summaries} />)}
         </div>
       )}
       {expedition.losses.length > 0 && (
         <div className="space-y-1">
           <h3 className="m-0 field-label">Pertes</h3>
-          <TroopLines lines={expedition.losses} />
+          <ReportTroopList lines={expedition.losses} own label="Pertes" />
         </div>
       )}
       {expedition.recruits.length > 0 && (
         <div className="space-y-1">
           <h3 className="m-0 field-label">Recrues</h3>
-          <TroopLines lines={expedition.recruits} />
+          <ReportTroopList lines={expedition.recruits} own label="Recrues" />
         </div>
       )}
       {expedition.fragments.length > 0 && (
@@ -133,27 +123,67 @@ export const ExpeditionOutcome: React.FC<{ expedition: ReportExpeditionMetadata;
   )
 }
 
-/** `expedition` report (slice 049). */
-export const ExpeditionReportDetails: React.FC<{ report: Report; expedition: ReportExpeditionMetadata }> = ({ report, expedition }) => (
-  <LayoutDetailsContent>
-    <h1>{ReportTypeLabels[report.type]}{expedition.site ? ` — ${expedition.site.name}` : ''}</h1>
-    <h2 className="details-section">
-      {expedition.site
-        ? <><CoordinatesLink coordinates={expedition.site.coordinates} />{dangerLabel(expedition.site.tier) ? ` · ${dangerLabel(expedition.site.tier)}` : ''}</>
-        : <>Case <CoordinatesLink coordinates={report.destination} /></>}
-    </h2>
-    {expedition.event && (
-      <div className="details-block space-y-1">
-        <p className="m-0 text-heading text-amber">{expedition.event.title}</p>
-        <p className="m-0 text-body text-amber-dim"><LinkifiedText text={expedition.event.text} /></p>
-      </div>
-    )}
-    {expedition.choice && (
-      <p className="details-meta">
-        Choix : {expedition.choice.label} ({STANCE_LABELS[expedition.choice.stance]}{expedition.choice.by === 'timeout' ? ', par défaut' : ''})
-      </p>
-    )}
-    <ExpeditionOutcome expedition={expedition} carried={report.resources} />
-    {report.map && <ReportMapSection map={report.map} />}
-  </LayoutDetailsContent>
-)
+/** `{résumé}` of an expedition Headline (slice 075 §3.5): the first that applies. */
+const expeditionSummary = (report: Report, expedition: ReportExpeditionMetadata): string => {
+  if (expedition.relic?.result === 'claimed') return 'relique exhumée'
+  if (expedition.relic?.result === 'blocked') return 'relique trouvée, impossible à porter'
+  if (expedition.fragments.length > 0) return `${plural(expedition.fragments.length, 'fragment', 'fragments')} trouvé${expedition.fragments.length > 1 ? 's' : ''}`
+  if (hasAny(report.resources)) return 'butin rapporté'
+  if (expedition.recruits.length > 0) return plural(sumCounts(expedition.recruits), 'recrue', 'recrues')
+  if (expedition.skirmish?.winner === 'defender') return 'vos troupes ont été repoussées'
+  if (expedition.losses.length > 0) return plural(sumCounts(expedition.losses), 'perte', 'pertes')
+  return 'rien trouvé'
+}
+
+const expeditionTone = (report: Report, expedition: ReportExpeditionMetadata): ReportTone => {
+  const lost = sumCounts(expedition.losses)
+  const engaged = sumCounts(report.troops)
+  if (expedition.skirmish?.winner === 'defender' || (engaged > 0 && lost >= engaged)) return 'failure'
+  const gained = expedition.relic?.result === 'claimed' || expedition.fragments.length > 0 || hasAny(report.resources) || expedition.recruits.length > 0
+  return gained ? 'success' : 'neutral'
+}
+
+/** `expedition` report (slice 049, 075 §3.5). */
+export const expeditionView: ReportBuilder = report => {
+  const expedition = report.expedition
+  if (!expedition) return null
+  const summary = expeditionSummary(report, expedition)
+  const lost = sumCounts(expedition.losses)
+  const facts: ReportFact[] = []
+  if (expedition.choice) {
+    facts.push({
+      label: 'Choix',
+      value: `${expedition.choice.label} (${STANCE_LABELS[expedition.choice.stance]}${expedition.choice.by === 'timeout' ? ', par défaut' : ''})`,
+    })
+  }
+  if (hasAny(report.resources)) facts.push({ label: 'Rapporté', value: <ResourceList amounts={report.resources} /> })
+  if (hasAny(expedition.resources_left_behind)) facts.push({ label: 'Laissé sur place', value: <ResourceList amounts={expedition.resources_left_behind} /> })
+  if (lost > 0) facts.push({ label: 'Pertes', value: formatInteger(lost) })
+  if (expedition.revealed_site) {
+    facts.push({ label: 'Nouvelle piste', value: <>{expedition.revealed_site.name} <CoordinatesLink coordinates={expedition.revealed_site.coordinates} /></> })
+  }
+  const first_fragment = expedition.fragments[0]
+  return {
+    headline: expedition.site
+      ? `Expédition — ${expedition.site.name} : ${summary}`
+      : <>Trouvaille en <CoordinatesLink coordinates={report.destination} /> : {summary}</>,
+    tone: expeditionTone(report, expedition),
+    facts,
+    actions: first_fragment ? [ { label: 'Voir dans le Journal', to: '/journal', search: { fragment: first_fragment.id } } ] : [],
+    details: (
+      <>
+        {expedition.site && (
+          <p><CoordinatesLink coordinates={expedition.site.coordinates} />{dangerLabel(expedition.site.tier) ? ` · ${dangerLabel(expedition.site.tier)}` : ''}</p>
+        )}
+        {expedition.event && (
+          <div className="details-block space-y-1">
+            <p className="m-0 text-heading text-amber">{expedition.event.title}</p>
+            <p className="m-0 text-body text-amber-dim"><LinkifiedText text={expedition.event.text} /></p>
+          </div>
+        )}
+        <ExpeditionOutcome expedition={expedition} carried={report.resources} foldSkirmish />
+        {report.map && <ReportMapSection map={report.map} />}
+      </>
+    ),
+  }
+}

@@ -18,7 +18,8 @@ const report = {
   recorded_at: '2026-03-31T10:00:00.000Z',
   was_read: false,
   origin: 'origin-coords',
-  destination: 'dest-coords'
+  destination: 'dest-coords',
+  outcome: 'victory',
 }
 
 const queryResult = {

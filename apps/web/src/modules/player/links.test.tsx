@@ -27,7 +27,14 @@ vi.mock('@tanstack/react-router', () => ({
     const query = search ? `?${new URLSearchParams(search).toString()}` : ''
     return <a href={`${path}${query}`} className={className} style={style}>{children}</a>
   },
+  useNavigate: () => vi.fn(),
+  useRouterState: () => '/inbox/report',
 }))
+vi.mock('#communication/report/context', async importOriginal => ({
+  ...await importOriginal<typeof import('#communication/report/context')>(),
+  useReportContext: () => ({ directory: { cities: [], outposts: [], allied_cities: [] }, viewerId: 'me', origin: null, now: 0 }),
+}))
+vi.mock('#communication/report/hooks', () => ({ useMarkReportUnread: () => ({ mutate: vi.fn(), isPending: false }) }))
 vi.mock('#communication/mail/hooks', () => ({
   useDeleteMail: () => ({ mutate: vi.fn(), isPending: false }),
   useMarkMailUnread: () => ({ mutate: vi.fn(), isPending: false }),
@@ -58,7 +65,6 @@ import { BlockedPlayers } from '#communication/block/list'
 import { AlliancePublicView } from '#alliance/public-view'
 import { MyAlliance } from '#alliance/my-alliance'
 import { ReportDetails } from '#communication/report/details'
-import { SpyDetectedReportDetails } from '#communication/report/spy-details'
 import { MapDrawerTargets } from '#map/drawer/targets'
 import { MapDrawerCell } from '#map/drawer/cell'
 
@@ -191,7 +197,7 @@ describe('links to profiles (slice 054)', () => {
           battle: {
             battle_id: 'b1',
             movement_id: 'mv1',
-            perspective: 'attacker',
+            perspective: 'reinforcement',
             attacker_player_id: 'pa',
             defender_player_id: 'pd',
             attacker_faction_code: FactionCode.THE_CONFEDERATION,
@@ -220,16 +226,18 @@ describe('links to profiles (slice 054)', () => {
 
   it('links the spy owner of a spy-detected report', () => {
     render(
-      <SpyDetectedReportDetails
-        report={report({ type: ReportType.SPY_DETECTED })}
-        spyDetected={{
-          spy_owner: { id: 'spy', name: 'Espion', faction_code: FactionCode.THE_CONFEDERATION },
-          target: { kind: 'city', name: 'Bastion', coordinates: { x: 4, y: 5 } } as never,
-          scouts_destroyed: 2,
-        }}
+      <ReportDetails
+        report={report({
+          type: ReportType.SPY_DETECTED,
+          spy_detected: {
+            spy_owner: { id: 'spy', name: 'Espion', faction_code: FactionCode.THE_CONFEDERATION },
+            target: { kind: 'city', name: 'Bastion', coordinates: { x: 4, y: 5 } } as never,
+            scouts_destroyed: 2,
+          },
+        })}
       />
     )
-    expect(href('Espion')).toBe('/player/spy')
+    expect(screen.getAllByRole('link', { name: 'Espion' }).map(link => link.getAttribute('href'))).toEqual([ '/player/spy', '/player/spy' ])
   })
 
   it('links settlement owners in the map drawer and the targets list', () => {

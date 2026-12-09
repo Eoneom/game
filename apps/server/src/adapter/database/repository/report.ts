@@ -2,6 +2,7 @@ import { ReportEntity } from '#core/communication/report/entity'
 import { Resource } from '#shared/resource'
 import {
   BattleReportEntry,
+  ReportListEntry,
   ReportRepository,
   SpyIntelEntry,
   SpyReportEntry,
@@ -111,11 +112,20 @@ export class PostgresReportRepository
     limit: number
     offset: number
     was_read?: boolean
-  }): Promise<{ reports: ReportEntity[]; total: number }> {
+  }): Promise<{ reports: ReportListEntry[]; total: number }> {
+    // Slice 075: the outcome word reads the battle side and winner, and the spy result, from the metadata rows.
     let select_query = this.db
       .selectFrom('report')
-      .selectAll()
-      .where('player_id', '=', player_id)
+      .leftJoin('report_battle', 'report_battle.report_id', 'report.id')
+      .leftJoin('report_spy', 'report_spy.report_id', 'report.id')
+      .selectAll('report')
+      .select([
+        'report_battle.perspective as battle_perspective',
+        'report_battle.winner as battle_winner',
+        sql<boolean | null>`(report_spy.metadata_json->>'success')::boolean`.as('spy_success'),
+        sql<boolean | null>`(report_spy.metadata_json->>'aborted')::boolean`.as('spy_aborted'),
+      ])
+      .where('report.player_id', '=', player_id)
 
     let count_query = this.db
       .selectFrom('report')
@@ -123,7 +133,7 @@ export class PostgresReportRepository
       .where('player_id', '=', player_id)
 
     if (was_read !== undefined) {
-      select_query = select_query.where('was_read', '=', was_read)
+      select_query = select_query.where('report.was_read', '=', was_read)
       count_query = count_query.where('was_read', '=', was_read)
     }
 
@@ -131,15 +141,38 @@ export class PostgresReportRepository
       rows,
       total_result
     ] = await Promise.all([
+      // Unread first, newest first in each group (slice 075); `id` breaks ties so pages never overlap.
       select_query
-        .orderBy('recorded_at', 'desc')
+        .orderBy('report.was_read', 'asc')
+        .orderBy('report.recorded_at', 'desc')
+        .orderBy('report.id', 'desc')
         .offset(offset)
         .limit(limit)
         .execute(),
       count_query.executeTakeFirstOrThrow()
     ])
 
-    const reports = await Promise.all(rows.map(row => this.loadEntity(row)))
+    const reports = await Promise.all(rows.map(async ({
+      battle_perspective,
+      battle_winner,
+      spy_success,
+      spy_aborted,
+      ...row
+    }) => ({
+      report: await this.loadEntity(row),
+      battle: battle_perspective && battle_winner
+        ? {
+          perspective: battle_perspective as ReportPerspective,
+          winner: battle_winner as BattleWinner,
+        }
+        : null,
+      spy: spy_success === null || spy_success === undefined
+        ? null
+        : {
+          success: spy_success,
+          aborted: spy_aborted ?? false,
+        },
+    })))
 
     return {
       reports,

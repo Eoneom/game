@@ -1,7 +1,7 @@
 import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, renderHook, screen, within } from '@testing-library/react'
-import { AppEvent, FactionCode, type TerritoryPostEventPayload } from '@eoneom/api-client'
+import { AppEvent, FactionCode, ReportType, type ReportTerritoryPostMetadata, type TerritoryPostEventPayload } from '@eoneom/api-client'
 
 const mocks = vi.hoisted(() => ({
   handlers: new Map<string, (payload: unknown) => void>(),
@@ -17,8 +17,11 @@ vi.mock('#helpers/websocket', () => ({ wsClient: { on: (event: string, handler: 
 vi.mock('#helpers/query-client', () => ({ queryClient: { invalidateQueries: mocks.invalidateQueries } }))
 
 import { registerTerritoryWsListeners } from '#territory/ws-listener'
-import { POST_REPORT_TITLE, postLine, postRadioText } from '#territory/format'
-import { TerritoryPostReportDetails } from '#territory/post-report-details'
+import { postLine, postRadioText } from '#territory/format'
+import { territoryPostView } from '#territory/post-report-details'
+import { EMPTY_DIRECTORY } from '#communication/report/context'
+import type { ReportViewModel } from '#communication/report/layout'
+import type { Report } from '#types'
 import { resetRadio, useRadioMessages } from '#ui/radio/store'
 
 const radio = () => renderHook(() => useRadioMessages()).result.current
@@ -73,17 +76,24 @@ describe('stationing alert (slice 068 §4.4)', () => {
   })
 
   it('lists the posts of the report, the owner and nothing else', () => {
-    render(
-      <TerritoryPostReportDetails post={{
-        post_owner: { id: 'p2', name: 'Bob', alliance_tag: 'TAG', faction_code: FactionCode.THE_ASH_LITURGY },
-        posts: [
-          { post_id: 'post-1', x: 21, y: 10, at: at(14, 2) },
-          { post_id: 'post-2', x: 22, y: 10, at: at(14, 9) },
-        ],
-      }} />
-    )
-    expect(screen.getByRole('heading', { name: POST_REPORT_TITLE })).toBeInTheDocument()
+    const post: ReportTerritoryPostMetadata = {
+      post_owner: { id: 'p2', name: 'Bob', alliance_tag: 'TAG', faction_code: FactionCode.THE_ASH_LITURGY },
+      posts: [
+        { post_id: 'post-1', x: 21, y: 10, at: at(14, 2) },
+        { post_id: 'post-2', x: 22, y: 10, at: at(14, 9) },
+      ],
+    }
+    const view = (metadata: ReportTerritoryPostMetadata | undefined) => territoryPostView(
+      { id: 'r1', type: ReportType.TERRITORY_POST, territory_post: metadata } as unknown as Report,
+      { directory: EMPTY_DIRECTORY, viewerId: 'me', origin: null, now: 0 }
+    ) as ReportViewModel
+    const model = view(post)
+    render(<>{model.headline}{model.details}</>)
+    expect(model.tone).toBe('alert')
+    expect(model.facts.map(fact => fact.label)).toEqual([ 'Faction', 'Dernier poste' ])
+    expect(document.body).toHaveTextContent(/^Des troupes de \[TAG\] Bob stationnent sur votre territoire \(2 postes\)/)
     expect(screen.getByText('[TAG] Bob')).toBeInTheDocument()
+    expect(view(undefined)).toBeNull()
     const lines = screen.getAllByRole('listitem')
     expect(lines.map(line => within(line).getByText(/—/).textContent)).toEqual([ '14:02 — (21, 10)', '14:09 — (22, 10)' ])
     expect(screen.getAllByRole('button', { name: 'Voir sur la carte' })).toHaveLength(2)

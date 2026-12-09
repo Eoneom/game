@@ -1,14 +1,12 @@
 import React from 'react'
 
 import { Report } from '#types'
-import { LayoutDetailsContent } from '#ui/layout/details/content'
 import { CoordinatesLink } from '#ui/coordinates-link'
 import { PlayerLink } from '#player/link'
 import { FactionTranslations } from '#faction/translations'
-import { ReportTypeLabels } from '#communication/report/translations'
+import type { ReportBuilder } from '#communication/report/layout'
 
 type ReportMap = NonNullable<Report['map']>
-type ReportContact = NonNullable<Report['contact']>
 
 const plural = (count: number, one: string, many: string): string => `${count} ${count > 1 ? many : one}`
 
@@ -55,17 +53,19 @@ export const ReportMapSection: React.FC<{ map: ReportMap }> = ({ map }) => (
   </>
 )
 
-/** « Premier contact » (slice 064 §9): whose settlement was seen first, and where. */
-export const ContactReportDetails: React.FC<{ report: Report, contact: ReportContact }> = ({ report, contact }) => (
-  <LayoutDetailsContent>
-    <h1>{ReportTypeLabels[report.type]}</h1>
-    <p className="details-meta">
-      {contact.other_player_id
-        ? <PlayerLink id={contact.other_player_id} name={contact.other_name} />
-        : contact.other_name}
-      {' '}({FactionTranslations[contact.faction_code].name}) : {settlementLabel(contact.kind)} repéré{contact.kind === 'city' ? 'e' : ''} en{' '}
-      <CoordinatesLink coordinates={contact.coordinates} />.
-    </p>
-    <p className="details-meta">Vous n&apos;êtes plus seuls sur ces terres.</p>
-  </LayoutDetailsContent>
-)
+/** « Premier contact » (slice 064 §9, 075 §3.4): whose settlement was seen first, and where. */
+export const contactView: ReportBuilder = report => {
+  const contact = report.contact
+  if (!contact) return null
+  const who = contact.other_player_id
+    ? <PlayerLink id={contact.other_player_id} name={contact.other_name} />
+    : contact.other_name
+  return {
+    headline: <>Premier contact : {who} ({FactionTranslations[contact.faction_code].name})</>,
+    tone: 'neutral',
+    facts: [
+      { label: 'Repéré', value: <>{settlementLabel(contact.kind)} en <CoordinatesLink coordinates={contact.coordinates} /></> },
+    ],
+    details: <p>Vous n&apos;êtes plus seuls sur ces terres.</p>,
+  }
+}

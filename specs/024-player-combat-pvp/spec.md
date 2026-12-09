@@ -585,3 +585,13 @@ The decision « no manual intercept from other cells » is **replaced**: field e
 ## Occupation, milice et révolte (slice 070)
 
 The outcomes matrix rows for cities and permanent outposts are replaced by 070 §2.2: an attack on a settlement carries an attack mode (« Piller » by default, or « Occuper »). Nothing changes hands any more. A raid win loots, hauls and sends every survivor home; an occupy win starts an occupation and keeps the defender's non-combat units and unarmed defenses. Civilians no longer die with a lost place. Every settlement fights with its militia. See [`070`](../070-occupation/spec.md).
+
+## Readable reports (slice 075)
+
+The defender's `resources` in the payload table is now the loot taken from them, for every battle, not only hordes. Older defender reports with `loot_applied` show « montant non enregistré ». The web battle detail follows 075 §3.2:
+- a verdict Headline with enemies fallen and own losses;
+- own troops engaged, lost and surviving (`own_survivors`, read from the battle's final stacks);
+- enemy losses only, never what the enemy engaged or kept;
+- the round table folded in « Déroulé du combat (N tours) ».
+
+See [`075`](../075-reports-readability/spec.md).

@@ -60,7 +60,8 @@ const response_mapper = ({
     recorded_at: report.recorded_at,
     was_read: report.was_read,
     origin: report.origin,
-    destination: report.destination
+    destination: report.destination,
+    outcome: report.outcome,
   }))
 
   return {

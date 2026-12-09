@@ -693,3 +693,12 @@ Hordes fight the militia and never occupy; wave sizing counts the militia's powe
 ## Nuages mobiles (slice 071)
 
 Storms and mists drift: each gets a track at planning time (a heading and a speed chosen to sweep the most human settlements, centred on the old region centre, now the « cœur »), its outline turns slowly as it travels, and every environmental effect applies to the cells the cloud covers at the instant it is read. The overlap rule runs along both tracks; the start report lists each settlement on the track with its time window; a « MONDE » radio line tells an owner when a cloud reaches or leaves one of their settlements, and a leaving mist pushes the incoming attacks it hid. Events already announced or active when this shipped stay static; scheduled ones got a track at the next tick. See [`071`](../071-drifting-weather/spec.md).
+
+## Readable reports (slice 075)
+
+The horde case of the defender's loot (`resources` = what was taken) is now the general rule for every battle. World event reports get a Headline, a tone and Key facts per 075 §3.5:
+- horde: « {événement} terminée : N vagues tenues sur M », with score, server result and rewards;
+- environment notice: « … sur vos emplacements jusqu'à … », or a drifting cloud's settlement count;
+- chronicle: « Chroniques — … ».
+
+See [`075`](../075-reports-readability/spec.md).

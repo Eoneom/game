@@ -120,3 +120,12 @@ New report type `territory_passage` « Passage sur votre territoire » (`report_
 ## Halte, redirection et interception (slice 068)
 
 `battle` report metadata gains `context` (`attack`, `interception`, `ambush`) and an `encounter` block (movement order, continued or wiped, delay, cargo looted and wrecked); new report types `interception` (a missed interception: outcome, meeting cell, target owner) and `territory_post` (stationing alerts, grouped per post owner). See [`068`](../068-halt-and-interception/spec.md).
+
+## Readability (slice 075)
+
+`GET /communication/report` lists unread reports first (`was_read asc, recorded_at desc, id desc`). Each item carries `outcome` (`victory`, `defeat`, `draw` for `battle`; `success`, `failure`, `cancelled` for `spy`; `null` otherwise), computed by one core rule (`core/communication/report/outcome.ts`). The battle detail gains `target_name` (the target city's name) and `own_survivors` (the reader's lines of the battle's final stacks). For every battle, the defender row's `resources` now holds the loot taken. On the web:
+- every detail shares one layout: a Headline sentence, up to six Key facts, next-step links, the details, then « Marquer comme non lu »;
+- the inbox heads « Non lus (N) » and « Déjà lus » under « Tous » and keeps the read filter in the URL (`filter=unread|read`);
+- type labels renamed: « Arrivée de troupes », « Installation impossible », « Expédition », « Interception manquée », « Espion ennemi repoussé ».
+
+See [`075`](../075-reports-readability/spec.md).

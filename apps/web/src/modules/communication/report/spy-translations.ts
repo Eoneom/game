@@ -17,14 +17,8 @@ export const spyTargetPlace = (target: ReportSpyTarget): string | null => {
   return target.name ? `${SpyTargetKindLabels[target.kind]} ${target.name}` : SpyTargetKindLabels[target.kind]
 }
 
-export const spyOutcomeLabel = (spy: Pick<ReportSpyMetadata, 'success' | 'aborted' | 'tier'>): string => {
-  if (spy.aborted) return 'Mission annulée : plus de cible ennemie, les éclaireurs rentrent'
-  if (!spy.success) return 'Échec : les éclaireurs ont été repérés et détruits'
-  return `Succès — rapport de niveau ${spy.tier}`
-}
-
-/** "Jet 0.42 / chance 65 %"; null when no roll was made. */
+/** « Tirage 42 % · chance 65 % » (slice 075, percentages like relic theft); null when no roll was made. */
 export const formatSpyRoll = (spy: Pick<ReportSpyMetadata, 'roll' | 'p_success'>): string | null => {
   if (spy.roll === null || spy.p_success === null) return null
-  return `Jet ${spy.roll.toFixed(2)} / chance ${Math.round(spy.p_success * 100)} %`
+  return `Tirage ${Math.round(spy.roll * 100)} % · chance ${Math.round(spy.p_success * 100)} %`
 }

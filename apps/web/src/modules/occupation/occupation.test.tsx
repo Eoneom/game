@@ -48,7 +48,7 @@ import { OccupationCard, garrisonCarriers } from '#occupation/occupation-card'
 import { hoursToRevolt } from '#occupation/format'
 import { MovementSendAttackMode, OCCUPATION_REFUSAL_LABEL } from '#movement/send/attack-mode'
 import { MOVEMENT_TABS, MovementTabLabels } from '#movement/list/sort'
-import { OccupationReportDetails, battleOccupationLines, militiaLossLine } from '#communication/report/occupation-details'
+import { battleOccupationLines, militiaLossLine } from '#communication/report/occupation-details'
 
 const view = (overrides: Partial<OccupationView> = {}): OccupationView => ({
   id: 'occ1',
@@ -222,34 +222,6 @@ describe('Send wizard attack mode (slice 070 §2.1)', () => {
 })
 
 describe('Occupation reports (slice 070 §9)', () => {
-  it('shows an end with its reason, duration and the répit', () => {
-    render(
-      <OccupationReportDetails
-        occupation={{
-          event: 'ended',
-          occupation_id: 'occ1',
-          location: { kind: 'city', id: 'c9', name: 'Cendrelune' },
-          coordinates: { x: 10, y: 12 },
-          owner_player_id: 'p-owner',
-          occupier_player_id: 'p-occ',
-          started_at: NOW - 30 * HOUR,
-          battle_id: null,
-          end_reason: 'revolt',
-          duration_ms: 30 * HOUR,
-          tribute_hauled: 4200,
-          tribute_returned: { plastic: 80, mushroom: 0, plasma: 0, water: 0 },
-          policy: null,
-          previous_policy: null,
-          owner_name: 'Owner',
-          occupier_name: 'Occupier',
-        }}
-      />
-    )
-    expect(screen.getByRole('heading', { name: 'Fin d\'occupation' })).toBeInTheDocument()
-    expect(screen.getByText(/Raison : Révolte victorieuse/)).toBeInTheDocument()
-    expect(screen.getByText(/Tribut rapatrié au total/)).toHaveTextContent('4 200')
-    expect(screen.getByText(/aucune occupation pendant 24 h/)).toBeInTheDocument()
-  })
 
   it('adds the militia and the occupation lines to a battle report', () => {
     expect(militiaLossLine([ { kind: 'militia', count: 12 }, { code: TroopCode.LEGIONNAIRE, count: 3 } ])).toBe('Milice : 12 défenseurs civils tombés')

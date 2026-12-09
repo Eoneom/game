@@ -1,8 +1,7 @@
 import React from 'react'
-import type { Coordinates, ReportTerraformMetadata } from '@eoneom/api-client'
+import type { ReportTerraformMetadata } from '@eoneom/api-client'
 
-import { CoordinatesLink } from '#ui/coordinates-link'
-import { LayoutDetailsContent } from '#ui/layout/details/content'
+import { placePhrase, resolvePlace, type ReportBuilder } from '#communication/report/layout'
 import {
   OutpostTerraformTypeLabels,
   TerraformCityTierLabels,
@@ -30,31 +29,25 @@ const terraformRunLabel = (metadata: Pick<ReportTerraformMetadata, 'location' | 
   return `${OutpostTerraformTypeLabels[type] ?? metadata.project} · ${TerraformOutpostTierLabels[metadata.tier]}`
 }
 
-/** `terraform` report (slice 060): a run finished, an order cancelled or a convoy turned back. */
-export const TerraformReportDetails: React.FC<{
-  title: string
-  destination: Coordinates
-  terraform: ReportTerraformMetadata | undefined
-}> = ({ title, destination, terraform }) => (
-  <LayoutDetailsContent>
-    <h1>{title}</h1>
-    <p className="details-meta">
-      {terraform?.location.kind === 'city' ? terraform.location.name ?? 'Ville' : 'Avant-poste'} <CoordinatesLink coordinates={destination} />
-    </p>
-    {terraform ? (
-      <>
-        <p>{terraformRunLabel(terraform)}</p>
-        {terraform.event === 'finished' ? (
-          <p>
-            {TerraformResourceLabels[terraform.resource]} {formatTerraformBonus(terraform.gain)} :{' '}
-            <span className="font-mono tabular-nums">
-              {formatTerraformCoefficient(terraform.coefficient_before)} → {formatTerraformCoefficient(terraform.coefficient_after)}
-            </span>
-          </p>
-        ) : (
-          <p className="details-meta">{terraform.reason ? REASONS[terraform.reason] : 'Travaux interrompus.'}</p>
-        )}
-      </>
-    ) : null}
-  </LayoutDetailsContent>
-)
+/** `terraform` report (slice 060, 075 §3.5): a run finished, an order cancelled or a convoy turned back. */
+export const terraformView: ReportBuilder = (report, context) => {
+  const terraform = report.terraform
+  if (!terraform) return null
+  const where = placePhrase(resolvePlace(report.destination, context.directory, {
+    name: terraform.location.kind === 'city' ? terraform.location.name : null,
+    outpost: terraform.location.kind === 'outpost',
+  }))
+  const finished = terraform.event === 'finished'
+  return {
+    headline: finished
+      ? <>Chantier terminé {where} : {TerraformResourceLabels[terraform.resource]} {formatTerraformBonus(terraform.gain)}</>
+      : <>Travaux interrompus {where}</>,
+    tone: finished ? 'success' : 'failure',
+    facts: [
+      { label: 'Chantier', value: terraformRunLabel(terraform) },
+      finished
+        ? { label: 'Coefficient', value: `${formatTerraformCoefficient(terraform.coefficient_before)} → ${formatTerraformCoefficient(terraform.coefficient_after)}` }
+        : { label: 'Raison', value: terraform.reason ? REASONS[terraform.reason] : 'Travaux interrompus.' },
+    ],
+  }
+}
