@@ -182,6 +182,18 @@ describe('cancelTroop', () => {
     assert.deepStrictEqual(cancelTroopRecruitProgress.mock.calls[0][0], { city_id: city.id })
   })
 
+  it('emits no finish event: the player cancelled the batch (slice 078)', async () => {
+    const emit = vi.fn()
+    vi.spyOn(Factory, 'getEventBus').mockReturnValue({ emit } as unknown as ReturnType<typeof Factory.getEventBus>)
+
+    await cancelTroop({
+      city_id: city.id,
+      player_id,
+    })
+
+    expect(emit).not.toHaveBeenCalled()
+  })
+
   it('should start the next queued batch after cancelling the active one', async () => {
     vi.mocked(processTroopRecruitQueue).mockClear()
 

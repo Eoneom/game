@@ -5,8 +5,32 @@ import type { ObjectiveKind } from '@server-core/objective/type'
 import type { AchievementTier } from '@server-core/objective/constant/achievement'
 import type { RoutePauseReason, RouteSkipReason } from '@server-core/route/type'
 import type { TerraformResource, TerraformTier } from '@server-core/terraform/type'
+import type { TroopCode } from '@server-core/troop/constant/code'
+import type { DefenseCode } from '@server-core/defense/constant/code'
 
 export { AppEvent } from '@server-core/events'
+
+/** `troop:recruitment-finished` (slice 078): the last unit of a batch is done, sent once per batch. */
+export type TroopRecruitmentFinishedEventPayload = {
+  player_id: string
+  city_id: string
+  city_name: string
+  troop_code: TroopCode
+  /** The batch's ordered count; null for a batch started before slice 078. */
+  count: number | null
+  /** The batch's start: with the city, identifies the batch. */
+  started_at: number
+}
+
+/** `defense:build-finished` (slice 078): the last unit of a fortification batch is done, sent once per batch. */
+export type DefenseBuildFinishedEventPayload = {
+  player_id: string
+  city_id: string
+  city_name: string
+  defense_code: DefenseCode
+  count: number | null
+  started_at: number
+}
 
 export type BattleFinishedEventPayload = {
   player_id: string

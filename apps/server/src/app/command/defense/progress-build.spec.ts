@@ -136,6 +136,101 @@ describe('progressDefenseBuild', () => {
     assert.strictEqual(processQueue.mock.calls.length, 0)
   })
 
+  describe('one finish event per batch (slice 078)', () => {
+    const params = {
+      player_id,
+      defense_code: DefenseCode.TURRET,
+      remaining_count: 12,
+      finish_at: 100_000,
+      started_at: 0,
+      last_progress: 0,
+    }
+
+    it('emits no finish event mid-batch, and the rescheduled job keeps total_count', async () => {
+      vi.spyOn(time, 'now').mockReturnValue(50_000)
+
+      await progressDefenseBuild({
+        ...params,
+        city_id: city.id,
+        total_count: 12,
+      })
+
+      expect(emit.mock.calls.map(([ event ]) => event)).toEqual([ AppEvent.DefenseBuildUpdated ])
+      expect(scheduleDefenseBuildProgress.mock.calls[0][0].total_count).toBe(12)
+    })
+
+    it('emits one finish event at the last run, after the queue advanced and the refresh event', async () => {
+      vi.spyOn(time, 'now').mockReturnValue(200_000)
+      const order: string[] = []
+      processQueue.mockImplementationOnce(async () => {
+        order.push('queue')
+      })
+      emit.mockImplementation((event: string) => {
+        order.push(event)
+      })
+
+      await progressDefenseBuild({
+        ...params,
+        city_id: city.id,
+        total_count: 12,
+      })
+
+      expect(order).toEqual([
+        'queue',
+        AppEvent.DefenseBuildUpdated,
+        AppEvent.DefenseBuildFinished,
+      ])
+      expect(emit).toHaveBeenLastCalledWith(AppEvent.DefenseBuildFinished, {
+        player_id,
+        city_id: city.id,
+        city_name: 'walled',
+        defense_code: DefenseCode.TURRET,
+        count: 12,
+        started_at: 0,
+      })
+    })
+
+    it('sends count null for a job scheduled before the slice', async () => {
+      vi.spyOn(time, 'now').mockReturnValue(200_000)
+
+      await progressDefenseBuild({
+        ...params,
+        city_id: city.id,
+      })
+
+      expect(emit).toHaveBeenLastCalledWith(AppEvent.DefenseBuildFinished, expect.objectContaining({ count: null }))
+    })
+
+    it('emits nothing on a run frozen by an occupation, and the frozen job keeps total_count', async () => {
+      vi.spyOn(time, 'now').mockReturnValue(200_000)
+      vi.spyOn(Factory, 'getOccupationPort').mockReturnValue({
+        openAt: vi.fn().mockResolvedValue({ id: 'occupation-1' }),
+      } as unknown as ReturnType<typeof Factory.getOccupationPort>)
+
+      await progressDefenseBuild({
+        ...params,
+        city_id: city.id,
+        total_count: 12,
+      })
+
+      expect(emit).not.toHaveBeenCalled()
+      expect(scheduleDefenseBuildProgress.mock.calls[0][0].total_count).toBe(12)
+    })
+
+    it('emits nothing once the city changed hands', async () => {
+      vi.spyOn(time, 'now').mockReturnValue(200_000)
+
+      await progressDefenseBuild({
+        ...params,
+        player_id: id(),
+        city_id: city.id,
+        total_count: 12,
+      })
+
+      expect(emit).not.toHaveBeenCalled()
+    })
+  })
+
   it('counts the defenses built by the progress (slice 052)', async () => {
     vi.spyOn(time, 'now').mockReturnValue(50_000)
     const recorder = spyObjectiveRecorder()

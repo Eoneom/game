@@ -1,21 +1,27 @@
-import { AppEvent } from '@eoneom/api-client'
+import { AppEvent, type DefenseBuildFinishedEventPayload } from '@eoneom/api-client'
 import { translateError } from '#helpers/error-translations'
 import { wsClient } from '#helpers/websocket'
 import { queryClient } from '#helpers/query-client'
 import { cityKeys } from '#city/hooks'
 import { defenseKeys } from '#defense/hooks'
 import { activityKeys } from '#location/activity-hooks'
-import { droppedRadio, finishedCode, fortificationFinishedRadio } from '#location/worksite'
+import { droppedRadio, fortificationFinishedRadio } from '#location/worksite'
 import { pushRadio } from '#ui/radio/store'
 import { notifyCompletion } from '#ui/shell/completion'
 
 export function registerDefenseWsListeners(): void {
   wsClient.on<{ city_id: string }>(AppEvent.DefenseBuildUpdated, ({ city_id }) => {
-    const finished = fortificationFinishedRadio(city_id)
-    if (finished) pushRadio(finished)
-    notifyCompletion('defense', finishedCode(city_id, 'fortification'))
+    // A progress event per built unit: data refresh only, the feedback waits for the batch end (slice 078).
     queryClient.invalidateQueries({ queryKey: defenseKeys.list(city_id) })
     queryClient.invalidateQueries({ queryKey: cityKeys.detail(city_id) })
+    queryClient.invalidateQueries({ queryKey: activityKeys.all })
+  })
+
+  // Slice 078: once per batch, the radio message, the badge, the burst and the glow.
+  wsClient.on<DefenseBuildFinishedEventPayload>(AppEvent.DefenseBuildFinished, (payload) => {
+    pushRadio(fortificationFinishedRadio(payload))
+    notifyCompletion('defense', payload.defense_code)
+    queryClient.invalidateQueries({ queryKey: defenseKeys.list(payload.city_id) })
     queryClient.invalidateQueries({ queryKey: activityKeys.all })
   })
 

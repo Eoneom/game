@@ -335,3 +335,7 @@ The Défense dock entry appears when the Enceinte becomes buildable (Architectur
 ## Occupation, milice et révolte (slice 070)
 
 Defenses are no longer deleted on a lost battle. Unarmed survivors stay, inactive while the place is occupied; building defenses is refused (`occupation:defenses-blocked`) and the defense queue is frozen during an occupation. See [`070`](../070-occupation/spec.md).
+
+## Liens d'objectifs et notification de recrutement (slice 078)
+
+`defense:build-updated` refreshes the screens on every progress run; `defense:build-finished` (once per batch, with the defense, the ordered count and the city name) brings the CHANTIER message « Fortification terminée : 12 tourelles à <ville> », the « Défense » badge and the burst. A run frozen by an occupation emits nothing; the batch's `total_count` goes through the freeze and the resume. See [`078`](../078-objective-links-and-recruit-notice/spec.md).

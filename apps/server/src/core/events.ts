@@ -7,8 +7,12 @@ export enum AppEvent {
   TroopMovementFinished = 'troop:movement-finished',
   TroopRecruitmentUpdated = 'troop:recruitment-updated',
   TroopQueueItemDropped = 'troop:queue-item-dropped',
+  /** Slice 078: the last unit of a recruitment batch is done (once per batch). */
+  TroopRecruitmentFinished = 'troop:recruitment-finished',
   DefenseBuildUpdated = 'defense:build-updated',
   DefenseQueueItemDropped = 'defense:queue-item-dropped',
+  /** Slice 078: the last unit of a fortification batch is done (once per batch). */
+  DefenseBuildFinished = 'defense:build-finished',
   OutpostCreated = 'outpost:created',
   OutpostDeleted = 'outpost:deleted',
   OutpostResourcesGathered = 'outpost:resources-gathered',

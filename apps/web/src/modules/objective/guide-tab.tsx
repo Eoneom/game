@@ -1,10 +1,12 @@
 import React from 'react'
 import { Link } from '@tanstack/react-router'
-import type { GuideStepCode, ObjectiveOverviewDataResponse, ObjectiveView } from '@eoneom/api-client'
+import type { GuideStepCode, ObjectiveOverviewDataResponse, ObjectiveTargetView, ObjectiveView } from '@eoneom/api-client'
 
 import { useNow } from '#hook/now'
 import { useClaimObjective, useSkipObjective } from '#objective/hooks'
-import { ClaimControl, ObjectiveProgress, RewardLine } from '#objective/parts'
+import { ClaimControl, ObjectiveProgress, ObjectiveTargets, RewardLine } from '#objective/parts'
+import { catalogueTarget } from '#requirement/link'
+import { entityName } from '#ui/entity-link'
 import {
   ACHIEVEMENT_COPY,
   GUIDE_STEP_COPY,
@@ -19,12 +21,36 @@ import { Button } from '#ui/button'
 const RouterLink = Link as unknown as React.ComponentType<{
   to: string
   params?: Record<string, string>
+  search?: Record<string, string>
   className?: string
   children: React.ReactNode
 }>
 
-/** Route of a hint's « Y aller »; city pages need a city. The tutorial's last step follows it too (slice 066). */
-export const guideLink = (target: ObjectiveLinkTarget, cityId: string | null): { to: string, params?: Record<string, string> } | null => {
+type GuideLink = { to: string, params?: Record<string, string>, search?: { detail: string }, label: string }
+
+/** The target « Y aller » opens (slice 078): the first one not reached, else the first. */
+const guideTarget = (targets: ObjectiveTargetView[]): ObjectiveTargetView | undefined =>
+  targets.find(candidate => !candidate.reached) ?? targets[0]
+
+/**
+ * Route of a hint's « Y aller »; city pages need a city. The tutorial's last step follows it too (slice 066). With
+ * targets (slice 078) it opens the detail of the first target not reached, labelled with its name.
+ */
+export const guideLink = (
+  target: ObjectiveLinkTarget,
+  cityId: string | null,
+  targets: ObjectiveTargetView[] = []
+): GuideLink | null => {
+  const named = guideTarget(targets)
+  if (named && cityId) {
+    const { to, detail } = catalogueTarget(named)
+    return { to, params: { cityId }, search: { detail }, label: entityName(named) }
+  }
+  const page = dockLink(target, cityId)
+  return page ? { ...page, label: OBJECTIVE_LINK_LABELS[target] } : null
+}
+
+const dockLink = (target: ObjectiveLinkTarget, cityId: string | null): { to: string, params?: Record<string, string> } | null => {
   switch (target) {
   case 'exchange':
     return { to: '/exchange' }
@@ -51,7 +77,7 @@ const GuideStepCard: React.FC<{ step: ObjectiveView, cityId: string | null }> = 
   const claim = useClaimObjective()
   const skip = useSkipObjective()
   const copy = GUIDE_STEP_COPY[step.code as GuideStepCode]
-  const link = copy ? guideLink(copy.link, cityId) : null
+  const link = copy ? guideLink(copy.link, cityId, step.targets) : null
   const canSkip = step.status === 'active' && step.skippable_at !== null && now >= step.skippable_at
 
   return (
@@ -70,13 +96,14 @@ const GuideStepCard: React.FC<{ step: ObjectiveView, cityId: string | null }> = 
           {link ? (
             <>
               {' '}
-              <RouterLink to={link.to} params={link.params} className="text-amber">
-                {OBJECTIVE_COPY.goThere} ({OBJECTIVE_LINK_LABELS[copy.link]})
+              <RouterLink to={link.to} params={link.params} search={link.search} className="text-amber">
+                {OBJECTIVE_COPY.goThere} ({link.label})
               </RouterLink>
             </>
           ) : null}
         </p>
       ) : null}
+      <ObjectiveTargets targets={step.targets} cityId={cityId} />
       <ObjectiveProgress progress={step.progress} label={`Progression : ${guideStepTitle(step.code)}`} />
       <div className="flex flex-wrap items-center gap-3">
         <span className="text-caption uppercase tracking-wider text-label">{OBJECTIVE_COPY.reward}</span>

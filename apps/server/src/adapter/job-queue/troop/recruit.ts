@@ -18,6 +18,7 @@ export const scheduleTroopRecruitProgress = async (
     finish_at,
     started_at,
     last_progress,
+    total_count,
     execute_at
   }: TroopRecruitProgressJobData & {
     execute_at: number
@@ -30,7 +31,8 @@ export const scheduleTroopRecruitProgress = async (
     remaining_count,
     finish_at,
     started_at,
-    last_progress
+    last_progress,
+    ...(total_count === undefined ? {} : { total_count }),
   }
 
   ctx.logger.info('schedule troop recruit progress', {
@@ -97,6 +99,7 @@ export const getPendingTroopRecruitProgress = async (
     finish_at: job.data.finish_at,
     started_at: job.data.started_at,
     last_progress: job.data.last_progress,
+    ...(job.data.total_count === undefined ? {} : { total_count: job.data.total_count }),
     execute_at: job.startAfter.getTime(),
     job_id: job.id
   }

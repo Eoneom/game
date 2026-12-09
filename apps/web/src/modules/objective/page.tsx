@@ -1,9 +1,7 @@
 import React, { useRef } from 'react'
 import classNames from 'classnames'
 
-import { useListCities } from '#city/hooks'
-import { useLocation } from '#location/context'
-import { useObjectiveOverview } from '#objective/hooks'
+import { useObjectiveCity, useObjectiveOverview } from '#objective/hooks'
 import { AchievementsTab } from '#objective/achievements-tab'
 import { GuideTab } from '#objective/guide-tab'
 import { StoryTab } from '#objective/story-tab'
@@ -13,17 +11,11 @@ import { OBJECTIVE_COPY, OBJECTIVE_TABS, type ObjectiveTab } from '#objective/tr
 const PANEL_ID = 'objectives-panel'
 const tabId = (tab: ObjectiveTab) => `objectives-tab-${tab}`
 
-/** The city credited by default: the current one, else the first. */
-const useDefaultClaimCity = (): string | null => {
-  const { cityId } = useLocation()
-  const { data } = useListCities()
-  return cityId ?? data?.cities[0]?.id ?? null
-}
-
 /** `/objectives` (slice 052): WAI-ARIA tabs Guide / Tâches / Quêtes / Succès, the tab kept in the URL. */
 export const ObjectivesPage: React.FC<{ tab: ObjectiveTab, onTabChange: (tab: ObjectiveTab) => void }> = ({ tab, onTabChange }) => {
   const { data: overview, isError, refetch } = useObjectiveOverview()
-  const cityId = useDefaultClaimCity()
+  // The credited city and the city of the target links (slice 078).
+  const cityId = useObjectiveCity()
   const tabRefs = useRef<Partial<Record<ObjectiveTab, HTMLButtonElement | null>>>({})
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {

@@ -72,6 +72,7 @@ async function resumeFrozenDefenseBuild(city_id: string, at: number): Promise<vo
     finish_at,
     started_at: pending.started_at + waited,
     last_progress: at,
+    total_count: pending.total_count,
     execute_at: nextTroopRecruitProgressAt({
       finish_at,
       remaining_count: pending.remaining_count,
@@ -92,6 +93,8 @@ export async function freezeDefenseBuildIfOccupied(args: {
   finish_at: number
   started_at: number
   last_progress: number
+  /** Slice 078: carried unchanged. */
+  total_count?: number
   at: number
 }): Promise<boolean> {
   const occupation = await Factory.getOccupationPort().openAt({
@@ -110,6 +113,7 @@ export async function freezeDefenseBuildIfOccupied(args: {
     finish_at: args.finish_at + waited,
     started_at: args.started_at + waited,
     last_progress: args.at,
+    total_count: args.total_count,
     execute_at: args.at + scaleGameDurationMs(OCCUPATION_TICK_MS),
   })
   return true

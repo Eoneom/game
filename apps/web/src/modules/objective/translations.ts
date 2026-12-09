@@ -27,12 +27,12 @@ type GuideStepCopy = { title: string, hint: string, link: ObjectiveLinkTarget }
 export const GUIDE_STEP_COPY: Record<GuideStepCode, GuideStepCopy> = {
   guide_recycling: {
     title: 'Relancer le recyclage',
-    hint: 'L\'usine de recyclage produit le plastique. Montez-la au niveau 2.',
+    hint: 'Le centre de recyclage produit le plastique. Montez-le au niveau 2.',
     link: 'building',
   },
   guide_farm: {
     title: 'Cultiver',
-    hint: 'La champignonnière nourrit la colonie. Montez-la au niveau 2.',
+    hint: 'La ferme à champignons nourrit la colonie. Montez-la au niveau 2.',
     link: 'building',
   },
   guide_energy: {
@@ -280,6 +280,10 @@ export const OBJECTIVE_COPY = {
   claimAll: 'Tout récupérer',
   skip: 'Passer cette étape',
   goThere: 'Y aller',
+  /** Slice 078: the objective target line. */
+  targets: 'À atteindre',
+  reached: '(atteint)',
+  levelShort: (level: number) => `niv. ${formatInteger(level)}`,
   alreadyDone: 'Déjà accompli !',
   reward: 'Récompense',
   rewardCity: 'Ville',

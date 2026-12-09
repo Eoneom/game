@@ -3,7 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import axe from 'axe-core'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { CombatStrategy, MovementAction, ReportType, TroopCode } from '@eoneom/api-client'
+import { BuildingCode, CombatStrategy, MovementAction, ReportType, TroopCode, type ObjectiveView } from '@eoneom/api-client'
 
 /**
  * Accessibility smoke test: axe-core on the main shell components rendered in jsdom (HUD, dock, a catalogue grid,
@@ -88,7 +88,11 @@ vi.mock('#onboarding/hooks', () => ({
   }),
   useMarkDockSeen: () => ({ mutate: vi.fn() }),
 }))
-vi.mock('#objective/hooks', () => ({ useObjectiveOverview: () => ({ data: { claimable_count: 2 } }) }))
+vi.mock('#objective/hooks', () => ({
+  useObjectiveOverview: () => ({ data: { claimable_count: 2 } }),
+  useClaimObjective: () => ({ mutate: vi.fn(), isPending: false }),
+  useSkipObjective: () => ({ mutate: vi.fn(), isPending: false }),
+}))
 vi.mock('#expedition/hooks', () => ({ useJournal: () => ({ data: { visible: true, unread_count: 0 } }) }))
 vi.mock('#journal/appearance', () => ({ useJournalAppearance: vi.fn() }))
 
@@ -108,6 +112,7 @@ import { BugReportButton } from '#communication/bug-report/button'
 import { MapCellMenu } from '#map/cell-menu'
 import { MainPanel } from '#ui/shell/panel'
 import { AuthLanding } from '#auth/landing'
+import { GuideTab } from '#objective/guide-tab'
 import type { Report, ReportItem } from '#types'
 
 const violations = async (container: Element = document.body): Promise<string[]> => {
@@ -290,6 +295,21 @@ describe('accessibility (axe-core, WCAG 2.2 AA)', () => {
       </div>
     )
     expect(await violations()).toEqual([])
+  })
+
+  it('Guide step card with targets (slice 078)', async () => {
+    const step = {
+      id: 'o1', kind: 'guide', code: 'guide_storage', status: 'active', progress: { current: 1, target: 2 },
+      reward: { plastic: 400, mushroom: 400 }, skippable_at: null, expires_at: null, position: { index: 4, total: 26 },
+      chain_code: null, assigned_at: 0, completed_at: null, claimed_at: null, world_event_id: null, story: null,
+      targets: [
+        { kind: 'building', code: BuildingCode.PLASTIC_WAREHOUSE, level: 1, reached: true },
+        { kind: 'building', code: BuildingCode.MUSHROOM_WAREHOUSE, level: 1, reached: false },
+      ],
+    } satisfies ObjectiveView
+    const { container } = render(<GuideTab guide={{ current: step, done: 3, total: 26, finished: false, closed: [] }} cityId="c1" />)
+    expect(screen.getByRole('list', { name: 'À atteindre' })).toBeInTheDocument()
+    expect(await violations(container)).toEqual([])
   })
 
   it('landing page, with the landmark rule on (slice 069)', async () => {

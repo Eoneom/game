@@ -40,6 +40,7 @@ interface PendingDefenseBuild {
   finish_at: number
   started_at: number
   last_progress: number
+  total_count?: number
 }
 
 const placeKey = ({

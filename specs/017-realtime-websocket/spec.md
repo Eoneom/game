@@ -130,3 +130,11 @@ Two new events: `territory:passage` (to the territory owner: report id, movement
 ## Halte, redirection et interception (slice 068)
 
 New events `troop:movement-updated` (halted, redirected, delayed, removed), `field-post:updated` (replaces `reconnaissance:updated`), `interception:updated` (waiting, missed with its outcome and report), `movement:incoming-withdrawn` and `territory:post`; `movement:incoming` also announces interceptions aimed at the player's troops. See [`068`](../068-halt-and-interception/spec.md).
+
+## Liens d'objectifs et notification de recrutement (slice 078)
+
+New events, sent to the owner's game connection only:
+- `troop:recruitment-finished` `{ player_id, city_id, city_name, troop_code, count: number | null, started_at }`: the last unit of a recruitment batch is done, once per batch;
+- `defense:build-finished` `{ player_id, city_id, city_name, defense_code, count: number | null, started_at }`: the same for a fortification batch.
+
+`troop:recruitment-updated` and `defense:build-updated` keep their payload and timing; the web only refreshes on them. See [`078`](../078-objective-links-and-recruit-notice/spec.md).

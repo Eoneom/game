@@ -92,6 +92,14 @@ _Avoid_: daily, chore, bounty
 An Objective that is one step of an authored story chain found through exploration (FR « Quête »).
 _Avoid_: mission, adventure
 
+**Objective target**:
+A building or technology at a level that an Objective's condition names, sent with the Objective and shown as a link to its catalogue detail (FR « cible », caption « À atteindre », slice 078).
+_Avoid_: requirement (the catalogue requirements of slice 014), goal, AI goal
+
+**Batch**:
+One recruitment or fortification request: one unit or defense type and a count (FR « recrutement », « fortification »). It is started directly or from the queue, its units appear one by one, and it notifies once when its last unit is done (slice 078).
+_Avoid_: order (an Order is an exchange offer), queue item (only while it waits), wave
+
 **Counter**:
 A per-Player cumulative total of a game fact (buildings finished, attacks won…), the input of Objectives and Achievements. Never decreases.
 _Avoid_: stat, metric (a metric is read from the current state)

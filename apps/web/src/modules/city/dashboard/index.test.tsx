@@ -37,9 +37,11 @@ import { ResearchQueueCard } from './research-card'
 
 vi.mock('#auth/context', () => ({ useAuth: () => ({ token: null }) }))
 vi.mock('#ui/header/resources/context', () => ({ useResourcePanel: () => ({ open: vi.fn() }) }))
-vi.mock('#location/context', () => ({
-  useLocation: () => ({ cityId: 'c1', outpostId: null, setCity: vi.fn(), setOutpost: vi.fn(), clearLocation: vi.fn() }),
-}))
+vi.mock('#location/context', () => {
+  const location = { cityId: 'c1', outpostId: null, setCity: vi.fn(), setOutpost: vi.fn(), clearLocation: vi.fn() }
+  // The objectives strip reads the city of its target links (slice 078).
+  return { useLocation: () => location, useOptionalLocation: () => location }
+})
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ children, to, params, search, className }: {
     children: React.ReactNode

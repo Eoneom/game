@@ -357,3 +357,7 @@ Tutorial step « Le monde » adds one sentence on the fog (`apps/web/src/modules
 ## Occupation, milice et révolte (slice 070)
 
 The « Défense » entry's captured-city trigger is removed: no city is captured any more. See [`070`](../070-occupation/spec.md).
+
+## Liens d'objectifs et notification de recrutement (slice 078)
+
+The Tutorial's last « follow » opens the current Guide step's first target not reached in its detail (e.g. the Centre de recyclage), instead of the whole catalogue. See [`078`](../078-objective-links-and-recruit-notice/spec.md).

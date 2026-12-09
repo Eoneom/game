@@ -2,26 +2,32 @@ import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { ObjectiveOverviewDataResponse, ObjectiveView } from '@eoneom/api-client'
+import { BuildingCode, type ObjectiveOverviewDataResponse, type ObjectiveView } from '@eoneom/api-client'
 
 let overview: ObjectiveOverviewDataResponse | undefined
 const claim = vi.fn()
 const claimAll = vi.fn()
 
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ children, to, search, className }: {
+  Link: ({ children, to, params, search, className }: {
     children: React.ReactNode
     to: string
+    params?: Record<string, string>
     search?: Record<string, string>
     className?: string
-  }) => <a className={className} href={search ? `${to}?${new URLSearchParams(search).toString()}` : to}>{children}</a>,
+  }) => {
+    const path = Object.entries(params ?? {}).reduce((href, [ key, value ]) => href.replace(`$${key}`, value), to)
+    return <a className={className} href={search ? `${path}?${new URLSearchParams(search).toString()}` : path}>{children}</a>
+  },
 }))
-vi.mock('#objective/hooks', () => ({
+vi.mock('#objective/hooks', async importOriginal => ({
+  useObjectiveCity: (await importOriginal<typeof import('#objective/hooks')>()).useObjectiveCity,
   useObjectiveOverview: () => ({ data: overview, isError: false, refetch: vi.fn() }),
   useClaimObjective: () => ({ mutate: claim, isPending: false }),
   useClaimAllObjectives: () => ({ mutate: claimAll, isPending: false }),
 }))
 vi.mock('#city/hooks', () => ({
+  cityKeys: { all: [ 'city' ] },
   useListCities: () => ({ data: { cities: [ { id: 'c1', name: 'Nouvelle-Rouille' }, { id: 'c2', name: 'Cendre' } ], count_limit: 3 } }),
 }))
 
@@ -43,6 +49,7 @@ const objective = (overrides: Partial<ObjectiveView> = {}): ObjectiveView => ({
   claimed_at: null,
   world_event_id: null,
   story: null,
+  targets: [],
   ...overrides,
 })
 
@@ -75,6 +82,45 @@ describe('ObjectivesStrip (slice 052)', () => {
     expect(within(strip).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '2')
     expect(strip).toHaveTextContent('2 / 3')
     expect(within(strip).queryByRole('button', { name: 'Récupérer' })).not.toBeInTheDocument()
+  })
+
+  it('links the step\'s targets after its title, in the dashboard\'s city (slice 078)', () => {
+    overview = panel({
+      guide: {
+        current: objective({
+          code: 'guide_recycling',
+          position: { index: 1, total: 26 },
+          targets: [ { kind: 'building', code: BuildingCode.RECYCLING_PLANT, level: 2, reached: false } ],
+        }),
+        done: 0,
+        total: 26,
+        finished: false,
+        closed: [],
+      },
+    })
+    render(<ObjectivesStrip location={{ kind: 'city', id: 'c2' }} />)
+    const strip = screen.getByRole('region', { name: /Objectifs/ })
+    expect(strip).toHaveTextContent('Étape 1/26 · Relancer le recyclage · Centre de recyclage niv. 2')
+    expect(within(strip).getByRole('link', { name: 'Centre de recyclage niv. 2' }))
+      .toHaveAttribute('href', '/city/c2/base/building?detail=building%3Arecycling_plant')
+  })
+
+  it('links the targets to the oldest city on an outpost dashboard (slice 078)', () => {
+    overview = panel({
+      guide: {
+        current: objective({
+          code: 'guide_wall',
+          targets: [ { kind: 'building', code: BuildingCode.CITY_WALL, level: 1, reached: false } ],
+        }),
+        done: 18,
+        total: 26,
+        finished: false,
+        closed: [],
+      },
+    })
+    render(<ObjectivesStrip location={{ kind: 'outpost', id: 'o9' }} />)
+    expect(screen.getByRole('link', { name: 'Enceinte niv. 1' }))
+      .toHaveAttribute('href', '/city/c1/base/defense?detail=defense%3Acity_wall')
   })
 
   it('claims a completed step into the dashboard\'s city', async () => {

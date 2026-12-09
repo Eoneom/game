@@ -1,6 +1,11 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { renderHook } from '@testing-library/react'
-import { AppEvent, type InterceptionUpdatedEventPayload } from '@eoneom/api-client'
+import {
+  AppEvent,
+  TroopCode,
+  type InterceptionUpdatedEventPayload,
+  type TroopRecruitmentFinishedEventPayload,
+} from '@eoneom/api-client'
 
 const mocks = vi.hoisted(() => ({
   handlers: new Map<string, (payload: unknown) => void>(),
@@ -125,22 +130,41 @@ describe('movement control websocket listeners (slice 068)', () => {
     expect(invalidated()).toEqual([ troopKeys.incomingMovements ])
   })
 
-  it('announces the end of a recruitment batch and badges « Troupes »', () => {
+  it('only refreshes on a progress event, even at the batch end (slice 078)', () => {
     mocks.getQueryData.mockReturnValue({ recruitment: { code: 'explorer', finish_at: Date.now() } })
 
     emit(AppEvent.TroopRecruitmentUpdated, { city_id: 'c1' })
 
-    expect(radio()[0]).toMatchObject({ channel: 'chantier', text: expect.stringMatching(/^Recrutement terminé : /) })
-    expect(renderHook(() => useUnseenCount('troops')).result.current).toBe(1)
+    expect(radio()).toHaveLength(0)
+    expect(renderHook(() => useUnseenCount('troops')).result.current).toBe(0)
     expect(invalidated()).toEqual([ troopKeys.cityList('c1'), cityKeys.detail('c1'), activityKeys.all ])
   })
 
-  it('stays silent for one unit of a longer recruitment batch', () => {
-    mocks.getQueryData.mockReturnValue({ recruitment: { code: 'explorer', finish_at: Date.now() + 3_600_000 } })
+  it('announces a finished batch once, with its count and city, and badges « Troupes » (slice 078)', () => {
+    const finished: TroopRecruitmentFinishedEventPayload = {
+      player_id: 'me',
+      city_id: 'c1',
+      city_name: 'Ville-Exemple',
+      troop_code: TroopCode.EXPLORER,
+      count: 40,
+      started_at: 1000,
+    }
 
-    emit(AppEvent.TroopRecruitmentUpdated, { city_id: 'c1' })
+    emit(AppEvent.TroopRecruitmentFinished, finished)
 
-    expect(radio()).toHaveLength(0)
+    expect(radio()).toHaveLength(1)
+    expect(radio()[0]).toMatchObject({
+      id: 'recruitment-finished-c1-1000',
+      channel: 'chantier',
+      text: 'Recrutement terminé : 40 explorateurs à Ville-Exemple',
+      link: { to: '/city/c1/base/troop', search: { detail: 'troop:explorer' } },
+    })
+    expect(renderHook(() => useUnseenCount('troops')).result.current).toBe(1)
+    expect(invalidated()).toEqual([ troopKeys.cityList('c1'), activityKeys.all ])
+
+    // A retried job may send it twice: the message is replaced in place.
+    emit(AppEvent.TroopRecruitmentFinished, finished)
+    expect(radio()).toHaveLength(1)
   })
 
   it('reports a dropped recruitment with a link to the troops of the city', () => {

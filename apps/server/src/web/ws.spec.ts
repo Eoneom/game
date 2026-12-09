@@ -483,6 +483,42 @@ describe('setupWebSocketServer', () => {
     }))
   })
 
+  it('forwards the batch finish events with their whole payload (slice 078)', async () => {
+    const player_id = 'player-6c'
+    ;(authorizeAuth as MockInstance).mockResolvedValue({ player_id })
+    const mockWs = makeMockWs(WebSocket.OPEN)
+
+    await gameConnectionHandler(mockWs, authRequest('valid-token'))
+
+    const troop = {
+      player_id,
+      city_id: 'city-recruit',
+      city_name: 'Ville-Exemple',
+      troop_code: 'explorer',
+      count: 40,
+      started_at: 1000,
+    }
+    capturedEventListeners.get(AppEvent.TroopRecruitmentFinished)?.(troop)
+    const defense = {
+      player_id,
+      city_id: 'city-recruit',
+      city_name: 'Ville-Exemple',
+      defense_code: 'turret',
+      count: null,
+      started_at: 2000,
+    }
+    capturedEventListeners.get(AppEvent.DefenseBuildFinished)?.(defense)
+
+    expect(mockWs.send).toHaveBeenCalledWith(JSON.stringify({
+      type: AppEvent.TroopRecruitmentFinished,
+      ...troop,
+    }))
+    expect(mockWs.send).toHaveBeenCalledWith(JSON.stringify({
+      type: AppEvent.DefenseBuildFinished,
+      ...defense,
+    }))
+  })
+
   it('forwards OutpostCreated event to the connected player WebSocket', async () => {
     const player_id = 'player-7'
     ;(authorizeAuth as MockInstance).mockResolvedValue({ player_id })
@@ -934,8 +970,10 @@ describe('setupWebSocketServer', () => {
       AppEvent.OccupationEnded,
       AppEvent.MovementIncomingWithdrawn,
       AppEvent.TroopQueueItemDropped,
+      AppEvent.TroopRecruitmentFinished,
       AppEvent.DefenseBuildUpdated,
       AppEvent.DefenseQueueItemDropped,
+      AppEvent.DefenseBuildFinished,
     ]
 
     it.each(PLAYER_EVENTS)('sends %s to its player and to nobody else', async (event) => {

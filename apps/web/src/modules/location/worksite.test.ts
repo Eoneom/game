@@ -3,8 +3,12 @@ import { BuildingCode, DefenseCode, TechnologyCode, TroopCode } from '@eoneom/ap
 
 import { queryClient } from '#helpers/query-client'
 import { activityKeys } from '#location/activity-hooks'
+import { formatInteger } from '#helpers/number'
+import { TroopTranslations } from '#troop/translations'
+import { DefenseTranslations } from '#defense/translations'
 import {
   buildingFinishedRadio,
+  countedName,
   finishedCode,
   fortificationFinishedRadio,
   recruitmentFinishedRadio,
@@ -38,14 +42,58 @@ describe('« CHANTIER » radio messages (slice 057)', () => {
     expect(buildingFinishedRadio('other')).toMatchObject({ text: 'Construction terminée.' })
   })
 
-  it('announces a recruitment or a fortification only at the end of its batch', () => {
-    queryClient.setQueryData(activityKeys.city('c1'), {
-      building: null,
-      research: null,
-      recruitment: { code: TroopCode.LEGIONNAIRE, remaining_count: 1, finish_at: NOW + 2_000, started_at: 0 },
-      fortification: { code: DefenseCode.RAILGUN, remaining_count: 4, finish_at: NOW + 60_000, started_at: 0 },
+})
+
+describe('one message per batch (slice 078)', () => {
+  const troop = (count: number | null, troop_code = TroopCode.EXPLORER) => ({
+    player_id: 'me',
+    city_id: 'c1',
+    city_name: 'Ville-Exemple',
+    troop_code,
+    count,
+    started_at: 1000,
+  })
+
+  it('counts the name: 1, 40, 1 200 (narrow no-break space) and unknown', () => {
+    expect(countedName(1, 'Explorateur', 'explorateurs')).toBe('1 explorateur')
+    expect(countedName(40, 'Explorateur', 'explorateurs')).toBe('40 explorateurs')
+    expect(countedName(1200, 'Transporteur léger', 'transporteurs légers')).toBe(`${formatInteger(1200)} transporteurs légers`)
+    expect(formatInteger(1200)).toBe('1 200')
+    expect(countedName(null, 'Explorateur', 'explorateurs')).toBe('explorateurs')
+    expect(countedName(1, 'Barbelés', 'barbelés')).toBe('1 barbelés')
+  })
+
+  it('names the unit, the count and the city, with an id per batch and the detail link', () => {
+    expect(recruitmentFinishedRadio(troop(40))).toEqual({
+      id: 'recruitment-finished-c1-1000',
+      channel: 'chantier',
+      text: 'Recrutement terminé : 40 explorateurs à Ville-Exemple',
+      link: { to: '/city/c1/base/troop', search: { detail: 'troop:explorer' } },
     })
-    expect(recruitmentFinishedRadio('c1', NOW)).toMatchObject({ channel: 'chantier', link: { search: { detail: 'troop:legionnaire' } } })
-    expect(fortificationFinishedRadio('c1', NOW)).toBeNull()
+    expect(recruitmentFinishedRadio(troop(1)).text).toBe('Recrutement terminé : 1 explorateur à Ville-Exemple')
+    expect(recruitmentFinishedRadio(troop(1200, TroopCode.LIGHT_TRANSPORTER)).text)
+      .toBe('Recrutement terminé : 1 200 transporteurs légers à Ville-Exemple')
+    expect(recruitmentFinishedRadio(troop(null)).text).toBe('Recrutement terminé : explorateurs à Ville-Exemple')
+    const defense = { player_id: 'me', city_id: 'c1', city_name: 'Ville-Exemple', defense_code: DefenseCode.TURRET, started_at: 2000 }
+    expect(fortificationFinishedRadio({ ...defense, count: 12 })).toEqual({
+      id: 'fortification-finished-c1-2000',
+      channel: 'chantier',
+      text: 'Fortification terminée : 12 tourelles à Ville-Exemple',
+      link: { to: '/city/c1/base/defense', search: { detail: 'defense:turret' } },
+    })
+    expect(fortificationFinishedRadio({ ...defense, count: null }).text).toBe('Fortification terminée : tourelles à Ville-Exemple')
+  })
+
+  it('has a lowercase plural for every unit and defense', () => {
+    for (const code of Object.values(TroopCode)) {
+      const plural = TroopTranslations[code].plural
+      expect(plural, code).not.toBe('')
+      expect(plural, code).toBe(plural.toLocaleLowerCase('fr'))
+    }
+    for (const code of Object.values(DefenseCode)) {
+      const plural = DefenseTranslations[code].plural
+      expect(plural, code).not.toBe('')
+      expect(plural, code).toBe(plural.toLocaleLowerCase('fr'))
+    }
   })
 })

@@ -275,6 +275,7 @@ describe('occupation start and end around a settlement battle (slice 070 §2.2, 
         finish_at: T0 + 10_000,
         started_at: T0 - 10_000,
         last_progress: T0,
+        total_count: 9,
       })
 
       await endOccupation({
@@ -284,7 +285,9 @@ describe('occupation start and end around a settlement battle (slice 070 §2.2, 
       })
 
       const waited = AT - T0
-      const [ scheduled ] = world.jobsNamed('defense.build.progress') as { finish_at: number, started_at: number, last_progress: number, remaining_count: number }[]
+      const [ scheduled ] = world.jobsNamed('defense.build.progress') as { finish_at: number, started_at: number, last_progress: number, remaining_count: number, total_count?: number }[]
+      // Slice 078: the resumed batch keeps its ordered count for its finish event.
+      assert.equal(scheduled.total_count, 9)
       assert.equal(scheduled.finish_at, T0 + 10_000 + waited)
       assert.equal(scheduled.started_at, T0 - 10_000 + waited)
       assert.equal(scheduled.last_progress, AT)
@@ -455,6 +458,7 @@ describe('occupation start and end around a settlement battle (slice 070 §2.2, 
         finish_at: T0 + 50_000,
         started_at: T0 - 50_000,
         last_progress: T0,
+        total_count: 6,
         at: T0 + 20_000,
       }
       assert.equal(await freezeDefenseBuildIfOccupied(args), false)
@@ -475,6 +479,8 @@ describe('occupation start and end around a settlement battle (slice 070 §2.2, 
         finish_at: T0 + 70_000,
         started_at: T0 - 30_000,
         last_progress: T0 + 20_000,
+        // Slice 078: the batch's ordered count goes through the freeze unchanged.
+        total_count: 6,
         execute_at: T0 + 20_000 + scaleGameDurationMs(OCCUPATION_TICK_MS),
       } ])
     })

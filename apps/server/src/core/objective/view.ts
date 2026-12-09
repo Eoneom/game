@@ -1,5 +1,7 @@
 /** What the objective reads send (slice 052). Relative imports only: re-exported by the API client (slice 073). */
 import type { Resource } from '../../shared/resource'
+import type { BuildingCode } from '../building/constant/code'
+import type { TechnologyCode } from '../technology/constant/code'
 import type {
   AchievementCode,
   AchievementTier,
@@ -9,6 +11,11 @@ import type {
   ObjectiveKind,
   ObjectiveStatus,
 } from './type'
+
+/** A building or technology the objective's condition names (slice 078). */
+export type ObjectiveTargetView =
+  | { kind: 'building', code: BuildingCode, level: number, reached: boolean }
+  | { kind: 'technology', code: TechnologyCode, level: number, reached: boolean }
 
 /** One objective of the player (slice 052). */
 export interface ObjectiveView {
@@ -35,6 +42,8 @@ export interface ObjectiveView {
   world_event_id: string | null
   /** `story` rows only: French title and text from slice 051's server content, and the chain name when known. */
   story: { title: string, text: string, chain_title: string | null } | null
+  /** Slice 078: in condition order; empty when the condition names none. */
+  targets: ObjectiveTargetView[]
 }
 
 /** One earned tier of the owner's view. */

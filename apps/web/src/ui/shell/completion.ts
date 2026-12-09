@@ -15,7 +15,7 @@ const prefersReducedMotion = (): boolean =>
 
 const dockEntrySelector = (entry: DockEntryKey): string => `[data-dock-entry="${entry}"]`
 
-/** Recruitment progress fires per unit: one burst per icon within this window. */
+/** Several buildings can finish together: one burst per icon within this window (batches notify once since slice 078). */
 const BURST_THROTTLE_MS = 3000
 const lastBurst = new Map<DockEntryKey, number>()
 

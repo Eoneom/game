@@ -101,4 +101,16 @@ describe('cancelDefenseBuild', () => {
     assert.strictEqual(cancelDefenseBuildProgress.mock.calls.length, 1)
     assert.strictEqual(processQueue.mock.calls.length, 1)
   })
+
+  it('emits no finish event: the player cancelled the batch (slice 078)', async () => {
+    const emit = vi.fn()
+    vi.spyOn(Factory, 'getEventBus').mockReturnValue({ emit } as unknown as ReturnType<typeof Factory.getEventBus>)
+
+    await cancelDefenseBuild({
+      player_id,
+      city_id: city.id
+    })
+
+    expect(emit).not.toHaveBeenCalled()
+  })
 })

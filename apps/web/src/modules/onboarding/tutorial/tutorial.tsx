@@ -34,7 +34,7 @@ const ANCHOR_TRACK_MS = 400
 const BLOCKING = '[role="dialog"][aria-modal="true"]:not(.tutorial-bubble), #journal-carnet-title'
 const BUBBLE_WIDTH = 360
 
-type ShellNavigate = (options: { to: string, params?: Record<string, string>, replace?: boolean }) => void
+type ShellNavigate = (options: { to: string, params?: Record<string, string>, search?: Record<string, string>, replace?: boolean }) => void
 
 const viewport = () => ({ width: window.innerWidth, height: window.innerHeight })
 
@@ -116,8 +116,9 @@ const TutorialOverlay: React.FC<{ run: TutorialRun }> = ({ run }) => {
     stopTutorial()
     if (!follow) return
     const copy = current ? GUIDE_STEP_COPY[current.code as GuideStepCode] : undefined
-    const link = copy ? guideLink(copy.link, cityId) : null
-    navigate(link ? { to: link.to, params: link.params } : { to: '/objectives' })
+    // Slice 078: the step's first target not reached opens in its detail.
+    const link = copy && current ? guideLink(copy.link, cityId, current.targets) : null
+    navigate(link ? { to: link.to, params: link.params, search: link.search } : { to: '/objectives' })
   }, [ run.mode, closeTutorial, current, cityId, navigate ])
 
   /** Leaves step `from` in `towards`; past the end, the run closes (step 0 when nothing could be shown). */

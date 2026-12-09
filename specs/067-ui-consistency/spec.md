@@ -524,3 +524,7 @@ Part 2 (steps 5–6 and the step 7 guard rules) is on `main`. No server, API or 
 ## Halte, redirection et interception (slice 068)
 
 « Halte » uses `ConfirmButton` with its consequence lines; current positions, meeting cells and post cells use the coordinate link. See [`068`](../068-halt-and-interception/spec.md).
+
+## Liens d'objectifs et notification de recrutement (slice 078)
+
+§3.7 places using `EntityLink`: the objective target line (« À atteindre ») on the Guide card, and the targets after the step title in the dashboard « Objectifs » strip. See [`078`](../078-objective-links-and-recruit-notice/spec.md).

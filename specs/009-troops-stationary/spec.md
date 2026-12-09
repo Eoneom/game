@@ -121,3 +121,7 @@ Guild units (`builders.engineer`, `merchants.caravan`, `haulers.megahauler`, `ar
 | HTTP | `apps/server/src/web/handler/troop/` (except `movement/`) |
 | Combat (024) | `characteristic.ts` combat stats and roles; `TroopRequirement` + `troop_costs` rows |
 | Garrison strategy (024) | `app/command/{city,outpost}/set-combat-strategy.ts`, `web/handler/{city,outpost}/set-combat-strategy.ts`, `core/combat/value/combat-strategy.ts`, `apps/web/src/modules/troop/garrison-strategy/` |
+
+## Liens d'objectifs et notification de recrutement (slice 078)
+
+Recruitment progress emits `troop:recruitment-updated` on every run, for data refresh only, and `troop:recruitment-finished` once per batch, from the run that adds its last units (unit, ordered count, city name, batch start). The progress job carries the batch's ordered count as `total_count` from its start; a job scheduled before the slice has none and its finish event sends `count: null`. A cancelled batch sends no finish event. `GET /city` lists the cities oldest claim first (`claimed_since`, then `id`). See [`078`](../078-objective-links-and-recruit-notice/spec.md).

@@ -6,8 +6,19 @@ import { client } from '#helpers/api'
 import { isError } from '#helpers/assertion'
 import { translateError } from '#helpers/error-translations'
 import { useAuth } from '#auth/context'
-import { cityKeys } from '#city/hooks'
+import { cityKeys, useListCities } from '#city/hooks'
+import { useOptionalLocation } from '#location/context'
 import { playerKeys } from '#player/hooks'
+
+/**
+ * The city of the objective links and of the default claim (slice 078): the current city, else the oldest one
+ * (`GET /city` lists the oldest claim first), else `null`.
+ */
+export const useObjectiveCity = (): string | null => {
+  const location = useOptionalLocation()
+  const { data } = useListCities()
+  return location?.cityId ?? data?.cities[0]?.id ?? null
+}
 
 export const objectiveKeys = {
   all: [ 'objective' ] as const,

@@ -1,6 +1,6 @@
 # Slice 078 — Objective links and one recruitment notification
 
-**Status**: Planned.
+**Status**: Implemented on `main` (slice 078).
 
 ## Summary
 
@@ -38,7 +38,7 @@ What changes:
 - [066](../066-first-steps/spec.md) (the Tutorial follows the Guide link);
 - [067](../067-ui-consistency/spec.md) (`EntityLink`).
 
-## Decisions (proposed, to confirm on review)
+## Decisions (locked)
 
 | Topic | Decision |
 | --- | --- |
@@ -451,7 +451,7 @@ Two defense names are already plural (Barbelés, Leurres holographiques). Their 
   - `modules/troop/{ws-listener,translations}.ts`, `modules/defense/{ws-listener,translations}.ts`, `modules/location/worksite.ts`.
 - **Web shared UI:** `ui/shell/completion.ts`, `ui/a11y.test.tsx`.
 
-## Numbers to confirm on review
+## Numbers confirmed on review
 
 1. **One message per batch**, not one when the city's whole queue is empty. Three queued batches give three messages.
 2. **Copy**: « Recrutement terminé : 40 explorateurs à <ville> » and « Fortification terminée : 12 tourelles à <ville> ». Lowercase unit names mid-sentence, and the plural table above, notably « gardes-racines », « pièces d'artillerie de position » and « 1 barbelés ».
@@ -463,3 +463,31 @@ Two defense names are already plural (Barbelés, Leurres holographiques). Their 
 8. **No message on cancel.**
 9. **Troop-role steps** (« Premiers éclaireurs », « Transporteurs », « Une garnison ») stay without a unit link in this slice.
 10. **Hint wording**: « usine de recyclage » becomes « centre de recyclage » and « champignonnière » becomes « ferme à champignons », to match the catalogue names the links show.
+
+## Implementation notes
+
+**Built.**
+- **Core.** `conditionTargets(condition)` and the `ObjectiveTarget` union in `core/objective/condition.ts` (the `BuildingCode` and `TechnologyCode` imports become value imports, still relative). `ObjectiveTargetView` and `ObjectiveView.targets` in `core/objective/view.ts`. `AppEvent.TroopRecruitmentFinished` and `AppEvent.DefenseBuildFinished` in `core/events.ts`.
+- **App.**
+  - `toObjectiveView` fills `targets` from the condition and the values progress already loads (no extra query); `reached` follows the status table of §1.2.
+  - `TroopRecruitProgressJobData` and `DefenseBuildProgressJobData` gain the optional `total_count`. `startTroopRecruitment` and `startDefenseBuild` set it to `count`; `progressTroopRecruitment`, `progressDefenseBuild`, `freezeDefenseBuildIfOccupied` and `resumeFrozenDefenseBuild` carry it unchanged.
+  - `progressTroopRecruitment` emits `TroopRecruitmentFinished` after the queue advanced and after `TroopRecruitmentUpdated`, only on the run that adds the last units; it reads the city name with `repository.city.get` at that moment only. `progressDefenseBuild` does the same with the city it already reads for its ownership check (no extra read), and nothing on a frozen run or a city that changed hands.
+- **Adapter.** The pg-boss schedule functions write `total_count` only when set and `getPending…Progress` returns it; the workers pass it through. `PostgresCityRepository.list` orders by `claimed_since`, then `id`.
+- **Web (server).** `ws.ts` forwards both finish events with their whole payload to the owner's game connection.
+- **API client.** `ObjectiveTargetView` re-exported with the objective read models; `TroopRecruitmentFinishedEventPayload` and `DefenseBuildFinishedEventPayload` in `events.ts`.
+- **Web.**
+  - `ObjectiveTargets` and `ObjectiveTargetLink` in `modules/objective/parts.tsx`; the Guide card (under the hint, before the progress bar), the Quêtes and Tâches cards (rendered only when `targets` is not empty) and the dashboard « Objectifs » strip (after the step title, no thumbnail) use them.
+  - `guideLink(target, cityId, targets)` returns `{ to, params, search?, label }`: the label is the entity name when it opens a detail, the dock label otherwise. `catalogueTarget` is exported from `modules/requirement/link.tsx`.
+  - `useObjectiveCity()` in `modules/objective/hooks.ts` replaces the page's `useDefaultClaimCity`. The Tutorial's follow passes the step's targets and the `search`.
+  - Listeners: the per-unit events only invalidate; the finish events push the CHANTIER message (`recruitmentFinishedRadio(payload)`, `fortificationFinishedRadio(payload)`, id `…-finished-<city_id>-<started_at>`), call `notifyCompletion` with the unit code and invalidate the city's stacks and the activity. `countedName` in `worksite.ts`; `BATCH_END_MARGIN_MS` and the cache-based versions removed; `finishedCode` keeps only `'building'`.
+  - `plural` on every `TroopTranslations` (53) and `DefenseTranslations` (13) entry, with the forms of the table above. The two Guide hints use the catalogue names.
+
+**Deviations.**
+- `useObjectiveCity` reads the location through `useOptionalLocation` (not `useLocation`), so the strip and the Tutorial can use it without a provider guarantee; with a provider the result is the same. The city dashboard test mock gains `useOptionalLocation` for that reason.
+- `guideLink` also returns the link label (`label`), so the card and any other caller share the « Y aller (<name>) » rule.
+- On the Quêtes card the target line comes after the progress bar, on the Tâches card before it; neither renders today (no target, §1.1).
+- For cities claimed before slice 065, `claimed_since` is the migration time of `00041_territory` for all of them, so their order falls back to `id`: stable (always the same city), but not necessarily the founding order.
+
+**Migration and boot.** None: no migration and no data step. The new job field is optional; jobs already queued at deploy end with `count: null`.
+
+**Tests.** `core/objective/condition.spec.ts` (targets: one building, `all` order, technology, nested `any`, ignored metrics, duplicate, unknown code, the 12 Guide steps, no Reliquaire or guild entry); `app/query/objective/view.spec.ts` (new); `adapter/database/repository/city.spec.ts` (new, compiled SQL of the order); progress, start and cancel specs for troops and defenses; occupation freeze and resume; `web/ws.spec.ts`; web `guide-link`, `page`, `objectives-strip`, `tutorial`, troop and defense `ws-listener`, `worksite` (with the `plural` check for every code) tests, and the axe case « Guide step card with targets » in `ui/a11y.test.tsx`.

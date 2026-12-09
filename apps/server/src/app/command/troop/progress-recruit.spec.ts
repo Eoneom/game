@@ -29,7 +29,8 @@ describe('progressTroopRecruitment', () => {
   let emit: MockInstance
   let buildingGetLevel: MockInstance
   let technologyGetLevel: MockInstance
-  let repository: Pick<Repository, 'troop' | 'building' | 'technology'>
+  let repository: Pick<Repository, 'troop' | 'building' | 'technology' | 'city'>
+  let cityGet: MockInstance
   let recruitment_time: number
 
   beforeEach(() => {
@@ -48,8 +49,13 @@ describe('progressTroopRecruitment', () => {
     emit = vi.fn()
     buildingGetLevel = vi.fn().mockResolvedValue(0)
     technologyGetLevel = vi.fn().mockResolvedValue(0)
+    cityGet = vi.fn().mockResolvedValue({
+      id: city_id,
+      name: 'Ville-Exemple',
+    })
 
     repository = {
+      city: { get: cityGet } as unknown as Repository['city'],
       troop: {
         getById: vi.fn().mockResolvedValue(troop),
         updateOne: troopUpdateOne,
@@ -248,6 +254,73 @@ describe('progressTroopRecruitment', () => {
     assert.strictEqual(scheduled.remaining_count, 1)
     assert.strictEqual(buildingGetLevel.mock.calls.length, 0)
     assert.strictEqual(technologyGetLevel.mock.calls.length, 0)
+  })
+
+  describe('one finish event per batch (slice 078)', () => {
+    const lastRun = () => ({
+      ...baseParams(),
+      remaining_count: 5,
+      last_progress: recruitment_time - 10000,
+      finish_at: recruitment_time - 1,
+      started_at: recruitment_time - 10000,
+    })
+
+    it('emits no finish event mid-batch, and the rescheduled job keeps total_count', async () => {
+      await progressTroopRecruitment({
+        ...baseParams(),
+        total_count: 1000,
+      })
+
+      expect(emit.mock.calls.map(([ event ]) => event)).toEqual([ AppEvent.TroopRecruitmentUpdated ])
+      expect(cityGet).not.toHaveBeenCalled()
+      expect(scheduleTroopRecruitProgress.mock.calls[0][0].total_count).toBe(1000)
+    })
+
+    it('emits one finish event at the last run, after the queue advanced and the refresh event', async () => {
+      const order: string[] = []
+      vi.mocked(processTroopRecruitQueue).mockImplementationOnce(async () => {
+        order.push('queue')
+      })
+      emit.mockImplementation((event: string) => {
+        order.push(event)
+      })
+
+      await progressTroopRecruitment({
+        ...lastRun(),
+        total_count: 40,
+      })
+
+      expect(order).toEqual([
+        'queue',
+        AppEvent.TroopRecruitmentUpdated,
+        AppEvent.TroopRecruitmentFinished,
+      ])
+      expect(emit).toHaveBeenLastCalledWith(AppEvent.TroopRecruitmentFinished, {
+        player_id,
+        city_id,
+        city_name: 'Ville-Exemple',
+        troop_code: TroopCode.EXPLORER,
+        count: 40,
+        started_at: recruitment_time - 10000,
+      })
+      expect(cityGet).toHaveBeenCalledWith(city_id)
+    })
+
+    it('sends count null for a job scheduled before the slice', async () => {
+      await progressTroopRecruitment(lastRun())
+
+      expect(emit).toHaveBeenLastCalledWith(AppEvent.TroopRecruitmentFinished, expect.objectContaining({ count: null }))
+    })
+
+    it('emits nothing when the troop is not the player\'s', async () => {
+      await progressTroopRecruitment({
+        ...lastRun(),
+        player_id: other_player_id,
+        total_count: 5,
+      })
+
+      expect(emit).not.toHaveBeenCalled()
+    })
   })
 
   it('counts the units the progress adds to the stack (slice 052)', async () => {

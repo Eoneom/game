@@ -2,8 +2,8 @@ import React from 'react'
 import type { ObjectiveOverviewDataResponse } from '@eoneom/api-client'
 
 import { DashboardCard, queryCardState } from '#location/dashboard/card'
-import { useClaimAllObjectives, useClaimObjective, useObjectiveOverview } from '#objective/hooks'
-import { ClaimControl, ObjectiveProgress, RewardLine } from '#objective/parts'
+import { useClaimAllObjectives, useClaimObjective, useObjectiveCity, useObjectiveOverview } from '#objective/hooks'
+import { ClaimControl, ObjectiveProgress, ObjectiveTargetLink, RewardLine } from '#objective/parts'
 import { OBJECTIVE_COPY, guideStepTitle } from '#objective/translations'
 
 const OBJECTIVES_TASKS_TAB = { tab: 'tasks' }
@@ -25,6 +25,9 @@ export const ObjectivesStrip: React.FC<{ location: StripLocation }> = ({ locatio
   const overview = query.data
   const cityId = location.kind === 'city' ? location.id : null
   const onOutpost = location.kind === 'outpost'
+  // Slice 078: the target links open in this city, or in the oldest city from an outpost.
+  const oldestCityId = useObjectiveCity()
+  const linkCityId = cityId ?? oldestCityId
 
   let body: React.ReactNode = null
   if (overview && !overview.guide.finished && overview.guide.current) {
@@ -34,6 +37,12 @@ export const ObjectivesStrip: React.FC<{ location: StripLocation }> = ({ locatio
         <p className="m-0 text-body text-ink">
           {step.position ? <span className="text-label">Étape {step.position.index}/{step.position.total} · </span> : null}
           <span className="text-amber">{guideStepTitle(step.code)}</span>
+          {step.targets.map(target => (
+            <React.Fragment key={`${target.kind}:${target.code}`}>
+              <span className="text-label"> · </span>
+              <ObjectiveTargetLink target={target} cityId={linkCityId} />
+            </React.Fragment>
+          ))}
         </p>
         <div className="w-48">
           <ObjectiveProgress compact progress={step.progress} label={`Progression : ${guideStepTitle(step.code)}`} />

@@ -2,7 +2,7 @@ import React from 'react'
 import type { ObjectiveView } from '@eoneom/api-client'
 
 import { useClaimObjective } from '#objective/hooks'
-import { ClaimControl, ObjectiveProgress, RewardLine } from '#objective/parts'
+import { ClaimControl, ObjectiveProgress, ObjectiveTargets, RewardLine } from '#objective/parts'
 import { OBJECTIVE_COPY } from '#objective/translations'
 import { LinkifiedText } from '#ui/linkified-text'
 
@@ -49,6 +49,7 @@ const StoryStep: React.FC<{ step: ObjectiveView, cityId: string | null }> = ({ s
       {isLoreQuest(step)
         ? <p className="m-0 text-meta text-label">{OBJECTIVE_COPY.loreFound(step.progress.current)}</p>
         : <ObjectiveProgress progress={step.progress} label={`Progression : ${title}`} />}
+      <ObjectiveTargets targets={step.targets} cityId={cityId} />
       <RewardLine reward={step.reward} />
       {step.status === 'completed' ? (
         <ClaimControl

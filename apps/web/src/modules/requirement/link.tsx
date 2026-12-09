@@ -29,8 +29,8 @@ type Props = CatalogueEntry & {
   children: React.ReactNode
 }
 
-/** The catalogue panel and detail of an entry; the Enceinte (a building) lives in the Défense panel (slice 043). */
-const target = (entry: CatalogueEntry): { to: string, detail: string } => {
+/** The catalogue panel and detail of an entry; the Enceinte (a building) lives in the Défense panel (slice 043). The Guide « Y aller » reuses it (slice 078). */
+export const catalogueTarget = (entry: CatalogueEntry): { to: string, detail: string } => {
   switch (entry.kind) {
   case 'technology':
     return { to: '/city/$cityId/base/technology', detail: formatDetail('technology', entry.code) }
@@ -50,7 +50,7 @@ const target = (entry: CatalogueEntry): { to: string, detail: string } => {
  * Used by requirements and by `EntityLink` (slice 067).
  */
 export const RequirementLink: React.FC<Props> = ({ cityId, className, title, children, ...entry }) => {
-  const { to, detail } = target(entry as CatalogueEntry)
+  const { to, detail } = catalogueTarget(entry as CatalogueEntry)
   return (
     <RouterLink
       to={to}

@@ -434,3 +434,7 @@ The dashboard is the « Ville » main panel (640 px, « Élargir » 960 px) over
 Header coordinates and the movements card coordinates are coordinates links; the production card uses the shared resource icons.
 
 Part 2: compact numbers are French (« 12,4 k », exact value in `title`); the queue cards name their entries with `EntityLink`; live countdowns read « 3 min 10 s »; empty cards use the shared `EmptyState`.
+
+## Liens d'objectifs et notification de recrutement (slice 078)
+
+The « Objectifs » strip shows the current Guide step's targets after its title, as `EntityLink`s without thumbnail separated by « · » (« Étape 1/26 · Relancer le recyclage · Centre de recyclage niv. 2 »). On a city they open in that city; on an outpost, in the player's oldest city. See [`078`](../078-objective-links-and-recruit-notice/spec.md).

@@ -31,6 +31,8 @@ export type TroopRecruitProgressJobData = {
   finish_at: number
   started_at: number
   last_progress: number
+  /** Slice 078: the batch's ordered count, carried unchanged; absent on jobs scheduled before the slice. */
+  total_count?: number
 }
 
 export type PendingTroopRecruitProgress = TroopRecruitProgressJobData & {
@@ -47,6 +49,8 @@ export type DefenseBuildProgressJobData = {
   finish_at: number
   started_at: number
   last_progress: number
+  /** Slice 078: the batch's ordered count, carried unchanged; absent on jobs scheduled before the slice. */
+  total_count?: number
 }
 
 export type PendingDefenseBuildProgress = DefenseBuildProgressJobData & {

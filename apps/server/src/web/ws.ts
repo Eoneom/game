@@ -848,6 +848,27 @@ export function setupWebSocketServer(
     }
   })
 
+  // Slice 078: once per batch, the one notification (the per-unit events only refresh).
+  eventBus.on(AppEvent.TroopRecruitmentFinished, (payload) => {
+    const ws = game_connections.get(payload.player_id)
+    if (ws?.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({
+        type: AppEvent.TroopRecruitmentFinished,
+        ...payload,
+      }))
+    }
+  })
+
+  eventBus.on(AppEvent.DefenseBuildFinished, (payload) => {
+    const ws = game_connections.get(payload.player_id)
+    if (ws?.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({
+        type: AppEvent.DefenseBuildFinished,
+        ...payload,
+      }))
+    }
+  })
+
   eventBus.on(AppEvent.DefenseBuildUpdated, ({
     city_id, player_id
   }) => {

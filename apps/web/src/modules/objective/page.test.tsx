@@ -4,6 +4,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
   ACHIEVEMENT_CODES,
+  BuildingCode,
   type ObjectiveOverviewDataResponse,
   type ObjectiveView,
   type OwnAchievementListDataResponse,
@@ -17,19 +18,31 @@ const skip = vi.fn()
 const reroll = vi.fn()
 const setTitle = vi.fn()
 
+let currentCityId: string | null = 'c2'
+let citiesLoaded = true
+
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ children, to, params, className }: {
+  Link: ({ children, to, params, search, className }: {
     children: React.ReactNode
     to: string
     params?: Record<string, string>
+    search?: Record<string, string>
     className?: string
-  }) => <a className={className} href={Object.entries(params ?? {}).reduce((href, [ key, value ]) => href.replace(`$${key}`, value), to)}>{children}</a>,
+  }) => {
+    const path = Object.entries(params ?? {}).reduce((href, [ key, value ]) => href.replace(`$${key}`, value), to)
+    return <a className={className} href={search ? `${path}?${new URLSearchParams(search)}` : path}>{children}</a>
+  },
 }))
-vi.mock('#location/context', () => ({ useLocation: () => ({ cityId: 'c2', outpostId: null }) }))
+vi.mock('#location/context', () => ({
+  useLocation: () => ({ cityId: currentCityId, outpostId: null }),
+  useOptionalLocation: () => ({ cityId: currentCityId, outpostId: null }),
+}))
 vi.mock('#city/hooks', () => ({
-  useListCities: () => ({ data: { cities: [ { id: 'c1', name: 'Nouvelle-Rouille' }, { id: 'c2', name: 'Cendre' } ], count_limit: 3 } }),
+  cityKeys: { all: [ 'city' ] },
+  useListCities: () => ({ data: citiesLoaded ? { cities: [ { id: 'c1', name: 'Nouvelle-Rouille' }, { id: 'c2', name: 'Cendre' } ], count_limit: 3 } : undefined }),
 }))
-vi.mock('#objective/hooks', () => ({
+vi.mock('#objective/hooks', async importOriginal => ({
+  useObjectiveCity: (await importOriginal<typeof import('#objective/hooks')>()).useObjectiveCity,
   useObjectiveOverview: () => ({ data: overview, isError: false, refetch: vi.fn() }),
   useOwnAchievements: () => ({ data: achievements, isError: false }),
   useClaimObjective: () => ({ mutate: claim, isPending: false }),
@@ -57,6 +70,7 @@ const objective = (overrides: Partial<ObjectiveView> = {}): ObjectiveView => ({
   claimed_at: null,
   world_event_id: null,
   story: null,
+  targets: [],
   ...overrides,
 })
 
@@ -90,6 +104,8 @@ const renderPage = (tab: 'guide' | 'tasks' | 'story' | 'achievements' = 'guide')
 describe('ObjectivesPage (slice 052)', () => {
   beforeEach(() => {
     overview = panel()
+    currentCityId = 'c2'
+    citiesLoaded = true
     achievements = undefined
     claim.mockReset()
     claimAll.mockReset()
@@ -132,6 +148,70 @@ describe('ObjectivesPage (slice 052)', () => {
     await userEvent.selectOptions(select, 'c1')
     await userEvent.click(screen.getByRole('button', { name: 'Récupérer' }))
     expect(claim).toHaveBeenCalledWith({ objective_id: 'o1', city_id: 'c1' })
+  })
+
+  describe('objective targets (slice 078)', () => {
+    const recycling = () => panel({
+      guide: {
+        ...panel().guide,
+        current: objective({
+          code: 'guide_recycling',
+          targets: [ { kind: 'building', code: BuildingCode.RECYCLING_PLANT, level: 2, reached: false } ],
+        }),
+      },
+    })
+
+    it('links each target to its detail in the current city, and « Y aller » opens it', () => {
+      currentCityId = 'c1'
+      overview = recycling()
+      renderPage('guide')
+      const list = screen.getByRole('list', { name: 'À atteindre' })
+      expect(within(list).getByRole('link', { name: 'Centre de recyclage niv. 2' }))
+        .toHaveAttribute('href', '/city/c1/base/building?detail=building%3Arecycling_plant')
+      expect(screen.getByRole('link', { name: 'Y aller (Centre de recyclage)' }))
+        .toHaveAttribute('href', '/city/c1/base/building?detail=building%3Arecycling_plant')
+      expect(within(list).queryByText('(atteint)')).not.toBeInTheDocument()
+    })
+
+    it('marks a reached target with « ✓ » and a hidden « (atteint) », and « Y aller » opens the next one', () => {
+      overview = panel({
+        guide: {
+          ...panel().guide,
+          current: objective({
+            code: 'guide_storage',
+            targets: [
+              { kind: 'building', code: BuildingCode.PLASTIC_WAREHOUSE, level: 1, reached: true },
+              { kind: 'building', code: BuildingCode.MUSHROOM_WAREHOUSE, level: 1, reached: false },
+            ],
+          }),
+        },
+      })
+      renderPage('guide')
+      const [ reached, open ] = within(screen.getByRole('list', { name: 'À atteindre' })).getAllByRole('listitem')
+      expect(within(reached).getByText('✓')).toHaveAttribute('aria-hidden')
+      expect(within(reached).getByText('(atteint)')).toHaveClass('sr-only')
+      expect(within(open).queryByText('✓')).not.toBeInTheDocument()
+      expect(screen.getByRole('link', { name: /^Y aller/ }))
+        .toHaveAttribute('href', '/city/c2/base/building?detail=building%3Amushroom_warehouse')
+    })
+
+    it('opens the oldest city when the player is not in a city', () => {
+      currentCityId = null
+      overview = recycling()
+      renderPage('guide')
+      expect(screen.getByRole('link', { name: 'Centre de recyclage niv. 2' }))
+        .toHaveAttribute('href', '/city/c1/base/building?detail=building%3Arecycling_plant')
+    })
+
+    it('keeps the names as plain text while no city is known', () => {
+      currentCityId = null
+      citiesLoaded = false
+      overview = recycling()
+      renderPage('guide')
+      const list = screen.getByRole('list', { name: 'À atteindre' })
+      expect(within(list).getByText('Centre de recyclage niv. 2')).toBeInTheDocument()
+      expect(within(list).queryByRole('link')).not.toBeInTheDocument()
+    })
   })
 
   it('offers « Passer cette étape » on a skippable step once its delay has passed', async () => {

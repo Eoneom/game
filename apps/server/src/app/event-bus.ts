@@ -295,9 +295,31 @@ type TroopQueueItemDroppedPayload = {
   error_code: string
 }
 
+/** `troop:recruitment-finished` (slice 078): the last unit of a batch is done. */
+type TroopRecruitmentFinishedPayload = {
+  player_id: string
+  city_id: string
+  city_name: string
+  troop_code: TroopCode
+  /** The batch's ordered count; null for a batch started before slice 078. */
+  count: number | null
+  /** The batch's start: with the city, identifies the batch. */
+  started_at: number
+}
+
 type DefenseBuildUpdatedPayload = {
   city_id: string
   player_id: string
+}
+
+/** `defense:build-finished` (slice 078): the last unit of a fortification batch is done. */
+type DefenseBuildFinishedPayload = {
+  player_id: string
+  city_id: string
+  city_name: string
+  defense_code: DefenseCode
+  count: number | null
+  started_at: number
 }
 
 type DefenseQueueItemDroppedPayload = {
@@ -586,8 +608,10 @@ type AppEventMap = {
   [AppEvent.WorldEventCoverage]: WorldEventCoveragePayload
   [AppEvent.TroopRecruitmentUpdated]: TroopRecruitmentUpdatedPayload
   [AppEvent.TroopQueueItemDropped]: TroopQueueItemDroppedPayload
+  [AppEvent.TroopRecruitmentFinished]: TroopRecruitmentFinishedPayload
   [AppEvent.DefenseBuildUpdated]: DefenseBuildUpdatedPayload
   [AppEvent.DefenseQueueItemDropped]: DefenseQueueItemDroppedPayload
+  [AppEvent.DefenseBuildFinished]: DefenseBuildFinishedPayload
   [AppEvent.OutpostCreated]: OutpostCreatedPayload
   [AppEvent.OutpostDeleted]: OutpostDeletedPayload
   [AppEvent.OutpostResourcesGathered]: OutpostResourcesGatheredPayload

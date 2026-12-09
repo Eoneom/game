@@ -32,11 +32,14 @@ export class PostgresCityRepository
     return this.findByIdOrThrow(id)
   }
 
+  /** Slice 078: oldest claim first, so « the first city » is the same one every time. */
   async list({ player_id }: { player_id: string }): Promise<CityEntity[]> {
     const rows = await this.db
       .selectFrom('city')
       .selectAll()
       .where('player_id', '=', player_id)
+      .orderBy('claimed_since')
+      .orderBy('id')
       .execute()
 
     return rows.map(row => this.buildFromRow(row))

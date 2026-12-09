@@ -78,7 +78,7 @@ Feature specs live under `specs/<slice>-<name>/spec.md`. Status reflects **imple
 | 075 | Rapports lisibles: unread reports first everywhere, an outcome word in the list, a one-sentence headline then key facts then details for every report type | Planned | [spec](./075-reports-readability/spec.md) |
 | 076 | Embellies et ensemencement: three favourable drifting weather events (Pluie fertile, Ciel dégagé, Vent porteur), the Coupole antiradiations building and the Météorologie technology whose Ensemencement opens a Trouée in a storm or mist | Planned | [spec](./076-favourable-weather-and-seeding/spec.md) |
 | 077 | Entretien des troupes: units eat mushroom (1 % of their value per game hour) paid by the cities; shortage, then slow desertion; Réfectoire, Rationnement and Vivres de campagne reduce it; « Démobiliser » | Planned | [spec](./077-troop-upkeep/spec.md) |
-| 078 | Liens d'objectifs et notification de recrutement: buildings and technologies named by an objective open their detail; one message when a recruitment or fortification batch is done | Planned | [spec](./078-objective-links-and-recruit-notice/spec.md) |
+| 078 | Liens d'objectifs et notification de recrutement: buildings and technologies named by an objective open their detail; one message when a recruitment or fortification batch is done | Implemented | [spec](./078-objective-links-and-recruit-notice/spec.md) |
 
 **Merged slices** (stubs point to canonical spec): **003** → [002](./003-player-registration-signup/spec.md); **020** → [021](./020-system-player-observability/spec.md); **023** → [008](./023-technology-research-queue/spec.md).
 

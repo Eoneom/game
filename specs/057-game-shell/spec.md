@@ -299,3 +299,7 @@ New ALERTE radio line « Passage hostile sur votre territoire : [TAG] Joueur —
 ## Halte, redirection et interception (slice 068)
 
 Radio lines for halts, expiries, losses and interceptions waiting or missed (with « Lire »), and the stationing ALERTE with « Voir sur la carte ». See [`068`](../068-halt-and-interception/spec.md).
+
+## Liens d'objectifs et notification de recrutement (slice 078)
+
+**Completion** and **Radio**: recruitment and fortification feedback come from their finish events (`troop:recruitment-finished`, `defense:build-finished`), once per batch: one CHANTIER message with the count and the city (« Recrutement terminé : 40 explorateurs à <ville> »), one burst, and the « Troupes » / « Défense » badges count finished batches. The per-unit progress events only refresh. `BATCH_END_MARGIN_MS` and the cache-based guess are removed. See [`078`](../078-objective-links-and-recruit-notice/spec.md).

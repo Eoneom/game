@@ -1,5 +1,5 @@
-import type { BuildingCode } from '../building/constant/code'
-import type { TechnologyCode } from '../technology/constant/code'
+import { BuildingCode } from '../building/constant/code'
+import { TechnologyCode } from '../technology/constant/code'
 import type { TroopRole } from '../troop/constant/role'
 import {
   CounterCode,
@@ -120,6 +120,68 @@ export function conditionMetrics(condition: ObjectiveCondition): StateMetric[] {
   case 'any':
     return condition.conditions.flatMap(conditionMetrics)
   }
+}
+
+/** A building or technology at a level that a condition names (slice 078). */
+export type ObjectiveTarget =
+  | { kind: 'building', code: BuildingCode, level: number }
+  | { kind: 'technology', code: TechnologyCode, level: number }
+
+const BUILDING_CODES = new Set<string>(Object.values(BuildingCode))
+const TECHNOLOGY_CODES = new Set<string>(Object.values(TechnologyCode))
+
+const stateTarget = (metric: StateMetric, level: number): ObjectiveTarget | null => {
+  const separator = metric.indexOf(':')
+  const prefix = metric.slice(0, separator)
+  const code = metric.slice(separator + 1)
+  if (prefix === 'building_level' && BUILDING_CODES.has(code)) {
+    return {
+      kind: 'building',
+      code: code as BuildingCode,
+      level,
+    }
+  }
+  if (prefix === 'technology_level' && TECHNOLOGY_CODES.has(code)) {
+    return {
+      kind: 'technology',
+      code: code as TechnologyCode,
+      level,
+    }
+  }
+  return null
+}
+
+const namedTargets = (condition: ObjectiveCondition): ObjectiveTarget[] => {
+  switch (condition.kind) {
+  case 'state': {
+    const target = stateTarget(condition.metric, condition.target)
+    return target ? [ target ] : []
+  }
+  case 'counter':
+  case 'counter_delta':
+    return []
+  case 'all':
+  case 'any':
+    return condition.conditions.flatMap(namedTargets)
+  }
+}
+
+/**
+ * The buildings and technologies a condition names (slice 078): every `state` condition on `building_level:<code>`
+ * or `technology_level:<code>`, through `all` and `any`, in condition order. Unknown codes are skipped; an entry
+ * named twice keeps its first position with the highest level.
+ */
+export function conditionTargets(condition: ObjectiveCondition): ObjectiveTarget[] {
+  const targets: ObjectiveTarget[] = []
+  for (const target of namedTargets(condition)) {
+    const kept = targets.find(candidate => candidate.kind === target.kind && candidate.code === target.code)
+    if (!kept) {
+      targets.push(target)
+    } else if (target.level > kept.level) {
+      kept.level = target.level
+    }
+  }
+  return targets
 }
 
 const METRIC_PATTERNS: RegExp[] = [

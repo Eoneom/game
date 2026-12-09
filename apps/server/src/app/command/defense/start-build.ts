@@ -119,6 +119,7 @@ export async function startDefenseBuild({
     finish_at,
     started_at: build_time,
     last_progress: build_time,
+    total_count: count,
     execute_at
   })
 }

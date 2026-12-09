@@ -8,7 +8,7 @@ const state = vi.hoisted(() => ({
   navigate: vi.fn(),
   tutorial: 'pending' as string,
   city: { id: 'c1' } as unknown,
-  guide: { finished: false, current: { code: 'guide_recycling' } as { code: string } | null },
+  guide: { finished: false, current: { code: 'guide_recycling' } as { code: string, targets?: unknown[] } | null },
   close: vi.fn(),
 }))
 
@@ -147,6 +147,22 @@ describe('tutorial « Premiers pas » (slice 066)', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(state.close).toHaveBeenCalledWith({ outcome: 'completed', step: 6 })
     expect(state.navigate).toHaveBeenLastCalledWith({ to: '/city/$cityId/base/building', params: { cityId: 'c1' } })
+  })
+
+  it('« Commencer » lands on the detail of the step\'s first target not reached (slice 078)', () => {
+    state.guide = {
+      finished: false,
+      current: { code: 'guide_recycling', targets: [ { kind: 'building', code: 'recycling_plant', level: 2, reached: false } ] },
+    }
+    setup()
+    advance(TUTORIAL_START_DELAY_MS)
+    for (let step = 2; step <= 6; step++) click('Suivant')
+    click('Commencer')
+    expect(state.navigate).toHaveBeenLastCalledWith({
+      to: '/city/$cityId/base/building',
+      params: { cityId: 'c1' },
+      search: { detail: 'building:recycling_plant' },
+    })
   })
 
   it('without a current Guide step, the last bubble points at Objectifs and « Commencer » opens it', () => {

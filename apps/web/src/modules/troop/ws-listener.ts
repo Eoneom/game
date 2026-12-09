@@ -4,6 +4,7 @@ import {
   type MovementIncomingEventPayload,
   type MovementIncomingWithdrawnEventPayload,
   type TroopMovementUpdatedEventPayload,
+  type TroopRecruitmentFinishedEventPayload,
 } from '@eoneom/api-client'
 import { translateError } from '#helpers/error-translations'
 import { formatGameTime } from '#ui/game-time'
@@ -17,7 +18,7 @@ import { activityKeys } from '#location/activity-hooks'
 import { mapKeys } from '#map/hooks'
 import { wreckageKey } from '#map/wreckage'
 import { playerKeys } from '#player/hooks'
-import { droppedRadio, finishedCode, recruitmentFinishedRadio } from '#location/worksite'
+import { droppedRadio, recruitmentFinishedRadio } from '#location/worksite'
 import { pushRadio } from '#ui/radio/store'
 import { notifyCompletion } from '#ui/shell/completion'
 import { formatDetail } from '#ui/shell/detail'
@@ -117,12 +118,17 @@ export function registerTroopWsListeners(): void {
   })
 
   wsClient.on<{ city_id: string }>(AppEvent.TroopRecruitmentUpdated, ({ city_id }) => {
-    // A progress event per recruited unit: badge and (throttled) burst each time, the radio at the batch end.
-    const finished = recruitmentFinishedRadio(city_id)
-    if (finished) pushRadio(finished)
-    notifyCompletion('troops', finishedCode(city_id, 'recruitment'))
+    // A progress event per recruited unit: data refresh only, the feedback waits for the batch end (slice 078).
     queryClient.invalidateQueries({ queryKey: troopKeys.cityList(city_id) })
     queryClient.invalidateQueries({ queryKey: cityKeys.detail(city_id) })
+    queryClient.invalidateQueries({ queryKey: activityKeys.all })
+  })
+
+  // Slice 078: once per batch, the radio message, the badge, the burst and the glow.
+  wsClient.on<TroopRecruitmentFinishedEventPayload>(AppEvent.TroopRecruitmentFinished, (payload) => {
+    pushRadio(recruitmentFinishedRadio(payload))
+    notifyCompletion('troops', payload.troop_code)
+    queryClient.invalidateQueries({ queryKey: troopKeys.cityList(payload.city_id) })
     queryClient.invalidateQueries({ queryKey: activityKeys.all })
   })
 

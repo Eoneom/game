@@ -5,7 +5,7 @@ import type { ObjectiveOverviewDataResponse, ObjectiveView } from '@eoneom/api-c
 import { formatDuration } from '#helpers/duration'
 import { useNow } from '#hook/now'
 import { useClaimAllObjectives, useClaimObjective, useRerollTask } from '#objective/hooks'
-import { ClaimControl, ObjectiveProgress, RewardLine } from '#objective/parts'
+import { ClaimControl, ObjectiveProgress, ObjectiveTargets, RewardLine } from '#objective/parts'
 import {
   OBJECTIVE_COPY,
   expiresInLabel,
@@ -52,6 +52,7 @@ const TaskCard: React.FC<{
           </button>
         ) : null}
       </div>
+      <ObjectiveTargets targets={task.targets} cityId={cityId} />
       {task.kind !== 'reward' ? <ObjectiveProgress progress={task.progress} label={`Progression : ${title}`} /> : null}
       <RewardLine reward={task.reward} />
       <div className="flex flex-wrap items-end justify-between gap-2">

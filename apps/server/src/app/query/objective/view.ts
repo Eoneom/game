@@ -9,6 +9,8 @@ import {
   conditionCounters,
   conditionMetrics,
   conditionProgress,
+  conditionTargets,
+  ObjectiveCondition,
   ObjectiveValues
 } from '#core/objective/condition'
 import {
@@ -40,6 +42,28 @@ export async function loadProgressValues({
 }
 
 const resources = (reward: PlayerObjective['reward']): ObjectiveView['reward'] => ({ ...reward })
+
+/**
+ * Slice 078: the buildings and technologies the condition names. Reached from the loaded metrics while active (best
+ * city for buildings, player-wide for technologies), always once completed or claimed, never once skipped or expired.
+ */
+function targetViews(row: PlayerObjective, condition: ObjectiveCondition | null, values: ObjectiveValues): ObjectiveView['targets'] {
+  if (!condition) {
+    return []
+  }
+  return conditionTargets(condition).map(target => {
+    const metric = target.kind === 'building'
+      ? `building_level:${target.code}` as const
+      : `technology_level:${target.code}` as const
+    const reached = row.status === 'active'
+      ? (values.metrics[metric] ?? 0) >= target.level
+      : row.status === 'completed' || row.status === 'claimed'
+    return {
+      ...target,
+      reached,
+    }
+  })
+}
 
 /** API view of a row; progress is read from `values` while active, full once completed. */
 export function toObjectiveView(row: PlayerObjective, values: ObjectiveValues): ObjectiveView {
@@ -98,5 +122,6 @@ export function toObjectiveView(row: PlayerObjective, values: ObjectiveValues): 
     claimed_at: row.claimed_at,
     world_event_id: row.world_event_id,
     story,
+    targets: targetViews(row, condition, values),
   }
 }

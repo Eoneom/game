@@ -19,6 +19,8 @@ interface ProgressTroopRecruitmentParams {
   finish_at: number
   started_at: number
   last_progress: number
+  /** Slice 078: the batch's ordered count; absent on jobs scheduled before the slice. */
+  total_count?: number
 }
 
 interface ProgressTroopRecruitmentResult {
@@ -33,6 +35,7 @@ export async function progressTroopRecruitment({
   finish_at,
   started_at,
   last_progress,
+  total_count,
 }: ProgressTroopRecruitmentParams): Promise<ProgressTroopRecruitmentResult> {
   return runCommand('troop:progress-recruit', async () => {
     const repository = Factory.getRepository()
@@ -116,6 +119,7 @@ export async function progressTroopRecruitment({
         finish_at: next_finish_at,
         started_at: progressed.recruitment.started_at,
         last_progress: progressed.recruitment.last_progress,
+        total_count,
         execute_at: nextTroopRecruitProgressAt({
           finish_at: next_finish_at,
           remaining_count: progressed.recruitment.remaining_count,
@@ -134,6 +138,19 @@ export async function progressTroopRecruitment({
       city_id,
       player_id
     })
+
+    // Slice 078: the run that adds the last units notifies once for the whole batch.
+    if (!progressed.recruitment) {
+      const city = await repository.city.get(city_id)
+      Factory.getEventBus().emit(AppEvent.TroopRecruitmentFinished, {
+        player_id,
+        city_id,
+        city_name: city.name,
+        troop_code: troop.code,
+        count: total_count ?? null,
+        started_at,
+      })
+    }
 
     return { recruit_count }
   })

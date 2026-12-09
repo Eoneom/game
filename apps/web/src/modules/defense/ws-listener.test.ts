@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { renderHook } from '@testing-library/react'
-import { AppEvent, DefenseCode, DefenseError } from '@eoneom/api-client'
+import { AppEvent, DefenseCode, DefenseError, type DefenseBuildFinishedEventPayload } from '@eoneom/api-client'
 
 const mocks = vi.hoisted(() => ({ handlers: new Map<string, (payload: unknown) => void>() }))
 
@@ -30,23 +30,41 @@ describe('defense websocket listeners', () => {
     invalidate.mockClear()
   })
 
-  it('announces a fortification batch that ends now and badges « Défense »', () => {
+  it('only refreshes on a progress event, even at the batch end (slice 078)', () => {
     queryClient.setQueryData(activityKeys.city('c1'), { fortification: { code: DefenseCode.TURRET, finish_at: Date.now() + 1000 } })
 
     emit(AppEvent.DefenseBuildUpdated, { city_id: 'c1' })
 
-    expect(radio()[0]).toMatchObject({ channel: 'chantier', text: 'Fortification terminée : Tourelle.', link: { to: '/city/c1/base/defense' } })
-    expect(renderHook(() => useUnseenCount('defense')).result.current).toBe(1)
+    expect(radio()).toHaveLength(0)
+    expect(renderHook(() => useUnseenCount('defense')).result.current).toBe(0)
     expect(invalidated()).toEqual([ defenseKeys.list('c1'), cityKeys.detail('c1'), activityKeys.all ])
   })
 
-  it('stays silent while the batch still has units to build', () => {
-    queryClient.setQueryData(activityKeys.city('c1'), { fortification: { code: DefenseCode.TURRET, finish_at: Date.now() + 600_000 } })
+  it('announces a finished batch once, with its count and city, and badges « Défense » (slice 078)', () => {
+    const finished: DefenseBuildFinishedEventPayload = {
+      player_id: 'me',
+      city_id: 'c1',
+      city_name: 'Ville-Exemple',
+      defense_code: DefenseCode.TURRET,
+      count: 12,
+      started_at: 2000,
+    }
 
-    emit(AppEvent.DefenseBuildUpdated, { city_id: 'c1' })
+    emit(AppEvent.DefenseBuildFinished, finished)
 
-    expect(radio()).toHaveLength(0)
-    expect(invalidated()).toContainEqual(defenseKeys.list('c1'))
+    expect(radio()).toHaveLength(1)
+    expect(radio()[0]).toMatchObject({
+      id: 'fortification-finished-c1-2000',
+      channel: 'chantier',
+      text: 'Fortification terminée : 12 tourelles à Ville-Exemple',
+      link: { to: '/city/c1/base/defense', search: { detail: 'defense:turret' } },
+    })
+    expect(renderHook(() => useUnseenCount('defense')).result.current).toBe(1)
+    expect(invalidated()).toEqual([ defenseKeys.list('c1'), activityKeys.all ])
+
+    // A retried job may send it twice: the message is replaced in place.
+    emit(AppEvent.DefenseBuildFinished, finished)
+    expect(radio()).toHaveLength(1)
   })
 
   it('reports a dropped fortification with its reason', () => {

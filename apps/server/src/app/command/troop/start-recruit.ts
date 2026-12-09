@@ -150,6 +150,7 @@ export async function startTroopRecruitment({
     finish_at,
     started_at: recruitment_time,
     last_progress: recruitment_time,
+    total_count: count,
     execute_at
   })
 }

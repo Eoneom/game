@@ -155,6 +155,8 @@ describe('processTroopRecruitQueue', () => {
     assert.strictEqual(scheduleTroopRecruitProgress.mock.calls.length, 1)
     const scheduled = scheduleTroopRecruitProgress.mock.calls[0][0]
     assert.strictEqual(scheduled.remaining_count, 2)
+    // Slice 078: the batch's ordered count rides along until its finish event.
+    assert.strictEqual(scheduled.total_count, 2)
     assert.strictEqual(scheduled.started_at, 10_000)
     assert.strictEqual(stockUpdateOne.mock.calls[0][0].plastic, 800)
     assert.deepStrictEqual(queue_rows.map(row => row.count), [ 3 ])

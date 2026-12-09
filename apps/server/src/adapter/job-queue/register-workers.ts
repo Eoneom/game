@@ -204,6 +204,7 @@ export const registerJobWorkers = async (jobQueue: JobQueue = Factory.getJobQueu
           finish_at: data.finish_at,
           started_at: data.started_at,
           last_progress: data.last_progress,
+          total_count: data.total_count,
         })
       }
     }
@@ -234,6 +235,7 @@ export const registerJobWorkers = async (jobQueue: JobQueue = Factory.getJobQueu
           finish_at: data.finish_at,
           started_at: data.started_at,
           last_progress: data.last_progress,
+          total_count: data.total_count,
         })
       }
     }
