@@ -2,6 +2,8 @@
 
 **Status**: Implemented on `main` (slice 057): the world map is the layout of every player screen with a main panel (640 / 960 px, remembered per screen) and a detail panel (420 px, `detail=<kind>:<id>`), the HUD, the icon dock with badges, radio messages instead of every toast, movement tokens along their path, completion bursts on the dock, salvaged-metal CSS frames and the Saira Stencil One face for titles. No server, API or database change. See [Implementation notes](#implementation-notes).
 
+**Index**: Game shell: world map with panels, HUD and dock
+
 ## Summary
 
 Today the web app reads as a website: a text menu on the left, a location column on the right, and pages that replace each other. This slice turns it into a game screen:

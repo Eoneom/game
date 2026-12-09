@@ -41,9 +41,8 @@ The argument names the slice, for example `070` or `072 push 3`.
   - deviations, each with its reason;
   - migration and boot-step details;
   - numbers measured.
-- **`specs/README.md` row.**
-- **« Updates to other specs »:** apply them as short « (slice NNN) » sections in those specs.
 - **`CONTEXT.md`:** add the new vocabulary.
+- **`yarn specs:index`**, then `yarn specs:check`. It rewrites the slice's row in `specs/README.md` from its Status and Index lines, and the generated « Later slices » block of every spec named in its « Updates to other specs » table. Don't edit the README row or append sections to other specs by hand.
 
 ## 4. Verify
 

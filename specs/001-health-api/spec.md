@@ -1,5 +1,9 @@
 # Slice 001 — Health API
 
+**Status**: As implemented on `main` (brownfield).
+
+**Index**: Health API
+
 ## Summary
 
 Expose a single public health check for load balancers and operators. Slice 1 covers HTTP routing and middleware wiring only (no database, auth, or domain logic).

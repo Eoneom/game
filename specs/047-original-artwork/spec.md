@@ -2,6 +2,8 @@
 
 **Status**: Implemented. Every catalogue entry has its own picture, checked by `apps/web/src/helpers/artwork.test.ts`; the scope grew to a full, consistent redraw (167 pictures). See [Implementation notes](#implementation-notes). Since the alpha the pictures ship as WebP (512 px + 256 px), see [Optimisation](#optimisation); the `.png` paths below are the original delivery.
 
+**Index**: Original artwork
+
 ## Summary
 
 Slices 027 to 039 shipped **44 catalogue entries without their own picture**. Each one borrows the image of a related code through a placeholder map in its module's `image.ts`, so a Symbiose « Garde-racine » shows the Confederation « Légionnaire », the « Enceinte », the « Comptoir d'échange » and the « Barbelés » all show the plastic warehouse, and so on. With the grouped card grids of [`043`](../043-catalogue-card-grids/spec.md) the duplicates sit side by side and the cards stop being recognisable.

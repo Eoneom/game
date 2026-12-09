@@ -2,6 +2,8 @@
 
 **Status**: Planned. Partly covered by [`062`](../062-alpha-hardening/spec.md) (alpha launch), see [Coverage by 062](#coverage-by-062).
 
+**Index**: Security pass before public launch
+
 ## Coverage by 062
 
 Slice [`062`](../062-alpha-hardening/spec.md) shipped a reduced version for the alpha, with different choices where noted:

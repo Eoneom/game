@@ -2,6 +2,8 @@
 
 **Status**: Implemented on `main` (slices 067 part 1 and part 2). See [Implementation notes (part 1)](#implementation-notes-part-1) and [Implementation notes (part 2)](#implementation-notes-part-2).
 
+**Index**: UI consistency: coordinates, resources and shared formats
+
 ## Summary
 
 The game shell (057) made every screen a panel over the world map, but the content of the panels still shows the same things in many different ways:

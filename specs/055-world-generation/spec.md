@@ -2,6 +2,8 @@
 
 **Status**: Implemented (2026-11-28).
 
+**Index**: World generation: a warmed continent
+
 ## Summary
 
 Replace today's 100 × 100 grid, whose three cell types (forest, ruins, lake) are only a by-product of two noise maps, with a **generated 400 × 400 continent** that looks like real land after decades of global warming: **mountains, hills, rivers, lakes, the last forests, swamps, deserts, scorched plains, drowned coasts and the ruins of our own era** (megacities, highways, dams, data centre fields).

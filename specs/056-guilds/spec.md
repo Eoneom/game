@@ -2,6 +2,8 @@
 
 **Status**: Implemented. See [Implementation notes](#implementation-notes), [Follow-ups](#follow-ups) and the [Evidence index](#evidence-index).
 
+**Index**: Guilds (professions)
+
 ## Summary
 
 A **Guild** is a **profession** a player chooses: what they are good at, beside the **Alliance** ([`033`](../033-alliances/spec.md)), which stays the team they play with. There are **eight guilds**, four economic and four military:

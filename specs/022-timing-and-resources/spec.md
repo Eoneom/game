@@ -2,6 +2,8 @@
 
 **Status**: As implemented on `main` (brownfield).
 
+**Index**: Timing & resources
+
 ## Summary
 
 Global **timing harmonization** for cities and outposts: one ruleset per location (no empire-size multiplier). **Passive gather** stays on a fixed **5s real-time** pulse; pacing is tuned through **pricing tables** ([`014`](../014-requirements-pricing/spec.md)) and, only where unlocks fight pacing, **requirements** ([`014`](../014-requirements-pricing/spec.md)). Resource accrual and caps remain as in [`015`](../015-resources-model/spec.md). Building upgrades and queues are unchanged in shape ([`007`](../007-buildings-upgrade-queue/spec.md)); city gather jobs unchanged ([`006`](../006-city-lifecycle-gathering/spec.md)).

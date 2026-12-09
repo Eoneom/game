@@ -1,7 +1,9 @@
 # Slice 073 — Architecture hexagonale
 
-**Status**: Pushes 1–2 implemented on `main` (slice 073: §2, §3, §4, §6 and the `core`, `content`, `web` and `adapter` rules of §7); push 3 planned.
 **Status**: Implemented on `main` (slice 073).
+
+**Index**: Architecture hexagonale: handlers through app queries, read models in core, feature ports into app, Factory in app with a composition root, layer lint rules in CI
+
 ## Summary
 
 The server is laid out in four layers: `core/` (domain), `app/` (commands, queries, ports, services), `adapter/` (infrastructure behind the ports) and `web/` (HTTP and WebSocket). An audit of every import outside the specs (2026-12-05, commit `c6d48992`) shows the domain is clean, but four boundaries leak:

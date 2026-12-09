@@ -2,6 +2,8 @@
 
 **Status**: As implemented on `main`. Merges former slice **020** (system-player observability) and the **admin fight simulator** subsection from **024**.
 
+**Index**: Admin operator tools
+
 Shared gate: `ADMIN_PLAYER_NAMES` env + `adminMiddleware` on HTTP; allowlisted session on `/admin/observability/ws`.
 
 ## System player observability

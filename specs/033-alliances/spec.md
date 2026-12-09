@@ -2,6 +2,8 @@
 
 **Status**: Implemented on `main` (slice 033): alliance domain (`core/alliance/`), roles and permission matrix, invitations (7 days) and applications, 24 h leave cooldown (`player.alliance_left_at`), `/alliance` HTTP API and `alliance:*` events, `alliance` chat channel, `reinforce` movement with owner-only recall and automatic return, reinforcements in city defense (per-owner Arsenal modifiers, `reinforcement` report perspective), `reinforcement` report type, `GET /troop/reinforcement` and `/troop/reinforcement/abroad`, web Alliance page, chat tab, « Renforcer », stationed / abroad reinforcements, `[TAG]` labels, migration `00015_alliances`.
 
+**Index**: Alliances
+
 ## Summary
 
 An **Alliance** groups several human players of the **same faction**. It has:

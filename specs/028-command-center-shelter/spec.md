@@ -2,6 +2,8 @@
 
 **Status**: Implemented on `main` (slice 028): `command_center` and `underground_shelter` buildings, player-wide movement cap (`GET /troop/movement/capacity`), per-city recruitment queue, sheltered loot, system AI movement budget, migration `00011_command_center_shelter`.
 
+**Index**: Command center and underground shelter
+
 ## Summary
 
 Two new city buildings ([`007`](../007-buildings-upgrade-queue/spec.md)):

@@ -2,6 +2,8 @@
 
 **Status**: Implemented on `main` (slice 065): migration `00041_territory` (`claimed_since` on cities and outposts, `territory_cell`, `report_territory_passage`, `report_rebase`; the alpha's cities and permanent outposts claim their land in the migration itself), the `TerritoryPort` behind every settlement change, the building ban at creation, arrival, « Rendre permanent » and settle, passage alerts (`territory.passage` jobs, report, radio), `GET /world/territory`, `territory` on `/world/cells`, `crosses_foreign_territory` on the estimate, `POST /admin/territory/rebuild`, the AI's `claimed_by_other`, `territory_peak` / `landholder`, and the web « Territoires » layer. See [Implementation notes](#implementation-notes).
 
+**Index**: Territory: land claimed around cities and outposts
+
 ## Summary
 
 Today a settlement holds exactly one cell: anyone may set up a camp or found a city right next to another player's city. This slice gives every player a **territory** (« Territoire »): the cells around their cities and permanent outposts.

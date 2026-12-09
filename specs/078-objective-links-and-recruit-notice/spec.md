@@ -2,6 +2,8 @@
 
 **Status**: Implemented on `main` (slice 078).
 
+**Index**: Liens d'objectifs et notification de recrutement: buildings and technologies named by an objective open their detail; one message when a recruitment or fortification batch is done
+
 ## Summary
 
 Two small frictions reported by the owner.

@@ -2,6 +2,8 @@
 
 **Status**: As implemented on `main` (brownfield).
 
+**Index**: Buildings & upgrade queue
+
 ## Summary
 
 Each city owns one row per `BuildingCode`. On bootstrap (`BuildingService.init`), `mushroom_farm`, `recycling_plant`, and `solar_panel` start at **level 1**; all other codes start at **level 0**. Players **upgrade** buildings (resource cost + duration), with at most one active pg-boss finish job per city and a **queued** list of pending upgrades. Upgrades affect earnings, energy, and warehouse capacity via `BuildingService`. Pricing uses `PricingService.getBuildingLevelCost` (architecture technology reduces duration). Completion runs `finishBuildingUpgrade` and emits `building:upgrade-finished`.

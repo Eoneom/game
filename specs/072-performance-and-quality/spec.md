@@ -2,6 +2,8 @@
 
 **Status**: Implemented on `main` (slice 072, pushes 1–4).
 
+**Index**: Performance et qualité: lighter gather pulse, job retention, indexes, logs, web code splitting, typecheck, lint and knip in CI
+
 ## Summary
 
 The live alpha runs comfortably today. But a code and production review (2026-12-05) found costs that grow with every player, and checks that exist only by hand. This slice removes them without changing gameplay:

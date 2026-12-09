@@ -2,6 +2,8 @@
 
 **Status**: Implemented. See [Implementation notes](#implementation-notes) and [Resolved assumptions](#resolved-assumptions).
 
+**Index**: Bug reports from players
+
 ## Summary
 
 The alpha is online. Players need a quick way to say « something is wrong » without leaving the game, and the operator needs to read, sort and answer those reports in one place.

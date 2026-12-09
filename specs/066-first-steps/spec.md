@@ -2,6 +2,8 @@
 
 **Status**: Implemented on `main` (slice 066): migration `00038_first_steps` (tutorial columns on `player`, `player_dock_entry`, every existing player `preexisting`), the boot backfill `ensureDockBackfill()` after the objective backfill, `GET /player/onboarding` with the dock reveal evaluated and stored, `POST /player/onboarding/seen` and `/tutorial`, the dock in three groups with the « Nouveau » plate and reveal radio, the HUD player menu, and the six-bubble tutorial. See [Implementation notes](#implementation-notes).
 
+**Index**: First steps: a short tutorial and a dock that grows with the colony
+
 ## Summary
 
 A new player lands on the world map with the city dashboard open, a HUD full of counters and a dock of fifteen icons, most of which lead to screens that are empty or useless on day one (Défense before the Enceinte can be built, Bourse without a trading post, Classements before anything happened). The Guide of [`052`](../052-quests-and-achievements/spec.md) tells them *what to do next*, but nothing tells them *where things are*.

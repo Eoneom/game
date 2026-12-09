@@ -2,6 +2,8 @@
 
 **Status**: Implemented on `main` (slice 027): 7 Arsenal / Économie technologies with plasma-priced Arsenal, combat modifiers snapshotted per battle, propulsion in movement durations, production and city warehouse bonuses, system AI research order, simulator inputs, branch-grouped web list. Artwork uses placeholders (see [Follow-ups](#follow-ups)).
 
+**Index**: Military and economy technologies
+
 ## Summary
 
 Extend the technology tree ([`008`](../008-technology-research/spec.md)) from 5 to **12** technologies, grouped in branches:

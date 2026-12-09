@@ -2,6 +2,8 @@
 
 **Status**: As implemented on `main` (brownfield).
 
+**Index**: Web shell & routing
+
 ## Summary
 
 The web SPA uses **TanStack Router** (file-based routes under `apps/web/src/routes/`). Unauthenticated users see login/signup (`AuthUnauthenticated`). Authenticated users with at least one city get the **app shell** (reworked by [`041`](../041-app-shell-navigation/spec.md)): skip link « Aller au contenu », header (56 px, compact resources + resource panel), left navigation column (256 px, location entries with their activity lines, then empire entries), main workspace `main#workspace` with the `Outlet`, location column (224 px), collapsible chat panel ([`032`](../032-messaging/spec.md)), FX layer, and toast notifications. There is no activity strip since 041.

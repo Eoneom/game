@@ -2,6 +2,8 @@
 
 **Status**: Implemented. Site content (§2–§4) shipped with [`049`](../049-exploration-sites-events/spec.md), relics and chains (§5–§6) with [`050`](../050-relics/spec.md), story quests (§7) and story world events (§8) with [`053`](../053-world-events/spec.md). See [Implementation notes — site content](#implementation-notes--site-content), [Implementation notes — relics and chains](#implementation-notes--relics-and-chains) and [Implementation notes — story quests and story events](#implementation-notes--story-quests-and-story-events).
 
+**Index**: Lore and story content
+
 ## Summary
 
 The authored content that the exploration engine ([`049`](../049-exploration-sites-events/spec.md)) and the relic engine ([`050`](../050-relics/spec.md)) play. Size: **medium**, as decided in [`docs/richness-decisions.md`](../../docs/richness-decisions.md) (« Content for the first release »):

@@ -2,6 +2,8 @@
 
 **Status**: Implemented on `main` (Liturgie des cendres / Harrow / Cinder I).
 
+**Index**: Lawless human system faction
+
 ## Summary
 
 Add a third faction: **human**, **non-playable**, **system-controlled only** (one AI empire at launch). Flavor: humans who reject Confederation law — horror tone in art and naming; **mechanics** still obey domain rules (requirements, outpost limits, no loop-owned commands, etc.). Cross-faction PvP vs humans from day one, same as vs Singularity (Alpha).

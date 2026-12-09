@@ -2,6 +2,8 @@
 
 **Status**: Implemented. See [Implementation notes](#implementation-notes).
 
+**Index**: Journal discovery: the mystery piece by piece
+
 ## Summary
 
 The Journal of [`049`](../049-exploration-sites-events/spec.md) shows the whole shape of the story from the first visit: the dock entry exists with zero fragments, every arc is listed (locked ones as « ??? »), each arc shows its total (« 3 / 7 ») and its missing slots (« Fragment manquant »). The player knows how many stories exist and how long each is before finding anything.

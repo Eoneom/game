@@ -104,6 +104,5 @@ Migrations live in `apps/server/src/adapter/database/migrations/`, as `000NN_nam
 - **Shipping**: use the `ship-slice` skill.
 - **After implementing**, update:
   - the spec's status line and its « Implementation notes » (with deviations);
-  - its row in `specs/README.md`;
-  - the « Updates to other specs » it lists;
-  - the vocabulary in `CONTEXT.md`.
+  - the vocabulary in `CONTEXT.md`;
+  - then run `yarn specs:index`: it regenerates the README table and the « Later slices » blocks in the specs that « Updates to other specs » names. Never edit those generated parts or append sections to other specs by hand; `yarn specs:check` fails when they are stale.

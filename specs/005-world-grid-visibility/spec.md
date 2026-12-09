@@ -2,6 +2,8 @@
 
 **Status**: As implemented on `main` (brownfield).
 
+**Index**: World grid & visibility
+
 ## Summary
 
 The world is a fixed `100×100` integer grid of cells generated once at server startup (Perlin-based resource and solar coefficients). Players see a bounded viewport of cells via HTTP. **Terrain type** is always returned for every cell in the viewport. **Resource and solar coefficients** are returned only for cells the requesting player has **explored** (`explored_cell_ids`). The same response includes **all players’ cities and outposts** in the viewport (with owner `player_id` and `faction_code`) so the map shows a populated world. Distance for movement uses Manhattan distance scaled by `10000`.

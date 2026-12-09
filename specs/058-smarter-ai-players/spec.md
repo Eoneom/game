@@ -2,6 +2,8 @@
 
 **Status**: Implemented (2026-11-29). See [Implementation notes](#implementation-notes) for the choices made where the spec left room or met the game rules.
 
+**Index**: Smarter AI players: goals, expansion, economy and war
+
 ## Summary
 
 The system players of [`016`](../016-system-controlled-players/spec.md) (Alpha) and [`025`](../025-lawless-human-faction/spec.md) (Harrow) follow fixed priority lists. In the live game after the 055 world reset, both had **1 city, 20 outposts and only scouts** after a day of play:

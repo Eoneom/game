@@ -2,6 +2,8 @@
 
 **Status**: Implemented on `main` (slice 071). See [Implementation notes](#implementation-notes).
 
+**Index**: Nuages mobiles: storms and mists drift along a track, with their effects following the cloud
+
 ## Summary
 
 Today a « Tempête radioactive » or a « Brume » ([`053`](../053-world-events/spec.md)) is a patch of the map that stays in place from start to end. The organic outline (053, « Region outline ») made it look like a cloud. The owner wants it to **behave** like one: it should move.

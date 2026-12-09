@@ -2,6 +2,8 @@
 
 **Status**: Implemented on `main` (slice 026): optional plasma in pricing tables, plasma debit / refund, 25 % plasma loot, plasma in web costs. No content was plasma-priced in this slice; the Arsenal technologies of [`027`](../027-military-economy-technologies/spec.md) are the first plasma consumer.
 
+**Index**: Plasma economy
+
 ## Summary
 
 Turn **plasma** into a spendable resource. Today the **central inductor** produces plasma into each city's resource stock (unlimited storage, [`015`](../015-resources-model/spec.md)), but every price returns `plasma: 0` ([`014`](../014-requirements-pricing/spec.md)), so it only accumulates.

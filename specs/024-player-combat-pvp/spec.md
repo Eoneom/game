@@ -2,6 +2,8 @@
 
 **Status**: Implemented on `main` (slice 024): `attack` movement, five-round combat jobs, battle reports, web attack flow, system AI attacks.
 
+**Index**: Player combat (PvP)
+
 ## Summary
 
 Players launch **`attack`** troop movements ([`010`](../010-troop-movement-combat/spec.md)) against **enemy** map locations: **field stacks** (troops on a cell), **cities** ([`006`](../006-city-lifecycle-gathering/spec.md)), and **outposts** ([`011`](../011-outposts/spec.md)). When the movement **arrives**, the server **starts one battle** (single trigger). Before round **1**, each side locks a **combat strategy** that sets **per-round attack and life multipliers** for each of **four** `combat_troop_class` values (`legionnaire`, `interceptor`, `war_machine`, `disruptor` — one per faction combat `TroopCode`). The battle then **resolves in exactly five simultaneous combat rounds** using **attack pools** vs **life pools**, optional **composition exposure**, **role-aware target priority**, and **whole-unit casualties**. Outcomes can **loot** resources (requires surviving **carriers**), **destroy** outposts or stacks, and **occupy** locations (requires surviving **combat** troops). New **faction-exclusive combat `TroopCode`s** (same pattern as `explorer` / `seeker` in [`004`](../004-faction-domain/spec.md) + [`009`](../009-troops-stationary/spec.md)) each have **unique wire codes, French display names, and troop artwork**. **Defenders** are **auto-only**. **System-controlled** singularity players ([`016`](../016-system-controlled-players/spec.md)) recruit and fight with their faction’s combat codes. Battles emit **`battle`** reports with **per-round summaries** ([`012`](../012-communication-reports/spec.md)).

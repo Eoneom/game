@@ -2,6 +2,8 @@
 
 **Status**: Implemented on `main` (slice 035): water resource, Purificateur d'eau and Comptoir d'échange (part 1, migration `00017_water`); faction order book with escrow of resources and carriers, price-time matching under a per-market lock, `exchange` convoys outside the movement cap, cancel and hourly expiry, city-capture cancellation, `trade` reports, `exchange:filled` / throttled `exchange:book-updated`, the « Bourse » page (part 2, migration `00018_exchange`).
 
+**Index**: Faction exchange and water
+
 ## Summary
 
 Add a **currency**, **water** (*eau pure*), and a per-faction **order book** (*bourse de faction*) where players buy and sell plastic, mushroom and plasma for water.

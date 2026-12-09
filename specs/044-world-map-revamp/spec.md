@@ -2,6 +2,8 @@
 
 **Status**: Implemented on `main` (slice 044): `movement.started_at` (migration `00023_movement_started_at`) and `departure_at` on `GET /troop/movement` (and `/:movement_id`); incoming attacks expose `origin` / `departure_at` from Détection 2; new `GET /world/terrain`, `/world/exploration`, `/world/markers` (server-side relation and size), `/world/targets`, `/world/intel` with `building.sumLevelsByCityIds`, `report.listLatestSpyIntel` and `IntelService.estimateStrength`; `Set` lookup in `/world/cells`. Web: full-workspace Konva map (5 single-shape layers, math hit tests, rAF-throttled panning), 6 zoom levels, minimap, « Aller à » / « Mes emplacements », URL `?x&y&zoom&layers` on city and outpost routes, relation markers with HTML hover card and legend, movement arrows and Détection-gated incoming attacks, cell menu gated like the server opening the 045 send wizard in the drawer, « Bonus de terrain » and « Cibles et menaces » overlays; the cell cache, fetch scheduler and `/world/cells` paging are gone. See [Implementation notes](#implementation-notes).
 
+**Index**: World map revamp
+
 ## Summary
 
 The world map today is a 7 × 7 window (`CITY_MAP_INITIAL_HALF_EXTENT` 3, zoom capped at 19 × 19 by the server's `MAX_VIEWPORT_SIDE` 20) squeezed into the left part of `LayoutPage`, with three-colour markers, no movements and a side panel that embeds the whole movement form. The player finds it "not useful". This slice rebuilds it around the six map features of [`docs/ui-revamp-decisions.md`](../../docs/ui-revamp-decisions.md) (« Map »):

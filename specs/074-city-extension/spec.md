@@ -2,6 +2,8 @@
 
 **Status**: Implemented on `main` (slice 074).
 
+**Index**: Agrandissement de la ville: base building level cap 150, a structural construction outside the cap adds +50 per level (cost ×3 per level, max level 6)
+
 ## Summary
 
 Every city has a fixed building level cap of 100 (`MAIN_CITY_CELL_BUILDING_COUNT`, slice [006](../006-city-lifecycle-gathering/spec.md)). The Enceinte and the Surélévation levels sit outside it.

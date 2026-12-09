@@ -2,6 +2,8 @@
 
 **Status**: Implemented on `main` (slice 075).
 
+**Index**: Rapports lisibles: unread reports first everywhere, an outcome word in the list, a one-sentence headline then key facts then details for every report type
+
 ## Summary
 
 The owner asked for two things: every way into the reports should show the unread ones first, and a report's detail should make plain what happened.

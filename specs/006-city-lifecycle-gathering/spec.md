@@ -2,6 +2,8 @@
 
 **Status**: As implemented on `main` (brownfield).
 
+**Index**: City lifecycle & gathering
+
 ## Summary
 
 Players own **cities** anchored to world cells. Signup creates the first city; additional cities are founded via **settle** (settler troop on an explored cell). **Passive gathering** accrues plastic/mushroom/plasma/water (water since slice [`035`](../035-faction-exchange/spec.md), from the `water_purifier`) into per-cell resource stock on a recurring pg-boss job, capped by warehouse capacity. Successful gather emits `city:resources-gathered` on the app event bus (WebSocket fan-out in [`017`](../017-realtime-websocket/spec.md)).

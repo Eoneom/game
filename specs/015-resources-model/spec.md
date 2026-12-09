@@ -2,6 +2,8 @@
 
 **Status**: As implemented on `main` (brownfield).
 
+**Index**: Resources model
+
 ## Summary
 
 In-game **resources** are plastic, mushroom, plasma and, since slice [`035`](../035-faction-exchange/spec.md), **water** (`shared/resource`). Each world cell can hold a **resource stock** (amounts + last gather timestamps). Cities and outposts gather passively into stock subject to **warehouse capacity** (buildings for cities, logistics for outposts). `ResourcesService` centralizes gather math, capping, affordability checks, and initial stock rolls.

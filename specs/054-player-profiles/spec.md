@@ -2,6 +2,8 @@
 
 **Status**: Implemented on `main` (slice 054): migration `00025_player_profiles` (`player.created_at` backfilled from the earliest trace, `player_battle_record`, generic `data_backfill`, and the `battle.movement_id` foreign key dropped so battle rows survive their outcome), `recordBattleStats` in the outcome transaction (pure `battleRecordDeltas`), the resumable boot backfill job `player.battle-record.backfill`, `BattleRecordPort` and an empty `PlayerAchievementPort` until 052, `GET /player/:player_id/profile`, alliance `members`, `spy_owner.id`, targets `owner_player_id`, and the web profile page with « Mon profil » and profile links on every listed surface. See [Implementation notes](#implementation-notes).
 
+**Index**: Player profiles
+
 ## Summary
 
 Every Player gets a **public profile page** (FR *profil*) that any signed-in player can open by clicking a name anywhere in the game. Decisions: [`docs/richness-decisions.md`](../../docs/richness-decisions.md) (« Player profiles »).

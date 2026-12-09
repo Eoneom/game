@@ -2,6 +2,8 @@
 
 **Status**: Implemented on `main` (slice 045): `movement.is_return` (migration `00022_movement_return`) and server-side `kind`; `GET /troop/movement` entries carry `kind`, `battle_id`, `troops` (arrived attacks in battle listed); `GET /troop/movement/:id` carries `kind` and `combat_strategy`; `POST /troop/movement` returns `movement_id`; estimate `modifiers`; `GET /city` coordinates; api-client `WORLD_SIZE` / `MovementKind`. Web: tabbed movements page « Sortants / Entrants / Retours / Convois » with the cap meter, shared ticker, URL sorting and empty states; enriched `MovementDetails` and new `IncomingMovementDetails`; the 3-step `MovementSendWizard` at `…/world/movement/send` with a pluggable state store (URL on the route, local state for the 044 drawer); arrival-time bug fixed. See [Implementation notes](#implementation-notes).
 
+**Index**: Movements revamp
+
 ## Summary
 
 The movements page (`/city/$cityId/world/movement`, `/outpost/$outpostId/world/movement`) stacks three unrelated blocks on one screen: an always-open « Nouveau déplacement » form, the « Attaques entrantes » cards and the « Déplacements en cours » cards. Returns, exchange convoys and outgoing orders are mixed in one list, and the form auto-switches the action under the player's feet when the selected troops change.

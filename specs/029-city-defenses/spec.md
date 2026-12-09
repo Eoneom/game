@@ -2,6 +2,8 @@
 
 **Status**: Implemented on `main` (slice 029): `city_wall` (Enceinte), `core/defense/` (5 defense types), per-city fortification queue (`defense.build.progress`), `fortification` technology, defenses in the combat engine, `siege_assault` strategy, system AI defense policy, simulator inputs, web **Défense** tab, migration `00012_city_defenses`.
 
+**Index**: City defenses
+
 ## Summary
 
 Add **defenses**: fixed structures built **in quantity** inside a city, on a layer **separate from buildings**. They join the defender side of every battle on the city's cell ([`024`](../024-player-combat-pvp/spec.md)), are lost like units, and must be **rebuilt**.

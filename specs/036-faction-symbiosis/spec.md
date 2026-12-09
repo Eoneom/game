@@ -2,6 +2,8 @@
 
 **Status**: Implemented on `main` (slice 036): playable faction `the_symbiosis` with nine roster codes, +10 % mushroom / −10 % plastic production modifier, faction-gated defenses `mycelium_wall` (regrowth) and `spore_cloud` (attack reduction, 40 % combined cap), human targeting for the Ash Liturgy AI, signup faction cards, migration `00019_symbiosis`. Artwork uses placeholders (see [Follow-ups](#follow-ups)).
 
+**Index**: Playable faction: La Symbiose
+
 ## Summary
 
 Add a second **playable** faction, **La Symbiose** (`the_symbiosis`): a human colony fused with the mycelium that grows through the ruins. It plays as a **mass army** (cheaper, faster to produce, individually weaker units). It is strong on mushrooms and weak on plastic, and has **two faction-exclusive defenses**.

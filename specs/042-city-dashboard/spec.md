@@ -2,6 +2,8 @@
 
 **Status**: Implemented on `main` (slice 042): the city home `/city/$cityId/base/` is a dashboard of cards — incoming-attack alert, « Production et entrepôts » (opens the header resource panel), « Énergie », the four queue cards (Construction, Recherche player-wide, Recrutement, Fortification), « Défense », « Bourse » and a full-width « Mouvements » card classified by the movement `kind` of [`045`](../045-movements-revamp/spec.md) —, each with its own query, loading / error / retry state, WebSocket refresh and a 3 s refetch fallback after a countdown ends; 3 columns from a 1152 px workspace (container query), 2 below. The outpost home `/outpost/$outpostId` is the reduced dashboard (alert, stocks, status, garrison, movements). No aggregate endpoint. See [Implementation notes](#implementation-notes).
 
+**Index**: City dashboard
+
 ## Summary
 
 Turn the city home page `/city/$cityId/base/` into a **dashboard**: one screen that answers "what is my city doing, what needs me, what threatens it" without opening five pages.

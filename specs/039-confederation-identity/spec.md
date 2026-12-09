@@ -2,6 +2,8 @@
 
 **Status**: Implemented on `main` (slice 039): Confederation logistics bonus (carriers × 1.10 in transport checks, loot and exchange carrier sizing; movements without combat units × 1.05 speed, snapshotted at creation), faction-gated defenses `railgun` (doubled against sieges) and `holo_decoy` (absorb up to 30 % of the loss budget in rounds 1–2), report lines, signup copy, migration `00021_confederation_identity`. Artwork uses placeholders (see [Follow-ups](#follow-ups)).
 
+**Index**: Confederation identity: defenses and logistics bonus
+
 ## Summary
 
 Bring **La Confédération** to parity with the two new playable factions, La Symbiose ([`036`](../036-faction-symbiosis/spec.md)) and L'Ordre du Bastion ([`037`](../037-faction-bastion-order/spec.md)). It gets:

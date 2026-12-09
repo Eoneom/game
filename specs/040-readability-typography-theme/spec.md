@@ -2,6 +2,8 @@
 
 **Status**: Implemented on `main` (slice 040): semantic type tokens replace Tailwind's default size scale (`--text-*: initial`), every size class of `apps/web/src` migrated (no size below 12 px left, map labels 12 / 14), flat surfaces replace scanlines and textures behind text, ambient embers removed, palette `ink` / `label` / `muted` / `edge`, global `:focus-visible` outline, and the `typography-guard` / `palette-contrast` vitest guards. See [Implementation notes](#implementation-notes).
 
+**Index**: Readability: typography and theme
+
 ## Summary
 
 The player finds the web client hard to read on a 27" screen. The text is small (most content is 14 px `text-sm` or 12 px `text-xs`, some labels go down to 9.6 px), the panels sit on metal / rust textures with a scanline overlay drawn **over** the workspace, and amber, label and dim text look almost the same, so there is no clear hierarchy.

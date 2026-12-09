@@ -2,6 +2,8 @@
 
 **Status**: As implemented on `main` (brownfield). PvP evidence updated after slice [`024`](../024-player-combat-pvp/spec.md) (O005).
 
+**Index**: Troops (stationary)
+
 ## Summary
 
 **Troop stacks** (`TroopEntity`) sit on a `cell_id`, belong to a `player_id`, have a `TroopCode` and `count`, and may reference an active `movement_id`. Players **recruit** (batched job `troop.recruit.progress`), **cancel** recruitment, and **list/get** troops by city or outpost. Faction determines which troop codes exist at bootstrap (`TroopService.codesForFaction`). Movement creation is [`010`](../010-troop-movement-combat/spec.md). **Recruit** gates and costs use [`014`](../014-requirements-pricing/spec.md) (`TroopRequirement`, `PricingService.getTroopCost`); **combat** `TroopCode`s (four per faction, one per `CombatTroopClass`; see [Combat roles](#combat-roles), [`024`](../024-player-combat-pvp/spec.md) and [`025`](../025-lawless-human-faction/spec.md)) include `life_capacity`, `combat_troop_class`, `troop_faction`, per-code recruit rows, and web art on `main`.

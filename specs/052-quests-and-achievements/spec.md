@@ -2,6 +2,8 @@
 
 **Status**: Implemented on `main` (slice 052): migration `00026_objectives` (`player_counter`, `player_objective`, `player_achievement`, `player.title_code`), `Factory.afterCommit` and the `ObjectiveRecorder` wired into every shipped counter source (048 collect included, battle counts through `notify` after 054's `recordBattleStats`), the idempotent evaluation (after commit, on `GET /objective`, backfill, admin), the 23-step Guide, the 24 achievements and titles, daily / weekly tasks with the daily reroll, the story quest contract with `src/content/` and `#content/*`, claims, the boot backfill after 054's, the admin routes and page, and the web panel (« Objectifs » entry, `/objectives`, dashboard strip, toasts). Slice 049, 050, 051 and 053 hooks are ports with empty defaults. See [Implementation notes](#implementation-notes).
 
+**Index**: Quests and achievements
+
 ## Summary
 
 An **objective engine** driven by game facts, and the « Objectifs » panel that shows it. Four kinds of objectives share one engine, one claim flow and one panel:

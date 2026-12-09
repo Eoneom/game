@@ -2,6 +2,8 @@
 
 **Status**: Implemented on `main`.
 
+**Index**: App shell and navigation
+
 ## Summary
 
 Rework the authenticated shell ([`019`](../019-web-shell-routing/spec.md)) for a 1920 × 1080 screen, with the type scale and flat surfaces of [`040`](../040-readability-typography-theme/spec.md):

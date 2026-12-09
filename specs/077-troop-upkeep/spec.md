@@ -2,6 +2,8 @@
 
 **Status**: Implemented on `main` (slice 077): migration `00046_troop_upkeep` (`player_upkeep`, level-0 `refectory` and `rationing` / `field_rations` rows, `report_upkeep`), the boot step `troop_upkeep_letter`, the `troop.upkeep` job (charged after 72 real hours of display only), Shortage and Desertion, « Démobiliser », the Réfectoire, Rationnement and Vivres de campagne, the HUD, production, troop page and report UI, and the AI rules of §6. See [Implementation notes](#implementation-notes).
 
+**Index**: Entretien des troupes: units eat mushroom (1 % of their value per game hour) paid by the cities; shortage, then slow desertion; Réfectoire, Rationnement and Vivres de campagne reduce it; « Démobiliser »
+
 ## Summary
 
 Today a unit costs plastic and mushroom once, at recruitment, and nothing afterwards. Army size is bounded only by the recruitment queue and by how long a Player is willing to wait.

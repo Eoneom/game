@@ -27,6 +27,8 @@ description: Write or revise an eoneom feature spec (specs/NNN-name/spec.md) in 
 
 **Status**: Planned.
 
+**Index**: <Titre>: <one line on what it does, the « Topic » of its row in `specs/README.md`>
+
 ## Summary
 Why (the problem, with evidence), then what changes, as a short numbered list.
 
@@ -61,10 +63,15 @@ Why (the problem, with evidence), then what changes, as a short numbered list.
 
 Drop sections that don't apply. Add « AI and system players », « Reports, events and radio » or « Objectives » when they apply.
 
+**« Updates to other specs » rows.** The first cell names the specs, as links: `[006](../006-city-lifecycle-gathering/spec.md)`, several joined by « / » or « , ». A file outside `specs/` is written as code (`` `CONTEXT.md` ``). The « Change » cell is one line; `yarn specs:index` copies it into the specs it names.
+
 ## After writing
 
-- **README.** Add the row to `specs/README.md`, status « Planned ».
-- **Commit.** Commit only the spec files, with pathspecs, so other work in progress stays out: `git commit -m "docs(specs): plan NNN <topic> — <one line>" -- <paths>`. Then push. Specs don't trigger a deploy.
+- **Index.** Run `yarn specs:index`, then `yarn specs:check`. Never edit the generated parts by hand:
+  - the README row (table of `specs/README.md`) comes from the spec's number, Index line and Status line;
+  - each spec named in « Updates to other specs » gets a line in its generated « Later slices » block, with the slice's status while it is not implemented.
+- **Conflicts.** The generated parts sit between `<!-- specs-index:… -->` markers. A merge conflict inside them is resolved by taking either side, then rerunning `yarn specs:index`.
+- **Commit.** Commit only the spec files and the files `yarn specs:index` changed, with pathspecs, so other work in progress stays out: `git commit -m "docs(specs): plan NNN <topic> — <one line>" -- <paths>`. Then push. Specs don't trigger a deploy.
 - **Summary for the owner,** in French:
   - the mechanics;
   - what players will see;

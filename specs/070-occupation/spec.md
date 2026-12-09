@@ -2,6 +2,8 @@
 
 **Status**: Implemented on `main` (slice 070): migration `00043_occupation` (`occupation`, militia and répit columns on `city` / `outpost`, `movement.attack_mode`, `revolt` / `liberation` battle contexts, `report_occupation`, `report_occupation_sabotage`, `cities_captured` renamed `occupations`) and the boot step `ensureMilitiaFull`; the militia in every settlement battle; « Piller » / « Occuper »; occupations with tribute, resistance, sabotage, revolts and liberations; the répit; the AI policy of §8; the reports, events and radio of §9; the HTTP routes of §10; and the web UI of §11. The c271f4f2 capture roster code is gone (migration `00040` stays). See [Implementation notes](#implementation-notes).
 
+**Index**: Occupation, milice et révolte: settlements are occupied, never taken; tribute, resistance, revolts and a civil militia
+
 ## Summary
 
 Today a won battle on a city or a permanent outpost **takes it**: [`024`](../024-player-combat-pvp/spec.md)'s outcomes matrix transfers ownership, destroys every defender unit still standing, deletes the defenses and the queues. A player whose only city falls loses access to the game. That happened on the live alpha on 2026-12-03: a city defended only by workers and scouts fell in one round to ten combat units. Its 146 non-combat units were destroyed, and the owner was left with no city at all. The admin had to give the city back by hand.

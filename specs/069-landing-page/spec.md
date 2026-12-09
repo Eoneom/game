@@ -2,6 +2,8 @@
 
 **Status**: Implemented (2026-12-03).
 
+**Index**: Landing page for logged-out visitors
+
 ## Summary
 
 A logged-out visitor used to land straight on the login form. They now see a **landing page** (« page d'accueil ») that presents the game from what it does today and invites them to join the open alpha. Its buttons open the existing signup and login forms of the same screen, and each form has a link back to the landing page. Web only: no server, API or database change.

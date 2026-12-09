@@ -2,6 +2,8 @@
 
 **Status**: As implemented on `main` (brownfield). Merges former slices **002** (session auth) and **003** (signup/bootstrap).
 
+**Index**: Human player (session & signup)
+
 **Related**: [`001`](../001-health-api/spec.md) health routing. **Hardened by [`062`](../062-alpha-hardening/spec.md)**: passwords, hashed expiring sessions, routes under `/api`, WebSocket auth message — see [Slice 062](#slice-062-passwords-and-hardened-sessions); where this page differs, 062 wins. Playable factions: [`004`](../004-faction-domain/spec.md).
 
 ## Session authentication

@@ -2,6 +2,8 @@
 
 **Status**: Implemented on `main` (slice 068): migration `00042_movement_control` (leg anchor and interception target on `movement`, `battle.context` / `battle.post_id` with the partial unique index, `report_interception`, `report_territory_post`) and the boot step `ensureFieldPosts`; `MovementTimeline`; « Halte », « Modifier », « Intercepter », « Embuscade », « Reprendre »; field encounters (`field.encounter` jobs) with delays, loot and wreckage; stationing alerts; `controls` / `current` / `paused_until` on reads; the AI policy of §12.1; achievement `ambusher`; and the web panels, wizard modes and map markers of §15. See [Implementation notes](#implementation-notes).
 
+**Index**: Halte, redirection et interception: stopping, redirecting and meeting movements in the field
+
 ## Summary
 
 Today a movement cannot be touched once it has left: no rule stops it, turns it or meets it on the way. Battles only happen at a destination ([`024`](../024-player-combat-pvp/spec.md): « auto-defend only… no manual intercept from other cells »), and the movements page says « No cancel (not a game rule) » ([`045`](../045-movements-revamp/spec.md)). A convoy is safe until it arrives, an army can only be met at its target, and 061's « Convoi perdu » has no battle that could cause it.

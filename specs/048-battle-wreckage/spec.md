@@ -2,6 +2,8 @@
 
 **Status**: Implemented on `main` (slice 048): migration `00024_battle_wreckage` (`cell_wreckage`, `wreckage_knowledge`), wreckage from destroyed units (30 / 15 / 20 %), the winner's automatic haul after loot with delivery per battle kind (captured or held location stock, or the carriers' return trip after a field or temporary-outpost win), the loot fix (no loot on a city or permanent-outpost capture, loot delivered home otherwise), knowledge records from battles, spy successes, explore arrivals and own pickups (`revealWreckage`), the « Récupérer » movement (`collect`, local pickup 300 s), `GET /world/wreckage`, the `WorldEventPort` (no-op until 053) and the web map layer, drawer, cell menu, send wizard and report lines. See [Implementation notes](#implementation-notes).
 
+**Index**: Battle wreckage
+
 ## Summary
 
 Every battle leaves **wreckage** (FR *épaves*): a share of the resource cost of the troops and defenses destroyed in it ([`024`](../024-player-combat-pvp/spec.md), [`029`](../029-city-defenses/spec.md)). Decisions: [`docs/richness-decisions.md`](../../docs/richness-decisions.md) (« Battle wreckage »).

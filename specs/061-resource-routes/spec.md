@@ -2,6 +2,8 @@
 
 **Status**: Implemented. See [Implementation notes](#implementation-notes).
 
+**Index**: Resource routes: recurring transports
+
 ## Summary
 
 Moving resources is manual today: every transport from an outpost to a city, or between cities, is a send-wizard round ([`045`](../045-movements-revamp/spec.md)). This slice adds **resource routes**: the player sets up a route once (origin, destination, carriers, what to carry) and it **leaves on its own**, every X hours or when a condition holds, until paused or deleted.

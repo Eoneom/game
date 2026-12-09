@@ -2,6 +2,8 @@
 
 **Status**: Implemented.
 
+**Index**: Alpha hardening: passwords, sessions, one origin
+
 ## Summary
 
 The game opens as an alpha at https://eoneom.kroustille.com, served from **one origin**: the Node server serves the built web app, the API and the WebSocket on the same host, behind a reverse proxy (HTTPS). This slice is the reduced, launch-blocking part of the security pass [`038`](../038-security-pass/spec.md):

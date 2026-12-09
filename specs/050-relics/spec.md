@@ -2,6 +2,8 @@
 
 **Status**: Implemented on `main` (slice 050, with the six relics and six story chains of [`051`](../051-lore-and-story-content/spec.md) §5–§6): migration `00028_relics`, 18 copies created at boot, rebuild at the Reliquaire, excavation through dig and surfacing sites, data-driven powers (passives with drawbacks, actives on per-power cooldowns, world powers, « ??? » revealed by study, use or trigger, dormant copies), every hook of the effect table, theft on capture, transfers, spy tier ≥ 3, reports, WebSocket events, jobs, admin routes and page, and the web panel, dashboard card, Journal « Reliques » tab, report details and map entry. World events (053) stay behind logged no-op ports. See [Implementation notes](#implementation-notes).
 
+**Index**: Relics
+
 ## Summary
 
 Relics are rare objects with strange powers: prototypes from our own era and from the Collapse years, left behind by the AI and climate projects that led to the Collapse (decision « Relics » of [`docs/richness-decisions.md`](../../docs/richness-decisions.md)). The stories found while exploring ([`049`](../049-exploration-sites-events/spec.md)) explain how to get each one:

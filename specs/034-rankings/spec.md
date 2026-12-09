@@ -2,6 +2,8 @@
 
 **Status**: Implemented on `main` (slice 034): ranking domain (`core/ranking/`: resource value, points, cumulative building / technology cost, competition ranking, alliance and faction averages, military credit split), `player.military_value` credited in `applyBattleOutcomes`, hourly self-rescheduling `ranking.compute` job with 7-day retention, `GET /ranking` and `GET /ranking/me`, web « Classements » page, alliance ranks on the alliance page, public alliance view `/alliance/$allianceId`, migration `00016_rankings`.
 
+**Index**: Rankings
+
 ## Summary
 
 Public **rankings** of human players, alliances and factions, in three categories:

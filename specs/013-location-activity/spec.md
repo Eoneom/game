@@ -2,6 +2,8 @@
 
 **Status**: As implemented on `main` (brownfield).
 
+**Index**: Location activity
+
 ## Summary
 
 Aggregated **activity** for a city or outpost: active building upgrade (with timing), queued upgrade depth, active technology research, active troop recruitment, and in-flight troop movements (count + next arrival). Used by the left navigation column of the web shell ([`041`](../041-app-shell-navigation/spec.md)); the former activity strip (`ui/activity`) is gone.

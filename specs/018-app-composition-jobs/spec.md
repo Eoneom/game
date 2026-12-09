@@ -2,6 +2,8 @@
 
 **Status**: As implemented on `main` (brownfield).
 
+**Index**: App composition & jobs
+
 ## Summary
 
 The server process is composed in `apps/server/src/index.ts`: load env, connect Postgres, migrate, start pg-boss **job queue**, register workers, schedule recurring jobs, generate world (once), ensure system player, launch HTTP+WebSocket. **Factory** is the composition root for repository, logger, lock, event bus, and job queue.

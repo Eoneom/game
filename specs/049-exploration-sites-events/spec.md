@@ -2,6 +2,8 @@
 
 **Status**: Implemented on `main` (slice 049, with the site content of [`051`](../051-lore-and-story-content/spec.md) §2–§4): migration `00027_exploration_sites`, 80 public sites of 8 types spawned at boot and refilled by `world.sites.maintain`, expeditions that wait at their site for a choice (stance, 6 h timeout job `expedition.event-expire`), seeded server-side outcomes with the full effect engine (guardian skirmishes included), 12 % trouvailles, the Journal, `expedition` reports, the WebSocket events, the admin routes and the web map layer, wizard, movement rows, dialog and Journal page. Story chains, relics and story quests are wired with empty content until slices 050 / 051. See [Implementation notes](#implementation-notes).
 
+**Index**: Exploration: sites, events and story chains
+
 ## Summary
 
 Plain exploration is "not really useful" today: an `explore` movement reveals the resource and solar coefficients of **one** cell (`AppService.getExploredCellIds` returns `[cell.id]`), writes an `exploration` report and sends the troops home (`app/command/troop/movement/finish/explore.ts`). This slice turns exploration into the game's **storytelling engine** (decision « Exploration: sites, events, stories » of [`docs/richness-decisions.md`](../../docs/richness-decisions.md)):

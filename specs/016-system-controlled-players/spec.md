@@ -2,6 +2,8 @@
 
 **Status**: As implemented on `main` (brownfield). PvP evidence updated after slice [`024`](../024-player-combat-pvp/spec.md) (O005).
 
+**Index**: System-controlled players
+
 ## Summary
 
 The server maintains **system-controlled** players (non-human opponents) that cannot log in (`player:system-controlled`). On boot, `ensureSystemPlayers` creates registered empires if missing: **Alpha** (`the_technological_singularity`, `Core I`) and **Harrow** (`the_ash_liturgy`, `Cinder I` — see [`025`](../025-lawless-human-faction/spec.md)). A recurring **system player tick** job runs the **goal planner** of slice [`058`](../058-smarter-ai-players/spec.md) for each of them: it reads the empire state, generates goals with their requirement chains, places steps on the queues and commits **up to `SYSTEM_MAX_ACTIONS_PER_TICK` (25)** successful commands per tick through the same commands as humans. The priority lists this slice first described (expansion-first ring, economy-first flip, prepends) are superseded; see [Superseded behaviour](#superseded-behaviour-before-slice-058).

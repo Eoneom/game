@@ -2,6 +2,8 @@
 
 **Status**: Implemented on `main` (slice 032): letters (`core/communication/mail/`, `/communication/mail`), global and faction chat with WS fan-out (`chat:message`), player blocking, abuse reports, in-memory rate limits (HTTP 429), `GET /player/search`, daily `communication.chat.cleanup` job, web Courrier tab (`/inbox/mail`) and chat panel, migration `00014_messaging`.
 
+**Index**: Messaging: mail and chat
+
 ## Summary
 
 Add player-to-player communication next to the existing reports ([`012`](../012-communication-reports/spec.md)):

@@ -2,6 +2,8 @@
 
 **Status**: Implemented on `main` (slice 060): Station de terraformation with repeatable city projects, outpost improvements by `terraform` convoy, effective coefficients from the cell repository (cap 3.5), map mark and hover line, seven overlay bins, exploration and spy report improvements. See [Implementation notes](#implementation-notes).
 
+**Index**: Terraforming: restoring the land under cities and outposts
+
 ## Summary
 
 Since [`055`](../055-world-generation/spec.md), a cell's resource coefficients (plastic, mushroom, water, solar) come from its terrain and never change; they multiply city production ([`006`](../006-city-lifecycle-gathering/spec.md), [`015`](../015-resources-model/spec.md)) and outpost gathering ([`011`](../011-outposts/spec.md)). This slice lets players **restore the land**: raise a cell's coefficients, at a **very high cost paid largely in plasma**.

@@ -2,6 +2,8 @@
 
 **Status**: Implemented on `main` (slice 043): shared `ui/catalogue/` card grid (card, grid with keyboard navigation, pure `catalogueCardState`, badge copy, persisted filters) replaces `ui/list/` in the four catalogues; building families, troop role groups, defense groups with the Enceinte wide card; `LayoutPage` fixed 28 rem details column on `xl`; selection in `?code=`; action block under the details header with requirement links; read-only `/outpost/$outpostId/troop`; list endpoints carry the per-entry cost and requirement (`GET /technology?city_id=`). See [Implementation notes](#implementation-notes).
 
+**Index**: Catalogue card grids
+
 ## Summary
 
 The four catalogues (bâtiments, technologies, unités, défenses) are long lists of big square pictures with only a name and a level. The player has to open each entry to learn what it costs, whether it can be built, and why not. This slice turns each catalogue into a **grouped card grid** that can be scanned at a glance, and keeps the **fixed right details panel** (`LayoutPage`, `apps/web/src/ui/layout/page.tsx`) for the selected entry's details and actions ([`docs/ui-revamp-decisions.md`](../../docs/ui-revamp-decisions.md), « Catalogues »).

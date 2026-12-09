@@ -2,6 +2,8 @@
 
 **Status**: Implemented. See [Implementation notes](#implementation-notes).
 
+**Index**: World events
+
 ## Summary
 
 A **world event scheduler** and four kinds of **world events** that every player lives at the same time:

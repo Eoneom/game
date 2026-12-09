@@ -2,6 +2,8 @@
 
 **Status**: As implemented on `main` (brownfield).
 
+**Index**: Outposts
+
 ## Summary
 
 **Outposts** are player-owned map locations on cells (`OutpostType` temporary vs permanent). Created via movement/base saga; permanent conversion via API. Temporary outposts can be removed when superseded; permanent outposts gather resources on a dedicated job. Warehouse capacity scales with logistics technology via `OutpostService.getWarehousesCapacity`.

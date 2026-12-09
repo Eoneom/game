@@ -2,6 +2,8 @@
 
 **Status**: As implemented on `main` (brownfield). Merges former slices **008** (research) and **023** (research queue).
 
+**Index**: Technology research (incl. queue)
+
 ## Summary
 
 Per-player **technologies** (levels per `TechnologyCode`) are researched from a city’s research lab. Starting research deducts resources, enforces requirements, and schedules `technology.research.finish`. When research is already active, further requests **enqueue** (see [Research queue](#research-queue) below). Cancel in-progress research refunds 50% and advances the queue. Finish increments level and emits `technology:research-finished`.

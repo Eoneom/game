@@ -18,7 +18,9 @@
     "web:test": "yarn workspace @eoneom/web test:ci",
     "knip": "knip",
     "typecheck": "yarn workspace @eoneom/api-client typecheck && yarn workspace @eoneom/server typecheck && yarn workspace @eoneom/web typecheck",
-    "lint": "yarn workspace @eoneom/server lint && yarn workspace @eoneom/web lint"
+    "lint": "yarn workspace @eoneom/server lint && yarn workspace @eoneom/web lint",
+    "specs:index": "node scripts/specs-index.mjs",
+    "specs:check": "node scripts/specs-index.mjs --check"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

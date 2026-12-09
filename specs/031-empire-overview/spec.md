@@ -2,6 +2,8 @@
 
 **Status**: **Draft — not ready for implementation.**
 
+**Index**: Empire overview
+
 > ⚠️ This document is an early draft. Many decisions are still open, and the
 > slice was paused during the brainstorm. It **must be refined** (open questions
 > below answered, scope fixed, API and UI specified) before any planning or

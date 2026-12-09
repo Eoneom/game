@@ -2,6 +2,8 @@
 
 **Status**: Implemented on `main` (slice 030): `espionage` and `detection` technologies (Renseignement branch), `spy` movement action with randomized resolution (`core/intel/`, `sagaFinishSpy`), `spy` / `spy_detected` reports (`report_spy`), `GET /troop/movement/incoming` and WS `movement:incoming`, web incoming-attack badge, « Attaques entrantes » section, « Espionner » action, spy report details, migration `00013_intelligence`.
 
+**Index**: Intelligence: espionage and detection
+
 ## Summary
 
 Add a **Renseignement** technology branch with two technologies and the gameplay they unlock:

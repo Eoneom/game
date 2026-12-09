@@ -2,6 +2,8 @@
 
 **Status**: As implemented on `main` (brownfield). PvP evidence updated after slice [`024`](../024-player-combat-pvp/spec.md) (O005).
 
+**Index**: Troop movement & combat (peaceful)
+
 ## Summary
 
 Players create **movements** between map coordinates with an action (`MovementAction`: `explore`, `base`, `transport`, `attack`, `spy` — slice [`030`](../030-intelligence/spec.md), `reinforce` — slice [`033`](../033-alliances/spec.md), `exchange` — slice [`035`](../035-faction-exchange/spec.md), created by the system only). Troops are deducted from origin cell stacks; a pg-boss job finishes at arrival and runs a **saga** (`sagaFinishOneMovement`) that dispatches to explore/base/transport/attack finish handlers. Peaceful outcomes include exploration updates, temporary/permanent outposts, city settle side effects, resource transport, and **communication reports** ([`012`](../012-communication-reports/spec.md)); `rebase` exists as a report type only, not as a `MovementAction`.

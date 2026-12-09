@@ -2,6 +2,8 @@
 
 **Status**: Implemented on `main` (slice 037): playable faction `the_bastion_order` with nine roster codes (heavy combat profile), garrison life bonus (× 1.15 for the owner's own combat stacks in their own city), faction-gated defenses `field_artillery` (per-round attack table) and `barbed_wire` (early attack reduction inside the 40 % combined cap, dies first), third signup card, migration `00020_bastion_order`. Artwork uses placeholders (see [Follow-ups](#follow-ups)).
 
+**Index**: Playable faction: L'Ordre du Bastion
+
 ## Summary
 
 Add a third **playable** faction, **L'Ordre du Bastion** (`the_bastion_order`): heirs of a pre-collapse army, entrenched and disciplined. It plays as a **heavy army** (stronger, costlier, slower units), the opposite of La Symbiose ([`036`](../036-faction-symbiosis/spec.md)). Its troops get a **garrison bonus** when defending their own city, and it has **two faction-exclusive defenses**: *Artillerie de position* and *Barbelés*. Planning context: [`docs/brainstorm.md`](../../docs/brainstorm.md).

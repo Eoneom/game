@@ -2,6 +2,8 @@
 
 **Status**: Implemented on `main` (slice 046): `GET /exchange/summary` (best bid / ask among other players' open orders and last trade of every pair), `own_lots` on book levels, `carrier_load` / `available_carrier_capacity` / `immediate_fill` (lock-free dry run) on the estimate, `trading_posts` on `GET /exchange/order/mine`; api-client types. Web: the « Bourse » page rebuilt as « Échange rapide » (two columns, URL `?resource=&side=`, « Prix du marché », « Max », live summary, validation in the server order), « Mes ordres » (progress, relative expiry, folded history) and a collapsible « Marché » remembered per browser (depth with own lots and click-to-prefill, last trades, price line with its time span, « Comment ça marche ? »). No migration. See [Implementation notes](#implementation-notes).
 
+**Index**: Bourse quick trade
+
 ## Summary
 
 The « Bourse » page of [`035`](../035-faction-exchange/spec.md) (`/exchange`) shows everything at once: pair tabs and an explanation, the order book and last trades side by side, own orders, and the order form squeezed into the right details panel. Placing a simple order means reading the book, guessing a price, and decoding a reservation summary.
