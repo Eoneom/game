@@ -15,6 +15,7 @@ import {
 } from './post/hooks'
 import { useHaltMovement, useRedirectMovement } from './control/hooks'
 import { useMovementEstimate } from './api/estimate'
+import { troopKeys } from '#troop/hooks'
 
 vi.mock('#auth/context', () => ({ useAuth: () => ({ token: 'tok' }) }))
 vi.mock('#ui/radio/store', async importOriginal => ({
@@ -204,11 +205,19 @@ describe('movement hooks', () => {
     it('says « too late » when a halt or a redirection meets the arrival', async () => {
       vi.spyOn(client.troop, 'haltMovement').mockResolvedValue(nok(TroopError.MOVEMENT_NOT_FOUND) as never)
       vi.spyOn(client.troop, 'redirectMovement').mockResolvedValue(nok(TroopError.MOVEMENT_NOT_FOUND) as never)
-      const { wrapper } = createQueryWrapper()
+      const getMovement = vi.spyOn(client.troop, 'getMovement')
+      const { queryClient, wrapper } = createQueryWrapper()
+      queryClient.setQueryData(troopKeys.movement('m1'), { action: MovementAction.EXPLORE })
+      queryClient.setQueryData(troopKeys.movement('m2'), { action: MovementAction.EXPLORE })
 
       const { result } = renderHook(() => ({ halt: useHaltMovement(), redirect: useRedirectMovement() }), { wrapper })
       await settle(() => result.current.halt.mutateAsync({ movement_id: 'm1' }))
-      await settle(() => result.current.redirect.mutateAsync({ movement_id: 'm1', destination: { x: 2, y: 2 } }))
+      await settle(() => result.current.redirect.mutateAsync({ movement_id: 'm2', destination: { x: 2, y: 2 } }))
+
+      // Both movements are known to have ended at once: the wizard and the detail panel say so, without a new read.
+      expect(queryClient.getQueryData(troopKeys.movement('m1'))).toBeNull()
+      expect(queryClient.getQueryData(troopKeys.movement('m2'))).toBeNull()
+      expect(getMovement).not.toHaveBeenCalled()
 
       expect(vi.mocked(radioError).mock.calls).toEqual([
         [ 'Trop tard : ce mouvement est déjà arrivé.' ],
@@ -297,6 +306,27 @@ describe('movement hooks', () => {
         movement_id: 'm1',
         target_movement_id: 'm2',
       }))
+    })
+
+    it('treats a « Modifier » estimate refused as not found as the end of the movement', async () => {
+      vi.spyOn(client.troop, 'estimateMovement').mockResolvedValue(nok(TroopError.MOVEMENT_NOT_FOUND) as never)
+      const { queryClient, wrapper } = createQueryWrapper()
+      queryClient.setQueryData(troopKeys.movement('m1'), { action: MovementAction.EXPLORE })
+
+      const { result } = renderHook(() => useMovementEstimate({ origin: { x: 0, y: 0 }, destination: { x: 9, y: 9 }, troops, movement_id: 'm1' }), { wrapper })
+
+      await waitFor(() => expect(result.current.isSuccess).toBe(true))
+      expect(result.current.data).toBeNull()
+      expect(queryClient.getQueryData(troopKeys.movement('m1'))).toBeNull()
+    })
+
+    it('keeps a not-found estimate an error outside « Modifier »', async () => {
+      vi.spyOn(client.troop, 'estimateMovement').mockResolvedValue(nok(TroopError.MOVEMENT_NOT_FOUND) as never)
+      const { wrapper } = createQueryWrapper()
+
+      const { result } = renderHook(() => useMovementEstimate({ origin: { x: 0, y: 0 }, destination: { x: 9, y: 9 }, troops }), { wrapper })
+
+      await waitFor(() => expect(result.current.error?.message).toBe(TroopError.MOVEMENT_NOT_FOUND))
     })
 
     it('reports a refused estimate as an error', async () => {

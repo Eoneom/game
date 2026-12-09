@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Coordinates, MovementAction, Resource, TroopCode } from '@eoneom/api-client'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Coordinates, MovementAction, Resource, TroopCode, TroopError } from '@eoneom/api-client'
 
 import { client } from '#helpers/api'
 import { isError } from '#helpers/assertion'
 import { useAuth } from '#auth/context'
+import { markMovementEnded } from '#troop/hooks'
 
 interface MovementEstimateInput {
   origin: Coordinates
@@ -45,6 +46,7 @@ const useDebouncedValue = <T>(value: T, delay: number): T => {
  */
 export const useMovementEstimate = (input: MovementEstimateInput | null) => {
   const { token } = useAuth()
+  const queryClient = useQueryClient()
   const debounced = useDebouncedValue(input, ESTIMATE_DEBOUNCE_MS)
 
   return useQuery({
@@ -61,7 +63,14 @@ export const useMovementEstimate = (input: MovementEstimateInput | null) => {
         ...(debounced.movement_id ? { movement_id: debounced.movement_id } : {}),
         ...(debounced.target_movement_id ? { target_movement_id: debounced.target_movement_id } : {}),
       })
-      if (isError(res)) throw new Error(res.error_code)
+      if (isError(res)) {
+        // « Modifier » sent as the movement arrives (slice 068): it has ended, not failed. The wizard says so.
+        if (debounced.movement_id && res.error_code === TroopError.MOVEMENT_NOT_FOUND) {
+          await markMovementEnded(queryClient, debounced.movement_id)
+          return null
+        }
+        throw new Error(res.error_code)
+      }
       if (!res.data) throw new Error('no data')
       return res.data
     },

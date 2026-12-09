@@ -13,7 +13,7 @@ import { translateErrorWithDetail } from '#helpers/error-translations'
 import { formatCoordinates } from '#helpers/coordinates'
 import { useAuth } from '#auth/context'
 import { radioError, radioInfo } from '#ui/radio/store'
-import { troopKeys } from '#troop/hooks'
+import { markMovementEnded, troopKeys } from '#troop/hooks'
 import { activityKeys } from '#location/activity-hooks'
 import { postKeys } from '#movement/post/hooks'
 
@@ -27,22 +27,30 @@ class DetailedError extends Error {
 /** A halt or a new order sent as the movement arrives: the server no longer has it under way. */
 const MOVEMENT_ARRIVED = 'Trop tard : ce mouvement est déjà arrivé.'
 
-/** A refused halt or redirection on the radio; too late, the movement also leaves the lists and its detail. */
-const reportControlError = (err: Error, refresh: () => void): void => {
+/** A refused halt or redirection on the radio; too late, the movement is marked ended and leaves the lists. */
+const reportControlError = (err: Error, ended: () => void): void => {
   if (err.message === TroopError.MOVEMENT_NOT_FOUND) {
-    refresh()
+    ended()
     radioError(MOVEMENT_ARRIVED)
     return
   }
   radioError(translateErrorWithDetail(err.message, err instanceof DetailedError ? err.detail : undefined))
 }
 
-/** A halt or a redirection changes the movements, the posts and the slots: everything showing them is refreshed. */
+/**
+ * A halt or a redirection changes the movements, the posts and the slots: everything showing them is refreshed. A
+ * movement found arriving (`ended`) is marked ended at once (`null`, see `useGetMovement`) rather than read again: its
+ * finish job may not have run yet, and the read would still show it under way.
+ */
 const useInvalidateControl = () => {
   const queryClient = useQueryClient()
-  return (movement_id: string) => {
+  return (movement_id: string, { ended = false }: { ended?: boolean } = {}) => {
     queryClient.invalidateQueries({ queryKey: troopKeys.movements })
-    queryClient.invalidateQueries({ queryKey: troopKeys.movement(movement_id) })
+    if (ended) {
+      void markMovementEnded(queryClient, movement_id)
+    } else {
+      queryClient.invalidateQueries({ queryKey: troopKeys.movement(movement_id) })
+    }
     queryClient.invalidateQueries({ queryKey: troopKeys.movementCapacity })
     queryClient.invalidateQueries({ queryKey: postKeys.list })
     queryClient.invalidateQueries({ queryKey: activityKeys.all })
@@ -67,7 +75,7 @@ export const useHaltMovement = () => {
         ? `Vos troupes font halte en ${formatCoordinates(data.coordinates)}.`
         : `Vos troupes rejoignent la garnison en ${formatCoordinates(data.coordinates)}.`)
     },
-    onError: (err: Error, { movement_id }) => reportControlError(err, () => invalidate(movement_id)),
+    onError: (err: Error, { movement_id }) => reportControlError(err, () => invalidate(movement_id, { ended: true })),
   })
 }
 
@@ -94,6 +102,6 @@ export const useRedirectMovement = () => {
       invalidate(movement_id)
       radioInfo('Nouvel ordre transmis : vos troupes se regroupent puis repartent.')
     },
-    onError: (err: Error, { movement_id }) => reportControlError(err, () => invalidate(movement_id)),
+    onError: (err: Error, { movement_id }) => reportControlError(err, () => invalidate(movement_id, { ended: true })),
   })
 }

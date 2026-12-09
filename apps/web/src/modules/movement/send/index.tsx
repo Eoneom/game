@@ -195,7 +195,7 @@ export const MovementSendWizard: React.FC<MovementSendWizardProps> = ({
       target_movement_id: interception ? state.target : undefined,
     }
     : null)
-  const estimate = troops.length ? estimateQuery.data : undefined
+  const estimate = troops.length ? estimateQuery.data ?? undefined : undefined
   const plannedPath = estimate?.path ?? null
   const routeKey = plannedPath ? plannedPath.join(';') : ''
   useEffect(() => {

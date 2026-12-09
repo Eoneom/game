@@ -2,13 +2,14 @@ import React from 'react'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { AppEvent, TroopError } from '@eoneom/api-client'
+import { AppEvent, TroopCode, TroopError } from '@eoneom/api-client'
 
 import { client } from '#helpers/api'
 import { queryClient } from '#helpers/query-client'
 import { radioError } from '#ui/radio/store'
 import { registerTroopWsListeners } from '#troop/ws-listener'
 import { troopKeys, useGetMovement } from '#troop/hooks'
+import { useMovementEstimate } from '#movement/api/estimate'
 import { nok, ok } from '../../test-utils/query'
 
 /**
@@ -79,6 +80,25 @@ describe('a movement that ends while it is shown', () => {
 
     await waitFor(() => expect(result.current.isError).toBe(true))
     expect(radioError).toHaveBeenCalledWith('Vous n\'êtes pas propriétaire de ce mouvement')
+  })
+
+  it('ends the « Modifier » wizard quietly when its estimate meets the arrival first', async () => {
+    const getMovement = vi.spyOn(client.troop, 'getMovement').mockResolvedValue(ok({ action: 'explore' }) as never)
+    vi.spyOn(client.troop, 'estimateMovement').mockResolvedValue(nok(TroopError.MOVEMENT_NOT_FOUND) as never)
+    const order = { origin: { x: 0, y: 0 }, troops: [ { code: TroopCode.EXPLORER, count: 2 } ], movement_id: 'm5' }
+
+    // The wizard shows the movement, then the player picks a new destination as it arrives.
+    const { result, rerender } = renderHook(({ destination }: { destination: { x: number, y: number } | null }) => ({
+      movement: useGetMovement('m5'),
+      estimate: useMovementEstimate(destination ? { ...order, destination } : null),
+    }), { wrapper, initialProps: { destination: null as { x: number, y: number } | null } })
+    await waitFor(() => expect(result.current.movement.data).toEqual({ action: 'explore' }))
+    rerender({ destination: { x: 4, y: 4 } })
+
+    await waitFor(() => expect(result.current.movement.data).toBeNull())
+    expect(result.current.estimate.isError).toBe(false)
+    expect(radioError).not.toHaveBeenCalled()
+    expect(getMovement).toHaveBeenCalledTimes(1)
   })
 
   it('does not read the movement again on a remount once it has ended', async () => {

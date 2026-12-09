@@ -242,6 +242,15 @@ export const invalidateMovementDetails = (queryClient: QueryClient): void => {
   })
 }
 
+/**
+ * A refusal says the movement is arriving or gone (`troop:movement:not-found` on a « Modifier » estimate, a halt or a
+ * new order): it is shown as ended at once, and a read still in flight cannot bring it back.
+ */
+export const markMovementEnded = async (queryClient: QueryClient, movement_id: string): Promise<void> => {
+  await queryClient.cancelQueries({ queryKey: troopKeys.movement(movement_id), exact: true })
+  queryClient.setQueryData(troopKeys.movement(movement_id), null)
+}
+
 export const useCreateMovement = () => {
   const { token } = useAuth()
   const queryClient = useQueryClient()
