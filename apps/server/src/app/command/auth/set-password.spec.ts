@@ -10,7 +10,7 @@ import { verifyPassword } from '#shared/password'
 describe('setPlayerPassword (slice 062)', () => {
   const human = PlayerEntity.create({
     id: 'player-1',
-    name: 'Kro',
+    name: 'Joueur',
     faction_code: FactionCode.THE_CONFEDERATION,
     system_controlled: false
   })
@@ -37,7 +37,7 @@ describe('setPlayerPassword (slice 062)', () => {
 
   it('stores a hash of the new password and ends every session of the player', async () => {
     const result = await setPlayerPassword({
-      player_name: 'Kro',
+      player_name: 'Joueur',
       password: 'new strong password'
     })
 
@@ -67,7 +67,7 @@ describe('setPlayerPassword (slice 062)', () => {
 
   it('refuses a too short password before touching the database', async () => {
     await expect(setPlayerPassword({
-      player_name: 'Kro',
+      player_name: 'Joueur',
       password: 'short'
     })).rejects.toThrow(AuthError.PASSWORD_TOO_SHORT)
     expect(getByName).not.toHaveBeenCalled()

@@ -21,6 +21,7 @@ import {
   HORDE_TIER_LABELS,
   WORLD_EVENT_COPY,
   WORLD_EVENT_STATUS_LABELS,
+  WAVE_RESULT_LABELS,
   effectLines,
   formatClockCountdown,
   formatCountdown,
@@ -77,6 +78,7 @@ const HordeRatioBar: React.FC<{ ratio: number, tier: number }> = ({ ratio, tier 
 )
 
 const WAVE_GLYPH: Record<'held' | 'lost' | 'pending', string> = { held: '✓', lost: '✗', pending: '…' }
+const WAVE_CLASS: Record<'held' | 'lost' | 'pending', string> = { held: 'text-terminal', lost: 'text-danger', pending: 'text-label' }
 
 const HordeSection: React.FC<{ event: WorldEventView, origin: MovementOrigin | null, now: number }> = ({ event, origin, now }) => {
   const navigate = usePathNavigate()
@@ -121,14 +123,14 @@ const HordeSection: React.FC<{ event: WorldEventView, origin: MovementOrigin | n
                         <button
                           key={wave.wave}
                           type="button"
-                          className={classNames('cursor-pointer', wave.result === 'held' ? 'text-terminal' : 'text-danger')}
-                          aria-label={`Vague ${wave.wave} : ${wave.result === 'held' ? 'tenue' : 'perdue'}, voir le rapport`}
+                          className={classNames('cursor-pointer', WAVE_CLASS[wave.result])}
+                          aria-label={`Vague ${wave.wave} : ${WAVE_RESULT_LABELS[wave.result]}, voir le rapport`}
                           onClick={() => navigate({ to: '/inbox/report', search: { report_id: wave.report_id } })}
                         >
-                          {WAVE_GLYPH[wave.result as 'held' | 'lost']}
+                          {WAVE_GLYPH[wave.result]}
                         </button>
                       ) : (
-                        <span key={wave.wave} role="img" className="text-label" aria-label={`Vague ${wave.wave} en approche`}>{WAVE_GLYPH[wave.result]}</span>
+                        <span key={wave.wave} role="img" className={WAVE_CLASS[wave.result]} aria-label={`Vague ${wave.wave} ${WAVE_RESULT_LABELS[wave.result]}`}>{WAVE_GLYPH[wave.result]}</span>
                       ))}
                     </td>
                   </tr>

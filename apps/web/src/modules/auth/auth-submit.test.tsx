@@ -38,12 +38,12 @@ describe('auth forms submit', () => {
     const user = userEvent.setup()
     renderWithProviders(<AuthLoginForm onGoToSignup={() => undefined} />)
 
-    await user.type(screen.getByPlaceholderText('Nom'), 'Kro')
+    await user.type(screen.getByPlaceholderText('Nom'), 'Joueur')
     await user.type(screen.getByLabelText('Mot de passe'), 'a strong password')
     await user.click(screen.getByRole('button', { name: 'Se connecter' }))
 
     await waitFor(() => expect(window.localStorage.getItem('token')).toBe('tok-1'))
-    expect(login).toHaveBeenCalledWith({ player_name: 'Kro', password: 'a strong password' })
+    expect(login).toHaveBeenCalledWith({ player_name: 'Joueur', password: 'a strong password' })
     // The socket connects once the realtime listeners (a lazy chunk, slice 072 §5) are registered.
     // The chunk can take more than the default second to load under coverage instrumentation.
     await waitFor(() => expect(wsClient.connect).toHaveBeenCalledWith('tok-1'), { timeout: 5000 })
@@ -54,7 +54,7 @@ describe('auth forms submit', () => {
     const user = userEvent.setup()
     renderWithProviders(<AuthLoginForm onGoToSignup={() => undefined} />)
 
-    await user.type(screen.getByPlaceholderText('Nom'), 'Kro')
+    await user.type(screen.getByPlaceholderText('Nom'), 'Joueur')
     await user.type(screen.getByLabelText('Mot de passe'), 'wrong password')
     await user.click(screen.getByRole('button', { name: 'Se connecter' }))
 
@@ -67,7 +67,7 @@ describe('auth forms submit', () => {
     const user = userEvent.setup()
     renderWithProviders(<AuthLoginForm onGoToSignup={() => undefined} />)
 
-    await user.type(screen.getByPlaceholderText('Nom'), 'Kro')
+    await user.type(screen.getByPlaceholderText('Nom'), 'Joueur')
     await user.click(screen.getByRole('button', { name: 'Se connecter' }))
 
     expect(radioError).toHaveBeenCalledWith('Le mot de passe est requis pour se connecter')
@@ -79,7 +79,7 @@ describe('auth forms submit', () => {
     const user = userEvent.setup()
     renderWithProviders(<AuthSignupForm onGoToLogin={() => undefined} />)
 
-    await user.type(screen.getByPlaceholderText('Nom'), 'Kro')
+    await user.type(screen.getByPlaceholderText('Nom'), 'Joueur')
     await user.type(screen.getByPlaceholderText('Ville'), 'Kroville')
     await user.type(screen.getByLabelText('Mot de passe'), 'short')
     await user.click(screen.getByRole('button', { name: 'S\'inscrire' }))
@@ -100,14 +100,14 @@ describe('auth forms submit', () => {
     const user = userEvent.setup()
     renderWithProviders(<AuthSignupForm onGoToLogin={() => undefined} />)
 
-    await user.type(screen.getByPlaceholderText('Nom'), 'Kro')
+    await user.type(screen.getByPlaceholderText('Nom'), 'Joueur')
     await user.type(screen.getByPlaceholderText('Ville'), 'Kroville')
     await user.type(screen.getByLabelText('Mot de passe'), 'a strong password')
     await user.type(screen.getByLabelText('Confirmer le mot de passe'), 'a strong password')
     await user.click(screen.getByRole('button', { name: 'S\'inscrire' }))
 
     await waitFor(() => expect(window.localStorage.getItem('token')).toBe('tok-2'))
-    expect(signup).toHaveBeenCalledWith(expect.objectContaining({ player_name: 'Kro', password: 'a strong password' }))
-    expect(login).toHaveBeenCalledWith({ player_name: 'Kro', password: 'a strong password' })
+    expect(signup).toHaveBeenCalledWith(expect.objectContaining({ player_name: 'Joueur', password: 'a strong password' }))
+    expect(login).toHaveBeenCalledWith({ player_name: 'Joueur', password: 'a strong password' })
   })
 })

@@ -189,6 +189,54 @@ describe('world events page (slice 053)', () => {
     expect(screen.getByRole('region', { name: 'Meilleures alliances' })).toHaveTextContent(/1\. \[TAG\] Les Veilleurs — 9\s000/)
   })
 
+  it('names each wave after its result, with or without a report', () => {
+    const now = Date.now()
+    data = {
+      current: [ worldEventView({
+        id: 'h1',
+        kind: 'horde',
+        code: 'ash_night',
+        region: null,
+        effects: null,
+        starts_at: now - 3_600_000,
+        ends_at: now + 3_600_000,
+        horde: { wave: 3, wave_count: 6, next_wave_at: now + 3_600_000, destroyed_ratio: 0.5, tier: 1 },
+      }) ],
+      recent: [],
+    }
+    horde = {
+      event_id: 'h1',
+      my_cities: [ {
+        city_id: 'c1',
+        name: 'Aube',
+        coordinates: { x: 40, y: 55 },
+        next_wave_power: 800,
+        city_power: 1200,
+        waves: [
+          { wave: 1, result: 'held', report_id: null },
+          { wave: 2, result: 'lost', report_id: null },
+          { wave: 3, result: 'pending', report_id: null },
+          { wave: 4, result: 'held', report_id: 'r4' },
+          { wave: 5, result: 'pending', report_id: 'r5' },
+        ],
+      } ],
+      alliance_cities: [],
+      me: { score: 0, rank: null, waves_held: 2, waves_lost: 1 },
+      top: [],
+      alliances: [],
+      server: { destroyed_ratio: 0.5, tier: 1, horde_value_sent: 1, horde_value_destroyed: 1 },
+    }
+    render(<WorldEventsPage />)
+
+    const cities = screen.getByRole('region', { name: 'Mes villes' })
+    expect(within(cities).getByRole('img', { name: 'Vague 1 tenue' })).toHaveTextContent('✓')
+    expect(within(cities).getByRole('img', { name: 'Vague 2 perdue' })).toHaveTextContent('✗')
+    expect(within(cities).getByRole('img', { name: 'Vague 3 en approche' })).toHaveTextContent('…')
+    expect(within(cities).queryByRole('img', { name: /Vague [12] en approche/ })).not.toBeInTheDocument()
+    expect(within(cities).getByRole('button', { name: 'Vague 4 : tenue, voir le rapport' })).toHaveTextContent('✓')
+    expect(within(cities).getByRole('button', { name: 'Vague 5 : en approche, voir le rapport' })).toHaveTextContent('…')
+  })
+
   it('sums up a finished horde in « Chroniques » with its ratio only', () => {
     data = {
       current: [],

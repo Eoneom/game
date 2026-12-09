@@ -25,6 +25,13 @@ export const WORLD_EVENT_STATUS_LABELS: Record<WorldEventView['status'], string>
   cancelled: 'Annulé',
 }
 
+/** Result of a horde wave on a city, as the « Mes villes » glyphs announce it (✓ / ✗ / …). */
+export const WAVE_RESULT_LABELS: Record<'held' | 'lost' | 'pending', string> = {
+  held: 'tenue',
+  lost: 'perdue',
+  pending: 'en approche',
+}
+
 export const HORDE_TIER_LABELS = [ 'aucun', 'Bronze', 'Argent', 'Or' ] as const
 
 export const CARAVAN_RESOURCE_NAMES: Record<ExchangeResource, string> = {
