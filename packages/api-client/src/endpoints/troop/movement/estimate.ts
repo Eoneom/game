@@ -71,6 +71,8 @@ export interface TroopMovementEstimateDataResponse {
   upkeep_per_hour?: number
   /** Slice 077: the same units En ville, for comparison (« en ville : 1 050/h »). */
   upkeep_per_hour_en_ville?: number
+  /** World events behind the duration factor (slice 076): storm 1.25 or mist 1.1, wind 0.8. */
+  world_events?: { code: string, multiplier: number }[]
   /**
    * Slice 070, an `attack` toward a city or a permanent outpost: the wizard offers « Piller » / « Occuper »;
    * « Occuper » is disabled during the répit; an occupied place of the player or an ally is a liberation (no mode).

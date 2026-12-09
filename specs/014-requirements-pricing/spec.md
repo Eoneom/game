@@ -102,3 +102,12 @@ Guild exclusives follow the pricing and requirements of their kind (`core/pricin
 ## Entretien des troupes (slice 077)
 
 Réfectoire: plastic `{ 1500, 1.6 }`, mushroom `{ 2500, 1.6 }`, duration `{ 60, 1.6 }`; requires `command_center` 1 and `mushroom_farm` 5. Rationnement: `{ 4000, 1.6 }` / `{ 6000, 1.6 }` / `{ 120, 2 }`; requires `research_lab` 4 and `command_center` 1. Vivres de campagne: `{ 6000, 1.7 }` / `{ 6000, 1.7 }` / `{ 150, 2 }`; requires `research_lab` 5 and `rationing` 2. See [`077`](../077-troop-upkeep/spec.md).
+
+## Coupole antiradiations and Météorologie (slice 076)
+
+| Item | Cost (level 1) | Growth | Requirements | Max level |
+| --- | --- | --- | --- | --- |
+| `radiation_dome` | 6 000 / 6 000 / 600, 30 min | ×2 | Architecture 4, Météorologie 1 | 5 |
+| `meteorology` | 8 000 / 8 000 / 1 000, 15 min | ×2.5 | Laboratoire de recherche 4 | 3 (`TECHNOLOGY_MAX_LEVEL`) |
+
+See [`076`](../076-favourable-weather-and-seeding/spec.md).

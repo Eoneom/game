@@ -27,4 +27,5 @@ export const createWorldEventService = (): WorldEventService => new WorldEventSe
     expected_code: 'crashed_convoy',
   }),
   reload: () => Factory.getRepository().world_event.listByStatuses([ 'active' ]),
+  reloadClearings: world_event_ids => Factory.getRepository().world_event.listClearings(world_event_ids),
 })

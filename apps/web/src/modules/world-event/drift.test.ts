@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import { worldEventView } from '#world-event/fixtures'
-import { driftLine, formatApproxTime, formatWindow, settlementWindows, weatherChips } from '#world-event/drift'
-import { coverageRadioText } from '#world-event/ws-listener'
+import { driftLine, eventCoverWindow, formatApproxTime, formatWindow, seedableEventAt, settlementWindows, weatherChips } from '#world-event/drift'
+import { clearingNoticeText, coverageRadioText } from '#world-event/ws-listener'
 
 const HOUR = 3_600_000
 const MINUTE = 60_000
@@ -49,6 +49,38 @@ describe('drifting clouds on the web (slice 071)', () => {
       .toBe('Tempête −30 % · encore 2 h 10')
   })
 
+  it('chips of slice 076: the Coupole\'s multiplier, a Trouée, the Embellies, and when to offer « Ensemencer »', () => {
+    const still = { starts_at: NOW - HOUR, ends_at: NOW + 2 * HOUR + 10 * MINUTE }
+    const [ storm ] = weatherChips([ worldEventView(still) ], { x: 42, y: 57 }, NOW, { stormMultiplier: 0.78 })
+    expect(storm).toMatchObject({ text: 'Tempête −22 % · encore 2 h 10', tone: 'harmful', seedable: true })
+    const trouee = weatherChips([ worldEventView({
+      ...still,
+      clearings: [ { id: 'k', center: { x: 42, y: 56 }, radius: 1, starts_at: NOW - MINUTE, ends_at: new Date(2026, 11, 3, 13, 30).getTime(), player_name: 'Joueur', alliance_tag: null, mine: true } ],
+    }) ], { x: 42, y: 57 }, NOW)
+    expect(trouee).toEqual([ expect.objectContaining({ text: 'Trouée · jusqu\'à 13:30', tone: 'clearing', seedable: false }) ])
+    const rain = weatherChips([ worldEventView({ ...still, code: 'fertile_rain' }) ], { x: 42, y: 57 }, NOW)
+    expect(rain).toEqual([ expect.objectContaining({ text: 'Pluie fertile · champignons +40 % · encore 2 h 10', tone: 'favourable', seedable: false }) ])
+    expect(weatherChips([ worldEventView({ ...still, code: 'tailwind' }) ], { x: 42, y: 57 }, NOW)[0].text).toBe('Vent porteur · déplacements −20 % · encore 2 h 10')
+    expect(weatherChips([ drifting({ code: 'clear_sky' }) ], { x: 102, y: 100 }, NOW)[0].text).toMatch(/^Ciel dégagé dans /)
+    // A storm two hours away is announced but not yet seedable (1 h lead).
+    const ahead = weatherChips([ drifting() ], { x: 102, y: 100 }, NOW)[0]
+    const window_from = Number(ahead.text.match(/dans (\d+) h/)?.[1] ?? 0)
+    expect(ahead.seedable).toBe(window_from < 1)
+  })
+
+  it('finds the storm or mist the cell menu may seed: covering now or within the hour, outside a Trouée', () => {
+    const storm = drifting()
+    expect(seedableEventAt([ storm ], { x: 94, y: 100 }, NOW)?.id).toBe(storm.id)
+    expect(seedableEventAt([ drifting({ code: 'fertile_rain' }) ], { x: 94, y: 100 }, NOW)).toBeUndefined()
+    expect(seedableEventAt([ storm ], { x: 116, y: 100 }, NOW)).toBeUndefined()
+    const open = drifting({ clearings: [ { id: 'k', center: { x: 94, y: 100 }, radius: 1, starts_at: NOW - MINUTE, ends_at: NOW + HOUR, player_name: 'Joueur', alliance_tag: null, mine: true } ] })
+    expect(seedableEventAt([ open ], { x: 94, y: 100 }, NOW)).toBeUndefined()
+    // The front edge reaches (101, 100) within the hour at 4 cells per hour.
+    const edge = seedableEventAt([ storm ], { x: 101, y: 100 }, NOW)
+    const window = eventCoverWindow(storm, { x: 101, y: 100 })!
+    expect(Boolean(edge)).toBe(window.from - NOW <= HOUR)
+  })
+
   it('lists the viewer\'s settlements on the track in order of arrival', () => {
     const windows = settlementWindows(drifting(), [
       { name: 'Levant', coordinates: { x: 110, y: 100 } },
@@ -65,5 +97,30 @@ describe('drifting clouds on the web (slice 071)', () => {
     expect(coverageRadioText({ ...base, code: 'radioactive_storm', change: 'left' })).toBe('La tempête radioactive quitte Aube (12, 40).')
     expect(coverageRadioText({ ...base, code: 'mist', change: 'reached' })).toBe('La brume recouvre Aube (12, 40).')
     expect(coverageRadioText({ ...base, location: { kind: 'outpost', id: 'o', name: null }, code: 'mist', change: 'left' })).toBe('La brume se lève sur Avant-poste (12, 40).')
+  })
+
+  it('writes the slice 076 lines: Coupole, Trouée, Embellies and the Ensemencement notices', () => {
+    const base = { world_event_id: 'e', location: { kind: 'city' as const, id: 'c', name: 'Aube' }, coordinates: { x: 12, y: 40 } }
+    const outpost = { ...base, location: { kind: 'outpost' as const, id: 'o', name: null } }
+    const now = new Date(2026, 11, 9, 12, 0).getTime()
+    const until = new Date(2026, 11, 9, 16, 40).getTime()
+    expect(coverageRadioText({ ...base, code: 'radioactive_storm', change: 'reached', production_multiplier: 0.78 }))
+      .toBe('La tempête radioactive atteint Aube (12, 40) : production −22 % (Coupole antiradiations).')
+    expect(coverageRadioText({ ...base, code: 'radioactive_storm', change: 'reached', production_multiplier: 0.78, clearing_until: until }, now))
+      .toBe('La tempête radioactive atteint Aube (12, 40), mais la trouée tient jusqu\'à 16:40.')
+    expect(coverageRadioText({ ...base, code: 'fertile_rain', change: 'reached' })).toBe('La pluie fertile atteint Aube (12, 40) : champignons +40 %, eau pure +20 %.')
+    expect(coverageRadioText({ ...outpost, code: 'fertile_rain', change: 'reached' })).toBe('La pluie fertile atteint Avant-poste (12, 40) : champignons +40 %.')
+    expect(coverageRadioText({ ...base, code: 'fertile_rain', change: 'left' })).toBe('La pluie fertile quitte Aube (12, 40).')
+    expect(coverageRadioText({ ...base, code: 'clear_sky', change: 'reached' })).toBe('Le ciel se dégage au-dessus de Aube (12, 40) : plasma +40 %, énergie solaire +50 %.')
+    expect(coverageRadioText({ ...base, code: 'clear_sky', change: 'left' })).toBe('Les nuages se referment sur Aube (12, 40).')
+    expect(coverageRadioText({ ...outpost, code: 'clear_sky', change: 'reached' })).toBeNull()
+    expect(coverageRadioText({ ...base, code: 'tailwind', change: 'reached' })).toBe('Un vent porteur souffle sur Aube (12, 40) : déplacements −20 %, plastique +25 %.')
+    expect(coverageRadioText({ ...base, code: 'tailwind', change: 'left' })).toBe('Le vent porteur retombe sur Aube (12, 40).')
+
+    const notice = { world_event_id: 'e', code: 'radioactive_storm', target: { kind: 'city' as const, id: 'c', name: 'Aube', coordinates: { x: 12, y: 40 } }, ends_at: until }
+    expect(clearingNoticeText({ ...notice, change: 'opened', by_player_name: null }, now)).toBe('Ensemencement réussi : trouée au-dessus de Aube (12, 40) jusqu\'à 16:40.')
+    expect(clearingNoticeText({ ...notice, change: 'opened', by_player_name: 'Joueur' }, now)).toBe('Joueur a ouvert une trouée au-dessus de Aube (12, 40) jusqu\'à 16:40.')
+    expect(clearingNoticeText({ ...notice, change: 'closed', by_player_name: null }, now)).toBe('La trouée se referme : la tempête retombe sur Aube (12, 40).')
+    expect(clearingNoticeText({ ...notice, code: 'mist', change: 'closed', by_player_name: null }, now)).toBe('La trouée se referme : la brume retombe sur Aube (12, 40).')
   })
 })

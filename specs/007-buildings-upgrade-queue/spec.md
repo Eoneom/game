@@ -104,3 +104,13 @@ Guild buildings (`builders.workshop`, `scholars.library`, `merchants.house`, `ha
 ## Réfectoire (slice 077)
 
 New building `refectory` (« Militaire »), inside the Building level cap, level 0 in every city (migration `00046`). It lowers the Upkeep of the troops stationed in its city by the divisor `1 + 0.08 × level`. See [`077`](../077-troop-upkeep/spec.md).
+
+## Coupole antiradiations (slice 076)
+
+`BuildingCode.RADIATION_DOME`:
+- cost 6 000 plastic, 6 000 mushroom and 600 plasma at level 1, ×2 per level, and 30 min ×2;
+- requires Architecture 4 and Météorologie 1;
+- max level 5 (`BUILDING_MAX_LEVEL`);
+- level 0 in every city.
+
+See [`076`](../076-favourable-weather-and-seeding/spec.md).

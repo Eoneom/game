@@ -59,6 +59,8 @@ interface TroopMovementEstimateModifiers {
 }
 
 interface TroopMovementEstimateQueryResponse {
+  /** The world events behind the duration factor (slice 076). */
+  world_events?: { code: string, multiplier: number }[]
   distance: number
   /** Turn points of the fastest path, origin and destination included (slice 055 §4). */
   path: [number, number][]
@@ -193,6 +195,9 @@ export class TroopMovementEstimateQuery extends GenericQuery<TroopMovementEstima
 
     // An expedition from a reconnaissance onto its own cell takes the short local delay (slice 064).
     const local_explore = action === MovementAction.EXPLORE && distance === 0
+    const local = (action === MovementAction.COLLECT && distance === 0) || local_explore
+    // Storm, mist and wind (slices 053, 076), as the movement will get them.
+    const world_events = local ? [] : Factory.getWorldEventService().getMovementWorldEvent(origin, destination, Date.now())
     const duration = action === MovementAction.COLLECT && distance === 0
       ? TroopService.getLocalCollectDuration()
       : local_explore ? scaleGameDurationMs(FIELD_POST_LOCAL_EXPLORE_MS) : TroopService.getMovementDuration({
@@ -201,8 +206,7 @@ export class TroopMovementEstimateQuery extends GenericQuery<TroopMovementEstima
         propulsion_level,
         non_combat_speed_multiplier: logistics.non_combat_speed,
         relic_speed_multiplier,
-        // Storm and mist regions (slice 053), as the movement will get them.
-        duration_multiplier: Factory.getWorldEventService().getMovementDurationMultiplier(origin, destination, Date.now()),
+        duration_multiplier: world_events.reduce((product, line) => product * line.multiplier, 1),
       })
 
     const speed = TroopService.getSlowestSpeed({
@@ -244,6 +248,7 @@ export class TroopMovementEstimateQuery extends GenericQuery<TroopMovementEstima
     }
 
     return {
+      world_events,
       interception: meeting
         ? {
           coordinates: destination,

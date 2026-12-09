@@ -348,3 +348,11 @@ Shipped as specified, with these choices and deviations:
   - « vers 16:40 » and « de 14:20 à 19:05 » reuse `formatGameTime` (« demain vers 01:05 »).
   - The banner names the cloud by `current_center`.
 - **No migration.**
+
+## Embellies et ensemencement (slice 076)
+
+- The Embellies drift at 4 (rain), 3 (clear sky) and 8 (wind) cells per game hour.
+- Their aim counts only active Players' settlements (action within 7 days), and a settlement an Embellie swept within 7 game days weighs half.
+- The coverage tick writes their reach and leave lines; outposts get no clear-sky line. The storm reach line gives the Coupole's effective penalty, or « mais la trouée tient jusqu'à … » inside a Trouée.
+
+See [`076`](../076-favourable-weather-and-seeding/spec.md).

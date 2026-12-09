@@ -535,3 +535,7 @@ An occupation garrison sees with radius 1; the place's disc is mapped for the oc
 ## Nuages mobiles (slice 071)
 
 Mist checks (sightings, Détection mapping at creation) use the cloud's position at the instant of the read: a movement misted a moment ago may show once the mist has drifted off its cell, and the reverse. See [`071`](../071-drifting-weather/spec.md).
+
+## Trouées (slice 076)
+
+Inside an open Trouée of a mist, `isMisted` is false: spy tier, markers, sightings and passage behave as outside the mist. See [`076`](../076-favourable-weather-and-seeding/spec.md).

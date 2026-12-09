@@ -45,6 +45,8 @@ export const ACHIEVEMENT_CODES = [
   'ambusher',
   // Slice 070: « Libérateur », revolts and liberation attacks won as owner or helper.
   'liberator',
+  // Slice 076: « Perce-nuages », Ensemencements launched.
+  'rainmaker',
 ] as const
 
 export type AchievementCode = typeof ACHIEVEMENT_CODES[number]
@@ -218,6 +220,11 @@ export const ACHIEVEMENTS: Record<AchievementCode, AchievementDefinition> = {
   liberator: {
     measure: counter('liberations'),
     thresholds: tiers(1, 5, 20),
+    visibility: 'public',
+  },
+  rainmaker: {
+    measure: counter('clearings_launched'),
+    thresholds: tiers(1, 10, 50),
     visibility: 'public',
   },
 }

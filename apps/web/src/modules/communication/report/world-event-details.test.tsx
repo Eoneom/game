@@ -73,3 +73,36 @@ describe('world event and caravan reports (slice 053)', () => {
       .toEqual([ 'La caravane était repartie. Tout repart avec vos transporteurs.' ])
   })
 })
+
+describe('favourable weather and Trouée reports (slice 076)', () => {
+  const at = (hour: number, minute: number) => new Date(2026, 12 - 1, 9, hour, minute).getTime()
+
+  it('opens a drifting Embellie with its own words', () => {
+    const report = (code: 'fertile_rain' | 'clear_sky' | 'tailwind') => textOf(worldEventReportLines({
+      world_event_id: 'e',
+      kind: 'environment',
+      code,
+      region: { center: { x: 2, y: 30 }, radius: 13 },
+      ends_at: at(23, 0),
+      heading: 90,
+      locations: [ { name: 'Aube', coordinates: { x: 12, y: 40 }, from: at(14, 20), to: at(19, 5) } ],
+    }, at(11, 0)))[0]
+    expect(report('fertile_rain')).toBe('Une pluie fertile dérive vers l\'est et passera sur vos emplacements :')
+    expect(report('clear_sky')).toBe('Une éclaircie dérive vers l\'est et passera au-dessus de vos emplacements :')
+    expect(report('tailwind')).toBe('Un vent porteur souffle vers l\'est et passera sur vos emplacements :')
+  })
+
+  it('tells who seeded the cloud over a settlement, and until when', () => {
+    const lines = textOf(worldEventReportLines({
+      world_event_id: 'e',
+      kind: 'clearing',
+      code: 'radioactive_storm',
+      by_player_name: 'Joueur Allié',
+      target: { kind: 'city', name: 'Aube', coordinates: { x: 12, y: 40 } },
+      radius: 2,
+      starts_at: at(14, 0),
+      ends_at: at(16, 40),
+    }, at(14, 0)))
+    expect(lines).toEqual([ 'Joueur Allié a ensemencé la tempête radioactive au-dessus de Aube (12, 40) : trouée de rayon 2 de 14:00 à 16:40.' ])
+  })
+})

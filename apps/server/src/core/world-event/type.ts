@@ -92,6 +92,30 @@ export type WorldEventParticipantRecord = {
 export type WorldEventSettingsRecord = {
   anchor_at: number
   scheduler_enabled: boolean
+  /** Per-code anchors in epoch ms (slice 076): a code added later is planned from its own anchor, not the world's. */
+  code_anchors: Partial<Record<string, number>>
+}
+
+/** The resources an Ensemencement costs (slice 076 §5.3): no water. */
+export type ClearingCost = { plastic: number, mushroom: number, plasma: number }
+
+/** One `world_event_clearing` row (slice 076): a Trouée in a storm or a mist above one settlement. Times in ms. */
+export type WorldEventClearingRecord = {
+  id: string
+  world_event_id: string
+  /** The launcher. */
+  player_id: string
+  launch_city_id: string | null
+  target_kind: 'city' | 'outpost'
+  target_id: string
+  center: Coordinates
+  radius: number
+  starts_at: number
+  ends_at: number
+  cost: ClearingCost
+  end_notified_at: number | null
+  refunded_at: number | null
+  created_at: number
 }
 
 /** Metadata of a `world_event` report. */
@@ -123,6 +147,16 @@ export type ReportWorldEventMetadata =
     code: WorldEventCode
     title: string
     body: string
+  }
+  | {
+    /** Slice 076: an ally opened a Trouée above one of the player's settlements. */
+    kind: 'clearing'
+    code: WorldEventCode
+    by_player_name: string
+    target: { kind: 'city' | 'outpost', name: string | null, coordinates: Coordinates }
+    radius: number
+    starts_at: number
+    ends_at: number
   }
 
 /** Metadata of a `caravan` report. */

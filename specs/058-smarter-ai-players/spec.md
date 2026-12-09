@@ -365,3 +365,7 @@ AI players raid cities (« Piller »); Alpha may occupy above 1.5 × the require
 ## Entretien des troupes (slice 077)
 
 The AI state carries the stored Upkeep. The deficit adds the Upkeep to the mushroom need; the army goal stops at the affordable power (Upkeep up to 50 % of production, reason « entretien »); no recruitment from `deficit` on except to defend; a Réfectoire above a 20 % share, Rationnement 3 above 15 %; `disband` steps in Shortage. The headless simulation runs the upkeep and checks that no AI enters a Shortage. See [`077`](../077-troop-upkeep/spec.md).
+
+## Embellies et ensemencement (slice 076)
+
+The AI neither builds the Coupole, researches Météorologie nor seeds: its goal lists name their items explicitly. System settlements still get the weather effects. See [`076`](../076-favourable-weather-and-seeding/spec.md).

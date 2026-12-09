@@ -2,6 +2,7 @@ import { Factory } from '#app/factory'
 import { GenericQuery } from '#query/generic'
 import { ProductionService } from '#app/service/production'
 import type { PlaceOccupationView } from '#core/occupation/view'
+import type { ProductionWorldEventLine } from '#core/production/multipliers'
 import { OutpostEntity } from '#core/outpost/entity'
 import { OutpostError } from '#core/outpost/error'
 import { OutpostType } from '#core/outpost/constant/type'
@@ -25,6 +26,8 @@ export interface OutpostGetQueryResponse {
   cell_resource_coefficient: Resource
   technology_production_multiplier: Resource
   faction_production_multiplier: Resource
+  /** Slice 076: the world event lines (not in `earnings_per_second`). */
+  world_events: ProductionWorldEventLine[]
   warehouses_capacity: WarehouseCapacity
   warehouse_full_in_seconds: WarehouseCapacity
 }
@@ -85,6 +88,7 @@ export class OutpostGetQuery extends GenericQuery<OutpostGetQueryRequest, Outpos
       cell_resource_coefficient: production.cell_resource_coefficient,
       technology_production_multiplier: production.technology_production_multiplier,
       faction_production_multiplier: production.faction_production_multiplier,
+      world_events: production.world_events ?? [],
       warehouses_capacity,
       warehouse_full_in_seconds
     }

@@ -332,4 +332,23 @@ export const technology_costs: Record<TechnologyCode, LevelCosts> = {
       multiplier: 1.7
     }
   },
+  // Slice 076: Météorologie, ×2.5 per level, max level 3 (`TECHNOLOGY_MAX_LEVEL`).
+  [TechnologyCode.METEOROLOGY]: {
+    plastic: {
+      base: 8000,
+      multiplier: 2.5
+    },
+    mushroom: {
+      base: 8000,
+      multiplier: 2.5
+    },
+    plasma: {
+      base: 1000,
+      multiplier: 2.5
+    },
+    duration: {
+      base: 900,
+      multiplier: 2.5
+    }
+  },
 }

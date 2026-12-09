@@ -59,6 +59,7 @@ const response_mapper = ({
   cell_resource_coefficient,
   technology_production_multiplier,
   faction_production_multiplier,
+  world_events,
   warehouses_capacity,
   warehouse_full_in_seconds
 }: OutpostViewResponse): OutpostGetDataResponse => {
@@ -93,6 +94,7 @@ const response_mapper = ({
       plastic: faction_production_multiplier.plastic,
       mushroom: faction_production_multiplier.mushroom
     },
+    world_events: world_events ?? [],
     warehouses_capacity: {
       plastic: warehouses_capacity.plastic,
       mushroom: warehouses_capacity.mushroom

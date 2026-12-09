@@ -35,6 +35,8 @@ const TEXT_COORDINATES = [
   'ui/shell/location-switcher.tsx',
   'modules/movement/send/step-destination.tsx',
   'modules/route/form.tsx',
+  // Slice 076: the seeding dialog's « Depuis » / « Au-dessus de » options.
+  'modules/world-event/clearing-dialog.tsx',
   'modules/guild/my-guild.tsx',
   'modules/relic/copy-card.tsx',
   'modules/relic/map-use.tsx',

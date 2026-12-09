@@ -4,7 +4,7 @@ import { act, cleanup, render } from '@testing-library/react'
 import { regionAt } from '@server-core/world-event/drift'
 import type { WorldEventCode } from '@server-core/world-event/constant/code'
 
-import { EVENT_TEXTURE_FRAME_MS, EventsLayer, hatchOffset, regionScene } from '#map/layers/events'
+import { EVENT_TEXTURE_FRAME_MS, EventsLayer, clearingOutline, hatchOffset, regionScene } from '#map/layers/events'
 import { mapWindow, worldToStage } from '#map/viewport'
 import { worldEventView } from '#world-event/fixtures'
 import { recordingContext } from '../../../test-utils/canvas'
@@ -176,5 +176,58 @@ describe('events layer (slice 071)', () => {
     expect(relic.named('lineTo')).toHaveLength(3)
     expect(relic.named('rect')).toHaveLength(0)
     for (const icon of [ caravan, convoy, relic ]) expect(icon.named('fill')).toHaveLength(1)
+  })
+})
+
+describe('Embellies and Trouées (slice 076)', () => {
+  const drawCode = (code: WorldEventCode, overrides: Parameters<typeof worldEventView>[0] = {}) => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }))
+    render(<EventsLayer view={view} events={[ { ...drifting('active', Date.now() - HOUR), id: code, code, ...overrides } ]} />)
+    return drawAll()[0]
+  }
+
+  it('streaks the rain inside a clip with a solid border', () => {
+    const rain = drawCode('fertile_rain')
+    expect(rain.named('clip')).toHaveLength(1)
+    expect(rain.named('lineTo').length).toBeGreaterThan(50)
+    expect(rain.named('stroke').some(call => call.alpha === 0.35)).toBe(true)
+  })
+
+  it('veils the clear sky with a dotted border, without a clip', () => {
+    const sky = drawCode('clear_sky')
+    expect(sky.named('clip')).toHaveLength(0)
+    expect(sky.named('fill').some(call => call.alpha === 0.18)).toBe(true)
+    expect(sky.named('stroke').some(call => JSON.stringify(call.dash) === '[2,4]')).toBe(true)
+  })
+
+  it('draws three wind streamlines along the heading', () => {
+    const wind = drawCode('tailwind')
+    expect(wind.named('clip')).toHaveLength(1)
+    expect(wind.named('stroke').filter(call => call.alpha === 0.4)).toHaveLength(3)
+  })
+
+  it('cuts an open Trouée out of its cloud with an even-odd clip and rings it dashed', () => {
+    const now = Date.now()
+    const storm = drawCode('radioactive_storm', {
+      clearings: [
+        { id: 'k', center: { x: 98, y: 100 }, radius: 2, starts_at: now - HOUR, ends_at: now + HOUR, player_name: 'Joueur', alliance_tag: null, mine: true },
+        { id: 'old', center: { x: 98, y: 100 }, radius: 1, starts_at: now - 2 * HOUR, ends_at: now - HOUR, player_name: 'Joueur', alliance_tag: null, mine: true },
+      ],
+    })
+    // The cut-out clip, then the storm's own clip inside it.
+    expect(storm.named('clip')).toHaveLength(2)
+    expect(storm.named('clip')[0].args).toEqual([ 'evenodd' ])
+    // One ring only: the closed Trouée is not drawn.
+    expect(storm.named('stroke').filter(call => JSON.stringify(call.dash) === '[4,3]')).toHaveLength(1)
+  })
+
+  it('outlines the Manhattan disc of cells as a staircase', () => {
+    const disc = clearingOutline({ center: { x: 100, y: 100 }, radius: 1 }, view)
+    // Rows y 101, 100, 99: 6 points down the right side, 6 up the left.
+    expect(disc).toHaveLength(12)
+    const xs = disc.map(point => point.px)
+    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(view.cellSize * 3)
+    expect(disc[0]).toEqual(worldToStage({ x: 100.5, y: 101.5 }, view))
+    expect(disc[2]).toEqual(worldToStage({ x: 101.5, y: 100.5 }, view))
   })
 })

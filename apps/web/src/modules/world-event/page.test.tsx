@@ -12,7 +12,12 @@ let horde: HordeDetailView | undefined
 let isError = false
 const refetch = vi.fn()
 
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useRouterState: () => '/world/event', Link: () => null }))
+let search: Record<string, unknown> = {}
+let meteorology = 0
+let options: { radius: number, max_duration_ms: number, remaining: number, targets: unknown[] } | undefined
+const launch = vi.fn()
+
+vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useRouterState: () => '/world/event', useSearch: () => search, Link: () => null }))
 vi.mock('#location/context', () => ({ useLocation: () => ({ cityId: 'c1', outpostId: null }) }))
 vi.mock('#city/hooks', () => ({ useListCities: () => ({ data: { cities: [ { id: 'c1', name: 'Aube', coordinates: { x: 40, y: 55 } } ] } }) }))
 vi.mock('#outpost/hooks', () => ({ useListOutposts: () => ({ data: { outposts: [ { id: 'o1', coordinates: { x: 90, y: 90 } } ] } }) }))
@@ -24,6 +29,9 @@ vi.mock('#world-event/hooks', async importOriginal => ({
   ...await importOriginal<typeof import('#world-event/hooks')>(),
   useWorldEvents: () => ({ data, isError, refetch }),
   useHordeDetail: () => ({ data: horde }),
+  useMeteorologyLevel: () => meteorology,
+  useClearingOptions: (id: string | null) => ({ data: id ? options : undefined, isPending: false, error: null }),
+  useLaunchClearing: () => ({ mutate: launch, isPending: false }),
 }))
 
 import { WorldEventsPage } from '#world-event/page'
@@ -36,6 +44,10 @@ describe('world events page (slice 053)', () => {
     refetch.mockClear()
     horde = undefined
     isError = false
+    search = {}
+    meteorology = 0
+    options = undefined
+    launch.mockClear()
     store = {}
     vi.stubGlobal('localStorage', {
       getItem: (key: string) => store[key] ?? null,
@@ -276,5 +288,115 @@ describe('world events page (slice 053)', () => {
     const [ , regionButton ] = screen.getAllByRole('button', { name: 'Voir sur la carte' })
     fireEvent.click(regionButton)
     expect(navigate).toHaveBeenLastCalledWith(expect.objectContaining({ search: expect.anything() }))
+  })
+
+  describe('favourable weather and seeding (slice 076)', () => {
+    const HOUR = 3_600_000
+    const target = (overrides: Record<string, unknown> = {}) => ({
+      kind: 'city',
+      id: 'c1',
+      name: 'Aube',
+      coordinates: { x: 40, y: 55 },
+      owner_name: 'Joueur',
+      relation: 'mine',
+      window: { from: Date.now() - HOUR, to: Date.now() + 2 * HOUR },
+      ends_at: Date.now() + 2 * HOUR,
+      cost: { plastic: 3600, mushroom: 3600, plasma: 360 },
+      available: true,
+      reason: null,
+      ...overrides,
+    })
+
+    it('shows an Embellie with its own effects, and no seeding', () => {
+      meteorology = 3
+      options = { radius: 2, max_duration_ms: 8 * HOUR, remaining: 3, targets: [ target() ] }
+      data = {
+        current: [
+          worldEventView({
+            id: 'rain',
+            code: 'fertile_rain',
+            ends_at: Date.now() + 5 * HOUR,
+            effects: { polarity: 'favourable', resource_multipliers: { mushroom: 1.4, water: 1.2 } },
+          }),
+        ],
+        recent: [],
+      }
+      render(<WorldEventsPage />)
+      expect(screen.getByRole('heading', { name: /Pluie fertile/ })).toBeInTheDocument()
+      expect(screen.getByText(/^Champignons des villes et avant-postes de la région \+40/)).toBeInTheDocument()
+      expect(screen.getByText(/^Eau pure des villes de la région \+20/)).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Ensemencer' })).not.toBeInTheDocument()
+    })
+
+    it('lists the open Trouées of a storm and offers « Ensemencer » with Météorologie and a place to protect', () => {
+      data = {
+        current: [
+          worldEventView({
+            id: 'storm',
+            ends_at: Date.now() + 5 * HOUR,
+            clearings: [
+              { id: 'k1', center: { x: 40, y: 55 }, radius: 2, starts_at: Date.now() - HOUR, ends_at: Date.now() + HOUR, player_name: 'Joueur Allié', alliance_tag: 'TAG', mine: false },
+              { id: 'k2', center: { x: 41, y: 50 }, radius: 1, starts_at: Date.now() - 2 * HOUR, ends_at: Date.now() - 1000, player_name: 'Joueur', alliance_tag: null, mine: true },
+            ],
+          }),
+        ],
+        recent: [],
+      }
+      const { rerender } = render(<WorldEventsPage />)
+      const clearings = screen.getByRole('region', { name: 'Trouées' })
+      expect(within(clearings).getAllByRole('listitem')).toHaveLength(1)
+      expect(within(clearings).getByText(/rayon 2 · jusqu'à .* · par Joueur Allié \[TAG\]/)).toBeInTheDocument()
+      // Without Météorologie, no button.
+      expect(screen.queryByRole('button', { name: 'Ensemencer' })).not.toBeInTheDocument()
+
+      meteorology = 1
+      options = { radius: 1, max_duration_ms: 8 * HOUR, remaining: 3, targets: [ target() ] }
+      rerender(<WorldEventsPage />)
+      fireEvent.click(screen.getByRole('button', { name: 'Ensemencer' }))
+      expect(navigate).toHaveBeenLastCalledWith({ to: '/events', search: { seed: 'storm' } })
+
+      // No place to protect: no button.
+      options = { radius: 1, max_duration_ms: 8 * HOUR, remaining: 3, targets: [] }
+      rerender(<WorldEventsPage />)
+      expect(screen.queryByRole('button', { name: 'Ensemencer' })).not.toBeInTheDocument()
+    })
+
+    it('opens the seeding dialog from `?seed=`, prefilled, and launches after confirmation', () => {
+      meteorology = 2
+      search = { seed: 'storm', target_kind: 'city', target_id: 'c2' }
+      options = {
+        radius: 2,
+        max_duration_ms: 8 * HOUR,
+        remaining: 2,
+        targets: [
+          target(),
+          target({ id: 'c2', name: 'Alliée', coordinates: { x: 43, y: 55 }, owner_name: 'Joueur Allié', relation: 'ally', cost: { plastic: 1800, mushroom: 1800, plasma: 180 } }),
+          target({ id: 'c3', name: 'Levant', coordinates: { x: 48, y: 55 }, available: false, reason: 'not-covered-yet', ends_at: null }),
+        ],
+      }
+      data = { current: [ worldEventView({ id: 'storm', ends_at: Date.now() + 5 * HOUR }) ], recent: [] }
+      render(<WorldEventsPage />)
+      expect(screen.getByRole('dialog', { name: 'Ensemencer la tempête' })).toBeInTheDocument()
+      const select = screen.getByLabelText('Au-dessus de') as HTMLSelectElement
+      expect(select.value).toBe('city:c2')
+      expect(screen.getByRole('option', { name: /Levant .* pas encore sous le nuage/ })).toBeDisabled()
+      expect(screen.getByText('2 cases')).toBeInTheDocument()
+      expect(screen.getByText('2 ensemencements restants sur cet événement')).toBeInTheDocument()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Ensemencer' }))
+      fireEvent.click(screen.getByRole('button', { name: /Confirmer/ }))
+      expect(launch).toHaveBeenCalledWith({ city_id: 'c1', target: { kind: 'city', id: 'c2' } }, expect.anything())
+
+      fireEvent.click(screen.getByRole('button', { name: 'Fermer' }))
+      expect(navigate).toHaveBeenLastCalledWith({ to: '/events', search: {} })
+    })
+
+    it('without Météorologie, the dialog says what to research', () => {
+      search = { seed: 'storm' }
+      data = { current: [ worldEventView({ id: 'storm', code: 'mist', ends_at: Date.now() + 5 * HOUR }) ], recent: [] }
+      render(<WorldEventsPage />)
+      expect(screen.getByRole('dialog', { name: 'Ensemencer la brume' })).toBeInTheDocument()
+      expect(screen.getByText(/Recherchez Météorologie pour ensemencer les nuages\./)).toBeInTheDocument()
+    })
   })
 })

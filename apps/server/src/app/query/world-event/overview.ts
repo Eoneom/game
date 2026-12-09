@@ -1,4 +1,5 @@
 import type {
+  WorldEventClearingView,
   HordeDetailView,
   WorldEventListView,
   WorldEventView,
@@ -20,7 +21,47 @@ import type { WorldEventRecord } from '#core/world-event/type'
 import { gameTimeScale } from '#shared/game-time-scale'
 import { FactionCode } from '#core/faction/constant/code'
 
-async function viewerOf(player_id: string, events: WorldEventRecord[]) {
+/**
+ * The Trouées not yet ended of the storms and mists among `events` (slice 076), with their launcher's name and
+ * alliance tag, keyed by event. Public, like regions.
+ */
+export async function clearingViews(player_id: string, events: WorldEventRecord[], at: number): Promise<Record<string, WorldEventClearingView[]>> {
+  const repository = Factory.getRepository()
+  const ids = events.filter(event => event.code === 'radioactive_storm' || event.code === 'mist').map(event => event.id)
+  if (ids.length === 0) {
+    return {}
+  }
+  const clearings = (await repository.world_event.listClearings(ids)).filter(clearing => clearing.refunded_at === null && clearing.ends_at > at)
+  if (clearings.length === 0) {
+    return {}
+  }
+  const launchers = [ ...new Set(clearings.map(clearing => clearing.player_id)) ]
+  const [
+    players,
+    tags,
+  ] = await Promise.all([
+    repository.player.listByIds(launchers),
+    repository.alliance.listTagsByPlayerIds(launchers),
+  ])
+  const by_event: Record<string, WorldEventClearingView[]> = {}
+  for (const clearing of clearings) {
+    const list = by_event[clearing.world_event_id] ?? []
+    by_event[clearing.world_event_id] = list
+    list.push({
+      id: clearing.id,
+      center: clearing.center,
+      radius: clearing.radius,
+      starts_at: clearing.starts_at,
+      ends_at: clearing.ends_at,
+      player_name: players.find(player => player.id === clearing.player_id)?.name ?? '',
+      alliance_tag: tags.find(tag => tag.player_id === clearing.player_id)?.tag ?? null,
+      mine: clearing.player_id === player_id,
+    })
+  }
+  return by_event
+}
+
+async function viewerOf(player_id: string, events: WorldEventRecord[], at: number) {
   const repository = Factory.getRepository()
   const player = await repository.player.get(player_id)
   const caravan_lots_sold: Record<string, number> = {}
@@ -33,6 +74,7 @@ async function viewerOf(player_id: string, events: WorldEventRecord[]) {
   return {
     faction_code: player.faction_code,
     caravan_lots_sold,
+    clearings: await clearingViews(player_id, events, at),
   }
 }
 
@@ -55,7 +97,7 @@ export async function listWorldEvents({
     ]),
     repository.world_event.listRecentFinished(WORLD_EVENT_RECENT_LIMIT),
   ])
-  const viewer = await viewerOf(player_id, current)
+  const viewer = await viewerOf(player_id, current, at)
   return {
     current: await Promise.all([ ...current ].sort(byKindThenStart).map(event => toWorldEventView(event, viewer, at))),
     recent: await Promise.all(recent.map(event => toWorldEventView(event, viewer, at))),
@@ -76,7 +118,7 @@ export async function getWorldEvent({
   if (!event || event.status === 'scheduled') {
     throw new Error(WorldEventError.NOT_FOUND)
   }
-  return toWorldEventView(event, await viewerOf(player_id, [ event ]), at)
+  return toWorldEventView(event, await viewerOf(player_id, [ event ], at), at)
 }
 
 /**

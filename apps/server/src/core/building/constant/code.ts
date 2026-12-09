@@ -29,4 +29,6 @@ export enum BuildingCode {
   WARDENS_REPAIR = 'wardens.repair',
   DIGGERS_MAPPER = 'diggers.mapper',
   SHADOWS_DEN = 'shadows.den',
+  /** « Coupole antiradiations » (slice 076): −4 points of storm production penalty per level, max level 5. */
+  RADIATION_DOME = 'radiation_dome',
 }

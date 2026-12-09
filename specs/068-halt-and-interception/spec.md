@@ -738,3 +738,7 @@ Combat units heading to an occupied own place halt at the door as a `halt` post;
 ## Entretien des troupes (slice 077)
 
 Field posts are En campagne. A post emptied by Desertion leaves its cargo as Wreckage and closes. See [`077`](../077-troop-upkeep/spec.md).
+
+## Trouées (slice 076)
+
+A mist's effects on targeting are lifted inside its open Trouées (through `isMisted`). See [`076`](../076-favourable-weather-and-seeding/spec.md).

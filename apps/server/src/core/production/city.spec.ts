@@ -11,7 +11,11 @@ import {
   cityWarehousesCapacity,
   type CityProductionInput,
 } from '#core/production/city'
-import { NEUTRAL_RESOURCE_MULTIPLIER } from '#core/production/multipliers'
+import {
+  NEUTRAL_RESOURCE_MULTIPLIER,
+  NEUTRAL_WORLD_EVENT_MODIFIERS,
+  type WorldEventProductionModifiers,
+} from '#core/production/multipliers'
 
 const resource_coefficient = {
   plastic: 0.85,
@@ -36,8 +40,27 @@ const input = (overrides: Partial<CityProductionInput> = {}): CityProductionInpu
     resource_coefficient,
     solar_coefficient: 1,
   },
-  storm_multiplier: 1,
+  world_event: NEUTRAL_WORLD_EVENT_MODIFIERS,
   ...overrides,
+})
+
+const modifiers = (overrides: Partial<WorldEventProductionModifiers>): WorldEventProductionModifiers => ({
+  ...NEUTRAL_WORLD_EVENT_MODIFIERS,
+  ...overrides,
+})
+
+const STORM = modifiers({
+  storm: true,
+  codes: [ 'radioactive_storm' ],
+})
+
+const RAIN = modifiers({
+  resource: {
+    ...NEUTRAL_RESOURCE_MULTIPLIER,
+    mushroom: 1.4,
+    water: 1.2,
+  },
+  codes: [ 'fertile_rain' ],
 })
 
 const effect = (relic_effect: object, city_id = 'city', revealed = true): ActiveRelicEffect => ({
@@ -250,16 +273,149 @@ describe('city production', () => {
   })
 
   it('a storm multiplies the gathered earnings and shows a world event line; rewards may leave it out (slice 053)', () => {
-    const stormed = input({ storm_multiplier: 0.7 })
+    const stormed = input({ world_event: STORM })
     const breakdown = cityProductionBreakdown(stormed)
-    expect(breakdown.world_event).toEqual({
-      code: 'radioactive_storm',
-      multiplier: 0.7,
-    })
-    expect(cityProductionBreakdown(input()).world_event).toBeNull()
+    expect(breakdown.world_events).toEqual([
+      {
+        code: 'radioactive_storm',
+        multipliers: {
+          plastic: 0.7,
+          mushroom: 0.7,
+          plasma: 0.7,
+          water: 0.7,
+        },
+        dome_level: 0,
+      },
+    ])
+    expect(cityProductionBreakdown(input()).world_events).toEqual([])
     expect(cityEarningsPerSecond(stormed)).toEqual(breakdown.earnings_per_second)
     expect(cityEarningsPerSecond(stormed, { world_events: false })).toEqual(cityEarningsPerSecond(input()))
     expect(breakdown.earnings_per_second.mushroom).toBeLessThan(cityEarningsPerSecond(input()).mushroom)
+  })
+
+  describe('favourable weather and the Coupole antiradiations (slice 076)', () => {
+    const producing = (overrides: Partial<CityProductionInput> = {}) => input({
+      building_levels: {
+        [BuildingCode.MUSHROOM_FARM]: 4,
+        [BuildingCode.RECYCLING_PLANT]: 4,
+        [BuildingCode.CENTRAL_INDUCTOR]: 4,
+        [BuildingCode.WATER_PURIFIER]: 4,
+        [BuildingCode.SOLAR_PANEL]: 40,
+      },
+      ...overrides,
+    })
+
+    it('the rain multiplies mushroom by 1.4 and water by 1.2, and nothing else', () => {
+      const base = cityEarningsPerSecond(producing())
+      const rained = cityEarningsPerSecond(producing({ world_event: RAIN }))
+      expect(rained.mushroom).toBeCloseTo(base.mushroom * 1.4, 1)
+      expect(rained.water).toBeCloseTo(base.water * 1.2, 1)
+      expect(rained.plastic).toBe(base.plastic)
+      expect(rained.plasma).toBe(base.plasma)
+      expect(cityProductionBreakdown(producing({ world_event: RAIN })).world_events).toEqual([
+        {
+          code: 'fertile_rain',
+          multipliers: {
+            mushroom: 1.4,
+            water: 1.2,
+          },
+        },
+      ])
+    })
+
+    it('the clear sky multiplies plasma, and its solar factor raises production only when the supply is short', () => {
+      const clear = modifiers({
+        resource: {
+          ...NEUTRAL_RESOURCE_MULTIPLIER,
+          plasma: 1.4,
+        },
+        solar: 1.5,
+        codes: [ 'clear_sky' ],
+      })
+      const covered = producing()
+      expect(cityEnergyConsumptionBreakdown(covered).production_energy_ratio).toBe(1)
+      const sunny = cityEarningsPerSecond(producing({ world_event: clear }))
+      const base = cityEarningsPerSecond(covered)
+      expect(sunny.plasma).toBeCloseTo(base.plasma * 1.4, 1)
+      expect(sunny.mushroom).toBe(base.mushroom)
+      expect(cityEnergyBreakdown(producing({ world_event: clear })).energy).toBeGreaterThan(cityEnergyBreakdown(covered).energy)
+      // A city short of energy produces more under the clear sky.
+      const short = (world_event: WorldEventProductionModifiers) => input({
+        building_levels: {
+          [BuildingCode.MUSHROOM_FARM]: 20,
+          [BuildingCode.RECYCLING_PLANT]: 20,
+          [BuildingCode.SOLAR_PANEL]: 5,
+        },
+        world_event,
+      })
+      expect(cityEnergyConsumptionBreakdown(short(NEUTRAL_WORLD_EVENT_MODIFIERS)).production_energy_ratio).toBeLessThan(1)
+      expect(cityEnergyConsumptionBreakdown(short(clear)).production_energy_ratio)
+        .toBeGreaterThan(cityEnergyConsumptionBreakdown(short(NEUTRAL_WORLD_EVENT_MODIFIERS)).production_energy_ratio)
+      expect(cityEarningsPerSecond(short(clear)).mushroom).toBeGreaterThan(cityEarningsPerSecond(short(NEUTRAL_WORLD_EVENT_MODIFIERS)).mushroom)
+      // Neutral figures stay without the event.
+      expect(cityEnergyBreakdown(short(clear)).pre_cell_energy).toBe(cityEnergyBreakdown(short(NEUTRAL_WORLD_EVENT_MODIFIERS)).pre_cell_energy)
+      expect(cityEarningsPerSecond(short(clear), { world_events: false })).toEqual(cityEarningsPerSecond(short(NEUTRAL_WORLD_EVENT_MODIFIERS)))
+      expect(cityProductionBreakdown(producing({ world_event: clear })).world_events).toEqual([
+        {
+          code: 'clear_sky',
+          multipliers: { plasma: 1.4 },
+          solar_multiplier: 1.5,
+        },
+      ])
+    })
+
+    it('the wind multiplies plastic by 1.25', () => {
+      const wind = modifiers({
+        resource: {
+          ...NEUTRAL_RESOURCE_MULTIPLIER,
+          plastic: 1.25,
+        },
+        codes: [ 'tailwind' ],
+      })
+      expect(cityEarningsPerSecond(producing({ world_event: wind })).plastic).toBeCloseTo(cityEarningsPerSecond(producing()).plastic * 1.25, 1)
+    })
+
+    it.each([
+      [ 0, 0.7 ],
+      [ 1, 0.74 ],
+      [ 2, 0.78 ],
+      [ 3, 0.82 ],
+      [ 4, 0.86 ],
+      [ 5, 0.9 ],
+    ])('under a storm, a Coupole at level %i leaves %f of the production', (dome_level, multiplier) => {
+      const city = (world_event: WorldEventProductionModifiers) => producing({
+        building_levels: {
+          ...producing().building_levels,
+          [BuildingCode.RADIATION_DOME]: dome_level,
+        },
+        world_event,
+      })
+      const base = cityEarningsPerSecond(city(NEUTRAL_WORLD_EVENT_MODIFIERS))
+      expect(cityEarningsPerSecond(city(STORM)).mushroom).toBeCloseTo(base.mushroom * multiplier, 1)
+      const [ line ] = cityProductionBreakdown(city(STORM)).world_events
+      expect(line.multipliers.plastic).toBeCloseTo(multiplier, 10)
+      expect(line.dome_level).toBe(dome_level)
+      // No effect outside a storm.
+      expect(base).toEqual(cityEarningsPerSecond(producing()))
+    })
+
+    it('a forced storm and rain stack by multiplying; world_events false neutralises everything', () => {
+      const both = modifiers({
+        storm: true,
+        resource: RAIN.resource,
+        codes: [
+          'radioactive_storm',
+          'fertile_rain',
+        ],
+      })
+      const base = cityEarningsPerSecond(producing())
+      expect(cityEarningsPerSecond(producing({ world_event: both })).mushroom).toBeCloseTo(base.mushroom * 0.98, 1)
+      expect(cityEarningsPerSecond(producing({ world_event: both }), { world_events: false })).toEqual(base)
+      expect(cityProductionBreakdown(producing({ world_event: both })).world_events.map(line => line.code)).toEqual([
+        'radioactive_storm',
+        'fertile_rain',
+      ])
+    })
   })
 
   it('solar energy follows the cell and « Optimisation photovoltaïque »', () => {

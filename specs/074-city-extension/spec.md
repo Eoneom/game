@@ -317,3 +317,7 @@ What changes:
 ## Réfectoire (slice 077)
 
 The Réfectoire counts inside the Building level cap. See [`077`](../077-troop-upkeep/spec.md).
+
+## Coupole antiradiations (slice 076)
+
+The Coupole antiradiations counts in `building_levels_used` and is refused in a full city, like other buildings. See [`076`](../076-favourable-weather-and-seeding/spec.md).

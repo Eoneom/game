@@ -189,3 +189,11 @@ Queue tests mirror `apps/server/src/app/command/technology/` and building queue 
 ## Rationnement et Vivres de campagne (slice 077)
 
 Two Économie technologies, `rationing` (every troop) and `field_rations` (troops En campagne), each divisor `1 + 0.05 × level`, level 0 for every Player (migration `00046`). The catalogue grows to 21 codes including guild exclusives. See [`077`](../077-troop-upkeep/spec.md).
+
+## Météorologie (slice 076)
+
+- `TechnologyCode.METEOROLOGY` requires Laboratoire de recherche 4 and stops at level 3.
+- `TECHNOLOGY_MAX_LEVEL` joins the guild maxima and Météorologie. Start and queue count running and queued levels, and refuse past the maximum with `guild:max-level`.
+- Level 1 unlocks the Ensemencement (radius 1), level 2 raises the radius to 2, and level 3 takes 25 % off its cost.
+
+See [`076`](../076-favourable-weather-and-seeding/spec.md).

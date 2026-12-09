@@ -8,6 +8,7 @@ import { client } from '#helpers/api'
 import { isError } from '#helpers/assertion'
 import { translateError } from '#helpers/error-translations'
 import { formatDate } from '#admin/format'
+import { formatCoordinates } from '#helpers/coordinates'
 import { Button } from '#ui/button'
 import { WORLD_EVENT_NAMES, formatPercent } from '#world-event/translations'
 
@@ -248,6 +249,21 @@ export const AdminWorldEventsPage: React.FC = () => {
                     {Array.isArray(event.state.waves) ? <div>Vagues : {(event.state.waves as unknown[]).length}</div> : null}
                     <div>Participants : {event.participant_count}</div>
                     {event.pending_movement_count > 0 ? <div>Hordes en marche : {event.pending_movement_count}</div> : null}
+                    {event.clearings.length > 0 ? (
+                      <div>
+                        Trouées : {event.clearings.length}
+                        <ul className="m-0 list-none p-0 text-label">
+                          {event.clearings.map(clearing => (
+                            <li key={clearing.id}>
+                              {clearing.player_name} → {clearing.target_kind === 'city' ? 'ville' : 'avant-poste'} {formatCoordinates(clearing.center)} r{clearing.radius}
+                              {' · '}{formatDate(clearing.starts_at)} → {formatDate(clearing.ends_at)}
+                              {' · '}{clearing.cost.plastic} / {clearing.cost.mushroom} / {clearing.cost.plasma}
+                              {clearing.refunded_at !== null ? ' · remboursée' : ''}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ) : null}
                   </td>
                   <td className={cellClass}>
                     <span className="flex flex-wrap gap-1">

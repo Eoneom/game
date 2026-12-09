@@ -157,6 +157,64 @@ describe('world event view (slice 075 §3.5)', () => {
     expect(text(drifting.headline)).toBe('Une tempête radioactive passera sur 1 de vos emplacements')
   })
 
+  it('environment: an Embellie is good news, the clear sky passes above (slice 076)', () => {
+    const rain = { world_event_id: 'e', kind: 'environment', code: 'fertile_rain', region: { center: { x: 2, y: 3 }, radius: 4 }, ends_at: 0, locations: [ { name: 'Aube', coordinates: { x: 1, y: 1 } } ] }
+    const fixed = build(worldEventView, report(ReportType.WORLD_EVENT, { world_event: rain } as Partial<Report>))
+    expect(text(fixed.headline)).toMatch(/^Pluie fertile sur vos emplacements jusqu'à /)
+    expect(fixed.tone).toBe('success')
+    const drifting = build(worldEventView, report(ReportType.WORLD_EVENT, { world_event: { ...rain, heading: 90 } } as Partial<Report>))
+    expect(text(drifting.headline)).toBe('Une pluie fertile passera sur 1 de vos emplacements')
+    const sky = build(worldEventView, report(ReportType.WORLD_EVENT, { world_event: { ...rain, code: 'clear_sky', heading: 90 } } as Partial<Report>))
+    expect(text(sky.headline)).toBe('Une éclaircie passera au-dessus de 1 de vos emplacements')
+    const wind = build(worldEventView, report(ReportType.WORLD_EVENT, { world_event: { ...rain, code: 'tailwind', heading: 90 } } as Partial<Report>))
+    expect(text(wind.headline)).toBe('Un vent porteur passera sur 1 de vos emplacements')
+  })
+
+  it('clearing: an ally\'s Trouée over a settlement, who, where, which cloud, radius and window (slice 076)', () => {
+    const at = (hour: number, minute: number) => new Date(2026, 12 - 1, 9, hour, minute).getTime()
+    const clearing = (target: Record<string, unknown>) => ({
+      world_event_id: 'e',
+      kind: 'clearing',
+      code: 'radioactive_storm',
+      by_player_name: 'Joueur Allié',
+      target,
+      radius: 2,
+      starts_at: at(14, 20),
+      ends_at: at(16, 40),
+    })
+    const city = build(worldEventView, report(ReportType.WORLD_EVENT, {
+      recorded_at: at(14, 20),
+      world_event: clearing({ kind: 'city', name: 'Aube', coordinates: { x: 12, y: 40 } }),
+    } as Partial<Report>))
+    expect(text(city.headline)).toMatch(/^Ensemencement : une trouée s'ouvre sur Aube jusqu'à /)
+    expect(city.tone).toBe('success')
+    expect(facts(city)).toEqual({
+      'Ensemencé par': 'Joueur Allié',
+      'Emplacement': 'Aube (12, 40)',
+      'Nuage': 'Tempête radioactive',
+      'Rayon': '2 cases',
+      'Fenêtre': 'de 14:20 à 16:40',
+    })
+    expect(city.actions).toEqual([ { label: 'Voir les événements', to: '/events' } ])
+    render(<>{city.details}</>)
+    expect(screen.getByText(/Joueur Allié a ensemencé la tempête radioactive au-dessus de Aube/)).toBeInTheDocument()
+
+    const outpost = build(worldEventView, report(ReportType.WORLD_EVENT, {
+      recorded_at: at(14, 20),
+      world_event: { ...clearing({ kind: 'outpost', name: null, coordinates: { x: 18, y: 44 } }), code: 'mist', radius: 1 },
+    } as Partial<Report>))
+    expect(text(outpost.headline)).toMatch(/^Ensemencement : une trouée s'ouvre sur l'avant-poste \(18, 44\) jusqu'à /)
+    expect(facts(outpost)['Emplacement']).toBe('Avant-poste (18, 44)')
+    expect(facts(outpost)['Rayon']).toBe('1 case')
+
+    const unknown = build(worldEventView, report(ReportType.WORLD_EVENT, {
+      recorded_at: at(14, 20),
+      world_event: { ...clearing({ kind: 'city', name: null, coordinates: { x: 5, y: 6 } }), code: 'other' },
+    } as Partial<Report>))
+    expect(text(unknown.headline)).toMatch(/^Ensemencement : une trouée s'ouvre sur \(5, 6\) jusqu'à /)
+    expect(facts(unknown)['Nuage']).toBe('Événement')
+  })
+
   it('story: the chronicle title, its text in the details', () => {
     const model = build(worldEventView, report(ReportType.WORLD_EVENT, { world_event: { world_event_id: 'e', kind: 'story', code: 'x', title: 'Le grand silence', body: 'Il était une fois.' } } as Partial<Report>))
     expect(text(model.headline)).toBe('Chroniques — Le grand silence')

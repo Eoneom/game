@@ -23,4 +23,6 @@ export const technology_order: Record<TechnologyCode, number> = {
   [TechnologyCode.SCHOLARS_REVERSE]: 17,
   [TechnologyCode.SCHOLARS_METHOD]: 18,
   [TechnologyCode.DIGGERS_STRATIGRAPHY]: 19,
+  // Slice 076.
+  [TechnologyCode.METEOROLOGY]: 20,
 }

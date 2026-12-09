@@ -6,7 +6,7 @@ import { FOG_COPY } from '#map/fog'
 import { Feature, type WorldMarkerRelation } from '@eoneom/api-client'
 import { TERRAIN_BIN_BOUNDS, TERRAIN_METRIC_LABELS, TERRAIN_RAMPS, terrainBinLabel } from '#map/overlays'
 import { MapLayers } from '#map/search'
-import { EVENT_POINT_COLOR, MIST_COLOR, STORM_COLOR, TRACK_COLOR } from '#map/layers/events'
+import { CLEARING_COLOR, CLEAR_SKY_COLOR, EVENT_POINT_COLOR, MIST_COLOR, RAIN_COLOR, STORM_COLOR, TRACK_COLOR, WIND_COLOR } from '#map/layers/events'
 import { IMMUNITY_SHIELD_COLOR } from '#map/layers/markers'
 
 const SEEN_KEY = 'eoneom.map.legend-seen'
@@ -210,6 +210,10 @@ export const MapLegend: React.FC<Props> = ({ layers }) => {
           <ul className="m-0 list-none space-y-1 p-0">
             <li className="flex items-center gap-2"><span aria-hidden className="inline-block h-3.5 w-3.5 shrink-0 border-2" style={{ borderColor: STORM_COLOR, background: 'repeating-linear-gradient(45deg, rgba(255,106,85,0.35) 0 2px, transparent 2px 5px)' }} />Tempête radioactive</li>
             <li className="flex items-center gap-2"><Swatch color={MIST_COLOR} />Brume</li>
+            <li className="flex items-center gap-2"><span aria-hidden className="inline-block h-3.5 w-3.5 shrink-0 border-2" style={{ borderColor: RAIN_COLOR, background: 'repeating-linear-gradient(115deg, rgba(127,179,224,0.45) 0 1px, transparent 1px 4px)' }} />Pluie fertile</li>
+            <li className="flex items-center gap-2"><span aria-hidden className="inline-block h-3.5 w-3.5 shrink-0 border-2 border-dotted" style={{ borderColor: CLEAR_SKY_COLOR, background: 'rgba(242,209,122,0.25)' }} />Ciel dégagé</li>
+            <li className="flex items-center gap-2"><span aria-hidden className="inline-block h-3.5 w-3.5 shrink-0 border-2" style={{ borderColor: WIND_COLOR, background: 'repeating-linear-gradient(0deg, rgba(216,232,220,0.5) 0 1px, transparent 1px 5px)' }} />Vent porteur</li>
+            <li className="flex items-center gap-2"><span aria-hidden className="inline-block h-3.5 w-3.5 shrink-0 border-2 border-dashed" style={{ borderColor: CLEARING_COLOR }} />Trouée</li>
             <li className="flex items-center gap-2"><span aria-hidden className="inline-block h-0 w-3.5 shrink-0 border-t-2 border-dashed" style={{ borderColor: TRACK_COLOR }} />Trajectoire</li>
             <li className="flex items-center gap-2"><Swatch color={EVENT_POINT_COLOR} />◆ Caravane, convoi écrasé, Résurgence</li>
           </ul>

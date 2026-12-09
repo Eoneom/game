@@ -441,3 +441,7 @@ Territory never changes hands; « a capture keeps it » is removed. See [`070`](
 ## Nuages mobiles (slice 071)
 
 Mist checks for passages and « Voir sur la carte » use the cloud's position at the instant of the check. See [`071`](../071-drifting-weather/spec.md).
+
+## Trouées (slice 076)
+
+A mist's effects on territory are lifted inside its open Trouées (through `isMisted`). See [`076`](../076-favourable-weather-and-seeding/spec.md).

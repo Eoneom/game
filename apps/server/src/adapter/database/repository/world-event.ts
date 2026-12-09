@@ -24,6 +24,8 @@ import type {
   WorldEventStatus,
 } from '#core/world-event/constant/code'
 import type {
+  ClearingCost,
+  WorldEventClearingRecord,
   WorldEventParams,
   WorldEventParticipantRecord,
   WorldEventRecord,
@@ -98,6 +100,31 @@ const toParticipant = (row: Selectable<DB['world_event_participant']>): WorldEve
   waves_lost: row.waves_lost,
   lots_sold: row.lots_sold,
   rewarded_at: fromTimestamp(row.rewarded_at),
+})
+
+const toClearing = (row: Selectable<DB['world_event_clearing']>): WorldEventClearingRecord => ({
+  id: row.id,
+  world_event_id: row.world_event_id,
+  player_id: row.player_id,
+  launch_city_id: row.launch_city_id,
+  target_kind: row.target_kind as WorldEventClearingRecord['target_kind'],
+  target_id: row.target_id,
+  center: {
+    x: row.center_x,
+    y: row.center_y,
+  },
+  radius: row.radius,
+  starts_at: fromTimestampRequired(row.starts_at),
+  ends_at: fromTimestampRequired(row.ends_at),
+  cost: {
+    plastic: 0,
+    mushroom: 0,
+    plasma: 0,
+    ...(row.cost_json as Partial<ClearingCost> | null ?? {}),
+  },
+  end_notified_at: fromTimestamp(row.end_notified_at),
+  refunded_at: fromTimestamp(row.refunded_at),
+  created_at: fromTimestampRequired(row.created_at),
 })
 
 export class PostgresWorldEventRepository implements WorldEventRepository {
@@ -250,6 +277,24 @@ export class PostgresWorldEventRepository implements WorldEventRepository {
       ]))
   }
 
+  async listFinishedSince({
+    codes,
+    since,
+  }: { codes: string[], since: number }): Promise<WorldEventRecord[]> {
+    if (codes.length === 0) {
+      return []
+    }
+    const rows = await this.db
+      .selectFrom('world_event')
+      .selectAll()
+      .where('status', '=', 'finished')
+      .where('code', 'in', codes)
+      .where('ends_at', '>=', toTimestampRequired(since))
+      .orderBy('ends_at')
+      .execute()
+    return rows.map(toRecord)
+  }
+
   async listRecentRegions({ since }: { since: number }): Promise<Coordinates[]> {
     const rows = await this.db
       .selectFrom('world_event')
@@ -284,12 +329,88 @@ export class PostgresWorldEventRepository implements WorldEventRepository {
       return {
         anchor_at: anchor_at.getTime(),
         scheduler_enabled: true,
+        code_anchors: {},
       }
     }
     return {
       anchor_at: fromTimestampRequired(row.anchor_at),
       scheduler_enabled: row.scheduler_enabled,
+      code_anchors: (row.code_anchors_json ?? {}) as Partial<Record<string, number>>,
     }
+  }
+
+  async createClearing(record: Omit<WorldEventClearingRecord, 'created_at' | 'end_notified_at' | 'refunded_at'>): Promise<void> {
+    await this.db
+      .insertInto('world_event_clearing')
+      .values({
+        id: record.id,
+        world_event_id: record.world_event_id,
+        player_id: record.player_id,
+        launch_city_id: record.launch_city_id,
+        target_kind: record.target_kind,
+        target_id: record.target_id,
+        center_x: record.center.x,
+        center_y: record.center.y,
+        radius: record.radius,
+        starts_at: toTimestampRequired(record.starts_at),
+        ends_at: toTimestampRequired(record.ends_at),
+        cost_json: JSON.stringify(record.cost),
+      })
+      .execute()
+  }
+
+  async listClearings(world_event_ids: string[]): Promise<WorldEventClearingRecord[]> {
+    const ids = world_event_ids.filter(isId)
+    if (ids.length === 0) {
+      return []
+    }
+    const rows = await this.db
+      .selectFrom('world_event_clearing')
+      .selectAll()
+      .where('world_event_id', 'in', ids)
+      .orderBy('created_at')
+      .orderBy('id')
+      .execute()
+    return rows.map(toClearing)
+  }
+
+  async listClearingsToClose(at: number): Promise<WorldEventClearingRecord[]> {
+    const rows = await this.db
+      .selectFrom('world_event_clearing')
+      .selectAll()
+      .where('end_notified_at', 'is', null)
+      .where('refunded_at', 'is', null)
+      .where('ends_at', '<=', toTimestampRequired(at))
+      .orderBy('ends_at')
+      .execute()
+    return rows.map(toClearing)
+  }
+
+  async markClearingsNotified({
+    ids,
+    at,
+  }: { ids: string[], at: number }): Promise<void> {
+    if (ids.length === 0) {
+      return
+    }
+    await this.db.updateTable('world_event_clearing').set({ end_notified_at: toTimestampRequired(at) }).where('id', 'in', ids).execute()
+  }
+
+  async markClearingsRefunded({
+    ids,
+    at,
+  }: { ids: string[], at: number }): Promise<void> {
+    if (ids.length === 0) {
+      return
+    }
+    await this.db
+      .updateTable('world_event_clearing')
+      .set({
+        refunded_at: toTimestampRequired(at),
+        end_notified_at: toTimestampRequired(at),
+      })
+      .where('id', 'in', ids)
+      .execute()
   }
 
   async setSchedulerEnabled(enabled: boolean): Promise<void> {

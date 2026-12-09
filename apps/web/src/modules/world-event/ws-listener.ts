@@ -1,5 +1,7 @@
 import {
   AppEvent,
+  type WorldEventClearingEventPayload,
+  type WorldEventClearingNoticeEventPayload,
   type WorldEventCoverageEventPayload,
   type WorldEventHordeWaveEventPayload,
   type WorldEventScoreUpdatedEventPayload,
@@ -12,7 +14,8 @@ import { reportKeys } from '#communication/report/hooks'
 import { troopKeys } from '#troop/hooks'
 import { expeditionKeys } from '#expedition/hooks'
 import { invalidateWorldEvents, worldEventKeys } from '#world-event/hooks'
-import { HORDE_TIER_LABELS, WORLD_EVENT_NAMES, formatPercent } from '#world-event/translations'
+import { HORDE_TIER_LABELS, WORLD_EVENT_NAMES, formatPercent, formatSignedPercent, untilText } from '#world-event/translations'
+import { STORM_PRODUCTION_MULTIPLIER } from '@server-core/world-event/constant/rules'
 import { pushRadio } from '#ui/radio/store'
 import { formatCoordinates } from '#helpers/coordinates'
 import { cityKeys } from '#city/hooks'
@@ -45,17 +48,57 @@ export const tierToastText = (event: WorldEventScoreUpdatedEventPayload): string
  * « La tempête radioactive atteint Aube (12, 40) : production −30 %. », « La brume se lève sur Aube (12, 40). »: a
  * drifting cloud reached or left one of the player's settlements (slice 071 §4).
  */
-export const coverageRadioText = (event: WorldEventCoverageEventPayload): string | null => {
+export const coverageRadioText = (event: WorldEventCoverageEventPayload, now = Date.now()): string | null => {
   const place = `${event.location.name ?? 'Avant-poste'} ${formatCoordinates(event.coordinates)}`
-  if (event.code === 'radioactive_storm') {
-    return event.change === 'reached'
-      ? `La tempête radioactive atteint ${place} : production −30 %.`
-      : `La tempête radioactive quitte ${place}.`
+  const city = event.location.kind === 'city'
+  const reached = event.change === 'reached'
+  // Slice 076: inside an open Trouée, the cloud does nothing there for now.
+  const clearing = reached && event.clearing_until !== undefined ? `, mais la trouée tient ${untilText(event.clearing_until, now)}` : null
+  switch (event.code) {
+  case 'radioactive_storm': {
+    if (!reached) return `La tempête radioactive quitte ${place}.`
+    if (clearing) return `La tempête radioactive atteint ${place}${clearing}.`
+    const multiplier = event.production_multiplier ?? STORM_PRODUCTION_MULTIPLIER
+    const dome = multiplier > STORM_PRODUCTION_MULTIPLIER ? ' (Coupole antiradiations)' : ''
+    // The radio lines keep a plain space before « % » (slice 071 copy).
+    return `La tempête radioactive atteint ${place} : production ${formatSignedPercent(multiplier).replace(' ', ' ')}${dome}.`
   }
-  if (event.code === 'mist') {
-    return event.change === 'reached' ? `La brume recouvre ${place}.` : `La brume se lève sur ${place}.`
+  case 'mist':
+    if (!reached) return `La brume se lève sur ${place}.`
+    return clearing ? `La brume recouvre ${place}${clearing}.` : `La brume recouvre ${place}.`
+  case 'fertile_rain':
+    if (!reached) return `La pluie fertile quitte ${place}.`
+    return city
+      ? `La pluie fertile atteint ${place} : champignons +40 %, eau pure +20 %.`
+      : `La pluie fertile atteint ${place} : champignons +40 %.`
+  case 'clear_sky':
+    // The clear sky does nothing in an outpost: no line.
+    if (!city) return null
+    return reached
+      ? `Le ciel se dégage au-dessus de ${place} : plasma +40 %, énergie solaire +50 %.`
+      : `Les nuages se referment sur ${place}.`
+  case 'tailwind':
+    return reached
+      ? `Un vent porteur souffle sur ${place} : déplacements −20 %, plastique +25 %.`
+      : `Le vent porteur retombe sur ${place}.`
+  default:
+    return null
   }
-  return null
+}
+
+/**
+ * « Ensemencement réussi : trouée au-dessus de Aube (12, 40) jusqu'à 16:40. », « Joueur a ouvert une trouée au-dessus
+ * de … », « La trouée se referme : la tempête retombe sur … » (slice 076).
+ */
+export const clearingNoticeText = (event: WorldEventClearingNoticeEventPayload, now = Date.now()): string => {
+  const place = `${event.target.name ?? 'Avant-poste'} ${formatCoordinates(event.target.coordinates)}`
+  if (event.change === 'closed') {
+    return `La trouée se referme : ${event.code === 'mist' ? 'la brume' : 'la tempête'} retombe sur ${place}.`
+  }
+  const until = untilText(event.ends_at, now)
+  return event.by_player_name
+    ? `${event.by_player_name} a ouvert une trouée au-dessus de ${place} ${until}.`
+    : `Ensemencement réussi : trouée au-dessus de ${place} ${until}.`
 }
 
 /** Test helper. */
@@ -96,6 +139,23 @@ export function registerWorldEventWsListeners(): void {
         link: { to: '/events' },
       })
     }
+  })
+
+  // Slice 076: a Trouée opened somewhere: the map and the cards refetch; the launcher's stock was debited.
+  wsClient.on<WorldEventClearingEventPayload>(AppEvent.WorldEventClearing, () => {
+    invalidateWorldEvents(queryClient)
+  })
+
+  wsClient.on<WorldEventClearingNoticeEventPayload>(AppEvent.WorldEventClearingNotice, event => {
+    void queryClient.invalidateQueries({ queryKey: event.target.kind === 'city' ? cityKeys.detail(event.target.id) : outpostKeys.detail(event.target.id) })
+    if (event.change === 'opened') void queryClient.invalidateQueries({ queryKey: reportKeys.unreadCount })
+    if (event.code === 'mist') void queryClient.invalidateQueries({ queryKey: troopKeys.incomingMovements })
+    pushRadio({
+      id: `world-event-clearing-${event.world_event_id}-${event.target.id}-${event.change}`,
+      channel: 'monde',
+      text: clearingNoticeText(event),
+      link: { to: '/events' },
+    })
   })
 
   wsClient.on<WorldEventScoreUpdatedEventPayload>(AppEvent.WorldEventScoreUpdated, event => {

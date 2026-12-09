@@ -63,7 +63,7 @@ const response_mapper = ({
   technology_production_multiplier,
   faction_production_multiplier,
   relic_production_lines,
-  world_event,
+  world_events,
   cell,
   resource_stock,
   warehouses_capacity,
@@ -132,7 +132,7 @@ const response_mapper = ({
         })),
       }
       : {}),
-    world_event: world_event ?? null,
+    world_events: world_events ?? [],
     warehouses_capacity: {
       plastic: warehouses_capacity.plastic,
       mushroom: warehouses_capacity.mushroom

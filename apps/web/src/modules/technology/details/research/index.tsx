@@ -1,5 +1,5 @@
 import React from 'react'
-import { RESEARCH_QUEUE_LIMIT } from '@eoneom/api-client'
+import { RESEARCH_QUEUE_LIMIT, TECHNOLOGY_MAX_LEVEL } from '@eoneom/api-client'
 
 import { hasEnoughResources } from '#city/helper'
 import { Technology, TechnologyItem } from '#types'
@@ -31,12 +31,20 @@ export const TechnologyDetailsResearch: React.FC<Props> = ({ cityId, technology 
 
   const canEnqueue = Boolean(inProgress) && researchQueue.length < RESEARCH_QUEUE_LIMIT
 
-  const canResearch = canStart || canEnqueue
+  // Slices 056 / 076: guild technologies and « Météorologie » stop at their maximum, running and queued levels included.
+  const maxLevel = TECHNOLOGY_MAX_LEVEL[technology.code]
+  const current = technologies.find(item => item.code === technology.code)
+  const plannedLevel = (current?.level ?? 0)
+    + (inProgress?.code === technology.code ? 1 : 0)
+    + researchQueue.filter(item => item.technology_code === technology.code).length
+  const atMaxLevel = maxLevel !== undefined && plannedLevel >= maxLevel
+
+  const canResearch = (canStart || canEnqueue) && !atMaxLevel
 
   return <Button
     disabled={!canResearch}
     onClick={() => research.mutate(technology.code)}
   >
-    Rechercher
+    {atMaxLevel ? 'Niveau maximum' : 'Rechercher'}
   </Button>
 }

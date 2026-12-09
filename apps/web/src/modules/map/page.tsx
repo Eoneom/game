@@ -53,7 +53,8 @@ import { siteAt, useWorldSites } from '#expedition/hooks'
 import { MapMinimap } from '#map/minimap'
 import { EventsLayer } from '#map/layers/events'
 import { caravanAt, regionEventsAt, useWorldEvents } from '#world-event/hooks'
-import { approachingEventsAt } from '#world-event/drift'
+import { approachingEventsAt, seedableEventAt } from '#world-event/drift'
+import { seedLink } from '#world-event/seed-search'
 import { toMapArrows } from '#map/movements'
 import { movementTokens, tokenTargets } from '#map/token'
 import { combatAttack, terraformedCells } from '#map/overlays'
@@ -224,6 +225,7 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
   const targets = layers.targets ? targetsQuery.data?.targets ?? null : null
 
   const espionageLevel = technologies?.technologies.find(technology => technology.code === TechnologyCode.ESPIONAGE)?.level ?? 0
+  const meteorologyLevel = technologies?.technologies.find(technology => technology.code === TechnologyCode.METEOROLOGY)?.level ?? 0
   const attack = useMemo(() => combatAttack((troops ?? []).map(troop => ({
     code: troop.code,
     count: Math.max(0, troop.count - (troop.exchange_reserved ?? 0) - (troop.route_reserved ?? 0)),
@@ -450,6 +452,7 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
       caravan: Boolean(caravanAt(currentEvents, coordinates)),
       terrain: terrainAt(coordinates)?.terrain,
       territory: territoryAt(coordinates),
+      seedableEventId: meteorologyLevel >= 1 ? seedableEventAt(currentEvents, coordinates, now)?.id ?? null : null,
       movementCapacity: capacity,
       outpostCapacity: outposts ? { count: outposts.outposts.length, limit: outposts.count_limit } : undefined,
     })
@@ -472,6 +475,11 @@ const MapWorkspace: React.FC<MapPageProps & { home: Coordinates }> = ({ origin, 
     }
     if (action.settleOutpostId) {
       navigate({ to: `/outpost/${action.settleOutpostId}` })
+      return
+    }
+    if (action.seed) {
+      setMenuOpen(false)
+      navigate(seedLink(action.seed.world_event_id, action.seed.target))
       return
     }
     if (action.action) openWizard(coordinates, action.action)

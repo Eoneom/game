@@ -1,7 +1,7 @@
 import React from 'react'
 import type { ReportCaravanMetadata, ReportWorldEventMetadata } from '@eoneom/api-client'
 
-import type { ReportAction, ReportBuilder } from '#communication/report/layout'
+import { ReportPlace, resolvePlace, type ReportAction, type ReportBuilder } from '#communication/report/layout'
 import { CoordinatesLink } from '#ui/coordinates-link'
 import { GameTime } from '#ui/game-time'
 import { LinkifiedText } from '#ui/linkified-text'
@@ -12,11 +12,33 @@ import { formatInteger } from '#helpers/number'
 import { towardCompass } from '@server-core/world-event/drift'
 import { formatWindow } from '#world-event/drift'
 
-/** « Une tempête radioactive », « Une brume » (slice 071 report copy). */
+/** « Une tempête radioactive dérive vers l'est et passera sur vos emplacements : » (slices 071, 076 report copy). */
+const DRIFTING_INTROS: Record<string, (toward: string) => string> = {
+  radioactive_storm: toward => `Une tempête radioactive dérive ${toward} et passera sur vos emplacements :`,
+  mist: toward => `Une brume dérive ${toward} et passera sur vos emplacements :`,
+  fertile_rain: toward => `Une pluie fertile dérive ${toward} et passera sur vos emplacements :`,
+  clear_sky: toward => `Une éclaircie dérive ${toward} et passera au-dessus de vos emplacements :`,
+  tailwind: toward => `Un vent porteur souffle ${toward} et passera sur vos emplacements :`,
+}
+
+/** « Une tempête radioactive passera sur 2 de vos emplacements » (075 §3.5 headline, Embellies since 076). */
 const DRIFTING_NAMES: Record<string, string> = {
   radioactive_storm: 'Une tempête radioactive',
   mist: 'Une brume',
+  fertile_rain: 'Une pluie fertile',
+  clear_sky: 'Une éclaircie',
+  tailwind: 'Un vent porteur',
 }
+
+/** « la tempête radioactive », « la brume » in the Ensemencement report (slice 076). */
+const SEEDED_NAMES: Record<string, string> = {
+  radioactive_storm: 'la tempête radioactive',
+  mist: 'la brume',
+}
+
+/** An Embellie's report is good news: the success tone, not the alert one (slice 076). */
+const isFavourableReport = (metadata: ReportWorldEventMetadata): boolean => metadata.kind === 'environment'
+  && (metadata.code === 'fertile_rain' || metadata.code === 'clear_sky' || metadata.code === 'tailwind')
 
 /**
  * The lines of a `world_event` report (slice 053): horde summary, environment notice. Story texts render as prose.
@@ -36,7 +58,7 @@ export const worldEventReportLines = (metadata: ReportWorldEventMetadata, record
     if (typeof metadata.heading === 'number') {
       // A drifting cloud (slice 071): every settlement on the track with its window, read from the report's moment.
       return [
-        `${DRIFTING_NAMES[metadata.code] ?? name} dérive ${towardCompass(metadata.heading)} et passera sur vos emplacements :`,
+        DRIFTING_INTROS[metadata.code]?.(towardCompass(metadata.heading)) ?? `${name} dérive ${towardCompass(metadata.heading)} et passera sur vos emplacements :`,
         ...metadata.locations.map(location => (
           <>
             {location.name ?? 'Avant-poste'} <CoordinatesLink coordinates={location.coordinates} />
@@ -52,6 +74,15 @@ export const worldEventReportLines = (metadata: ReportWorldEventMetadata, record
       <>Fin prévue <GameTime at={metadata.ends_at} />.</>,
     ]
   }
+  case 'clearing':
+    // Slice 076: an ally opened a Trouée above one of the player's settlements.
+    return [
+      <>
+        {metadata.by_player_name} a ensemencé {SEEDED_NAMES[metadata.code] ?? 'le nuage'} au-dessus de {metadata.target.name ?? 'Avant-poste'}{' '}
+        {/* Read just before the launch: the report is written at it, and « à l'instant » would replace the start. */}
+        <CoordinatesLink coordinates={metadata.target.coordinates} /> : trouée de rayon {metadata.radius} {formatWindow({ from: metadata.starts_at, to: metadata.ends_at }, Math.min(recordedAt, metadata.starts_at - 1))}.
+      </>,
+    ]
   default:
     return []
   }
@@ -59,8 +90,18 @@ export const worldEventReportLines = (metadata: ReportWorldEventMetadata, record
 
 const plainLine = (count: number, one: string, many: string): string => `${formatInteger(count)} ${count > 1 ? many : one}`
 
-/** `world_event` report (slice 053, 075 §3.5): a horde summary, an environment notice or a story. */
-export const worldEventView: ReportBuilder = report => {
+/** « sur Aube », « sur l'avant-poste (4, 7) », else « sur (4, 7) » (the Ensemencement headline, slice 076). */
+const clearingPlacePhrase = (place: ReturnType<typeof resolvePlace>): React.ReactNode => {
+  if (place.kind === 'city') return <>sur {place.name}</>
+  if (place.kind === 'outpost') return <>sur l&apos;avant-poste <CoordinatesLink coordinates={place.coordinates} /></>
+  return <>sur <CoordinatesLink coordinates={place.coordinates} /></>
+}
+
+/**
+ * `world_event` report (slice 053, 075 §3.5): a horde summary, an environment notice, a story, or an ally's
+ * Ensemencement over one of the player's settlements (slice 076).
+ */
+export const worldEventView: ReportBuilder = (report, context) => {
   const metadata = report.world_event
   if (!metadata) return null
   const events: ReportAction = { label: 'Voir les événements', to: '/events' }
@@ -97,12 +138,34 @@ export const worldEventView: ReportBuilder = report => {
       details,
     }
   }
+  if (metadata.kind === 'clearing') {
+    // Slice 076: an ally opened a Trouée above one of the player's settlements.
+    const place = resolvePlace(metadata.target.coordinates, context.directory, {
+      name: metadata.target.name,
+      outpost: metadata.target.kind === 'outpost',
+    })
+    return {
+      headline: <>Ensemencement : une trouée s&apos;ouvre {clearingPlacePhrase(place)} jusqu&apos;à <GameTime at={metadata.ends_at} /></>,
+      tone: 'success',
+      facts: [
+        { label: 'Ensemencé par', value: metadata.by_player_name },
+        { label: 'Emplacement', value: <ReportPlace place={place} /> },
+        { label: 'Nuage', value: WORLD_EVENT_NAMES[metadata.code] ?? 'Événement' },
+        { label: 'Rayon', value: plainLine(metadata.radius, 'case', 'cases') },
+        // Read just before the launch, as in the details line: « de 14:20 à 16:40 ».
+        { label: 'Fenêtre', value: formatWindow({ from: metadata.starts_at, to: metadata.ends_at }, Math.min(report.recorded_at, metadata.starts_at - 1)) },
+      ],
+      actions: [ events ],
+      details,
+    }
+  }
   const name = WORLD_EVENT_NAMES[metadata.code] ?? 'Un événement'
   return {
     headline: typeof metadata.heading === 'number'
-      ? <>{DRIFTING_NAMES[metadata.code] ?? name} passera sur {formatInteger(metadata.locations.length)} de vos emplacements</>
+      ? <>{DRIFTING_NAMES[metadata.code] ?? name} passera {metadata.code === 'clear_sky' ? 'au-dessus de' : 'sur'} {formatInteger(metadata.locations.length)} de vos emplacements</>
       : <>{name} sur vos emplacements jusqu&apos;à <GameTime at={metadata.ends_at} /></>,
-    tone: 'alert',
+    // An Embellie is good news (slice 076); a storm or a mist is an alert.
+    tone: isFavourableReport(metadata) ? 'success' : 'alert',
     facts: [ { label: 'Fin prévue', value: <GameTime at={metadata.ends_at} /> } ],
     actions: [ events ],
     details,

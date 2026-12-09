@@ -24,6 +24,8 @@ interface Props {
   lede?: string
   /** Match compact resource bars (admin stats panel). */
   dense?: boolean
+  /** World event lines already in the production, « Ciel dégagé : énergie solaire +50 % » (slice 076). */
+  eventLines?: string[]
 }
 
 const statusTextClass: Record<'success' | 'warn' | 'danger', string> = {
@@ -47,6 +49,7 @@ export const EnergyReadout: React.FC<Props> = ({
   productionEnergyRatio,
   lede = 'Consommation des bâtiments et production du panneau solaire.',
   dense = false,
+  eventLines = [],
 }) => {
   const status = getEnergyDisplayStatus(consumption, production)
   const usagePercent = getEnergyUsagePercent(consumption, production)
@@ -130,6 +133,8 @@ export const EnergyReadout: React.FC<Props> = ({
           )}
         />
       </div>
+
+      {eventLines.map(line => <p key={line} className="m-0 text-meta text-terminal">{line}</p>)}
 
       {showEfficiency ? (
         <p className="m-0 text-meta text-danger">

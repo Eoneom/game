@@ -171,6 +171,7 @@ describe('troopEstimateMovementHandler', () => {
         },
         upkeep_per_hour: 25,
         upkeep_per_hour_en_ville: 20,
+        world_events: [],
       }
     })
   })

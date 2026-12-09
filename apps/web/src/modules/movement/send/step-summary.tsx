@@ -22,6 +22,7 @@ import { isScoutOnlySelection } from '#movement/spy'
 import { territoryCrossingNote } from '#territory/format'
 import { AMBUSH_SUMMARY, isCombatOrder } from '#movement/send/actions'
 import { INTERCEPT_TOO_SLOW, interceptionLine } from '#movement/send/interception'
+import { WORLD_EVENT_NAMES, formatSignedPercent } from '#world-event/translations'
 
 /** What happens after an explore (slice 064 §5): scouts alone stay on the cell, a mixed party comes back. */
 export const exploreOutcomeLine = (troops: Troops): string => isScoutOnlySelection(troops)
@@ -55,6 +56,11 @@ export const appliedBonuses = (modifiers: Estimate['modifiers'], troops: Troops)
       : null,
   ].filter((bonus): bonus is string => bonus !== null)
 }
+
+/** « Vent porteur : durée −20 % », « Tempête radioactive : durée +25 % », « Brume : durée +10 % » (slices 053, 076). */
+export const worldEventDurationLines = (lines: Estimate['world_events']): string[] => (lines ?? [])
+  .filter(line => line.multiplier !== 1)
+  .map(line => `${WORLD_EVENT_NAMES[line.code] ?? 'Événement'} : durée ${formatSignedPercent(line.multiplier)}`)
 
 /** `duration` is in seconds: the arrival is `now + duration × 1000`. */
 export const estimatedArrival = (now: number, duration_seconds: number): number => now + Math.ceil(duration_seconds) * 1000
@@ -184,6 +190,9 @@ export const MovementSendStepSummary: React.FC<Props> = ({
             {bonuses.length > 0 && <Line label="Bonus appliqués">{bonuses.join(' · ')}</Line>}
             {(estimate.upkeep_per_hour ?? 0) > 0 && (
               <Line label="Entretien en campagne">{formatMovementUpkeep(estimate.upkeep_per_hour ?? 0, estimate.upkeep_per_hour_en_ville ?? 0)}</Line>
+            )}
+            {worldEventDurationLines(estimate.world_events).length > 0 && (
+              <Line label="Événements">{worldEventDurationLines(estimate.world_events).join(' · ')}</Line>
             )}
           </ul>
         ) : (

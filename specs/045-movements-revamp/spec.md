@@ -528,3 +528,7 @@ The wizard disables `base` on an empty cell of another player's territory with �
 ## Halte, redirection et interception (slice 068)
 
 The out-of-scope line about cancelling or redirecting a movement is lifted: the details and an « Ordres » column offer « Halte » (067 `ConfirmButton` with its consequences) and « Modifier » (the wizard in redirection mode: current position, troops and cargo locked, slot kept, « Regroupement » in the summary), or the reason when neither applies. The wizard also sends from a post, « Intercepter » (no destination step, meeting line, « Interception impossible : trop lent ») and « Embuscade » on an empty cell. The « Reconnaissance » tab becomes « Sur le terrain » (« Reconnaissances » then « Haltes et embuscades », URL value `terrain`); « Entrants » shows interceptions. The convoy copy « ni modifié ni intercepté » stays true. See [`068`](../068-halt-and-interception/spec.md).
+
+## World events on the duration (slice 076)
+
+The wizard summary gains an « Événements » line from `estimate.world_events` (« Vent porteur : durée −20 % », « Tempête radioactive : durée +25 % »). See [`076`](../076-favourable-weather-and-seeding/spec.md).

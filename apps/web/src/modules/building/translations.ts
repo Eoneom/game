@@ -81,6 +81,11 @@ export const BuildingTranslations: Record<BuildingCode, BuildingTranslation> = {
     description: 'De vieilles citernes reconverties en tours de charbon, des membranes récupérées tendues sur des cadres, des alambics de verre qui ruissellent sous le soleil. L\'eau descend d\'étage en étage, de plus en plus claire, jusqu\'à la grande cuve où elle brille du seul bleu propre de la ville. Devant le robinet, la file ne désemplit pas et les bidons passent de main en main. Ce qui est rare devient monnaie : ici, on paie en eau pure.',
     effect: 'Consomme de l\'énergie. Produit de l\'eau pure, la monnaie de la bourse de faction. Stockage illimité'
   },
+  [BuildingCode.RADIATION_DOME]: {
+    name: 'Coupole antiradiations',
+    description: 'Des arceaux de tubes soudés, tendus de bâches plombées et de plaques de toiture récupérées, enjambent les ateliers et les serres. Quand le ciel vire au jaune et que les compteurs se mettent à crépiter, on rabat les volets et l\'on continue de travailler à la lueur des lampes. La coupole ne retient pas tout : la poussière finit toujours par passer sous les joints. Mais la ville ne s\'arrête plus à chaque tempête.',
+    effect: 'Réduit de 4 points par niveau la baisse de production due aux tempêtes radioactives dans la ville (−30 % → −10 % au niveau 5). Niveau maximum 5',
+  },
   [BuildingCode.TRADING_POST]: {
     name: 'Comptoir d\'échange',
     description: 'Un guichet blindé derrière une grille d\'acier, une balance de laiton et des registres aux pages gondolées par la chaleur. On y traite avec les autres colonies de la faction sans jamais ouvrir les portes de la ville : des bidons d\'eau pure contre des caisses, des promesses contre des tampons. Le marchand de service compte tout deux fois et ne sourit qu\'une fois l\'affaire inscrite. Dehors, les porteurs chargent les charrettes en jurant contre la poussière.',

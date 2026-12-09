@@ -623,6 +623,19 @@ export function setupWebSocketServer(
     ...payload,
   }))
 
+  // Slice 076: a Trouée opened (map, cards); the notices go to the launcher and the target's owner.
+  eventBus.on(AppEvent.WorldEventClearing, payload => sendToGamePlayers({
+    type: AppEvent.WorldEventClearing,
+    ...payload,
+  }, () => true))
+
+  eventBus.on(AppEvent.WorldEventClearingNotice, ({
+    player_id, ...payload
+  }) => sendToPlayer(player_id, {
+    type: AppEvent.WorldEventClearingNotice,
+    ...payload,
+  }))
+
   eventBus.on(AppEvent.WorldEventHordeWave, payload => sendToGamePlayers({
     type: AppEvent.WorldEventHordeWave,
     ...payload,

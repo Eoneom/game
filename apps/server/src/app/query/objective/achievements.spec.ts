@@ -74,7 +74,7 @@ describe('achievement views and titles (slice 052)', () => {
   it('lists every catalogue code for the owner with progress and the next tier', async () => {
     world.setCounter(PLAYER_ID, 'buildings_finished', 312)
     const own = await listOwnAchievements({ player_id: PLAYER_ID })
-    expect(own.achievements).toHaveLength(29)
+    expect(own.achievements).toHaveLength(30)
     expect(own.achievements.find(row => row.code === 'builder')).toEqual({
       code: 'builder',
       tiers: [

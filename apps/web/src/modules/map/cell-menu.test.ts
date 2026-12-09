@@ -250,3 +250,19 @@ describe('map cell menu: territory (slice 065)', () => {
     expect(settle(null)).toEqual([ 'Fonder une ville', 'o1', null ])
   })
 })
+
+describe('« Ensemencer » (slice 076)', () => {
+  const seed = (ctx: MapCellContext) => mapCellActions(ctx).actions.find(action => action.key === 'seed')
+
+  it('is offered on an own or allied settlement under a seedable cloud, nowhere else', () => {
+    expect(seed(context({ city: { id: 'c1', relation: 'mine' }, seedableEventId: 'storm' }))).toEqual({
+      key: 'seed',
+      label: 'Ensemencer',
+      seed: { world_event_id: 'storm', target: { kind: 'city', id: 'c1' } },
+    })
+    expect(seed(context({ outpost: { id: 'o1', relation: 'ally' }, seedableEventId: 'storm' }))?.seed?.target).toEqual({ kind: 'outpost', id: 'o1' })
+    expect(seed(context({ city: { id: 'c1', relation: 'enemy' }, seedableEventId: 'storm' }))).toBeUndefined()
+    expect(seed(context({ city: { id: 'c1', relation: 'mine' }, seedableEventId: null }))).toBeUndefined()
+    expect(seed(context({ seedableEventId: 'storm' }))).toBeUndefined()
+  })
+})

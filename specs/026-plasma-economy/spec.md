@@ -122,3 +122,7 @@ API responses already carry `plasma` in every `Resource` (`packages/api-client/s
 | Loot | `apps/server/src/core/combat/constant/loot.ts` (`combat_loot_ratio`), `apps/server/src/app/command/combat/apply-battle-outcomes.ts`, `apps/server/src/app/command/combat/apply-battle-outcomes.spec.ts` |
 | API cost DTOs | `packages/api-client/src/endpoints/building/get.ts`, `technology/get.ts`, `troop/get.ts`; `apps/server/src/web/handler/building/get.ts`, `technology/get.ts`, `troop/get.ts` (+ `get.spec.ts`) |
 | Web cost | `apps/web/src/modules/cost/index.tsx`, `apps/web/src/modules/cost/index.test.tsx`, `apps/web/src/modules/troop/details/index.tsx` (building / technology details spread the API cost into `Cost`), `apps/web/src/modules/city/helper.ts` (`hasEnoughResources`) |
+
+## Ciel dégagé (slice 076)
+
+The clear sky multiplies the city cell's solar coefficient by 1.5 for energy. It raises production only when the supply falls short of the production buildings' needs (`production_energy_ratio` < 1). Plasma +40 % applies to every covered city. See [`076`](../076-favourable-weather-and-seeding/spec.md).

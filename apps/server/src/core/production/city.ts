@@ -17,11 +17,13 @@ import {
   NEUTRAL_RESOURCE_MULTIPLIER,
   productionFactionMultipliers,
   productionTechnologyMultipliers,
-  productionWorldEvent,
+  type ProductionWorldEventLine,
+  productionWorldEvents,
   roundToCent,
   technologyLevel,
   type TechnologyLevels,
-  uniform,
+  type WorldEventProductionModifiers,
+  worldEventResourceMultiplier,
 } from '#core/production/multipliers'
 
 /** Building levels by code; a code without a row is level 0. */
@@ -48,8 +50,8 @@ export interface CityProductionInput {
     resource_coefficient: Resource
     solar_coefficient: number
   }
-  /** « Tempête radioactive » production multiplier over the cell at the instant read (slices 053, 071); 1 outside. */
-  storm_multiplier: number
+  /** World events over the cell at the instant read (slices 053, 071, 076): storm, Embellies, clear-sky solar factor. */
+  world_event: WorldEventProductionModifiers
 }
 
 interface CityEnergyConsumption {
@@ -82,8 +84,8 @@ export interface CityProductionBreakdown {
   relic_production_multiplier: Resource
   /** One « Relique » line per relic effect on this city's production. */
   relic_production_lines: RelicProductionLine[]
-  /** A world event over the city (slice 053 « Tempête radioactive »), `null` otherwise. */
-  world_event: { code: string, multiplier: number } | null
+  /** One line per world event over the city (slice 076): storm (with the Coupole level), Embellies. */
+  world_events: ProductionWorldEventLine[]
   production_energy_ratio: number
 }
 
@@ -125,11 +127,20 @@ const cityEnergyConsumption = (input: CityProductionInput): CityEnergyConsumptio
     }
 }
 
-/** Solar supply of the city, and the same panels on a neutral cell and without « Optimisation photovoltaïque ». */
-export const cityEnergyBreakdown = (input: CityProductionInput): CityEnergyBreakdown => {
+type WorldEventsOption = { world_events?: boolean }
+
+/** The Coupole antiradiations level of the city (slice 076). */
+const domeLevel = (input: CityProductionInput): number => level(input.building_levels, BuildingCode.RADIATION_DOME)
+
+/**
+ * Solar supply of the city, and the same panels on a neutral cell and without « Optimisation photovoltaïque ». A clear
+ * sky multiplies the cell's solar coefficient (slice 076) unless `world_events` is false; the neutral figures stay
+ * without it.
+ */
+export const cityEnergyBreakdown = (input: CityProductionInput, { world_events = true }: WorldEventsOption = {}): CityEnergyBreakdown => {
   const solar_panel_level = level(input.building_levels, BuildingCode.SOLAR_PANEL)
   const efficiency_level = technologyLevel(input.technology_levels, TechnologyCode.PHOTOVOLTAIC_OPTIMIZATION)
-  const cell_solar_coefficient = input.cell.solar_coefficient
+  const cell_solar_coefficient = input.cell.solar_coefficient * (world_events ? input.world_event.solar : 1)
   return {
     energy: BuildingService.getEnergy({
       level: solar_panel_level,
@@ -152,9 +163,9 @@ export const cityEnergyBreakdown = (input: CityProductionInput): CityEnergyBreak
 }
 
 /** Consumption, supply and the share of the production buildings' needs the supply covers. */
-export const cityEnergyConsumptionBreakdown = (input: CityProductionInput): CityEnergyConsumptionBreakdown => {
+export const cityEnergyConsumptionBreakdown = (input: CityProductionInput, options: WorldEventsOption = {}): CityEnergyConsumptionBreakdown => {
   const consumption = cityEnergyConsumption(input)
-  const { energy } = cityEnergyBreakdown(input)
+  const { energy } = cityEnergyBreakdown(input, options)
   return {
     ...consumption,
     production_energy_ratio: BuildingService.getProductionEnergyRatio({
@@ -166,7 +177,7 @@ export const cityEnergyConsumptionBreakdown = (input: CityProductionInput): City
   }
 }
 
-/** The four production buildings' rates: cell × technology × (faction × relics × storm), × the energy ratio. */
+/** The four production buildings' rates: cell × technology × (faction × relics × world events), × the energy ratio. */
 const cityRates = ({
   input,
   owner_multiplier,
@@ -218,17 +229,18 @@ const cityRates = ({
 
 /**
  * Earnings per second of the city, rounded to the cent. Relic production multipliers stack multiplicatively with
- * technologies and the faction (slice 050), and so does a storm over the city (slice 053) unless `world_events` is
- * false (rewards based on production ignore it).
+ * technologies and the faction (slice 050), and so do the world events over the city (slices 053, 076: the storm less
+ * the Coupole, the Embellies, the clear sky's solar factor) unless `world_events` is false (rewards based on
+ * production and the Ensemencement cost ignore them).
  */
-export const cityEarningsPerSecond = (input: CityProductionInput, { world_events = true }: { world_events?: boolean } = {}): Resource => {
-  const storm = world_events ? input.storm_multiplier : 1
+export const cityEarningsPerSecond = (input: CityProductionInput, { world_events = true }: WorldEventsOption = {}): Resource => {
   const faction = productionFactionMultipliers(input)
+  const owner = multiply(faction, RelicModifiers.production(input.relic_effects, input.city_id))
   return cityRates({
     input,
-    owner_multiplier: multiply(multiply(faction, RelicModifiers.production(input.relic_effects, input.city_id)), uniform(storm)),
+    owner_multiplier: world_events ? multiply(owner, worldEventResourceMultiplier(input.world_event, domeLevel(input))) : owner,
     technology_multiplier: productionTechnologyMultipliers(input.technology_levels),
-    production_energy_ratio: cityEnergyConsumptionBreakdown(input).production_energy_ratio,
+    production_energy_ratio: cityEnergyConsumptionBreakdown(input, { world_events }).production_energy_ratio,
   })
 }
 
@@ -239,7 +251,8 @@ export const cityProductionBreakdown = (input: CityProductionInput): CityProduct
   const faction_production_multiplier = productionFactionMultipliers(input)
   const relic_production_multiplier = RelicModifiers.production(input.relic_effects, input.city_id)
   const relic_production_lines = RelicModifiers.productionLines(input.relic_effects, input.city_id)
-  const world_event = productionWorldEvent(input.storm_multiplier)
+  const dome_level = domeLevel(input)
+  const world_events = productionWorldEvents(input.world_event, { dome_level })
   const { production_energy_ratio } = cityEnergyConsumptionBreakdown(input)
   const preCell = (code: BuildingCode.RECYCLING_PLANT | BuildingCode.MUSHROOM_FARM | BuildingCode.CENTRAL_INDUCTOR | BuildingCode.WATER_PURIFIER) => BuildingService.getEarningsBySecond({
     code,
@@ -249,7 +262,7 @@ export const cityProductionBreakdown = (input: CityProductionInput): CityProduct
   return {
     earnings_per_second: cityRates({
       input,
-      owner_multiplier: multiply(multiply(faction_production_multiplier, relic_production_multiplier), uniform(world_event?.multiplier ?? 1)),
+      owner_multiplier: multiply(multiply(faction_production_multiplier, relic_production_multiplier), worldEventResourceMultiplier(input.world_event, dome_level)),
       technology_multiplier: technology_production_multiplier,
       production_energy_ratio,
     }),
@@ -264,7 +277,7 @@ export const cityProductionBreakdown = (input: CityProductionInput): CityProduct
     faction_production_multiplier,
     relic_production_multiplier,
     relic_production_lines,
-    world_event,
+    world_events,
     production_energy_ratio,
   }
 }

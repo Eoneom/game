@@ -323,6 +323,8 @@ export {
   RELIC_HOLD_LIMIT,
   RELIQUARY_MAX_LEVEL,
 } from '@server-core/relic/constant/rules'
+export { TECHNOLOGY_MAX_LEVEL } from '@server-core/technology/constant/max-level'
+export { RADIATION_DOME_MAX_LEVEL } from '@server-core/building/constant/radiation-dome'
 export { SITE_TYPE_CODES } from '@server-core/site/constant/type'
 export { STANCES } from '@server-core/expedition/constant/stance'
 export {

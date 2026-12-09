@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 
 import { MapMinimap } from '#map/minimap'
 import { mapWindow } from '#map/viewport'
-import { STORM_COLOR, TRACK_COLOR } from '#map/layers/events'
+import { RAIN_COLOR, STORM_COLOR, TRACK_COLOR } from '#map/layers/events'
 import { worldEventView } from '#world-event/fixtures'
 
 afterEach(cleanup)
@@ -78,9 +78,12 @@ describe('MapMinimap drifting clouds (slice 071)', () => {
       ends_at: now + 5 * 3_600_000,
       region: { center: { x: 100, y: 100 }, radius: 13, drift: { heading: 90, cells_per_hour: 5 }, current_center: { x: 105, y: 100 } },
     })
-    render(<MapMinimap view={view} grid={undefined} vision={undefined} own={[]} allied={[]} threatened={[]} eventRegions={[ storm ]} onRecenter={vi.fn()} />)
+    const rain = { ...storm, id: 'rain', code: 'fertile_rain' as const }
+    render(<MapMinimap view={view} grid={undefined} vision={undefined} own={[]} allied={[]} threatened={[]} eventRegions={[ storm, rain ]} onRecenter={vi.fn()} />)
     expect(strokes).toContainEqual({ style: STORM_COLOR, width: 2, points: 48 })
     expect(strokes).toContainEqual({ style: TRACK_COLOR, width: 1, points: 17 })
+    // Slice 076: each event in its own colour.
+    expect(strokes).toContainEqual({ style: RAIN_COLOR, width: 2, points: 48 })
     spy.mockRestore()
   })
 })

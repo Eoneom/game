@@ -318,3 +318,7 @@ New kind `faction` in `manifest.mts`: a wide establishing scene of one faction's
 | Codes and names | `apps/server/src/core/{technology,building,troop,defense}/constant/code.ts`, `core/troop/constant/{faction,role}.ts`, `core/defense/constant/faction.ts`, `apps/web/src/modules/{technology,building,troop,defense}/translations.ts`, `modules/technology/branch.ts` |
 | Placeholder follow-ups | `specs/027-military-economy-technologies/spec.md` (Follow-ups), `specs/028-command-center-shelter/spec.md` (Follow-ups), `specs/029-city-defenses/spec.md` (Implementation notes, « Artwork »), `specs/030-intelligence/spec.md` (« Artwork »), `specs/035-faction-exchange/spec.md` (Follow-ups part 1), `specs/036-faction-symbiosis/spec.md`, `specs/037-faction-bastion-order/spec.md`, `specs/039-confederation-identity/spec.md` (Follow-ups) |
 | Art history | commits `3e2d8b3`, `87c4782`, `ed4eb81`, `c680280` |
+
+## Coupole antiradiations and Météorologie (slice 076)
+
+`buildings/radiation_dome` and `technologies/meteorology` ship placeholder pictures derived from the research lab and the photovoltaic optimisation (as 074 did). Their briefs are in `scripts/art/manifest.mts`, ready to generate. See [`076`](../076-favourable-weather-and-seeding/spec.md).

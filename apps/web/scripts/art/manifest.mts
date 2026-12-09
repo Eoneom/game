@@ -206,6 +206,8 @@ export const ASSETS: ArtAsset[] = [
   { id: 'technologies/plasma_containment', kind: 'technology', brief: 'A magnetic containment ring holding a stable sphere of plasma in a reinforced chamber, field emitters around it, a calm violet-blue glow reflecting on wet concrete.' },
   { id: 'technologies/espionage', kind: 'technology', brief: 'A hidden observer lying in the ruins of a glass office tower at dusk, binoculars raised, beside an improvised listening relay: a wire antenna strung between broken window frames, a headset and a salvaged radio. Dusk light and instrument glow.' },
   { id: 'technologies/detection', kind: 'technology', brief: 'A perimeter watch post at night: vibration sensors staked in the ground, proximity beacons blinking on poles, a round scope screen showing faint blips inside a sandbagged hut. Night blues with amber and cyan instrument glow.' },
+  // Slice 076: placeholder derived from the photovoltaic optimisation picture until generated.
+  { id: 'technologies/meteorology', kind: 'technology', brief: 'A rooftop weather station in the ruins at dusk: a wind vane and cup anemometer on a salvaged mast, a rack of small rockets on a launch rail aimed at a low cloud, a technician reading a barometer and a paper chart pinned to a board; cloud edges lit amber.' },
 
   // Buildings (047, 051 §9)
   { id: 'buildings/command_center', kind: 'building', brief: 'A command centre: a fortified command bunker half-sunk into the ruins of an office block, radio masts and salvaged satellite dishes on its roof, warm light leaking from firing slits over a map table inside, couriers running in and out of the armoured door.' },
@@ -217,6 +219,8 @@ export const ASSETS: ArtAsset[] = [
   { id: 'buildings/trading_post', kind: 'building', brief: 'A trading post: an armoured counter behind a steel grille where a trader and a customer exchange goods, ledgers and brass scales on the sill, stacks of water canisters and resource crates, carriers loading goods onto carts outside.' },
   { id: 'buildings/terraforming_station', kind: 'building', brief: 'A terraforming station: drilling rigs and water pumps beside a patch of ruins being reclaimed, terraced seed beds under shade nets, rows of salvaged mirrors angled to the sun, workers spreading compost; the only green and wet ground in a grey cityscape.' },
   { id: 'buildings/reliquary', kind: 'building', brief: 'A reliquary: a reinforced vault built into the ruins of a laboratory; through its half-open heavy door, a single strange relic rests on a pedestal in a soft glow; salvaged lab equipment and two guards outside.' },
+  // Slice 076: placeholder derived from the research lab picture until generated.
+  { id: 'buildings/radiation_dome', kind: 'building', brief: 'An anti-radiation dome over a city block: a wide lattice of salvaged steel ribs covered with overlapping lead-lined panels and old mirror sheets, ventilation fans and filters at its base, a faint shimmer of heat on its skin, workers patching a panel from a cherry picker.' },
 
   // Troops — La Symbiose (047)
   { id: 'troops/drifting_spore', kind: 'portrait', faction: 'symbiosis', brief: 'Scout creature: a drifting spore pod the size of a person floating on the wind over the ruins, sensory filaments trailing beneath it, eye-like gills along its cap watching the ground.' },

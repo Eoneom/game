@@ -143,6 +143,34 @@ describe('researchTechnology', () => {
     assert.strictEqual(scheduleTechnologyResearchFinish.mock.calls.length, 0)
   })
 
+  it('refuses « Météorologie » past level 3, counting the queued levels (slice 076)', async () => {
+    const meteorology = TechnologyEntity.create({
+      id: id(),
+      player_id,
+      code: TechnologyCode.METEOROLOGY,
+      level: 2,
+    })
+    repository.technology.get = vi.fn().mockResolvedValue(meteorology)
+    // A research runs: the new level waits in the queue, behind one more queued level.
+    getPendingTechnologyResearch.mockResolvedValue({
+      player_id,
+      city_id: city.id,
+      technology_id: meteorology.id,
+      level: 2,
+      execute_at: Date.now() + 60_000,
+      job_id: 'job'
+    })
+    listByPlayer.mockResolvedValue([ { technology_code: TechnologyCode.METEOROLOGY } ])
+
+    const message = await researchTechnology({
+      city_id: city.id,
+      player_id,
+      technology_code: TechnologyCode.METEOROLOGY
+    }).then(() => 'resolved', (err: Error) => String(err?.message))
+    expect(message).toBe('guild:max-level')
+    assert.strictEqual(stockUpdateOne.mock.calls.length, 0)
+  })
+
   it('should enqueue when another technology research is in progress', async () => {
     getPendingTechnologyResearch.mockResolvedValue({
       player_id,

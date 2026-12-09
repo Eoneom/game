@@ -63,6 +63,7 @@ export const troopEstimateMovementHandler = async (
       intercept_error,
       regroup,
       attack_target,
+      world_events,
     } = await new TroopMovementEstimateQuery().run({
       origin,
       ...(destination ? { destination } : {}),
@@ -108,6 +109,8 @@ export const troopEstimateMovementHandler = async (
         regroup,
         ...(attack_target ? { attack_target } : {}),
         ...upkeep,
+        // Slice 076: the lines behind the world event duration factor (« Vent porteur : durée −20 % »).
+        world_events: world_events ?? [],
       }
     }
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { TroopCode } from '@eoneom/api-client'
 
-import { appliedBonuses, estimatedArrival, exploreOutcomeLine } from '#movement/send/step-summary'
+import { appliedBonuses, estimatedArrival, exploreOutcomeLine, worldEventDurationLines } from '#movement/send/step-summary'
 
 describe('summary estimate (slice 045)', () => {
   const neutral = { propulsion_level: 0, non_combat_speed_multiplier: 1, carrier_capacity_multiplier: 1 }
@@ -30,5 +30,17 @@ describe('explore outcome (slice 064)', () => {
   it('tells scouts alone they stay, a mixed party that it comes back', () => {
     expect(exploreOutcomeLine([ { code: TroopCode.EXPLORER, count: 3 } ])).toBe('Vos éclaireurs resteront en reconnaissance sur place (24 h).')
     expect(exploreOutcomeLine([ { code: TroopCode.EXPLORER, count: 3 }, { code: TroopCode.LEGIONNAIRE, count: 1 } ])).toBe('Vos troupes rentreront après l\'exploration.')
+  })
+})
+
+describe('wizard summary: world events on the duration (slice 076)', () => {
+  it('names each event that changes the duration, and leaves out a neutral one', () => {
+    const lines = worldEventDurationLines([
+      { code: 'radioactive_storm', multiplier: 1.25 },
+      { code: 'tailwind', multiplier: 0.8 },
+      { code: 'mist', multiplier: 1 },
+    ]).map(line => line.replace(/\u00a0/g, ' '))
+    expect(lines).toEqual([ 'Tempête radioactive : durée +25 %', 'Vent porteur : durée −20 %' ])
+    expect(worldEventDurationLines(undefined)).toEqual([])
   })
 })

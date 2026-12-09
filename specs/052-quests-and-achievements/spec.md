@@ -762,3 +762,10 @@ Counter `field_encounters_won` (encounters won as the post side) and public achi
 ## Liens d'objectifs et notification de recrutement (slice 078)
 
 `ObjectiveView.targets`: the buildings and technologies the objective's condition names (`conditionTargets`, any depth of `all` / `any`), each with its level and `reached`. The Guide card shows them under the hint in an « À atteindre » line, each an `EntityLink` to its catalogue detail, and « Y aller » opens the detail of the first target not reached (« Y aller (Centre de recyclage) »). The links open in the current city, else the oldest. Two hints now use the catalogue names: « centre de recyclage », « ferme à champignons ». See [`078`](../078-objective-links-and-recruit-notice/spec.md).
+
+## Perce-nuages (slice 076)
+
+- Stored counter `clearings_launched`: +1 per Ensemencement.
+- Achievement `rainmaker` « Perce-nuages » at 1 / 10 / 50, public; the gold tier unlocks the Title « Perce-nuages ».
+
+See [`076`](../076-favourable-weather-and-seeding/spec.md).

@@ -58,8 +58,11 @@ export interface CityGetDataResponse {
    * « Relique » lines of the production breakdown (slice 050), present when relic effects touch this city. `name` is
    * `null` for a hidden power the player has not revealed (« Influence inconnue »).
    */
-  /** World event over the city (slice 053): « Tempête radioactive −30 % ». */
-  world_event?: { code: string, multiplier: number } | null
+  /**
+   * World events over the city (slices 053, 076), one line each: the storm with its effective multiplier on all four
+   * resources and the Coupole antiradiations level, each Embellie with its multipliers (clear sky: solar factor).
+   */
+  world_events?: ProductionWorldEventLine[]
   relic_production_lines?: {
     relic_code: string
     power_id: string
@@ -94,3 +97,11 @@ export interface CityGetDataResponse {
 }
 
 export type CityGetResponse = GenericResponse<CityGetDataResponse>
+
+/** One world event line of a production breakdown (slice 076). */
+export type ProductionWorldEventLine = {
+  code: string
+  multipliers: Partial<Record<'plastic' | 'mushroom' | 'plasma' | 'water', number>>
+  solar_multiplier?: number
+  dome_level?: number
+}

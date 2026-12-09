@@ -13,7 +13,7 @@ import { ExploredCell, formatCoefficient } from '#map/overlays'
 import { formatGameTime } from '#ui/game-time'
 import { wreckageHoverLine } from '#map/wreckage'
 import { siteLines } from '#expedition/translations'
-import { worldEventHoverLine } from '#world-event/map'
+import { clearingContains, clearingHoverLine, worldEventHoverLine } from '#world-event/map'
 import { cellDriftLine, driftLine } from '#world-event/drift'
 import { worldEventName } from '#world-event/translations'
 import { improvementLine } from '#terraform/format'
@@ -66,7 +66,7 @@ const STATE_LINE: Record<Exclude<CellState, 'unknown'>, string> = {
   in_view: FOG_COPY.state.in_view,
 }
 
-/** The event lines of a cell (slices 053, 071): name, effect and time left, then the drift and when it leaves or reaches the cell. */
+/** The event lines of a cell (slices 053, 071): name, effect and time left, then the drift and when it leaves or reaches the cell; a Trouée over the cell (slice 076). */
 const EventLines: React.FC<{ events: WorldEventView[], approaching: WorldEventView[], cell: Coordinates, now: number }> = ({ events, approaching, cell, now }) => (
   <>
     {events.map(event => (
@@ -74,6 +74,9 @@ const EventLines: React.FC<{ events: WorldEventView[], approaching: WorldEventVi
         <p className="m-0 text-amber">{worldEventHoverLine(event, now)}</p>
         {driftLine(event) && <p className="m-0 text-amber-dim">{driftLine(event)}</p>}
         {cellDriftLine(event, cell, now) && <p className="m-0 text-amber-dim">{cellDriftLine(event, cell, now)}</p>}
+        {(event.clearings ?? []).filter(clearing => clearingContains(clearing, cell, now)).map(clearing => (
+          <p key={clearing.id} className="m-0 text-ink">{clearingHoverLine(clearing, now)}</p>
+        ))}
       </React.Fragment>
     ))}
     {approaching.map(event => (

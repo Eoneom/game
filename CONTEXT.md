@@ -205,12 +205,36 @@ One round of a Horde world event: every human city is attacked once, at about th
 _Avoid_: round (a battle round is slice 024), assault
 
 **Region** (FR « région »):
-The organic, lobed patch of the map affected by an environmental world event (a square before the outline update of slice 053). Since slice 071 a storm's or a mist's region drifts: its effects apply to the cells it covers at each instant.
+The organic, lobed patch of the map affected by an environmental world event (a square before the outline update of slice 053). Since slice 071 the region of every environmental event drifts (storm, mist and, since slice 076, the Embellies): its effects apply to the cells it covers at each instant, except inside a Trouée.
 _Avoid_: zone, area, sector, territory
 
 **Drift** (FR « dérive »):
-The motion of a storm or mist: heading, speed, sway. See [`specs/071`](specs/071-drifting-weather/spec.md).
+The motion of an environmental event (storm, mist, Embellie): heading, speed, sway. See [`specs/071`](specs/071-drifting-weather/spec.md).
 _Avoid_: « déplacement » (used for troop movements)
+
+**Embellie** (FR « embellie »):
+A favourable environmental world event: « Pluie fertile » (mushroom and water), « Ciel dégagé » (plasma and solar energy) or « Vent porteur » (plastic and faster movements). It drifts like a storm. See [`specs/076`](specs/076-favourable-weather-and-seeding/spec.md).
+_Avoid_: buff, bonus event, good weather
+
+**Polarity** (FR « polarité »):
+Whether an environmental world event hurts (`harmful`: storm, mist) or helps (`favourable`: the Embellies). A constant, never stored; the concurrency rules count each polarity.
+_Avoid_: alignment, sign
+
+**Coupole antiradiations** (code `radiation_dome`):
+The city building that softens a storm over its city: the storm multiplier is 0.70 + 0.04 × level (max level 5). No effect on mist or movements.
+_Avoid_: shield, dome (alone), bunker
+
+**Météorologie** (code `meteorology`):
+The technology that unlocks the Ensemencement: radius 1 at level 1, 2 from level 2, cost −25 % at level 3 (max level 3).
+_Avoid_: weather control, climatology
+
+**Ensemencement** (FR « ensemencement »):
+The action of a Player, from one of their cities, that opens a Trouée in a storm or a mist over one of their or an ally's settlements, for one game hour of that place's base production. At most 3 per Player and event.
+_Avoid_: seeding (in UI text), cloud busting, spell
+
+**Trouée** (FR « trouée »):
+A fixed Manhattan disc of cells, centred on the target's Seat, where every effect of one storm or mist is lifted until the cloud has left the target (8 game hours at most). Public on the map.
+_Avoid_: hole, gap, clearing (in UI text), safe zone
 
 **Track** (FR « trajectoire »):
 The line a drifting cloud's centre follows from its Start centre to where it will be at the event's end.

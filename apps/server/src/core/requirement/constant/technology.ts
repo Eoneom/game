@@ -242,4 +242,14 @@ export const TechnologyRequirement: Record<TechnologyCode, RequirementValue> = {
     ],
     technologies: []
   },
+  // Slice 076: Météorologie.
+  [TechnologyCode.METEOROLOGY]: {
+    buildings: [
+      {
+        code: BuildingCode.RESEARCH_LAB,
+        level: 4
+      }
+    ],
+    technologies: []
+  },
 }

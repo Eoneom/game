@@ -4,6 +4,7 @@ import { GenericResponse } from '../../response'
 import { Coordinates } from '../shared/coordinates'
 import { OutpostType } from '@server-core/outpost/constant/type'
 import { CombatStrategy } from '@server-core/combat/value/combat-strategy'
+import type { ProductionWorldEventLine } from '../city/get'
 
 export interface OutpostGetRequest {
   outpost_id: string
@@ -47,6 +48,8 @@ export interface OutpostGetDataResponse {
     plastic: number
     mushroom: number
   }
+  /** World events over the outpost (slice 076), plastic and mushroom only; not in `earnings_per_second`. */
+  world_events?: ProductionWorldEventLine[]
   warehouses_capacity: {
     plastic: number
     mushroom: number

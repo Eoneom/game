@@ -31,10 +31,12 @@ import { COUNTDOWN_REFETCH_DELAY_MS, useCountdownRefetch } from './refetch'
 /** Slice 042: shared dashboard cards (frame, production, movements, incoming alert) and the refetch fallback. */
 
 const openPanel = vi.fn()
+const navigate = vi.fn()
 
 vi.mock('#auth/context', () => ({ useAuth: () => ({ token: null }) }))
 vi.mock('#ui/header/resources/context', () => ({ useResourcePanel: () => ({ open: openPanel }) }))
 vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => navigate,
   Link: ({ children, to, params, search, className }: {
     children: React.ReactNode
     to: string
@@ -284,6 +286,30 @@ describe('storm and mist chips (slice 071)', () => {
     queryClient.setQueryData(worldEventKeys.list, { current: [ storm ], recent: [] })
     wrap(<OutpostProductionCard outpostId="o1" />)
     expect(screen.queryByText(/Tempête|Brume/)).not.toBeInTheDocument()
+  })
+
+  it('reads the Coupole\'s multiplier and links « Ensemencer » with Météorologie (slice 076)', async () => {
+    const user = userEvent.setup()
+    queryClient.setQueryData(cityKeys.detail('c1'), city({
+      world_events: [ { code: 'radioactive_storm', multipliers: { plastic: 0.78, mushroom: 0.78, plasma: 0.78, water: 0.78 }, dome_level: 2 } ],
+    }))
+    queryClient.setQueryData(worldEventKeys.list, { current: [ storm ], recent: [] })
+    const { unmount } = wrap(<CityProductionCard cityId="c1" />)
+    expect(screen.getByText(/^Tempête −22 % · encore /)).toHaveClass('text-danger')
+    expect(screen.queryByRole('button', { name: 'Ensemencer' })).not.toBeInTheDocument()
+    unmount()
+
+    queryClient.setQueryData(technologyKeys.list(), { technologies: [ { code: TechnologyCode.METEOROLOGY, level: 1 } ], research_queue: [] })
+    wrap(<CityProductionCard cityId="c1" />)
+    await user.click(screen.getByRole('button', { name: 'Ensemencer' }))
+    expect(navigate).toHaveBeenCalledWith({ to: '/events', search: { seed: storm.id, target_kind: 'city', target_id: 'c1' } })
+  })
+
+  it('shows an Embellie in the good-news tone', () => {
+    queryClient.setQueryData(cityKeys.detail('c1'), city())
+    queryClient.setQueryData(worldEventKeys.list, { current: [ { ...storm, code: 'fertile_rain' } ], recent: [] })
+    wrap(<CityProductionCard cityId="c1" />)
+    expect(screen.getByText(/^Pluie fertile · champignons \+40 % · encore /)).toHaveClass('text-terminal')
   })
 })
 

@@ -13,6 +13,7 @@ import {
   startHorde,
 } from '#app/command/world-event/horde'
 import {
+  refundClearings,
   releaseMist,
   startEnvironment,
 } from '#app/command/world-event/environment'
@@ -147,6 +148,12 @@ async function onCancel({
   }
   if (event.code === 'mist' && event.status === 'active') {
     await releaseMist({
+      event,
+      at,
+    })
+  }
+  if (event.code === 'radioactive_storm' || event.code === 'mist') {
+    await refundClearings({
       event,
       at,
     })

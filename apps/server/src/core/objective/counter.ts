@@ -43,6 +43,8 @@ export const STORED_COUNTER_CODES = [
   'field_encounters_won',
   // Slice 070: revolts and liberation attacks won as the owner or a helper.
   'liberations',
+  // Slice 076: Ensemencements launched.
+  'clearings_launched',
 ] as const
 
 export type StoredCounterCode = typeof STORED_COUNTER_CODES[number]

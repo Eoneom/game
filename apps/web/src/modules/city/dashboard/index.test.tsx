@@ -43,6 +43,7 @@ vi.mock('#location/context', () => {
   return { useLocation: () => location, useOptionalLocation: () => location }
 })
 vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => vi.fn(),
   Link: ({ children, to, params, search, className }: {
     children: React.ReactNode
     to: string

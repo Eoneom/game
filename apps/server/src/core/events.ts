@@ -62,6 +62,10 @@ export enum AppEvent {
   WorldEventScoreUpdated = 'world-event:score-updated',
   /** Slice 071: a drifting storm or mist reached or left one of the player's settlements (the owner, for the radio). */
   WorldEventCoverage = 'world-event:coverage',
+  /** Slice 076: a Trouée opened in a storm or a mist; every connected player refetches the world events. */
+  WorldEventClearing = 'world-event:clearing',
+  /** Slice 076: a Trouée opened (launcher, allied target owner) or closed under the cloud (target owner). */
+  WorldEventClearingNotice = 'world-event:clearing-notice',
   /** Slice 056: a member's boost changed (purchase, fade, leave). */
   GuildBoostChanged = 'guild:boost-changed',
   /** A guild job changed state: to its requester and its taker. */

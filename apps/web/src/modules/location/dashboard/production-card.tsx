@@ -1,6 +1,6 @@
 import React from 'react'
 import classNames from 'classnames'
-import { OutpostType } from '@eoneom/api-client'
+import { OutpostType, type ProductionWorldEventLine } from '@eoneom/api-client'
 
 import { formatCompact, formatExactHourly, formatHourlyEarnings, formatInteger } from '#helpers/number'
 import { formatDuration } from '#helpers/duration'
@@ -12,9 +12,12 @@ import { ResourceIcon } from '#ui/resource/resources'
 import type { City, Outpost } from '#types'
 import { DashboardCard, queryCardState } from '#location/dashboard/card'
 import { useNow } from '#hook/now'
-import { useWorldEvents } from '#world-event/hooks'
+import { useMeteorologyLevel, useWorldEvents } from '#world-event/hooks'
 import { weatherChips } from '#world-event/drift'
 import { UpkeepProductionLines } from '#troop/upkeep/production-lines'
+import { seedLink } from '#world-event/seed-search'
+import { WORLD_EVENT_COPY } from '#world-event/translations'
+import { usePathNavigate } from '#movement/navigation'
 
 /** Fill from 90 % shows in danger (slice 042). */
 const WAREHOUSE_DANGER_PERCENT = 90
@@ -105,23 +108,44 @@ const StockTable: React.FC<{ rows: StockRow[] }> = ({ rows }) => (
  * Storm and mist chips of a settlement (slices 053, 071): « Tempête −30 % · encore 2 h 10 » while a cloud covers it,
  * « Tempête dans 1 h 20 » when a drifting one reaches it within 2 h; the same pair for the mist.
  */
-const WeatherChips: React.FC<{ coordinates: { x: number, y: number } }> = ({ coordinates }) => {
+const WeatherChips: React.FC<{
+  coordinates: { x: number, y: number }
+  /** The settlement, for the « Ensemencer » link (slice 076). */
+  place: { kind: 'city' | 'outpost', id: string }
+  worldEvents?: ProductionWorldEventLine[]
+}> = ({ coordinates, place, worldEvents }) => {
   const { data } = useWorldEvents()
   const now = useNow(30_000)
-  const chips = weatherChips(data?.current, coordinates, now)
+  const meteorology = useMeteorologyLevel()
+  const navigate = usePathNavigate()
+  // Slice 076: the storm's effective multiplier of this place (Coupole antiradiations).
+  const storm = worldEvents?.find(line => line.code === 'radioactive_storm')
+  const chips = weatherChips(data?.current, coordinates, now, { stormMultiplier: storm?.multipliers.plastic ?? storm?.multipliers.mushroom })
   if (chips.length === 0) return null
   return (
-    <p className="m-0 mb-2 flex flex-wrap gap-2">
+    <p className="m-0 mb-2 flex flex-wrap items-center gap-2">
       {chips.map(chip => (
-        <span
-          key={chip.key}
-          className={classNames(
-            'inline-block rounded-sm border px-1.5 py-0.5 text-caption uppercase tracking-wider',
-            chip.covered ? 'border-danger text-danger' : 'border-amber text-amber'
-          )}
-        >
-          {chip.text}
-        </span>
+        <React.Fragment key={chip.key}>
+          <span
+            className={classNames(
+              'inline-block rounded-sm border px-1.5 py-0.5 text-caption uppercase tracking-wider',
+              chip.tone === 'favourable' ? 'border-terminal text-terminal'
+                : chip.tone === 'clearing' ? 'border-edge text-label'
+                  : chip.covered ? 'border-danger text-danger' : 'border-amber text-amber'
+            )}
+          >
+            {chip.text}
+          </span>
+          {chip.seedable && meteorology >= 1 ? (
+            <button
+              type="button"
+              className="cursor-pointer text-caption text-amber underline"
+              onClick={() => navigate(seedLink(chip.world_event_id, place))}
+            >
+              {WORLD_EVENT_COPY.seed}
+            </button>
+          ) : null}
+        </React.Fragment>
       ))}
     </p>
   )
@@ -176,7 +200,7 @@ export const CityProductionCard: React.FC<{ cityId: string }> = ({ cityId }) => 
     >
       {city ? (
         <>
-          <WeatherChips coordinates={city.coordinates} />
+          <WeatherChips coordinates={city.coordinates} place={{ kind: 'city', id: city.id }} worldEvents={city.world_events} />
           <StockTable rows={cityRows(city)} />
           <UpkeepProductionLines upkeep={city.upkeep} mushroomPerSecond={city.earnings_per_second.mushroom} />
           {city.production_energy_ratio < 1 ? (
@@ -238,7 +262,7 @@ export const OutpostProductionCard: React.FC<{ outpostId: string }> = ({ outpost
     >
       {outpost ? (
         <>
-          <WeatherChips coordinates={outpost.coordinates} />
+          <WeatherChips coordinates={outpost.coordinates} place={{ kind: 'outpost', id: outpost.id }} worldEvents={outpost.world_events} />
           <StockTable rows={outpostRows(outpost)} />
         </>
       ) : null}

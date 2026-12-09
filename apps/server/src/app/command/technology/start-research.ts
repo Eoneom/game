@@ -9,7 +9,7 @@ import { RequirementError } from '#core/requirement/error'
 import { RequirementService } from '#core/requirement/service'
 import { TechnologyCode } from '#core/technology/constant/code'
 import { now } from '#shared/time'
-import { GUILD_MAX_LEVEL } from '#core/guild/constant/exclusive'
+import { TECHNOLOGY_MAX_LEVEL } from '#core/technology/constant/max-level'
 import { LIBRARY_SPEED_PER_LEVEL } from '#core/guild/constant/rules'
 import { GuildError } from '#core/guild/error'
 
@@ -55,14 +55,14 @@ export async function startTechnologyResearch({
   const city_cell = await repository.cell.getById(city.cell_id)
 
   technology.assertCanResearch({ is_technology_in_progress: pending_research !== null })
-  // Slice 056: guild technologies sleep outside their guild and stop at their maximum.
+  // Slices 056 / 076: guild technologies sleep outside their guild; they and Météorologie stop at their maximum.
   const guild = Factory.getGuildPort()
   await guild.assertUsable({
     player_id,
     kind: 'technology',
     code: technology_code,
   })
-  const max_level = GUILD_MAX_LEVEL[technology_code]
+  const max_level = TECHNOLOGY_MAX_LEVEL[technology_code]
   if (max_level !== undefined && technology.level >= max_level) {
     throw new Error(GuildError.MAX_LEVEL)
   }

@@ -5,6 +5,7 @@ import type { StoredCounterCode } from '#core/objective/counter'
 import type { Coordinates } from '#core/world/value/coordinates'
 import type { WorldEventStatus } from '#core/world-event/constant/code'
 import type {
+  WorldEventClearingRecord,
   WorldEventParticipantRecord,
   WorldEventRecord,
   WorldEventSettingsRecord,
@@ -52,11 +53,22 @@ export interface WorldEventRepository {
   listStoryCodes(): Promise<string[]>
   /** Latest finish per code (story `after_event` triggers). */
   lastFinishedAt(): Promise<Partial<Record<string, number>>>
+  /** Finished events of `codes` that ended after `since` (slice 076: the Embellies' recent sweeps). */
+  listFinishedSince(args: { codes: string[], since: number }): Promise<WorldEventRecord[]>
   /** Recent environmental centres (spread). */
   listRecentRegions(args: { since: number }): Promise<Coordinates[]>
 
   getSettings(): Promise<WorldEventSettingsRecord>
   setSchedulerEnabled(enabled: boolean): Promise<void>
+
+  /** Slice 076: a new Trouée (unique per event and target). */
+  createClearing(record: Omit<WorldEventClearingRecord, 'created_at' | 'end_notified_at' | 'refunded_at'>): Promise<void>
+  /** Every Trouée of these events, refunded ones included, oldest first. */
+  listClearings(world_event_ids: string[]): Promise<WorldEventClearingRecord[]>
+  /** Trouées ended at `at` whose closing was not yet handled (`end_notified_at` null, not refunded). */
+  listClearingsToClose(at: number): Promise<WorldEventClearingRecord[]>
+  markClearingsNotified(args: { ids: string[], at: number }): Promise<void>
+  markClearingsRefunded(args: { ids: string[], at: number }): Promise<void>
 
   /** Adds the deltas (row created when missing): `created` tells the first participation. */
   addToParticipant(args: { world_event_id: string, player_id: string, delta: ParticipantDelta }): Promise<{ created: boolean }>

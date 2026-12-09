@@ -22,4 +22,6 @@ export enum TechnologyCode {
   SCHOLARS_REVERSE = 'scholars.reverse',
   SCHOLARS_METHOD = 'scholars.method',
   DIGGERS_STRATIGRAPHY = 'diggers.stratigraphy',
+  /** « Météorologie » (slice 076): unlocks the Ensemencement, max level 3. */
+  METEOROLOGY = 'meteorology',
 }

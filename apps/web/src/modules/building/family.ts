@@ -26,6 +26,7 @@ export const building_family: Record<Exclude<BuildingCode, BuildingCode.CITY_WAL
   [BuildingCode.SOLAR_PANEL]: BuildingFamily.PRODUCTION,
   [BuildingCode.CENTRAL_INDUCTOR]: BuildingFamily.PRODUCTION,
   [BuildingCode.WATER_PURIFIER]: BuildingFamily.PRODUCTION,
+  [BuildingCode.RADIATION_DOME]: BuildingFamily.PRODUCTION,
   [BuildingCode.PLASTIC_WAREHOUSE]: BuildingFamily.STORAGE,
   [BuildingCode.MUSHROOM_WAREHOUSE]: BuildingFamily.STORAGE,
   [BuildingCode.UNDERGROUND_SHELTER]: BuildingFamily.STORAGE,

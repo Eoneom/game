@@ -15,6 +15,7 @@ import {
 } from '#ui/production-breakdown-table'
 import { WAREHOUSE_WARN_RATIO } from '#ui/header/resources/format'
 import { UpkeepProductionLines } from '#troop/upkeep/production-lines'
+import { WORLD_EVENT_NAMES, formatSignedPercent } from '#world-event/translations'
 
 export const RESOURCE_PANEL_ID = 'resource-panel'
 
@@ -205,9 +206,9 @@ export const HeaderResourcePanel = React.forwardRef<HTMLDivElement, Props>(({ ci
         <section aria-labelledby={`${RESOURCE_PANEL_ID}-production`}>
           <h3 id={`${RESOURCE_PANEL_ID}-production`} className={sectionTitleClass}>Détail de la production (par heure)</h3>
           {city ? (
-            <ProductionBreakdownTable rows={cityProductionRows(city)} relicLines={city.relic_production_lines} energyRatio={city.production_energy_ratio} worldEvent={city.world_event} />
+            <ProductionBreakdownTable rows={cityProductionRows(city)} relicLines={city.relic_production_lines} energyRatio={city.production_energy_ratio} worldEvents={city.world_events} />
           ) : outpost ? (
-            <ProductionBreakdownTable rows={outpostProductionRows(outpost)} />
+            <ProductionBreakdownTable rows={outpostProductionRows(outpost)} worldEvents={outpost.world_events} />
           ) : null}
           {city ? <UpkeepProductionLines upkeep={city.upkeep} mushroomPerSecond={city.earnings_per_second.mushroom} footer /> : null}
         </section>
@@ -222,6 +223,9 @@ export const HeaderResourcePanel = React.forwardRef<HTMLDivElement, Props>(({ ci
             baseProduction={city.neutral_photovoltaic_energy}
             photovoltaicOptimizationLevel={city.photovoltaic_optimization_level}
             solarCoefficient={city.cell_solar_coefficient}
+            eventLines={(city.world_events ?? [])
+              .filter(line => line.solar_multiplier !== undefined)
+              .map(line => `${WORLD_EVENT_NAMES[line.code] ?? 'Événement'} : énergie solaire ${formatSignedPercent(line.solar_multiplier as number)}`)}
             lede=""
           />
         </section>

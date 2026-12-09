@@ -380,3 +380,7 @@ The catalogues open in the main panel (two card columns at 640 px, three at 960 
 ## Agrandissement de la ville (slice 074)
 
 A family « Ville », shown first, holds only the Agrandissement card. Its line reads « Plafond : 200 → 250 niveaux » (the cap alone, no cost and no badge at level 6). It is never `capped`: `isLevelCappedBuilding` returns false for it, as for the Enceinte (`isOutsideLevelCap`). While the cap is reached, the level line of a capped building's requirement block links « Agrandir la ville » to the Agrandissement details. See [`074`](../074-city-extension/spec.md).
+
+## Coupole antiradiations and Météorologie (slice 076)
+
+The Coupole antiradiations joins the « Production » family, and Météorologie the « Économie » branch. See [`076`](../076-favourable-weather-and-seeding/spec.md).

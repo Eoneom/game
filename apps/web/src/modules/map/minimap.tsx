@@ -7,7 +7,7 @@ import { DANGER_COLOR, PRIVATE_SITE_OUTLINE, RELATION_STYLES } from '#map/helper
 import { reliefImage, visionWash } from '#map/layers/terrain'
 import { WorldTerrainGrid } from '#map/relief'
 import { MapPoint, MapWindow } from '#map/viewport'
-import { EVENT_POSITION_REFRESH_MS, MIST_COLOR, STORM_COLOR, TRACK_COLOR } from '#map/layers/events'
+import { EVENT_POSITION_REFRESH_MS, TRACK_COLOR, eventColor } from '#map/layers/events'
 import { useNow } from '#hook/now'
 import { eventRegion, eventShapeAt, isDriftingEvent } from '#world-event/drift'
 
@@ -84,7 +84,7 @@ export const MapMinimap: React.FC<Props> = ({ view, grid, vision, own, allied, t
       const region = eventRegion(event)
       if (!shape || !region) continue
       // The organic outline of slice 053 regions, where the cloud stands now (slice 071).
-      ctx.strokeStyle = event.code === 'radioactive_storm' ? STORM_COLOR : MIST_COLOR
+      ctx.strokeStyle = eventColor(event.code)
       ctx.lineWidth = 2
       trace(regionOutline(shape, 48), true)
       if (isDriftingEvent(event)) {

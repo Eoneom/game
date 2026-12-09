@@ -8,10 +8,30 @@ import { sizeHordeFor } from '#app/query/world-event/horde-sizing'
 import { FactionCode } from '#core/faction/constant/code'
 import { SCHEDULED_WORLD_EVENT_CODES } from '#core/world-event/constant/code'
 import { destroyedRatio } from '#core/world-event/score'
-import type { WorldEventRecord } from '#core/world-event/type'
+import type {
+  WorldEventClearingRecord,
+  WorldEventRecord,
+} from '#core/world-event/type'
 
-/** Operator view of an event (slice 053 admin): params, state and counts included. */
-function toAdminWorldEvent(event: WorldEventRecord, counts: { participants: number, movements: number }): AdminWorldEvent {
+type AdminClearings = { clearings: WorldEventClearingRecord[], names: Map<string, string> }
+
+/** Every Trouée of these events with its launcher's name (slice 076 admin). */
+async function adminClearings(ids: string[]): Promise<AdminClearings> {
+  const repository = Factory.getRepository()
+  const clearings = await repository.world_event.listClearings(ids)
+  const launchers = [ ...new Set(clearings.map(clearing => clearing.player_id)) ]
+  const players = launchers.length > 0 ? await repository.player.listByIds(launchers) : []
+  return {
+    clearings,
+    names: new Map(players.map(player => [
+      player.id,
+      player.name,
+    ])),
+  }
+}
+
+/** Operator view of an event (slice 053 admin): params, state, counts and Trouées (slice 076) included. */
+function toAdminWorldEvent(event: WorldEventRecord, counts: { participants: number, movements: number }, { clearings, names }: AdminClearings): AdminWorldEvent {
   return {
     id: event.id,
     kind: event.kind,
@@ -29,6 +49,21 @@ function toAdminWorldEvent(event: WorldEventRecord, counts: { participants: numb
     participant_count: counts.participants,
     pending_movement_count: counts.movements,
     destroyed_ratio: event.kind === 'horde' ? destroyedRatio(event.state.horde_value_destroyed ?? 0, event.state.horde_value_sent ?? 0) : null,
+    clearings: clearings
+      .filter(clearing => clearing.world_event_id === event.id)
+      .map(clearing => ({
+        id: clearing.id,
+        player_id: clearing.player_id,
+        player_name: names.get(clearing.player_id) ?? '',
+        target_kind: clearing.target_kind,
+        target_id: clearing.target_id,
+        center: clearing.center,
+        radius: clearing.radius,
+        cost: clearing.cost,
+        starts_at: clearing.starts_at,
+        ends_at: clearing.ends_at,
+        refunded_at: clearing.refunded_at,
+      })),
   }
 }
 
@@ -56,9 +91,11 @@ export async function listAdminWorldEvents(): Promise<AdminWorldEventsView> {
   const [
     participants,
     movements,
+    clearings,
   ] = await Promise.all([
     repository.world_event.countParticipants(ids),
     repository.world_event.countMovements(ids),
+    adminClearings(ids),
   ])
   const next: Record<string, number | null> = {}
   for (const code of SCHEDULED_WORLD_EVENT_CODES) {
@@ -68,7 +105,7 @@ export async function listAdminWorldEvents(): Promise<AdminWorldEventsView> {
     events: events.map(event => toAdminWorldEvent(event, {
       participants: participants[event.id] ?? 0,
       movements: movements[event.id] ?? 0,
-    })),
+    }, clearings)),
     scheduler: {
       enabled: settings.scheduler_enabled,
       anchor_at: settings.anchor_at,
@@ -83,14 +120,16 @@ export async function adminWorldEventView(event: WorldEventRecord): Promise<Admi
   const [
     participants,
     movements,
+    clearings,
   ] = await Promise.all([
     repository.world_event.countParticipants([ event.id ]),
     repository.world_event.countMovements([ event.id ]),
+    adminClearings([ event.id ]),
   ])
   return toAdminWorldEvent(event, {
     participants: participants[event.id] ?? 0,
     movements: movements[event.id] ?? 0,
-  })
+  }, clearings)
 }
 
 /** `GET /admin/world-event/horde-preview?difficulty=`: targeted cities and wave 1 power if a horde started now. */

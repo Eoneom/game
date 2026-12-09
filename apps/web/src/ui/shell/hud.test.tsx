@@ -233,6 +233,21 @@ describe('HUD (slice 057)', () => {
     expect(screen.getByTitle('Entretien de l\'armée')).toHaveTextContent('Désertions')
   })
 
+  it('shows an Embellie badge in the quiet tone, without the warning sign (slice 076)', () => {
+    data.events = [
+      worldEventView({ status: 'active', starts_at: NOW - 1000, ends_at: NOW + 60 * 60_000 }),
+      worldEventView({ id: 'rain', code: 'fertile_rain', status: 'active', starts_at: NOW - 1000, ends_at: NOW + 2 * 60 * 60_000 }),
+    ]
+    renderHud()
+    const group = screen.getByRole('group', { name: 'Événements en cours' })
+    const rain = within(group).getByRole('link', { name: /Pluie fertile/ })
+    const storm = within(group).getByRole('link', { name: /Tempête radioactive/ })
+    expect(rain).toHaveClass('text-label')
+    expect(rain.querySelector('svg')).toBeNull()
+    expect(storm).toHaveClass('text-amber-dim')
+    expect(storm.querySelector('svg')).not.toBeNull()
+  })
+
   it('shows the incoming attacks with the earliest arrival', () => {
     data.incoming = [
       { id: 'i1', target: { kind: 'city', id: 'c1' }, arrive_at: NOW + 90_000 },

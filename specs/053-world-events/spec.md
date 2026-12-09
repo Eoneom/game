@@ -706,3 +706,13 @@ See [`075`](../075-reports-readability/spec.md).
 ## Entretien des troupes (slice 077)
 
 Horde troops pay no Upkeep. A storm lowers a city's mushroom production, and so the Player's Coverage when stocks are empty. See [`077`](../077-troop-upkeep/spec.md).
+
+## Embellies et ensemencement (slice 076)
+
+- Three favourable environmental codes, `fertile_rain` « Pluie fertile », `clear_sky` « Ciel dégagé » and `tailwind` « Vent porteur », share this slice's lifecycle, regions, overlap test and map layer. Each is planned from its own anchor (`world_event_settings.code_anchors_json`).
+- `WORLD_EVENT_POLARITY` gives each environmental code `harmful` or `favourable`. The concurrency rule becomes 3 environmental events, of which 2 harmful and 2 favourable at most, and 5 non-story events.
+- `WorldEventView.effects` gains `polarity`, `resource_multipliers` and `solar_multiplier`. `WorldEventView.clearings` lists the open Trouées of a storm or mist.
+- `WorldEventModifierCache.covering()` leaves out the cells inside an open Trouée.
+- New errors `world-event:clearing-*`. The admin creates the three codes and lists the Trouées.
+
+See [`076`](../076-favourable-weather-and-seeding/spec.md).

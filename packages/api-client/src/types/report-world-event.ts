@@ -32,6 +32,16 @@ export type ReportWorldEventMetadata = { world_event_id: string } & (
     title: string
     body: string
   }
+  | {
+    /** Slice 076: an ally opened a Trouée above one of the player's settlements. */
+    kind: 'clearing'
+    code: string
+    by_player_name: string
+    target: { kind: 'city' | 'outpost'; name: string | null; coordinates: Coordinates }
+    radius: number
+    starts_at: number
+    ends_at: number
+  }
 )
 
 /** `caravan` report details (slice 053): one sale to a merchant caravan. */

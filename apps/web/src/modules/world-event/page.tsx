@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react'
 import classNames from 'classnames'
+import { useSearch } from '@tanstack/react-router'
 import { MovementAction, type WorldEventView } from '@eoneom/api-client'
 
 import { useListCities } from '#city/hooks'
@@ -14,8 +15,10 @@ import { GameTime } from '#ui/game-time'
 import { LinkifiedText } from '#ui/linkified-text'
 import { ResourceAmount } from '#ui/resource/resource-amount'
 import { ResourceList } from '#ui/resource/resource-list'
-import { useHordeDetail, useWorldEvents } from '#world-event/hooks'
+import { useClearingOptions, useHordeDetail, useMeteorologyLevel, useWorldEvents } from '#world-event/hooks'
 import { driftLine, formatWindow, settlementWindows } from '#world-event/drift'
+import { ClearingDialog } from '#world-event/clearing-dialog'
+import { parseSeedSearch, seedLink } from '#world-event/seed-search'
 import {
   CARAVAN_RESOURCE_NAMES,
   HORDE_TIER_LABELS,
@@ -26,6 +29,8 @@ import {
   formatClockCountdown,
   formatCountdown,
   formatPercent,
+  isSeedableEvent,
+  untilText,
   worldEventName,
 } from '#world-event/translations'
 import { formatInteger } from '#helpers/number'
@@ -35,6 +40,13 @@ const KIND_GLYPHS: Record<WorldEventView['kind'], string> = {
   environment: '☢',
   opportunity: '◆',
   story: '✦',
+}
+
+/** The Embellies have their own glyph (slice 076). */
+const CODE_GLYPHS: Record<string, string> = {
+  fertile_rain: '☂',
+  clear_sky: '☀',
+  tailwind: '≋',
 }
 
 /** The city links act from: the current one, else the first city. */
@@ -265,6 +277,39 @@ const DriftSection: React.FC<{ event: WorldEventView, now: number }> = ({ event,
   )
 }
 
+/** « Aube (12, 40) · rayon 2 · jusqu'à 16:40 · par Joueur [TAG] »: the open Trouées of a storm or a mist (slice 076). */
+const ClearingsSection: React.FC<{ event: WorldEventView, now: number }> = ({ event, now }) => {
+  const open = (event.clearings ?? []).filter(clearing => clearing.ends_at > now)
+  if (open.length === 0) return null
+  return (
+    <section aria-label={WORLD_EVENT_COPY.clearings} className="space-y-1">
+      <h4 className="m-0 text-body font-semibold text-amber">{WORLD_EVENT_COPY.clearings}</h4>
+      <ul className="m-0 list-none space-y-0.5 p-0 text-meta text-ink">
+        {open.map(clearing => (
+          <li key={clearing.id}>
+            <CoordinatesLink coordinates={clearing.center} /> · rayon {clearing.radius} · {untilText(clearing.ends_at, now)} · par{' '}
+            {clearing.mine ? 'vous' : `${clearing.player_name}${clearing.alliance_tag ? ` [${clearing.alliance_tag}]` : ''}`}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+/** « Ensemencer »: shown with Météorologie and at least one place to protect from the current city (slice 076). */
+const SeedButton: React.FC<{ event: WorldEventView, origin: MovementOrigin | null }> = ({ event, origin }) => {
+  const navigate = usePathNavigate()
+  const meteorology = useMeteorologyLevel()
+  const open = isSeedableEvent(event) && (event.status === 'announced' || event.status === 'active')
+  const { data: options } = useClearingOptions(open && meteorology >= 1 ? event.id : null, origin?.kind === 'city' ? origin.id : null)
+  if (!open || meteorology < 1 || !options?.targets.length) return null
+  return (
+    <div>
+      <Button variant="ghost" onClick={() => navigate(seedLink(event.id))}>{WORLD_EVENT_COPY.seed}</Button>
+    </div>
+  )
+}
+
 /** One event card of « En cours et à venir » or « Chroniques ». */
 const WorldEventCard: React.FC<{ event: WorldEventView, now: number, expanded?: boolean }> = ({ event, now, expanded = true }) => {
   const origin = useEventOrigin()
@@ -280,7 +325,7 @@ const WorldEventCard: React.FC<{ event: WorldEventView, now: number, expanded?: 
     <li className="surface-panel flex flex-col gap-2 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="m-0 flex items-center gap-2 text-heading text-amber">
-          <span aria-hidden>{KIND_GLYPHS[event.kind]}</span>
+          <span aria-hidden>{CODE_GLYPHS[event.code] ?? KIND_GLYPHS[event.kind]}</span>
           {worldEventName(event)}
         </h3>
         <StatusChip status={event.status} />
@@ -308,6 +353,8 @@ const WorldEventCard: React.FC<{ event: WorldEventView, now: number, expanded?: 
           {effectLines(event).map(line => <li key={line}>{line}</li>)}
         </ul>
       ) : null}
+      {expanded && isSeedableEvent(event) ? <ClearingsSection event={event} now={now} /> : null}
+      {expanded && isSeedableEvent(event) ? <SeedButton event={event} origin={origin} /> : null}
       {event.story ? <p className="m-0 whitespace-pre-line text-body text-ink"><LinkifiedText text={event.story.body} /></p> : null}
       {expanded && event.kind === 'horde' && event.status !== 'cancelled' ? <HordeSection event={event} origin={origin} now={now} /> : null}
       {!expanded && event.kind === 'horde' && event.horde ? <HordeRatioBar ratio={event.horde.destroyed_ratio} tier={event.horde.tier} /> : null}
@@ -321,6 +368,19 @@ const WorldEventCard: React.FC<{ event: WorldEventView, now: number, expanded?: 
 export const WorldEventsPage: React.FC = () => {
   const { data, isError, refetch } = useWorldEvents()
   const now = useNow(1000)
+  const navigate = usePathNavigate()
+  // Slice 076: `?seed=` opens the seeding dialog of a storm or a mist.
+  const search = parseSeedSearch(useSearch({ strict: false }) as Record<string, unknown>)
+  const seeded = search.seed ? data?.current.find(event => event.id === search.seed && isSeedableEvent(event)) : undefined
+  if (seeded) {
+    return (
+      <ClearingDialog
+        event={seeded}
+        initialTarget={search.target_kind && search.target_id ? { kind: search.target_kind, id: search.target_id } : undefined}
+        onClose={() => navigate({ to: '/events', search: {} })}
+      />
+    )
+  }
   return (
     <section className="space-y-5">
       <header className="border-b border-rust/50 pb-3">

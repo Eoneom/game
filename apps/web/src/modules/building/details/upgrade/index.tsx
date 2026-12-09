@@ -1,5 +1,5 @@
 import React from 'react'
-import { BUILDING_UPGRADE_QUEUE_LIMIT, isCityExtensionBuilding, isReliquaryBuilding } from '@eoneom/api-client'
+import { BUILDING_UPGRADE_QUEUE_LIMIT, BuildingCode, RADIATION_DOME_MAX_LEVEL, isCityExtensionBuilding, isReliquaryBuilding } from '@eoneom/api-client'
 
 import { Building, BuildingItem } from '#types'
 import { Button } from '#ui/button'
@@ -34,9 +34,10 @@ export const BuildingDetailsUpgrade: React.FC<Props> = ({ cityId, building }) =>
 
   const canEnqueue = Boolean(inProgress) && upgradeQueue.length < BUILDING_UPGRADE_QUEUE_LIMIT
 
-  // Slice 050: the Reliquaire stops at level 5; slice 074: the Agrandissement at level 6.
-  const atMaxLevel = (isReliquaryBuilding(building) || isCityExtensionBuilding(building))
-    && building.metadata.max_level !== null && building.level >= building.metadata.max_level
+  // Slice 050: the Reliquaire stops at level 5; slice 074: the Agrandissement at level 6; slice 076: the Coupole at 5.
+  const atMaxLevel = ((isReliquaryBuilding(building) || isCityExtensionBuilding(building))
+    && building.metadata.max_level !== null && building.level >= building.metadata.max_level)
+    || (building.code === BuildingCode.RADIATION_DOME && building.level >= RADIATION_DOME_MAX_LEVEL)
   const canBuild = (canStart || canEnqueue) && !atMaxLevel
 
   return <Button

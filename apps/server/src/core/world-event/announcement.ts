@@ -24,6 +24,9 @@ const WORLD_EVENT_NAMES: Record<ScheduledWorldEventCode, string> = {
   merchant_caravan: 'Caravane marchande',
   crashed_convoy: 'Convoi écrasé',
   relic_surfacing: 'Résurgence',
+  fertile_rain: 'Pluie fertile',
+  clear_sky: 'Ciel dégagé',
+  tailwind: 'Vent porteur',
 }
 
 const RESOURCE_NAMES: Record<ExchangeResource, string> = {
@@ -97,6 +100,18 @@ export const announcedMessage = (context: AnnouncementContext): string => {
     return hasHeading(context)
       ? `[Annonce] Une brume épaisse se forme près de ${at(context.region_center)} et dérivera ${towardCompass(context.heading)}.`
       : `[Annonce] Une brume épaisse va se lever autour de ${at(context.region_center)}.`
+  case 'fertile_rain':
+    return hasHeading(context)
+      ? `[Annonce] Des nuages de pluie claire se forment près de ${at(context.region_center)} et dériveront ${towardCompass(context.heading)}.`
+      : `[Annonce] Une pluie fertile va tomber autour de ${at(context.region_center)}.`
+  case 'clear_sky':
+    return hasHeading(context)
+      ? `[Annonce] La couche de poussière s'amincit près de ${at(context.region_center)}${NNBSP}: une éclaircie dérivera ${towardCompass(context.heading)}.`
+      : `[Annonce] La couche de poussière s'amincit au-dessus de ${at(context.region_center)}.`
+  case 'tailwind':
+    return hasHeading(context)
+      ? `[Annonce] Un vent porteur se lève près de ${at(context.region_center)} et soufflera ${towardCompass(context.heading)}.`
+      : `[Annonce] Un vent porteur va se lever autour de ${at(context.region_center)}.`
   case 'merchant_caravan':
     return `[Annonce] Une caravane marchande arrive en ${at(context.point)} dans ${delay}${NNBSP}: elle achètera ${context.resource ? RESOURCE_NAMES[context.resource] : 'des marchandises'} contre de l'eau.`
   case 'crashed_convoy':
@@ -120,6 +135,18 @@ export const startedMessage = (context: AnnouncementContext): string => {
     return hasHeading(context)
       ? `La brume recouvre la région de ${at(context.region_center)} et dérive ${towardCompass(context.heading)}.`
       : `La brume recouvre la région de ${at(context.region_center)}.`
+  case 'fertile_rain':
+    return hasHeading(context)
+      ? `Une pluie fertile tombe sur ${at(context.region_center)} et dérive ${towardCompass(context.heading)}.`
+      : `Une pluie fertile tombe sur ${at(context.region_center)}.`
+  case 'clear_sky':
+    return hasHeading(context)
+      ? `Le ciel se dégage au-dessus de ${at(context.region_center)}${NNBSP}; l'éclaircie dérive ${towardCompass(context.heading)}.`
+      : `Le ciel se dégage au-dessus de ${at(context.region_center)}.`
+  case 'tailwind':
+    return hasHeading(context)
+      ? `Le vent porteur souffle sur ${at(context.region_center)} ${towardCompass(context.heading)}.`
+      : `Le vent porteur souffle sur ${at(context.region_center)}.`
   case 'merchant_caravan':
     return `La caravane marchande est arrivée en ${at(context.point)}.`
   case 'crashed_convoy':
@@ -162,6 +189,12 @@ export const finishedMessage = ({
     return 'La tempête radioactive s\'est dissipée.'
   case 'mist':
     return 'La brume s\'est levée.'
+  case 'fertile_rain':
+    return 'La pluie fertile a cessé.'
+  case 'clear_sky':
+    return 'Les nuages se sont refermés.'
+  case 'tailwind':
+    return 'Le vent porteur est retombé.'
   case 'merchant_caravan':
     return 'La caravane est repartie.'
   case 'crashed_convoy':

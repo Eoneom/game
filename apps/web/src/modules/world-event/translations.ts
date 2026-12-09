@@ -3,6 +3,7 @@ import type { ExchangeResource, WorldEventView } from '@eoneom/api-client'
 import { formatCoordinates } from '#helpers/coordinates'
 import { formatDuration } from '#helpers/duration'
 import { formatResourceAmount } from '#ui/resource/format'
+import { formatGameTime } from '#ui/game-time'
 
 /** French copy of slice 053 (world events). */
 export const WORLD_EVENT_NAMES: Record<string, string> = {
@@ -12,7 +13,45 @@ export const WORLD_EVENT_NAMES: Record<string, string> = {
   merchant_caravan: 'Caravane marchande',
   crashed_convoy: 'Convoi écrasé',
   relic_surfacing: 'Résurgence',
+  fertile_rain: 'Pluie fertile',
+  clear_sky: 'Ciel dégagé',
+  tailwind: 'Vent porteur',
 }
+
+/** Slice 076: storm and mist are harmful, the Embellies favourable. */
+export const isFavourableEvent = (event: Pick<WorldEventView, 'code' | 'effects'>): boolean => event.effects?.polarity === 'favourable'
+  || event.code === 'fertile_rain' || event.code === 'clear_sky' || event.code === 'tailwind'
+
+/** Storms and mists can be seeded (slice 076). */
+export const isSeedableEvent = (event: Pick<WorldEventView, 'code'>): boolean => event.code === 'radioactive_storm' || event.code === 'mist'
+
+/** French resource names in the effect lines (slice 076). */
+const RESOURCE_EFFECT_NAMES: Record<string, string> = {
+  plastic: 'plastique',
+  mushroom: 'champignons',
+  plasma: 'plasma',
+  water: 'eau pure',
+}
+
+/** « +40 % », « −22 % » from a multiplier. */
+export const formatSignedPercent = (multiplier: number): string => {
+  const percent = Math.round((multiplier - 1) * 100)
+  return percent >= 0 ? `+${percent} %` : `−${Math.abs(percent)} %`
+}
+
+/** « jusqu'à 16:40 », « jusqu'à demain à 16:40 », « jusqu'au 5 déc. à 16:40 »: the text form of a future end (slice 076). */
+export const untilText = (at: number, now: number): string => {
+  const when = formatGameTime(at, now)
+  if (when.startsWith('à ')) return `jusqu'${when}`
+  if (when.startsWith('le ')) return `jusqu'au ${when.slice(3)}`
+  return `jusqu'à ${when}`
+}
+
+/** « champignons +40 %, eau pure +20 % » from resource multipliers, in the usual resource order. */
+export const resourceEffects = (multipliers: Partial<Record<string, number>>): string => [ 'plastic', 'mushroom', 'plasma', 'water' ]
+  .filter(resource => multipliers[resource] !== undefined && multipliers[resource] !== 1)
+  .map(resource => `${RESOURCE_EFFECT_NAMES[resource]} ${formatSignedPercent(multipliers[resource] as number)}`)
+  .join(', ')
 
 /** Name of an event: story events carry their title. */
 export const worldEventName = (event: Pick<WorldEventView, 'code' | 'story'>): string =>
@@ -65,6 +104,8 @@ export const WORLD_EVENT_COPY = {
   hordeTag: (wave?: { wave: number, wave_count: number } | null) => wave ? `Horde — vague ${wave.wave}/${wave.wave_count}` : 'Horde',
   stormChip: 'Tempête −30 %',
   storyPrefix: 'Chroniques',
+  clearings: 'Trouées',
+  seed: 'Ensemencer',
   announcementLabel: 'Annonce',
 } as const
 
@@ -79,15 +120,32 @@ export const formatPercent = (ratio: number): string => `${Math.round(ratio * 10
 const at = (point: { x: number, y: number } | null | undefined) => point ? formatCoordinates(point) : ''
 
 /** Effect lines of an environmental event. */
-export const effectLines = (event: WorldEventView): string[] => {
+export const effectLines = (event: WorldEventView, { dome: withDome = true }: { dome?: boolean } = {}): string[] => {
   const effects = event.effects
   if (!effects) return []
   const lines: string[] = []
   if (effects.production_multiplier !== undefined) {
-    lines.push(`Production des villes et avant-postes de la région ${formatPercent(effects.production_multiplier - 1).replace('-', '−')}`)
+    const dome = withDome && event.code === 'radioactive_storm' ? ' (moins avec une Coupole antiradiations)' : ''
+    lines.push(`Production des villes et avant-postes de la région ${formatPercent(effects.production_multiplier - 1).replace('-', '−')}${dome}`)
+  }
+  const resources = effects.resource_multipliers ?? {}
+  if (resources.mushroom !== undefined) {
+    lines.push(`Champignons des villes et avant-postes de la région ${formatSignedPercent(resources.mushroom)}`)
+  }
+  if (resources.water !== undefined) {
+    lines.push(`Eau pure des villes de la région ${formatSignedPercent(resources.water)}`)
+  }
+  if (resources.plasma !== undefined) {
+    lines.push(`Plasma des villes de la région ${formatSignedPercent(resources.plasma)}`)
+  }
+  if (effects.solar_multiplier !== undefined) {
+    lines.push(`Énergie solaire des villes de la région ${formatSignedPercent(effects.solar_multiplier)}`)
+  }
+  if (resources.plastic !== undefined) {
+    lines.push(`Plastique des villes et avant-postes de la région ${formatSignedPercent(resources.plastic)}`)
   }
   if (effects.movement_duration_multiplier !== undefined) {
-    lines.push(`Déplacements depuis ou vers la région +${Math.round((effects.movement_duration_multiplier - 1) * 100)} % de durée`)
+    lines.push(`Déplacements depuis ou vers la région ${formatSignedPercent(effects.movement_duration_multiplier)} de durée`)
   }
   if (effects.hides_incoming) {
     lines.push('Attaques entrantes dans la région invisibles jusqu\'à leur arrivée')
@@ -121,7 +179,8 @@ export const bannerLine = (event: WorldEventView, now: number, touched = false):
     const when = event.status === 'announced' ? `dans ${formatCountdown(event.starts_at - now)}` : `encore ${formatCountdown(event.ends_at - now)}`
     return {
       text: `${name} sur ${at(event.region?.current_center ?? event.region?.center)} — ${when}${touched ? ' · vos emplacements sont touchés' : ''}`,
-      tone: 'warning',
+      // Slice 076: an Embellie is good news.
+      tone: isFavourableEvent(event) ? 'info' : 'warning',
     }
   }
   case 'opportunity': {
@@ -142,10 +201,10 @@ export const bannerLine = (event: WorldEventView, now: number, touched = false):
   }
 }
 
-/** Banner priority: active horde, announced horde, story, environment, opportunity. */
+/** Banner priority: active horde, announced horde, story, harmful then favourable environment (slice 076), opportunity. */
 export const bannerPriority = (event: WorldEventView): number => {
   if (event.kind === 'horde') return event.status === 'active' ? 0 : 1
   if (event.kind === 'story') return 2
-  if (event.kind === 'environment') return 3
+  if (event.kind === 'environment') return isFavourableEvent(event) ? 3.5 : 3
   return 4
 }

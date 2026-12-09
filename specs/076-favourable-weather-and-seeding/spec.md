@@ -1,6 +1,6 @@
 # Slice 076 — Embellies et ensemencement: favourable weather and fighting the storm
 
-**Status**: Planned.
+**Status**: Implemented on `main` (slice 076).
 
 ## Summary
 
@@ -34,7 +34,7 @@
 - [`052`](../052-quests-and-achievements/spec.md) (Counters, Achievements, Titles);
 - [`064`](../064-fog-and-reconnaissance/spec.md) / [`065`](../065-territory/spec.md) / [`068`](../068-halt-and-interception/spec.md) / [`070`](../070-occupation/spec.md) (the mist readers a Trouée lifts).
 
-## Decisions (proposed, to confirm on review)
+## Decisions (locked)
 
 | Topic | Decision |
 | --- | --- |
@@ -555,7 +555,7 @@ Migration **next free number** (`000NN_favourable_weather.ts`, numbered after th
   - `modules/communication/report/world-event-details.tsx`;
   - `helpers/error-translations.ts`, the objective translations.
 
-## Numbers to confirm on review
+## Numbers confirmed on review
 
 1. **Three Embellies** and their effects: rain mushroom +40 % and water +20 %; clear sky plasma +40 % and solar energy +50 %; wind plastic +25 % and movements −20 %. Is a fourth, plastic-only event (a flood or salvage one) wanted instead of the wind's plastic?
 2. **Frequency**: rain and clear sky every 5 ± 1 days (10 h), wind every 6 ± 1.5 days (8 h). That is about as many Embellie hours as storm and mist hours.
@@ -572,3 +572,87 @@ Migration **next free number** (`000NN_favourable_weather.ts`, numbered after th
 13. **The mist can be seeded too** (half price), lifting all of its effects in the Trouée, the hidden attacks included.
 14. **Refund** in full only when an admin cancels the event.
 15. **Achievement** « Perce-nuages » at 1 / 10 / 50 Ensemencements, with its Title.
+
+## Implementation notes
+
+**Built.**
+- **Core.**
+  - `WorldEventCode` gains `fertile_rain`, `clear_sky` and `tailwind` (`kind = 'environment'`, scheduled).
+  - `core/world-event/constant/rules.ts` holds:
+    - `WORLD_EVENT_POLARITY` and `polarityOf`;
+    - the calendar rows with `first_after_anchor_ms` (1, 2 and 3 game days);
+    - the drift speeds (4, 3 and 8 cells per game hour);
+    - the Embellie multipliers;
+    - concurrency `MAX_ACTIVE_ENVIRONMENT` 3, `MAX_ACTIVE_HARMFUL` 2, `MAX_ACTIVE_FAVOURABLE` 2, `MAX_ACTIVE_NON_STORY` 5;
+    - the aim weight (`FAVOURABLE_RECENT_WEIGHT` 0.5 over `FAVOURABLE_RECENT_WINDOW_MS`);
+    - the clearing constants (radius by level, cost hours, mist factor, level-3 discount, minima, 1 h lead, 8 h maximum, 10-cell range, 3 per Player and event).
+  - `core/world-event/clearing.ts` (pure, with its spec): `clearingRadius`, `clearingCost`, `isCoveredSoon`, `clearingEndsAt`.
+  - Production:
+    - `WorldEventProductionModifiers` is `{ storm, resource, solar, codes }`;
+    - `stormProductionMultiplier(storm, dome_level)` = `0.70 + 0.04 × level` (`core/building/constant/radiation-dome.ts`);
+    - the breakdown's `world_event` becomes `world_events: ProductionWorldEventLine[]` (city and outpost);
+    - the clear sky's solar factor multiplies the cell's solar coefficient for energy only.
+  - `BuildingCode.RADIATION_DOME`:
+    - cost 6 000 / 6 000 / 600 ×2 per level, 30 min ×2;
+    - Architecture 4 and Météorologie 1;
+    - max level 5, inside the building level cap.
+  - `TechnologyCode.METEOROLOGY`:
+    - cost 8 000 / 8 000 / 1 000 ×2.5 per level, 15 min ×2.5;
+    - Laboratoire de recherche 4;
+    - max level 3.
+  - `core/technology/constant/max-level.ts`: `TECHNOLOGY_MAX_LEVEL`, which joins the guild maxima and Météorologie and is re-exported by the API client.
+  - Objectives: stored counter `clearings_launched`; Achievement `rainmaker` « Perce-nuages » at 1 / 10 / 50, public, with the gold Title.
+- **Server.**
+  - **Planning.** `plan.ts` aims the Embellies with 071's planner:
+    - only active Players' settlements count (`listActiveHumanIds`, action within 7 days);
+    - a settlement an Embellie swept within the scaled 7-day window weighs 0.5 (`listFinishedSince`).
+  - **Scheduler.** It reads per-code anchors from `world_event_settings.code_anchors_json` and applies the polarity concurrency at creation.
+  - **Coverage tick.** `environment.ts` writes the Embellie reach and leave lines; outposts get no clear-sky line. The storm reach line carries the effective Coupole multiplier and `clearing_until` inside a Trouée.
+  - **Ensemencement.**
+    - `app/command/world-event/clearing.ts` checks §5.2 in order, prices the Ensemencement, debits the launching city and inserts the row. It also records participation, the counter and the Achievement.
+    - It sends `WorldEventClearing` to every human Player, and `WorldEventClearingNotice` plus a `world_event` report of kind `clearing` to an allied target.
+    - A mist Trouée re-sends `movement:incoming` to the target owner.
+    - `closeEndedClearings` sends the closing notice once (`end_notified_at`). Cancelling an event refunds its Trouées (`refunded_at`); finishing refunds nothing.
+  - **Reads.** `app/query/world-event/clearing-options.ts` and `clearing-targets.ts` list the targets with their window, end, cost and reason.
+  - **Cache.** `WorldEventModifierCache.covering()` leaves out a cell inside an open Trouée, so production, movements and `isMisted` all honour it. The reload filters refunded rows.
+  - **Movements.** `getMovementWorldEvent` returns the multiplier and its lines: wind × 0.8, storm × 1.25, mist × 1.1, products when several apply. `GET /troop/movement/estimate` returns `world_events`.
+  - **Views.** `GET /world-event` gains `effects.polarity`, the resource and solar multipliers and the open `clearings`. `AdminWorldEvent` gains `clearings`.
+- **Web.**
+  - Names, effect lines (with « (moins avec une Coupole antiradiations) » on the storm), the HUD badge and banner in the info tone, banner priority after the harmful clouds.
+  - Events page: the « Trouées » list and the « Ensemencer » button (Météorologie ≥ 1 and a listed target). The seeding dialog (`clearing-dialog.tsx`) opens from `/events?seed=<id>&target_kind=&target_id=` (`seed-search.ts`); without Météorologie it shows an `EmptyState` linking to the technology.
+  - Dashboard chips:
+    - the storm reads its multiplier from the breakdown line (« Tempête −22 % · encore … »);
+    - « Trouée · jusqu'à 16:40 »;
+    - the Embellie chips in the terminal tone;
+    - an « Ensemencer » link on a storm or mist chip (current, or within the hour).
+  - Production breakdown lines (storm in danger, Embellies in terminal), energy panel line of the clear sky, wizard summary « Événements » line.
+  - Map:
+    - rain streaks, clear-sky veil with a dotted border, wind streamlines;
+    - Trouées cut out of their cloud and ringed in dashed `#e8c547`;
+    - hover lines for Embellies and Trouées;
+    - cell menu « Ensemencer »;
+    - minimap outlines in each event's colour;
+    - four legend rows.
+  - Radio lines for every Embellie, the Coupole and the Trouée, and the Ensemencement notices. Reports: Embellie intros and the `clearing` report. The 8 error messages. Admin: the three codes in the create form and the Trouées of each event.
+  - Catalogue copy, the « Production » family for the Coupole and the « Économie » branch for Météorologie. Research and upgrade panels stop at the maximum level.
+- **Migration `00047_favourable_weather`** (slice 077 ships first with `00046_troop_upkeep`). Up, down, up on a throwaway `postgres:16` container. The base was migrated to `00045` plus 077's `00046_troop_upkeep` copied from `main`, with 2 000 players, 2 000 cities, an active storm, a scheduled mist, then after up an announced rain, a finished clear sky, a Trouée, a `clearing` report, 5 Coupole and 5 Météorologie waiting rows, 3 Coupoles at level 2 and a counter row.
+  - Wall time through the migrate CLI: up 746 ms, down 735 ms, up again 738 ms, against 652 ms for a no-op run. The SQL itself takes about 0.1 s.
+  - `down` removed every new row, the column and the table, cancelled the announced rain, kept the finished clear sky, and left 077's tables untouched.
+
+**Deviations.**
+- The Météorologie maximum answers `guild:max-level` (the existing `GuildError.MAX_LEVEL`, now driven by `TECHNOLOGY_MAX_LEVEL`) rather than a new error.
+- No explicit city row lock in the Ensemencement: the event row lock (`for update`) serializes Ensemencements on one event, and the stock debit is in the same transaction.
+- Embellies also get a finish chat line, like the storm and the mist.
+- `GET /outpost/:id` exposes `world_events` too (the breakdown panel reads it).
+- `WorldEventProductionModifiers` keeps a `codes` list for the breakdown lines.
+- The 7-day active-Player window is not scaled by `gameTimeScale`; the recent-sweep window is.
+- `down` also deletes `clearings_launched` counters, `rainmaker` Achievements and `clearing` reports (the older code cannot read them).
+- The seeding dialog is a route (`/events?seed=`), so the dashboard chip, the cell menu and the event card share one link.
+- Météorologie sits in the « Économie » branch of the technology catalogue.
+- The mist Trouée radio copy (« … mais la trouée tient jusqu'à … », « La trouée se referme : la brume retombe sur … ») follows the storm's.
+- The map cut-out is an even-odd clip of the stage minus the Trouée discs, not `destination-out`: the result is the same, but it erases only that cloud and nothing drawn under it.
+- The cell menu offers « Ensemencer » on any own or allied settlement under a storm or mist (now or within the hour) when the viewer has Météorologie. The dialog and the server refuse a temporary camp.
+- The `clearing` report reads its window from just before the launch, so it says « de 14:20 à 16:40 » and not « de à l'instant à … ».
+- Reports follow slice 075's layout (merged after 076 was built): `worldEventView` gives the Embellie notices the success tone and drifting headlines (« Une pluie fertile passera sur 2 de vos emplacements », « Une éclaircie passera au-dessus de … »), and the `clearing` kind the headline « Ensemencement : une trouée s'ouvre sur Ville jusqu'à 16:40 » with five Key facts (Ensemencé par, Emplacement, Nuage, Rayon, Fenêtre). The rows are in 075 §3.5. No list outcome: 075 gives one to battles and spies only.
+- Artwork: `buildings/radiation_dome` and `technologies/meteorology` are placeholders derived from the research lab and photovoltaic optimisation pictures (as 074 did); their briefs are in `scripts/art/manifest.mts`.
+- No AI change was needed: the AI goal lists name their buildings and technologies explicitly, and its snapshot ignores the new codes. System settlements get the weather effects.

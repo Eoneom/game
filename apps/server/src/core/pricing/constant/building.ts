@@ -387,4 +387,23 @@ export const building_costs: Record<BuildingCode, LevelCosts> = {
       multiplier: 1.7
     }
   },
+  // Slice 076: the Coupole antiradiations, ×2 per level, max level 5 (`BUILDING_MAX_LEVEL`).
+  [BuildingCode.RADIATION_DOME]: {
+    plastic: {
+      base: 6000,
+      multiplier: 2
+    },
+    mushroom: {
+      base: 6000,
+      multiplier: 2
+    },
+    plasma: {
+      base: 600,
+      multiplier: 2
+    },
+    duration: {
+      base: 1800,
+      multiplier: 2
+    }
+  },
 }

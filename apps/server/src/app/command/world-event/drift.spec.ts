@@ -383,10 +383,10 @@ describe('drifting storms and mists (slice 071) — commands', () => {
       // The cache keeps the active one where it is.
       const service = new WorldEventService({} as never)
       service.loadModifiers([ active ], 1)
-      expect(service.getProductionMultiplier({
+      expect(service.getProductionModifiers({
         x: 200,
         y: 200,
-      }, AT + 4 * HOUR)).toBe(0.7)
+      }, AT + 4 * HOUR).storm).toBe(true)
     })
   })
 
@@ -407,10 +407,10 @@ describe('drifting storms and mists (slice 071) — commands', () => {
         x: 21,
         y: 15,
       }
-      expect(service.getProductionMultiplier(west, STARTS_AT + 60_000)).toBe(0.7)
-      expect(service.getProductionMultiplier(east, STARTS_AT + 60_000)).toBe(1)
-      expect(service.getProductionMultiplier(west, STARTS_AT + 5.9 * HOUR)).toBe(1)
-      expect(service.getProductionMultiplier(east, STARTS_AT + 5.9 * HOUR)).toBe(0.7)
+      expect(service.getProductionModifiers(west, STARTS_AT + 60_000).storm).toBe(true)
+      expect(service.getProductionModifiers(east, STARTS_AT + 60_000).storm).toBe(false)
+      expect(service.getProductionModifiers(west, STARTS_AT + 5.9 * HOUR).storm).toBe(false)
+      expect(service.getProductionModifiers(east, STARTS_AT + 5.9 * HOUR).storm).toBe(true)
       expect(service.getMovementDurationMultiplier({
         x: 1,
         y: 1,

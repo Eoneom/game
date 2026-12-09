@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import type Konva from 'konva'
 import { Layer, Shape } from 'react-konva'
-import type { Coordinates, WorldEventView } from '@eoneom/api-client'
+import type { Coordinates, WorldEventClearingView, WorldEventView } from '@eoneom/api-client'
 import { trackOf } from '@server-core/world-event/drift'
 import { regionOutline } from '@server-core/world-event/region-shape'
 
@@ -14,6 +14,22 @@ export const STORM_COLOR = '#ff6a55'
 export const MIST_COLOR = '#b9b4ab'
 export const EVENT_POINT_COLOR = '#7dcea0'
 export const TRACK_COLOR = '#e8d9b0'
+/** The Embellies (slice 076): rain streaks, a warm clear-sky veil, wind streamlines; the Trouée ring. */
+export const RAIN_COLOR = '#7fb3e0'
+export const CLEAR_SKY_COLOR = '#f2d17a'
+export const WIND_COLOR = '#d8e8dc'
+export const CLEARING_COLOR = '#e8c547'
+
+const EVENT_COLORS: Record<string, string> = {
+  radioactive_storm: STORM_COLOR,
+  mist: MIST_COLOR,
+  fertile_rain: RAIN_COLOR,
+  clear_sky: CLEAR_SKY_COLOR,
+  tailwind: WIND_COLOR,
+}
+
+/** The outline colour of an environmental event (map, minimap). */
+export const eventColor = (code: string): string => EVENT_COLORS[code] ?? MIST_COLOR
 
 /** A drifting cloud moves a few pixels a minute at normal zoom: its position is recomputed every 5 s (slice 071 §6). */
 export const EVENT_POSITION_REFRESH_MS = 5_000
@@ -218,6 +234,146 @@ const drawPoint = (ctx: Ctx, code: string, cx: number, cy: number, size: number)
   ctx.restore()
 }
 
+/** Rain: short slanted streaks clipped to the cloud, sliding along the heading like the storm hatch (slice 076). */
+const drawRain = (ctx: Ctx, scene: RegionScene, offset: number) => {
+  const points = scene.outline
+  const xs = points.map(point => point.px)
+  const ys = points.map(point => point.py)
+  const left = Math.min(...xs)
+  const top = Math.min(...ys)
+  const width = Math.max(...xs) - left
+  const height = Math.max(...ys) - top
+  const shift = scene.heading ? { px: scene.heading.px * offset, py: scene.heading.py * offset } : { px: 0, py: 0 }
+  ctx.save()
+  tracePath(ctx, points)
+  ctx.clip()
+  ctx.globalAlpha = scene.dashed ? 0.2 : 0.35
+  ctx.strokeStyle = RAIN_COLOR
+  ctx.lineWidth = 1.5
+  ctx.beginPath()
+  for (let row = -HATCH_SPACING_PX, index = 0; row < height + HATCH_SPACING_PX; row += HATCH_SPACING_PX, index += 1) {
+    const stagger = index % 2 === 0 ? 0 : HATCH_SPACING_PX / 2
+    for (let column = -HATCH_SPACING_PX; column < width + HATCH_SPACING_PX; column += HATCH_SPACING_PX) {
+      const x = left + column + stagger + shift.px
+      const y = top + row + shift.py
+      ctx.moveTo(x, y)
+      ctx.lineTo(x - 3, y + 6)
+    }
+  }
+  ctx.stroke()
+  ctx.restore()
+  strokeOutline(ctx, points, RAIN_COLOR, scene.dashed, 0.8)
+}
+
+/** Clear sky: a warm feathered veil with a dotted border (slice 076). */
+const drawClearSky = (ctx: Ctx, scene: RegionScene, cellSize: number) => {
+  const points = scene.outline
+  ctx.save()
+  ctx.globalAlpha = scene.dashed ? 0.12 : 0.18
+  ctx.fillStyle = CLEAR_SKY_COLOR
+  ctx.shadowColor = CLEAR_SKY_COLOR
+  ctx.shadowBlur = Math.max(6, cellSize * 1.5)
+  tracePath(ctx, points)
+  ctx.fill()
+  ctx.restore()
+  ctx.save()
+  ctx.globalAlpha = 0.7
+  ctx.strokeStyle = CLEAR_SKY_COLOR
+  ctx.lineWidth = 1.5
+  ctx.setLineDash(scene.dashed ? [ 6, 5 ] : [ 2, 4 ])
+  tracePath(ctx, points)
+  ctx.stroke()
+  ctx.restore()
+}
+
+/** Wind: three wavy streamlines across the cloud along the heading, sliding with it (slice 076). */
+const drawWind = (ctx: Ctx, scene: RegionScene, cellSize: number, offset: number) => {
+  const points = scene.outline
+  const cx = points.reduce((sum, point) => sum + point.px, 0) / points.length
+  const cy = points.reduce((sum, point) => sum + point.py, 0) / points.length
+  const reach = Math.max(...points.map(point => Math.hypot(point.px - cx, point.py - cy)))
+  const along = scene.heading ?? { px: 1, py: 0 }
+  const across = { px: -along.py, py: along.px }
+  const amplitude = Math.max(2, cellSize * 0.4)
+  ctx.save()
+  tracePath(ctx, points)
+  ctx.clip()
+  ctx.globalAlpha = scene.dashed ? 0.25 : 0.4
+  ctx.strokeStyle = WIND_COLOR
+  ctx.lineWidth = 1.5
+  for (const lane of [ -0.45, 0, 0.45 ]) {
+    ctx.beginPath()
+    for (let step = 0; step <= 24; step += 1) {
+      const t = -reach + (2 * reach * step) / 24
+      const wave = Math.sin((t - offset * 2) / Math.max(4, cellSize)) * amplitude
+      const x = cx + along.px * t + across.px * (lane * reach + wave)
+      const y = cy + along.py * t + across.py * (lane * reach + wave)
+      if (step === 0) ctx.moveTo(x, y)
+      else ctx.lineTo(x, y)
+    }
+    ctx.stroke()
+  }
+  ctx.restore()
+  strokeOutline(ctx, points, WIND_COLOR, scene.dashed, 0.6)
+}
+
+/** The open Trouées of an event at `now` (slice 076). */
+const openClearings = (event: WorldEventView, now: number): WorldEventClearingView[] =>
+  (event.clearings ?? []).filter(clearing => clearing.starts_at <= now && now < clearing.ends_at)
+
+/**
+ * The outline of a Trouée's Manhattan disc of cells (slice 076): a closed staircase around every cell within its
+ * radius (cell centres are whole numbers, a cell spans ±0.5), in stage pixels.
+ */
+export const clearingOutline = (clearing: Pick<WorldEventClearingView, 'center' | 'radius'>, view: MapWindow): StagePoint[] => {
+  const { center, radius } = clearing
+  const world: Coordinates[] = []
+  for (let dy = radius; dy >= -radius; dy -= 1) {
+    const x = center.x + radius - Math.abs(dy) + 0.5
+    world.push({ x, y: center.y + dy + 0.5 }, { x, y: center.y + dy - 0.5 })
+  }
+  for (let dy = -radius; dy <= radius; dy += 1) {
+    const x = center.x - radius + Math.abs(dy) - 0.5
+    world.push({ x, y: center.y + dy - 0.5 }, { x, y: center.y + dy + 0.5 })
+  }
+  return world.map(point => worldToStage(point, view))
+}
+
+/**
+ * Cuts the Trouées out of the cloud that `draw` paints (slice 076): an even-odd clip of the stage minus each disc, so
+ * the cut-out removes only this cloud and nothing drawn under it; then rings each disc with a dashed line.
+ */
+const withClearings = (ctx: Ctx, discs: StagePoint[][], view: MapWindow, draw: () => void) => {
+  if (discs.length === 0) {
+    draw()
+    return
+  }
+  const margin = view.cellSize * 8
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(-margin, -margin, view.columns * view.cellSize + 2 * margin, view.rows * view.cellSize + 2 * margin)
+  for (const disc of discs) {
+    disc.forEach((point, index) => {
+      if (index === 0) ctx.moveTo(point.px, point.py)
+      else ctx.lineTo(point.px, point.py)
+    })
+    ctx.closePath()
+  }
+  ctx.clip('evenodd')
+  draw()
+  ctx.restore()
+  for (const disc of discs) {
+    ctx.save()
+    ctx.globalAlpha = 0.9
+    ctx.strokeStyle = CLEARING_COLOR
+    ctx.lineWidth = 2
+    ctx.setLineDash([ 4, 3 ])
+    tracePath(ctx, disc)
+    ctx.stroke()
+    ctx.restore()
+  }
+}
+
 /**
  * Redraws the layer at most 4 times a second while a drifting cloud is shown, for the texture drift only (slice 071
  * §6): paused while the tab is hidden, off under `prefers-reduced-motion`. Returns whether motion is reduced.
@@ -236,7 +392,7 @@ const useTextureClock = (layerRef: React.RefObject<Konva.Layer | null>, animated
 }
 
 /**
- * « Événements » layer (slices 053, 071), its own Konva layer so the texture drift redraws nothing else: environmental
+ * « Événements » layer (slices 053, 071, 076: Embellie textures, Trouées cut out), its own Konva layer so the texture drift redraws nothing else: environmental
  * regions where they stand now (recomputed every 5 s), the track ahead of a drifting cloud, then the event points.
  */
 export const EventsLayer: React.FC<Props> = ({ view, events }) => {
@@ -260,8 +416,15 @@ export const EventsLayer: React.FC<Props> = ({ view, events }) => {
             const at = Date.now()
             const moving = event.status === 'active' ? scene : { ...scene, heading: null }
             // Only a moving cloud drifts its texture; an announced one waits at its start centre.
-            if (event.code === 'radioactive_storm') drawStorm(ctx, moving, hatchOffset(moving, at, reduced))
-            else drawMist(ctx, moving, view.cellSize, reduced ? 0 : at / 2000)
+            const offset = hatchOffset(moving, at, reduced)
+            const discs = openClearings(event, now).map(clearing => clearingOutline(clearing, view))
+            withClearings(ctx, discs, view, () => {
+              if (event.code === 'radioactive_storm') drawStorm(ctx, moving, offset)
+              else if (event.code === 'fertile_rain') drawRain(ctx, moving, offset)
+              else if (event.code === 'clear_sky') drawClearSky(ctx, moving, view.cellSize)
+              else if (event.code === 'tailwind') drawWind(ctx, moving, view.cellSize, offset)
+              else drawMist(ctx, moving, view.cellSize, reduced ? 0 : at / 2000)
+            })
             drawTrack(ctx, scene)
           }}
         />

@@ -117,6 +117,14 @@ export const tracksOverlap = (a: TrackedRegion, b: TrackedRegion, step_ms = DRIF
   return false
 }
 
+/**
+ * A settlement in the aim of the planner, with its weight (slice 076: an Embellie counts a settlement it swept within
+ * 7 game days for half); 1 when absent.
+ */
+export type AimedSettlement = Coordinates & { weight?: number }
+
+const weightOf = (settlements: readonly AimedSettlement[]): number => settlements.reduce((sum, settlement) => sum + (settlement.weight ?? 1), 0)
+
 const isInWorld = (point: Coordinates): boolean => point.x >= 1 && point.y >= 1 && point.x <= WORLD_SIZE && point.y <= WORLD_SIZE
 
 const round = (value: number, digits: number): number => Math.round(value * 10 ** digits) / 10 ** digits
@@ -125,7 +133,7 @@ const round = (value: number, digits: number): number => Math.round(value * 10 *
  * The track of a drifting region (slice 071 §2.1), centred on `heart` at mid-event: a seeded speed (± 25 %), eight
  * candidate headings 45° apart from a seeded offset (or the imposed `heading`), kept when the centre stays inside the
  * world at both ends and the track overlaps no `taken` region, tried again at half and a quarter of the length; the
- * candidate sweeping the most `settlements` (sway ignored) wins, ties to the first in seeded order. With `fit` false
+ * candidate sweeping the largest weight of `settlements` (sway ignored; slice 076) wins, ties to the first in seeded order. With `fit` false
  * (admin fallback) the bounds and the taken regions are ignored. `null` when nothing fits.
  */
 export const planTrack = ({
@@ -155,8 +163,8 @@ export const planTrack = ({
   /** Real length of one game hour (`scaleWorldEventMs(1 h)`). */
   hour_ms: number
   scale: number
-  /** Human cities and outposts. */
-  settlements: Coordinates[]
+  /** Human cities and outposts, weighted for an Embellie (slice 076). */
+  settlements: AimedSettlement[]
   taken: TrackedRegion[]
   seed: string
   step_ms?: number
@@ -203,7 +211,7 @@ export const planTrack = ({
       if (fit && taken.some(other => tracksOverlap(tracked, other, step_ms))) {
         continue
       }
-      const swept = sweptCells(region, window.starts_at, window.ends_at, settlements, { sway: false }).length
+      const swept = weightOf(sweptCells(region, window.starts_at, window.ends_at, settlements, { sway: false }))
       if (!best || swept > best.swept) {
         best = {
           center,
@@ -226,7 +234,8 @@ export const planTrack = ({
 export const seededRadius = (seed: string): number => REGION_MIN_RADIUS + Math.floor(seededUnit(`radius:${seed}`) * (REGION_MAX_RADIUS - REGION_MIN_RADIUS + 1))
 
 /**
- * Centre of a new region: a cell with at least 3 human settlements within the radius, not overlapping `taken`,
+ * Centre of a new region: a cell with at least 3 human settlements within the radius (a weight of 3 for an Embellie,
+ * slice 076), not overlapping `taken`,
  * preferring the cells farther from `recent` centres (so events spread over time). On a world where no cell gathers
  * 3 settlements (a handful of players), the best cell covering at least one settlement is used instead. Seeded
  * tie-break; `null` when no cell covers a settlement. Regions skip water: the centre is never a water cell (slice 055).
@@ -241,8 +250,8 @@ export const pickRegionCenter = ({
   overlaps = region => taken.some(other => regionsOverlap(region, other)),
 }: {
   radius: number
-  /** Human cities and outposts. */
-  settlements: Coordinates[]
+  /** Human cities and outposts, weighted for an Embellie (slice 076). */
+  settlements: AimedSettlement[]
   /** Regions announced or active over the same window. */
   taken: WorldEventRegion[]
   /** Centres of recent environmental events. */
@@ -280,7 +289,7 @@ export const pickRegionCenter = ({
       center,
       radius,
     }
-    const inside = settlements.filter(settlement => regionShapeContains(region, settlement)).length
+    const inside = weightOf(settlements.filter(settlement => regionShapeContains(region, settlement)))
     if (inside === 0 || overlaps(region)) {
       continue
     }

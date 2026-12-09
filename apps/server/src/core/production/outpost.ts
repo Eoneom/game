@@ -11,9 +11,12 @@ import {
   NEUTRAL_RESOURCE_MULTIPLIER,
   productionFactionMultipliers,
   productionTechnologyMultipliers,
-  productionWorldEvent,
+  type ProductionWorldEventLine,
+  productionWorldEvents,
   technologyLevel,
   type TechnologyLevels,
+  type WorldEventProductionModifiers,
+  worldEventResourceMultiplier,
 } from '#core/production/multipliers'
 
 /** The first stack of each producing role on the outpost's cell. */
@@ -31,19 +34,19 @@ export interface OutpostProductionInput {
   cell: { resource_coefficient: Resource }
   cultivator: ProducingStack | undefined
   salvager: ProducingStack | undefined
-  /** « Tempête radioactive » multiplier over the cell at the instant read (slices 053, 071); 1 outside. */
-  storm_multiplier: number
+  /** World events over the cell at the instant read (slices 053, 071, 076); the Coupole is a city building. */
+  world_event: WorldEventProductionModifiers
 }
 
 export interface OutpostProductionBreakdown {
-  /** Without the storm: the outpost page shows it apart. */
+  /** Without the world events: the outpost page shows them apart. */
   earnings_per_second: Resource
   pre_cell_earnings_per_second: Resource
   cell_resource_coefficient: Resource
   technology_production_multiplier: Resource
   faction_production_multiplier: Resource
-  /** A world event over the outpost (slice 053); its multiplier is not in `earnings_per_second`. */
-  world_event?: { code: string, multiplier: number } | null
+  /** One line per world event over the outpost (slice 076), plastic and mushroom only; not in `earnings_per_second`. */
+  world_events?: ProductionWorldEventLine[]
 }
 
 const NOTHING: Resource = {
@@ -114,19 +117,31 @@ export const outpostProductionBreakdown = (input: OutpostProductionInput): Outpo
     cell_resource_coefficient,
     technology_production_multiplier,
     faction_production_multiplier,
-    world_event: productionWorldEvent(input.storm_multiplier),
+    world_events: productionWorldEvents(input.world_event, {
+      resources: [
+        'plastic',
+        'mushroom',
+      ],
+      solar: false,
+    }),
   }
 }
 
-/** What the outpost gathers per second: the breakdown's rates × the storm unless `world_events` is false. */
+/**
+ * What the outpost gathers per second: the breakdown's rates × the world events (storm 0.70, Embellies per resource)
+ * unless `world_events` is false.
+ */
 export const outpostEarningsPerSecond = (input: OutpostProductionInput, { world_events = true }: { world_events?: boolean } = {}): Resource => {
   const breakdown = outpostProductionBreakdown(input)
-  const multiplier = world_events ? breakdown.world_event?.multiplier ?? 1 : 1
-  return multiplier === 1 ? breakdown.earnings_per_second : {
-    plastic: breakdown.earnings_per_second.plastic * multiplier,
-    mushroom: breakdown.earnings_per_second.mushroom * multiplier,
-    plasma: breakdown.earnings_per_second.plasma * multiplier,
-    water: breakdown.earnings_per_second.water * multiplier,
+  if (!world_events) {
+    return breakdown.earnings_per_second
+  }
+  const multiplier = worldEventResourceMultiplier(input.world_event)
+  return {
+    plastic: breakdown.earnings_per_second.plastic * multiplier.plastic,
+    mushroom: breakdown.earnings_per_second.mushroom * multiplier.mushroom,
+    plasma: breakdown.earnings_per_second.plasma * multiplier.plasma,
+    water: breakdown.earnings_per_second.water * multiplier.water,
   }
 }
 

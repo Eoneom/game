@@ -111,6 +111,8 @@ import {
   adminGuildsListHandler,
 } from '#web/handler/admin/guilds'
 import {
+  worldEventClearingHandler,
+  worldEventClearingOptionsHandler,
   worldEventGetHandler,
   worldEventHordeHandler,
   worldEventListHandler,
@@ -382,6 +384,8 @@ export const router = (): Router => {
   r.get('/world-event', authMiddleware, worldEventListHandler)
   r.get('/world-event/:world_event_id', authMiddleware, worldEventGetHandler)
   r.get('/world-event/:world_event_id/horde', authMiddleware, worldEventHordeHandler)
+  r.get('/world-event/:world_event_id/clearing-options', authMiddleware, worldEventClearingOptionsHandler)
+  r.post('/world-event/:world_event_id/clearing', authMiddleware, worldEventClearingHandler)
   r.get('/journal', authMiddleware, journalOverviewHandler)
   r.get('/journal/fragment/:fragment_id', authMiddleware, journalFragmentHandler)
   r.post('/journal/opened', authMiddleware, journalOpenedHandler)

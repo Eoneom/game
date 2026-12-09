@@ -3,17 +3,29 @@ import type { WorldEventPort } from '#app/port/world-event'
 import type { Coordinates } from '#core/world/value/coordinates'
 import type { WorldEventCode } from '#core/world-event/constant/code'
 import {
+  CLEAR_SKY_SOLAR_MULTIPLIER,
+  FAVOURABLE_RESOURCE_MULTIPLIERS,
   MIST_ESPIONAGE_PENALTY,
   MIST_MOVEMENT_MULTIPLIER,
   STORM_MOVEMENT_MULTIPLIER,
-  STORM_PRODUCTION_MULTIPLIER,
+  TAILWIND_MOVEMENT_MULTIPLIER,
 } from '#core/world-event/constant/rules'
+import {
+  multiply,
+  NEUTRAL_RESOURCE_MULTIPLIER,
+  type WorldEventProductionModifiers,
+} from '#core/production/multipliers'
+import type { Resource } from '#shared/resource'
 import { regionAt, type DriftingRegion } from '#core/world-event/drift'
 import {
   driftingRegionOf,
+  manhattan,
   regionContains,
 } from '#core/world-event/region'
-import type { WorldEventRecord } from '#core/world-event/type'
+import type {
+  WorldEventClearingRecord,
+  WorldEventRecord,
+} from '#core/world-event/type'
 import { gameTimeScale } from '#shared/game-time-scale'
 
 type CachedRegion = {
@@ -25,6 +37,14 @@ type CachedRegion = {
   ends_at: number
 }
 
+/** A Trouée of a cached event (slice 076): its Manhattan disc and its times. */
+type CachedClearing = Pick<WorldEventClearingRecord, 'world_event_id' | 'center' | 'radius' | 'starts_at' | 'ends_at'>
+
+/** The Trouée lifts its event on the cell at `at` (Manhattan distance to its centre ≤ radius, `starts_at ≤ at < ends_at`). */
+export const clearingContains = (clearing: CachedClearing, cell: Coordinates, at: number): boolean => clearing.starts_at <= at
+  && at < clearing.ends_at
+  && manhattan(clearing.center, cell) <= clearing.radius
+
 /**
  * Active environmental events with their regions (slice 053), kept in memory so the 5 s gather pulse, movement
  * creation and the incoming list stay cheap. Reloaded on each transition and at boot. A drifting region (slice 071) is
@@ -32,8 +52,10 @@ type CachedRegion = {
  */
 class WorldEventModifierCache {
   private regions: CachedRegion[] = []
+  private clearings: CachedClearing[] = []
 
-  load(events: WorldEventRecord[], scale = gameTimeScale): void {
+  load(events: WorldEventRecord[], scale = gameTimeScale, clearings: CachedClearing[] = []): void {
+    this.clearings = clearings
     this.regions = events
       .filter(event => event.kind === 'environment' && event.status === 'active' && event.region)
       .map(event => ({
@@ -45,12 +67,16 @@ class WorldEventModifierCache {
       }))
   }
 
-  /** Regions of `code` active at `at` whose cloud covers the cell at that instant (slice 071: drifting regions move). */
+  /**
+   * Regions of `code` active at `at` whose cloud covers the cell at that instant (slice 071: drifting regions move),
+   * unless a Trouée of that event contains the cell at that instant (slice 076): every reader inherits the Trouée here.
+   */
   covering(code: WorldEventCode, cell: Coordinates, at: number): CachedRegion[] {
     return this.regions.filter(entry => entry.code === code
       && entry.starts_at <= at
       && at < entry.ends_at
-      && regionContains(regionAt(entry.region, entry.starts_at, at), cell))
+      && regionContains(regionAt(entry.region, entry.starts_at, at), cell)
+      && !this.clearings.some(clearing => clearing.world_event_id === entry.id && clearingContains(clearing, cell, at)))
   }
 }
 
@@ -59,6 +85,8 @@ type WorldEventServiceDeps = {
   finish: WorldEventPort['finish']
   onWreckageEmptied: WorldEventPort['onWreckageEmptied']
   reload: () => Promise<WorldEventRecord[]>
+  /** The Trouées of these events not yet ended (slice 076). */
+  reloadClearings?: (world_event_ids: string[]) => Promise<WorldEventClearingRecord[]>
 }
 
 /**
@@ -85,41 +113,88 @@ export class WorldEventService implements WorldEventPort {
 
   /** Reloads the active environmental regions (each transition, boot). */
   async reloadModifiers(): Promise<void> {
-    this.cache.load(await this.deps.reload())
+    const events = await this.deps.reload()
+    const ids = events.filter(event => event.code === 'radioactive_storm' || event.code === 'mist').map(event => event.id)
+    const clearings = ids.length > 0 && this.deps.reloadClearings
+      ? (await this.deps.reloadClearings(ids)).filter(clearing => clearing.refunded_at === null)
+      : []
+    this.cache.load(events, undefined, clearings)
   }
 
-  /** Test helper and transition hook: replaces the cached events. */
-  loadModifiers(events: WorldEventRecord[], scale?: number): void {
-    this.cache.load(events, scale)
+  /** Test helper and transition hook: replaces the cached events and their Trouées. */
+  loadModifiers(events: WorldEventRecord[], scale?: number, clearings: CachedClearing[] = []): void {
+    this.cache.load(events, scale, clearings)
   }
 
-  /** « Tempête radioactive »: production × 0.7 inside the region (1 elsewhere). */
-  getProductionMultiplier(coordinates: Coordinates, at: number): number {
-    return this.cache.covering('radioactive_storm', coordinates, at).length > 0 ? STORM_PRODUCTION_MULTIPLIER : 1
-  }
-
-  /** The production breakdown line (`world_event`) of a location, `null` outside any storm. */
-  getProductionEvent(coordinates: Coordinates, at: number): { code: WorldEventCode, multiplier: number } | null {
-    const multiplier = this.getProductionMultiplier(coordinates, at)
-    return multiplier === 1
-      ? null
-      : {
-        code: 'radioactive_storm',
-        multiplier,
+  /**
+   * The production modifiers of a place (slices 053, 076): a storm over it (the Coupole is applied by the core), the
+   * product of the covering Embellies' resource multipliers, the clear sky's solar factor and the covering codes (one
+   * storm line at most) for the breakdown lines.
+   */
+  getProductionModifiers(coordinates: Coordinates, at: number): WorldEventProductionModifiers {
+    const codes: WorldEventCode[] = []
+    const storm = this.cache.covering('radioactive_storm', coordinates, at).length > 0
+    if (storm) {
+      codes.push('radioactive_storm')
+    }
+    let resource: Resource = NEUTRAL_RESOURCE_MULTIPLIER
+    let solar = 1
+    for (const code of [
+      'fertile_rain',
+      'clear_sky',
+      'tailwind',
+    ] as const) {
+      const count = this.cache.covering(code, coordinates, at).length
+      for (let index = 0; index < count; index += 1) {
+        codes.push(code)
+        resource = multiply(resource, {
+          ...NEUTRAL_RESOURCE_MULTIPLIER,
+          ...FAVOURABLE_RESOURCE_MULTIPLIERS[code],
+        })
+        if (code === 'clear_sky') {
+          solar *= CLEAR_SKY_SOLAR_MULTIPLIER
+        }
       }
+    }
+    return {
+      storm,
+      resource,
+      solar,
+      codes,
+    }
   }
 
-  /** Storm × 1.25 and mist × 1.1 when the origin or the destination is inside (the strongest region applies). */
-  getMovementDurationMultiplier(origin: Coordinates, destination: Coordinates, at: number): number {
+  /**
+   * The lines behind the movement duration factor (slice 076 §3.1): the strongest harmful cloud over the origin or the
+   * destination (storm × 1.25, else mist × 1.1), and a wind over either (× 0.8, once).
+   */
+  getMovementWorldEvent(origin: Coordinates, destination: Coordinates, at: number): { code: WorldEventCode, multiplier: number }[] {
     const inside = (code: WorldEventCode) => this.cache.covering(code, origin, at).length > 0
       || this.cache.covering(code, destination, at).length > 0
+    const lines: { code: WorldEventCode, multiplier: number }[] = []
     if (inside('radioactive_storm')) {
-      return STORM_MOVEMENT_MULTIPLIER
+      lines.push({
+        code: 'radioactive_storm',
+        multiplier: STORM_MOVEMENT_MULTIPLIER,
+      })
+    } else if (inside('mist')) {
+      lines.push({
+        code: 'mist',
+        multiplier: MIST_MOVEMENT_MULTIPLIER,
+      })
     }
-    if (inside('mist')) {
-      return MIST_MOVEMENT_MULTIPLIER
+    if (inside('tailwind')) {
+      lines.push({
+        code: 'tailwind',
+        multiplier: TAILWIND_MOVEMENT_MULTIPLIER,
+      })
     }
-    return 1
+    return lines
+  }
+
+  /** `harmful × favourable` (slice 076): storm 1.25, else mist 1.1, else 1; × 0.8 under a wind at either end. */
+  getMovementDurationMultiplier(origin: Coordinates, destination: Coordinates, at: number): number {
+    return this.getMovementWorldEvent(origin, destination, at).reduce((product, line) => product * line.multiplier, 1)
   }
 
   /** « Brume »: attacks and spies into the region are hidden from their target until they arrive. */

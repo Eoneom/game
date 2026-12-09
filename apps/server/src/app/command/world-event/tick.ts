@@ -1,7 +1,10 @@
 import { Factory } from '#app/factory'
 import { runCommand } from '#command/run'
 import { transitionWorldEvent } from '#app/command/world-event/lifecycle'
-import { trackEnvironmentCoverage } from '#app/command/world-event/environment'
+import {
+  closeEndedClearings,
+  trackEnvironmentCoverage,
+} from '#app/command/world-event/environment'
 import {
   assignLegacyTracks,
   planWorldEvents,
@@ -29,7 +32,8 @@ const nextStatus = (event: WorldEventRecord, at: number): 'announced' | 'active'
 /**
  * The scheduler's safety net (slice 053 `world-event.tick`, every 5 min): gives the scheduled storms and mists planned
  * before slice 071 their track, applies overdue transitions (the exact jobs may have been lost), compares the
- * settlements under each drifting cloud with the previous tick (slice 071 §4), then plans the calendar and checks the
+ * settlements under each drifting cloud with the previous tick (slice 071 §4), closes the ended Trouées (slice 076 §6),
+ * then plans the calendar and checks the
  * story triggers unless the scheduler is paused, then reloads the modifier cache and schedules itself again. One
  * failing event never blocks the others.
  */
@@ -70,6 +74,7 @@ export async function tickWorldEvents({
       }
     }
     await trackEnvironmentCoverage({ at }).catch(err => logger.error('coverage tracking failed', { err }))
+    await closeEndedClearings({ at }).catch(err => logger.error('clearing close failed', { err }))
     await runCommand('world-event:plan', () => planWorldEvents({ at }), { pulse: true })
     const settings = await repository.world_event.getSettings()
     if (settings.scheduler_enabled) {

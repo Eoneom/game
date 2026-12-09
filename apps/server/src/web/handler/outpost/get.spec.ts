@@ -148,6 +148,7 @@ describe('outpostGetHandler', () => {
           plastic: 0.9,
           mushroom: 1.1
         },
+        world_events: [],
         warehouses_capacity: {
           plastic: 2000,
           mushroom: 1500

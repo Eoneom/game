@@ -250,6 +250,7 @@ export const ACHIEVEMENT_COPY: Record<AchievementCode, AchievementCopy> = {
   craftsman: { name: 'Homme de métier', measure: 'commandes de guilde livrées' },
   ambusher: { name: 'Embusqué', measure: 'rencontres gagnées en campagne' },
   liberator: { name: 'Libérateur', measure: 'libérations' },
+  rainmaker: { name: 'Perce-nuages', measure: 'ensemencements' },
 }
 
 export const ACHIEVEMENT_TIER_LABELS: Record<AchievementTier, string> = {

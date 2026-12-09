@@ -38,6 +38,8 @@ export interface MapCellContext {
   fromReconnaissance?: { post_id: string; coordinates: Coordinates } | null
   /** Who claims the cell, as the viewer may see it (slice 065): no camp on another player's land. */
   territory?: TerritoryOwnerLike | null
+  /** Slice 076: a storm or mist over the cell (now or within 1 h) that the viewer, with Météorologie, may seed. */
+  seedableEventId?: string | null
 }
 
 /** A relic power the viewer may use on a cell (« Relevé », « Regard »). */
@@ -65,6 +67,8 @@ export interface MapCellAction {
   relic?: MapRelicPower
   /** « Avancer vers… » (slice 064): the scouts of this reconnaissance explore the cell. */
   advance?: { post_id: string }
+  /** « Ensemencer » (slice 076): opens the seeding dialog over this settlement. */
+  seed?: { world_event_id: string, target: { kind: 'city' | 'outpost', id: string } }
 }
 
 export const SAME_FACTION_NOTICE = 'Aucune action possible sur un emplacement de votre faction'
@@ -78,6 +82,7 @@ const SITE_BASE_REASON = 'Impossible sur un site d\'intérêt'
 const RELIC_USE_LABEL = 'Utiliser une relique ici'
 const ADVANCE_LABEL = 'Avancer vers…'
 const AMBUSH_CELL_HINT = 'Attaque toute troupe ennemie qui traverse la case'
+const SEED_LABEL = 'Ensemencer'
 
 /** « Infranchissable (Mer) » (slice 055 §4). */
 export const impassableReason = (terrain: Terrain): string => `Infranchissable (${TERRAIN_LABELS[terrain]})`
@@ -153,6 +158,15 @@ export const mapCellActions = (context: MapCellContext): { actions: MapCellActio
       send(MovementAction.ATTACK, 'Attaquer'),
       send(MovementAction.SPY, 'Espionner', context.espionageLevel < 1 ? ESPIONAGE_DISABLED : undefined),
     ]
+  }
+
+  // « Ensemencer » (slice 076) on an own or allied settlement under a storm or mist, now or within the hour.
+  if (settlement && context.seedableEventId && context.state !== 'unknown' && (settlement.relation === 'mine' || settlement.relation === 'ally')) {
+    actions.push({
+      key: 'seed',
+      label: SEED_LABEL,
+      seed: { world_event_id: context.seedableEventId, target: { kind: settlement.kind, id: settlement.id } },
+    })
   }
 
   // « Explorer le site » (slice 049) replaces the plain explore on a cell holding a visible site.

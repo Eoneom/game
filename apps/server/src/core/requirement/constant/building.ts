@@ -211,4 +211,18 @@ export const BuildingRequirement: Record<BuildingCode, RequirementValue> = {
       }
     ]
   },
+  // Slice 076: the Coupole antiradiations.
+  [BuildingCode.RADIATION_DOME]: {
+    buildings: [],
+    technologies: [
+      {
+        code: TechnologyCode.ARCHITECTURE,
+        level: 4
+      },
+      {
+        code: TechnologyCode.METEOROLOGY,
+        level: 1
+      }
+    ]
+  },
 }

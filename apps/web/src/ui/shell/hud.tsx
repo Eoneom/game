@@ -8,7 +8,7 @@ import { useGetCity } from '#city/hooks'
 import { useGetOutpost } from '#outpost/hooks'
 import { useListIncomingMovements } from '#troop/hooks'
 import { activeEvents, useWorldEvents } from '#world-event/hooks'
-import { WORLD_EVENT_COPY, bannerLine, bannerPriority, formatCountdown, worldEventName } from '#world-event/translations'
+import { WORLD_EVENT_COPY, bannerLine, bannerPriority, formatCountdown, isFavourableEvent, worldEventName } from '#world-event/translations'
 import { GuildEmblem } from '#guild/emblem'
 import { formatCountdown as formatClock } from '#map/movements'
 import { LocationSwitcher } from '#ui/shell/location-switcher'
@@ -45,6 +45,14 @@ const WarningIcon: React.FC = () => (
   </svg>
 )
 
+/** Horde in danger, an Embellie in info (slice 076), the others as before. */
+const badgeTone = (event: WorldEventView): string => {
+  if (event.kind === 'horde') return 'border-danger/70 bg-danger-deep/40 text-ink'
+  return isFavourableEvent(event)
+    ? 'border-edge bg-plate text-label hover:text-amber'
+    : 'border-copper/70 bg-plate text-amber-dim hover:text-amber'
+}
+
 const badgeClass = 'inline-flex shrink-0 items-center gap-1.5 rounded-sm border px-2 py-1 text-caption no-underline hover:no-underline'
 
 /** Active world events (slice 053) as small badges; a click opens Événements. Hidden when none. */
@@ -60,9 +68,9 @@ const HudEventBadges: React.FC<{ now: number }> = ({ now }) => {
           key={event.id}
           to="/events"
           title={bannerLine(event, now).text}
-          className={`${badgeClass} ${event.kind === 'horde' ? 'border-danger/70 bg-danger-deep/40 text-ink' : 'border-copper/70 bg-plate text-amber-dim hover:text-amber'}`}
+          className={`${badgeClass} ${badgeTone(event)}`}
         >
-          <WarningIcon />
+          {isFavourableEvent(event) ? null : <WarningIcon />}
           {eventBadgeText(event, now)}
         </RouterLink>
       ))}

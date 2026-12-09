@@ -22,14 +22,21 @@ import {
   windowsOverlap,
 } from '#core/world-event/calendar'
 import {
+  type EnvironmentWorldEventCode,
+  isEnvironmentWorldEventCode,
   SCHEDULED_WORLD_EVENT_CODES,
   WORLD_EVENT_KIND_BY_CODE,
   type ScheduledWorldEventCode,
 } from '#core/world-event/constant/code'
 import {
+  ACTIVE_PLAYER_WINDOW_MS,
+  FAVOURABLE_RECENT_WEIGHT,
+  FAVOURABLE_RECENT_WINDOW_MS,
   MAX_ACTIVE_CARAVAN,
   MAX_ACTIVE_CONVOY,
   MAX_ACTIVE_ENVIRONMENT,
+  MAX_ACTIVE_FAVOURABLE,
+  MAX_ACTIVE_HARMFUL,
   MAX_ACTIVE_NON_STORY,
   MAX_ACTIVE_RELIC_SURFACING,
   DRIFT_OVERLAP_STEP_MS,
@@ -39,13 +46,16 @@ import {
   RELIC_SURFACING_CHECK_MS,
   RELIC_SURFACING_DAILY_CHANCE,
   WORLD_EVENT_CALENDAR,
+  polarityOf,
 } from '#core/world-event/constant/rules'
 import { WorldEventError } from '#core/world-event/error'
 import {
   normalizeHeading,
   type StoredDrift,
+  sweptCells,
 } from '#core/world-event/drift'
 import {
+  type AimedSettlement,
   driftingRegionOf,
   pickRegionCenter,
   planTrack,
@@ -111,8 +121,9 @@ const trackedRegionOf = (
 
 /**
  * The overlap problem of a candidate against the pending events, `null` when it fits: one horde at a time; no
- * environmental or opportunity start while a horde is announced or active; at most 2 environmental, 1 caravan,
- * 2 convoys, 1 surfacing, 4 non-story events at once; regions never overlap while both are shown (tracks, slice 071).
+ * environmental or opportunity start while a horde is announced or active; at most 3 environmental (2 harmful and 2
+ * favourable at most, slice 076), 1 caravan, 2 convoys, 1 surfacing, 5 non-story events at once; regions never
+ * overlap while both are shown (tracks, slice 071), across every environmental code.
  */
 export function overlapProblem(
   candidate: Window & { code: ScheduledWorldEventCode, region: WorldEventRegion | null, announce_at?: number, params?: WorldEventParams },
@@ -128,6 +139,10 @@ export function overlapProblem(
   }
   const overlapping = others.filter(event => windowsOverlap(candidate, event))
   if (overlapping.filter(event => sameFamily(candidate.code, event.code)).length >= limitOf(candidate.code)) {
+    return 'concurrency limit'
+  }
+  const polarity = polarityOf(candidate.code)
+  if (polarity && overlapping.filter(event => polarityOf(event.code) === polarity).length >= (polarity === 'harmful' ? MAX_ACTIVE_HARMFUL : MAX_ACTIVE_FAVOURABLE)) {
     return 'concurrency limit'
   }
   if (overlapping.length >= MAX_ACTIVE_NON_STORY) {
@@ -157,21 +172,21 @@ async function chooseHeart({
   window,
   pending,
   at,
+  settlements,
 }: {
   seed: string
   window: TrackWindow
   pending: WorldEventRecord[]
   at: number
+  settlements: AimedSettlement[]
 }): Promise<WorldEventRegion | null> {
   const repository = Factory.getRepository()
   const radius = seededRadius(seed)
   const scale = worldEventScale()
   const [
-    settlements,
     recent,
     world,
   ] = await Promise.all([
-    repository.world_event.listHumanSettlements(),
     repository.world_event.listRecentRegions({ since: at - 30 * 24 * 60 * 60 * 1000 }),
     WorldCellCache.get(repository),
   ])
@@ -179,7 +194,7 @@ async function chooseHeart({
   const step = scaleWorldEventMs(DRIFT_OVERLAP_STEP_MS, scale)
   const center = pickRegionCenter({
     radius,
-    settlements: settlements.map(settlement => settlement.coordinates),
+    settlements,
     taken: [],
     recent,
     seed,
@@ -202,6 +217,60 @@ async function chooseHeart({
 
 type TrackWindow = { announce_at: number, starts_at: number, ends_at: number }
 
+/**
+ * The settlements an environmental event aims at (slice 076 §2.2). Storm and mist: every human settlement. An
+ * Embellie: the settlements of active human players only (last action within 7 days), each counting for half when an
+ * Embellie swept it within the last 7 game days (computed from the stored tracks, never stored).
+ */
+export async function aimedSettlements({
+  code,
+  at,
+}: {
+  code: EnvironmentWorldEventCode
+  at: number
+}): Promise<AimedSettlement[]> {
+  const repository = Factory.getRepository()
+  const settlements = await repository.world_event.listHumanSettlements()
+  if (polarityOf(code) !== 'favourable') {
+    return settlements.map(settlement => settlement.coordinates)
+  }
+  const scale = worldEventScale()
+  const [
+    active,
+    recent,
+  ] = await Promise.all([
+    repository.world_event.listActiveHumanIds(at - ACTIVE_PLAYER_WINDOW_MS),
+    repository.world_event.listFinishedSince({
+      codes: [
+        'fertile_rain',
+        'clear_sky',
+        'tailwind',
+      ],
+      since: at - scaleWorldEventMs(FAVOURABLE_RECENT_WINDOW_MS, scale),
+    }),
+  ])
+  const active_ids = new Set(active)
+  const cells = settlements
+    .filter(settlement => active_ids.has(settlement.player_id))
+    .map(settlement => ({ ...settlement.coordinates }))
+  const swept = new Set<AimedSettlement>()
+  for (const event of recent) {
+    const region = driftingRegionOf(event, scale)
+    if (!region) {
+      continue
+    }
+    for (const cell of sweptCells(region, event.starts_at, Math.min(event.ends_at, event.finished_at ?? event.ends_at), cells)) {
+      swept.add(cell)
+    }
+  }
+  return cells.map(cell => swept.has(cell)
+    ? {
+      ...cell,
+      weight: FAVOURABLE_RECENT_WEIGHT,
+    }
+    : cell)
+}
+
 /** Regions of the pending events, with their tracks. */
 const takenTracks = (pending: WorldEventRecord[], scale: number, except?: string): TrackedRegion[] => pending
   .filter(event => event.region && event.id !== except)
@@ -222,8 +291,9 @@ async function trackFor({
   drift,
   fallback,
   except,
+  settlements,
 }: {
-  code: 'radioactive_storm' | 'mist'
+  code: EnvironmentWorldEventCode
   heart: WorldEventRegion
   window: TrackWindow
   pending: WorldEventRecord[]
@@ -231,6 +301,8 @@ async function trackFor({
   drift?: AdminDriftInput
   fallback: boolean
   except?: string
+  /** The aim (`aimedSettlements`); every human settlement when absent. */
+  settlements?: AimedSettlement[]
 }): Promise<{ center: Coordinates, drift: StoredDrift } | null> {
   if (drift?.speed === 0) {
     return {
@@ -242,7 +314,7 @@ async function trackFor({
     }
   }
   const scale = worldEventScale()
-  const settlements = (await Factory.getRepository().world_event.listHumanSettlements()).map(settlement => settlement.coordinates)
+  const aim = settlements ?? (await Factory.getRepository().world_event.listHumanSettlements()).map(settlement => settlement.coordinates)
   const params = {
     heart: heart.center,
     radius: heart.radius,
@@ -252,7 +324,7 @@ async function trackFor({
     window,
     hour_ms: gameHourMs(scale),
     scale,
-    settlements,
+    settlements: aim,
     taken: takenTracks(pending, scale, except),
     seed,
     step_ms: scaleWorldEventMs(DRIFT_OVERLAP_STEP_MS, scale),
@@ -355,7 +427,7 @@ export async function buildWorldEvent({
   pending: WorldEventRecord[]
   created_by_player_id?: string | null
   state?: NewWorldEvent['state']
-  /** Admin drift of a storm or mist (slice 071 §2.2). */
+  /** Admin drift of an environmental event (slices 071 §2.2, 076). */
   drift?: AdminDriftInput
 }): Promise<NewWorldEvent> {
   const scale = worldEventScale()
@@ -386,8 +458,13 @@ export async function buildWorldEvent({
   }
   let chosen_region: WorldEventRegion | null = null
   let built_params: WorldEventParams = params
-  if (code === 'radioactive_storm' || code === 'mist') {
-    // The given centre (admin) or the scheduler's pick is the heart of the track (slice 071 §2).
+  if (isEnvironmentWorldEventCode(code)) {
+    // The given centre (admin) or the scheduler's pick is the heart of the track (slice 071 §2); an Embellie aims at
+    // active players' settlements, the recently swept ones for half (slice 076 §2.2).
+    const settlements = await aimedSettlements({
+      code,
+      at,
+    })
     let heart: WorldEventRegion | null
     if (region) {
       if (region.radius < REGION_ADMIN_MIN_RADIUS || region.radius > REGION_ADMIN_MAX_RADIUS) {
@@ -400,6 +477,7 @@ export async function buildWorldEvent({
         window,
         pending,
         at,
+        settlements,
       })
     }
     const track = heart
@@ -411,6 +489,7 @@ export async function buildWorldEvent({
         seed: event_id,
         drift,
         fallback: source === 'admin',
+        settlements,
       })
       : null
     if (!heart || !track) {
@@ -517,7 +596,8 @@ export async function planWorldEvents({ at }: { at: number }): Promise<WorldEven
     let times = planNextStart({
       code,
       previous_starts_at: previous,
-      anchor_at: settings.anchor_at,
+      // Slice 076: a code added later has its own anchor (its deploy), so it is not due at once.
+      anchor_at: settings.code_anchors[code] ?? settings.anchor_at,
       now: at,
       scale,
     })

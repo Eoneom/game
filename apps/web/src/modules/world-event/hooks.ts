@@ -1,9 +1,13 @@
-import { useQuery, type QueryClient } from '@tanstack/react-query'
-import type { GenericResponse, WorldEventView } from '@eoneom/api-client'
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { TechnologyCode, type GenericResponse, type WorldEventView } from '@eoneom/api-client'
 
 import { client } from '#helpers/api'
 import { isError } from '#helpers/assertion'
+import { translateError } from '#helpers/error-translations'
 import { useAuth } from '#auth/context'
+import { cityKeys } from '#city/hooks'
+import { useListTechnologies } from '#technology/hooks'
+import { radioError } from '#ui/radio/store'
 import { eventCoversAt } from '#world-event/drift'
 
 /** Query keys of slice 053. */
@@ -11,6 +15,7 @@ export const worldEventKeys = {
   all: [ 'world-event' ] as const,
   list: [ 'world-event', 'list' ] as const,
   horde: (id: string) => [ 'world-event', 'horde', id ] as const,
+  clearingOptions: (id: string, cityId: string) => [ 'world-event', 'clearing-options', id, cityId ] as const,
 }
 
 const MINUTE_MS = 60_000
@@ -48,6 +53,46 @@ export const useHordeDetail = (worldEventId: string | null) => {
     enabled: !!token && !!worldEventId,
     staleTime: MINUTE_MS,
   })
+}
+
+/** `GET /world-event/:id/clearing-options?city_id=` (slice 076): the places an Ensemencement from `cityId` could protect. */
+export const useClearingOptions = (worldEventId: string | null, cityId: string | null) => {
+  const { token } = useAuth()
+  return useQuery({
+    queryKey: worldEventKeys.clearingOptions(worldEventId ?? '', cityId ?? ''),
+    queryFn: async () => {
+      if (!token || !worldEventId || !cityId) throw new Error('no token')
+      return unwrap(await client.worldEvent.clearingOptions(token, { world_event_id: worldEventId, city_id: cityId }))
+    },
+    enabled: !!token && !!worldEventId && !!cityId,
+    staleTime: MINUTE_MS,
+    retry: false,
+  })
+}
+
+/** `POST /world-event/:id/clearing` (slice 076): the events, the options and the launching city's stock refetch. */
+export const useLaunchClearing = (worldEventId: string) => {
+  const { token } = useAuth()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (args: { city_id: string, target: { kind: 'city' | 'outpost', id: string } }) => {
+      if (!token) throw new Error('no token')
+      return unwrap(await client.worldEvent.launchClearing(token, { world_event_id: worldEventId, ...args }))
+    },
+    onSuccess: (_result, args) => {
+      invalidateWorldEvents(queryClient)
+      void queryClient.invalidateQueries({ queryKey: cityKeys.detail(args.city_id) })
+    },
+    onError: (error: Error) => {
+      radioError(translateError(error.message))
+    },
+  })
+}
+
+/** The viewer's « Météorologie » level (slice 076), 0 until known. */
+export const useMeteorologyLevel = (): number => {
+  const { data } = useListTechnologies()
+  return data?.technologies.find(technology => technology.code === TechnologyCode.METEOROLOGY)?.level ?? 0
 }
 
 /** Every world event view (list, horde detail). */

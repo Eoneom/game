@@ -57,7 +57,7 @@ describe('gathering parity (slice 072 §4.3)', () => {
       technology_production_multiplier: response.technology_production_multiplier,
       faction_production_multiplier: response.faction_production_multiplier,
       relic_production_lines: response.relic_production_lines,
-      world_event: response.world_event,
+      world_events: response.world_events,
       maximum_building_levels: response.maximum_building_levels,
       building_levels_used: response.building_levels_used,
       warehouses_capacity: response.warehouses_capacity,
@@ -529,18 +529,18 @@ describe('gathering parity (slice 072 §4.3)', () => {
   })
 
   it('fixture: the storms cover the stormed city until 90 s and the drifting one leaves the outpost', () => {
-    expect(PULSES.map(time => world_events.getProductionMultiplier({
+    expect(PULSES.map(time => world_events.getProductionModifiers({
       x: 10,
       y: 10,
-    }, time))).toEqual([
+    }, time).storm ? 0.7 : 1)).toEqual([
       0.7,
       1,
       1,
     ])
-    expect(PULSES.map(time => world_events.getProductionMultiplier({
+    expect(PULSES.map(time => world_events.getProductionModifiers({
       x: 40,
       y: 40,
-    }, time))).toEqual([
+    }, time).storm ? 0.7 : 1)).toEqual([
       0.7,
       0.7,
       1,
@@ -664,7 +664,7 @@ describe('gathering parity (slice 072 §4.3)', () => {
             "mushroom": 6000,
             "plastic": 8000,
           },
-          "world_event": null,
+          "world_events": [],
         },
         "drifted": {
           "cell_resource_coefficient": {
@@ -772,7 +772,7 @@ describe('gathering parity (slice 072 §4.3)', () => {
             "mushroom": 3300.0000000000005,
             "plastic": 4400,
           },
-          "world_event": null,
+          "world_events": [],
         },
         "full_outpost": {
           "cell_resource_coefficient": {
@@ -880,7 +880,7 @@ describe('gathering parity (slice 072 §4.3)', () => {
             "mushroom": 24000,
             "plastic": 32000,
           },
-          "world_event": null,
+          "world_events": [],
         },
         "light": {
           "building_levels_used": 27,
@@ -941,7 +941,7 @@ describe('gathering parity (slice 072 §4.3)', () => {
             "mushroom": 24000,
             "plastic": 32000,
           },
-          "world_event": null,
+          "world_events": [],
         },
         "normal": {
           "building_levels_used": 27,
@@ -1002,7 +1002,7 @@ describe('gathering parity (slice 072 §4.3)', () => {
             "mushroom": 24000,
             "plastic": 32000,
           },
-          "world_event": null,
+          "world_events": [],
         },
         "occupied_outpost": {
           "cell_resource_coefficient": {
@@ -1110,7 +1110,7 @@ describe('gathering parity (slice 072 §4.3)', () => {
             "mushroom": 3000,
             "plastic": 4000,
           },
-          "world_event": null,
+          "world_events": [],
         },
         "relics": {
           "building_levels_used": 34,
@@ -1193,7 +1193,7 @@ describe('gathering parity (slice 072 §4.3)', () => {
             "mushroom": 57600,
             "plastic": 19200,
           },
-          "world_event": null,
+          "world_events": [],
         },
         "stormed": {
           "building_levels_used": 32,
@@ -1254,10 +1254,18 @@ describe('gathering parity (slice 072 §4.3)', () => {
             "mushroom": 13200.000000000002,
             "plastic": 35200,
           },
-          "world_event": {
-            "code": "radioactive_storm",
-            "multiplier": 0.7,
-          },
+          "world_events": [
+            {
+              "code": "radioactive_storm",
+              "dome_level": 0,
+              "multipliers": {
+                "mushroom": 0.7,
+                "plasma": 0.7,
+                "plastic": 0.7,
+                "water": 0.7,
+              },
+            },
+          ],
         },
       }
     `)
@@ -1748,7 +1756,7 @@ describe('gathering parity (slice 072 §4.3)', () => {
             "mushroom": 6000,
             "plastic": 8000,
           },
-          "world_event": null,
+          "world_events": [],
         },
         "drifted": {
           "cell_resource_coefficient": {
@@ -1856,7 +1864,7 @@ describe('gathering parity (slice 072 §4.3)', () => {
             "mushroom": 3300.0000000000005,
             "plastic": 4400,
           },
-          "world_event": null,
+          "world_events": [],
         },
         "full_outpost": {
           "cell_resource_coefficient": {
@@ -1964,7 +1972,7 @@ describe('gathering parity (slice 072 §4.3)', () => {
             "mushroom": 24000,
             "plastic": 32000,
           },
-          "world_event": null,
+          "world_events": [],
         },
         "light": {
           "building_levels_used": 27,
@@ -2025,7 +2033,7 @@ describe('gathering parity (slice 072 §4.3)', () => {
             "mushroom": 24000,
             "plastic": 32000,
           },
-          "world_event": null,
+          "world_events": [],
         },
         "normal": {
           "building_levels_used": 27,
@@ -2086,7 +2094,7 @@ describe('gathering parity (slice 072 §4.3)', () => {
             "mushroom": 24000,
             "plastic": 32000,
           },
-          "world_event": null,
+          "world_events": [],
         },
         "occupied_outpost": {
           "cell_resource_coefficient": {
@@ -2194,7 +2202,7 @@ describe('gathering parity (slice 072 §4.3)', () => {
             "mushroom": 3000,
             "plastic": 4000,
           },
-          "world_event": null,
+          "world_events": [],
         },
         "relics": {
           "building_levels_used": 34,
@@ -2277,7 +2285,7 @@ describe('gathering parity (slice 072 §4.3)', () => {
             "mushroom": 57600,
             "plastic": 19200,
           },
-          "world_event": null,
+          "world_events": [],
         },
         "stormed": {
           "building_levels_used": 32,
@@ -2338,7 +2346,7 @@ describe('gathering parity (slice 072 §4.3)', () => {
             "mushroom": 13200.000000000002,
             "plastic": 35200,
           },
-          "world_event": null,
+          "world_events": [],
         },
       }
     `)

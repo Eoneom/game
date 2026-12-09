@@ -95,6 +95,11 @@ export const TechnologyTranslations: Record<TechnologyCode, TechnologyTranslatio
     description: 'Des capteurs de vibration plantés dans la terre sèche, des balises de proximité qui clignotent au sommet de leurs perches et, dans une cabane de sacs de sable, un écran rond où dansent de pâles échos. La nuit, le guetteur ne quitte pas l\'écran des yeux et écoute le sol à travers un casque. Une colonne qui avance fait trembler la terre bien avant d\'apparaître à l\'horizon. Encore faut-il quelqu\'un pour l\'entendre.',
     effect: 'Signale les attaques entrantes : cible et heure d\'arrivée au niveau 1, attaquant au niveau 2, taille de l\'armée au niveau 3, composition exacte à partir du niveau 4. Protège aussi contre les espions'
   },
+  [TechnologyCode.METEOROLOGY]: {
+    name: 'Météorologie',
+    description: 'Sur le toit du laboratoire, une girouette tordue, un baromètre à aiguille et des ballons de sonde rapiécés. Les relevés s\'empilent dans des cahiers d\'écolier. Quelqu\'un a retrouvé, dans les archives d\'un aérodrome, comment charger des fusées de sels d\'argent pour faire pleuvoir un nuage avant qu\'il n\'arrive. Ça ne marche pas toujours. Ça marche assez.',
+    effect: 'Niveau 1 : débloque l\'ensemencement des tempêtes et des brumes (trouée de rayon 1). Niveau 2 : trouée de rayon 2. Niveau 3 : coût de l\'ensemencement −25 %. Niveau maximum 3',
+  },
   // Guild exclusives (slice 056): neutral names; catalogues show the viewer's faction name from `guild`.
   [TechnologyCode.BUILDERS_PREFAB]: {
     name: 'Préfabrication',

@@ -17,9 +17,12 @@ import {
 } from '#core/world-event/drift'
 import {
   driftingRegionOf,
+  manhattan,
   regionContains,
 } from '#core/world-event/region'
 import type { WorldEventRecord } from '#core/world-event/type'
+import { BuildingCode } from '#core/building/constant/code'
+import { stormProductionMultiplier } from '#core/production/multipliers'
 
 /** `city:<id>` / `outpost:<id>`: the keys of `state_json.covered` (slice 071 §4). */
 const settlementKey = (settlement: Pick<HumanSettlement, 'kind' | 'id'>): string => `${settlement.kind}:${settlement.id}`
@@ -109,7 +112,7 @@ export async function startEnvironment({
  * `movement:incoming`, as a new attack would be, after the commit and a modifier reload (an early finish leaves the
  * event in the cache until then). `notifyIncomingAttack` applies Détection and any other mist.
  */
-function revealIncomingAfterCommit(settlements: HumanSettlement[]): void {
+export function revealIncomingAfterCommit(settlements: HumanSettlement[]): void {
   if (settlements.length === 0) {
     return
   }
@@ -154,8 +157,11 @@ function revealIncomingAfterCommit(settlements: HumanSettlement[]): void {
   })
 }
 
+/** What a reach line adds (slice 076): the storm's effective multiplier there, the open Trouée's end. */
+type CoverageExtra = { production_multiplier?: number, clearing_until?: number }
+
 /** Radio « MONDE » for the owner (slice 071 §4), after the commit. */
-function emitCoverage(event: WorldEventRecord, change: 'reached' | 'left', settlements: HumanSettlement[]): void {
+function emitCoverage(event: WorldEventRecord, change: 'reached' | 'left', settlements: HumanSettlement[], extras: Map<string, CoverageExtra> = new Map()): void {
   if (settlements.length === 0) {
     return
   }
@@ -172,9 +178,41 @@ function emitCoverage(event: WorldEventRecord, change: 'reached' | 'left', settl
           name: settlement.name,
         },
         coordinates: settlement.coordinates,
+        ...extras.get(settlementKey(settlement)),
       })
     }
   })
+}
+
+/**
+ * The extras of the settlements a storm or a mist reaches (slice 076 §6): inside an open Trouée of the event, its end;
+ * for a storm, the settlement's effective production multiplier (0.70 + 0.04 per Coupole level in a city).
+ */
+async function reachExtras(event: WorldEventRecord, reached: HumanSettlement[], at: number): Promise<Map<string, CoverageExtra>> {
+  const extras = new Map<string, CoverageExtra>()
+  if (reached.length === 0 || (event.code !== 'radioactive_storm' && event.code !== 'mist')) {
+    return extras
+  }
+  const repository = Factory.getRepository()
+  const clearings = (await repository.world_event.listClearings([ event.id ]))
+    .filter(clearing => clearing.refunded_at === null && clearing.starts_at <= at && at < clearing.ends_at)
+  const cities = reached.filter(settlement => settlement.kind === 'city').map(settlement => settlement.id)
+  const domes = event.code === 'radioactive_storm' && cities.length > 0
+    ? (await repository.building.listByCityIds(cities)).filter(building => building.code === BuildingCode.RADIATION_DOME)
+    : []
+  for (const settlement of reached) {
+    const extra: CoverageExtra = {}
+    const clearing = clearings.find(candidate => manhattan(candidate.center, settlement.coordinates) <= candidate.radius)
+    if (clearing) {
+      extra.clearing_until = clearing.ends_at
+    }
+    if (event.code === 'radioactive_storm') {
+      const dome_level = settlement.kind === 'city' ? domes.find(building => building.city_id === settlement.id)?.level ?? 0 : 0
+      extra.production_multiplier = stormProductionMultiplier(true, dome_level)
+    }
+    extras.set(settlementKey(settlement), extra)
+  }
+  return extras
 }
 
 /**
@@ -207,7 +245,8 @@ export async function trackEnvironmentCoverage({ at }: { at: number }): Promise<
       const previous = event.state.covered
       if (previous) {
         const before = new Set(previous)
-        emitCoverage(event, 'reached', now_covered.filter(settlement => !before.has(settlementKey(settlement))))
+        const reached = now_covered.filter(settlement => !before.has(settlementKey(settlement)))
+        emitCoverage(event, 'reached', reached, await reachExtras(event, reached, at))
         const left = previous
           .filter(key => !now_keys.has(key))
           .map(key => by_key.get(key))
@@ -251,4 +290,100 @@ export async function releaseMist({
   }
   const settlements = await Factory.getRepository().world_event.listHumanSettlements()
   revealIncomingAfterCommit(coveredAt(region, event.starts_at, Math.min(at, event.ends_at - 1), settlements))
+}
+
+/**
+ * The Trouées that ended (slice 076 §6): each is marked notified once. While its event is still active and the cloud
+ * still covers the target's Seat, the target's human owner gets « La trouée se referme » (`world-event:clearing-notice`
+ * `closed`); an event already over closes them quietly.
+ */
+export async function closeEndedClearings({ at }: { at: number }): Promise<void> {
+  const repository = Factory.getRepository()
+  const ended = await repository.world_event.listClearingsToClose(at)
+  if (ended.length === 0) {
+    return
+  }
+  const scale = worldEventScale()
+  await runCommand('world-event:clearing-close', async () => {
+    const events = new Map<string, WorldEventRecord | null>()
+    for (const clearing of ended) {
+      if (!events.has(clearing.world_event_id)) {
+        events.set(clearing.world_event_id, await repository.world_event.getById(clearing.world_event_id))
+      }
+    }
+    await repository.world_event.markClearingsNotified({
+      ids: ended.map(clearing => clearing.id),
+      at,
+    })
+    const settlements = await repository.world_event.listHumanSettlements()
+    for (const clearing of ended) {
+      const event = events.get(clearing.world_event_id)
+      const region = event ? driftingRegionOf(event, scale) : null
+      if (!event || !region || event.status !== 'active' || at >= event.ends_at) {
+        continue
+      }
+      if (!regionContains(regionAt(region, event.starts_at, at), clearing.center)) {
+        continue
+      }
+      const target = settlements.find(settlement => settlement.kind === clearing.target_kind && settlement.id === clearing.target_id)
+      if (!target) {
+        continue
+      }
+      Factory.afterCommit(() => {
+        Factory.getEventBus().emit(AppEvent.WorldEventClearingNotice, {
+          player_id: target.player_id,
+          world_event_id: event.id,
+          code: event.code,
+          change: 'closed',
+          target: {
+            kind: target.kind,
+            id: target.id,
+            name: target.name,
+            coordinates: target.coordinates,
+          },
+          by_player_name: null,
+          ends_at: clearing.ends_at,
+        })
+      })
+    }
+  }, { pulse: true })
+}
+
+/**
+ * An admin cancelled a storm or a mist (slice 076 §5.3): every Trouée of the event is refunded in full to its launching
+ * city, in the cancel transaction. A finished event, early or not, refunds nothing. A launching city since lost or
+ * destroyed gets nothing back.
+ */
+export async function refundClearings({
+  event,
+  at,
+}: {
+  event: WorldEventRecord
+  at: number
+}): Promise<void> {
+  const repository = Factory.getRepository()
+  const clearings = (await repository.world_event.listClearings([ event.id ])).filter(clearing => clearing.refunded_at === null)
+  if (clearings.length === 0) {
+    return
+  }
+  for (const clearing of clearings) {
+    if (!clearing.launch_city_id) {
+      continue
+    }
+    const city = await repository.city.get(clearing.launch_city_id).catch(() => null)
+    if (!city) {
+      continue
+    }
+    const stock = await repository.resource_stock.getByCellId({ cell_id: city.cell_id })
+    await repository.resource_stock.updateOne(stock.refund({
+      resource: {
+        ...clearing.cost,
+        water: 0,
+      },
+    }))
+  }
+  await repository.world_event.markClearingsRefunded({
+    ids: clearings.map(clearing => clearing.id),
+    at,
+  })
 }

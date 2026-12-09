@@ -184,3 +184,38 @@ describe('map hover card over a drifting cloud (slice 071)', () => {
     expect(screen.getByRole('tooltip')).not.toHaveTextContent('Atteint')
   })
 })
+
+describe('map hover card over an Embellie and a Trouée (slice 076)', () => {
+  const HOUR = 3_600_000
+  const now = new Date(2026, 11, 9, 12, 0).getTime()
+  const card = (events: ReturnType<typeof worldEventView>[], cell: { x: number, y: number }) => render(
+    <MapHoverCard
+      target={{ kind: 'cell', coordinates: cell }}
+      anchor={{ x: 10, y: 10 }}
+      stage={{ width: 900, height: 600 }}
+      terrain={{ terrain: Terrain.PLAIN, altitude: 100, features: [] }}
+      explored={undefined}
+      intel={undefined}
+      events={regionEventsAt(events, cell, now)}
+      now={now}
+    />
+  )
+
+  it('lists every effect of an Embellie with its time left', () => {
+    card([ worldEventView({ code: 'clear_sky', starts_at: now - HOUR, ends_at: now + 4 * HOUR, effects: { polarity: 'favourable', resource_multipliers: { plasma: 1.4 }, solar_multiplier: 1.5 } }) ], { x: 42, y: 57 })
+    expect(screen.getByRole('tooltip').textContent?.replace(/\u00a0/g, ' ')).toContain('Ciel dégagé — plasma +40 %, énergie solaire +50 % — encore 4 h 00')
+  })
+
+  it('names the Trouée over a cell and who opened it', () => {
+    const storm = worldEventView({
+      starts_at: now - HOUR,
+      ends_at: now + 4 * HOUR,
+      clearings: [ { id: 'k', center: { x: 42, y: 57 }, radius: 1, starts_at: now - HOUR, ends_at: new Date(2026, 11, 9, 16, 40).getTime(), player_name: 'Joueur', alliance_tag: 'TAG', mine: false } ],
+    })
+    card([ storm ], { x: 42, y: 58 })
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Trouée — ouverte par Joueur [TAG] · jusqu\'à 16:40')
+    cleanup()
+    card([ storm ], { x: 44, y: 57 })
+    expect(screen.getByRole('tooltip')).not.toHaveTextContent('Trouée')
+  })
+})

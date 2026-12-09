@@ -221,6 +221,30 @@ export type WorldEventCoverageEventPayload = {
   change: 'reached' | 'left'
   location: { kind: 'city' | 'outpost'; id: string; name: string | null }
   coordinates: { x: number; y: number }
+  /** Slice 076: a storm's effective production multiplier there (Coupole antiradiations). */
+  production_multiplier?: number
+  /** Slice 076: the settlement is inside an open Trouée of the event until then. */
+  clearing_until?: number
+}
+
+/** A Trouée opened in a storm or a mist (slice 076): every connected player refetches the world events. */
+export type WorldEventClearingEventPayload = {
+  world_event_id: string
+  clearing_id: string
+  center: { x: number; y: number }
+  radius: number
+  ends_at: number
+}
+
+/** A Trouée opened (to the launcher and the allied target's owner) or closed under the cloud (slice 076). */
+export type WorldEventClearingNoticeEventPayload = {
+  world_event_id: string
+  code: string
+  change: 'opened' | 'closed'
+  target: { kind: 'city' | 'outpost'; id: string; name: string | null; coordinates: { x: number; y: number } }
+  /** The ally who opened it, `null` for the launcher and the closing line. */
+  by_player_name: string | null
+  ends_at: number
 }
 
 /** A member's boost changed: purchase, daily fade, leave (slice 056). */

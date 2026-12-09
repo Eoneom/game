@@ -10,7 +10,7 @@ import { TechnologyCode } from '#core/technology/constant/code'
 import { TechnologyError } from '#core/technology/error'
 import { TechnologyResearchQueueEntity } from '#core/technology/research-queue-entity'
 import { id } from '#shared/identification'
-import { GUILD_MAX_LEVEL } from '#core/guild/constant/exclusive'
+import { TECHNOLOGY_MAX_LEVEL } from '#core/technology/constant/max-level'
 import { GuildError } from '#core/guild/error'
 import { now } from '#shared/time'
 
@@ -40,10 +40,11 @@ async function enqueueTechnologyResearch({
     player_id,
     code: technology_code
   })
-  // Slice 056: guild technologies stop at their maximum and sleep outside their guild; Méthode adds waiting slots.
+  // Slices 056 / 076: guild technologies and Météorologie stop at their maximum (`guild:max-level`); guild ones sleep
+  // outside their guild; Méthode adds waiting slots.
   const queued_same = (await repository.technology_research_queue.listByPlayer({ player_id }))
     .filter(item => item.technology_code === technology_code).length
-  const max_level = GUILD_MAX_LEVEL[technology_code]
+  const max_level = TECHNOLOGY_MAX_LEVEL[technology_code]
   if (max_level !== undefined && technology.level + 1 + queued_same > max_level) {
     throw new Error(GuildError.MAX_LEVEL)
   }

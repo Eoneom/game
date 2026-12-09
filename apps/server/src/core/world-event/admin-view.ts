@@ -26,6 +26,20 @@ export interface AdminWorldEvent {
   pending_movement_count: number
   /** Horde: server ratio so far. */
   destroyed_ratio: number | null
+  /** Storm and mist (slice 076): every Trouée with its launcher, target, cost and times. */
+  clearings: {
+    id: string
+    player_id: string
+    player_name: string
+    target_kind: 'city' | 'outpost'
+    target_id: string
+    center: Coordinates
+    radius: number
+    cost: { plastic: number; mushroom: number; plasma: number }
+    starts_at: number
+    ends_at: number
+    refunded_at: number | null
+  }[]
 }
 
 /** `GET /admin/world-event`: every event and the scheduler state. */

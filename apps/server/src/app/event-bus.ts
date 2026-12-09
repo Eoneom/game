@@ -282,6 +282,29 @@ type WorldEventCoveragePayload = {
   change: 'reached' | 'left'
   location: { kind: 'city' | 'outpost', id: string, name: string | null }
   coordinates: { x: number, y: number }
+  /** Slice 076: the storm's effective production multiplier there (Coupole), the open Trouée's end. */
+  production_multiplier?: number
+  clearing_until?: number
+}
+
+/** Slice 076: a Trouée opened (broadcast). */
+type WorldEventClearingPayload = {
+  world_event_id: string
+  clearing_id: string
+  center: { x: number, y: number }
+  radius: number
+  ends_at: number
+}
+
+/** Slice 076: a Trouée opened or closed, to `player_id`. */
+type WorldEventClearingNoticePayload = {
+  player_id: string
+  world_event_id: string
+  code: string
+  change: 'opened' | 'closed'
+  target: { kind: 'city' | 'outpost', id: string, name: string | null, coordinates: { x: number, y: number } }
+  by_player_name: string | null
+  ends_at: number
 }
 
 type TroopRecruitmentUpdatedPayload = {
@@ -611,6 +634,8 @@ type AppEventMap = {
   [AppEvent.WorldEventHordeWave]: WorldEventHordeWavePayload
   [AppEvent.WorldEventScoreUpdated]: WorldEventScoreUpdatedPayload
   [AppEvent.WorldEventCoverage]: WorldEventCoveragePayload
+  [AppEvent.WorldEventClearing]: WorldEventClearingPayload
+  [AppEvent.WorldEventClearingNotice]: WorldEventClearingNoticePayload
   [AppEvent.TroopRecruitmentUpdated]: TroopRecruitmentUpdatedPayload
   [AppEvent.TroopQueueItemDropped]: TroopQueueItemDroppedPayload
   [AppEvent.TroopRecruitmentFinished]: TroopRecruitmentFinishedPayload

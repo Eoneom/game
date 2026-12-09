@@ -11,6 +11,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as EventsRouteImport } from './routes/events'
 import { Route as ExchangeRouteImport } from './routes/exchange'
 import { Route as JournalRouteImport } from './routes/journal'
 import { Route as ObjectivesRouteImport } from './routes/objectives'
@@ -48,7 +49,6 @@ import { Route as OutpostOutpostIdWorldMovementSendRouteImport } from './routes/
 
 const SharedRouteLazyRouteImport = createFileRoute('/_shared')()
 const AdminRouteLazyRouteImport = createFileRoute('/admin')()
-const EventsLazyRouteImport = createFileRoute('/events')()
 const GuildsLazyRouteImport = createFileRoute('/guilds')()
 const AdminIndexLazyRouteImport = createFileRoute('/admin/')()
 const AdminCombatSimulatorLazyRouteImport = createFileRoute(
@@ -87,7 +87,7 @@ const AdminRouteLazyRoute = AdminRouteLazyRouteImport.update({
   path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any).lazy(() => import('./routes/admin/route.lazy').then((d) => d.Route))
-const EventsLazyRoute = EventsLazyRouteImport.update({
+const EventsRoute = EventsRouteImport.update({
   id: '/events',
   path: '/events',
   getParentRoute: () => rootRouteImport,
@@ -409,13 +409,13 @@ const OutpostOutpostIdWorldMovementSendRoute =
   )
 
 export interface FileRoutesByFullPath {
+  '/events': typeof EventsRoute
   '/exchange': typeof ExchangeRoute
   '/journal': typeof JournalRoute
   '/objectives': typeof ObjectivesRoute
   '/ranking': typeof RankingRoute
   '/': typeof SharedIndexRoute
   '/admin': typeof AdminRouteLazyRouteWithChildren
-  '/events': typeof EventsLazyRoute
   '/guilds': typeof GuildsLazyRoute
   '/report': typeof SharedReportRoute
   '/admin/bug-reports': typeof AdminBugReportsRoute
@@ -463,11 +463,11 @@ export interface FileRoutesByFullPath {
   '/outpost/$outpostId/world/movement/send': typeof OutpostOutpostIdWorldMovementSendRoute
 }
 export interface FileRoutesByTo {
+  '/events': typeof EventsRoute
   '/exchange': typeof ExchangeRoute
   '/journal': typeof JournalRoute
   '/objectives': typeof ObjectivesRoute
   '/ranking': typeof RankingRoute
-  '/events': typeof EventsLazyRoute
   '/guilds': typeof GuildsLazyRoute
   '/report': typeof SharedReportRoute
   '/admin/bug-reports': typeof AdminBugReportsRoute
@@ -515,13 +515,13 @@ export interface FileRoutesByTo {
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
+  '/events': typeof EventsRoute
   '/exchange': typeof ExchangeRoute
   '/journal': typeof JournalRoute
   '/objectives': typeof ObjectivesRoute
   '/ranking': typeof RankingRoute
   '/_shared': typeof SharedRouteLazyRouteWithChildren
   '/admin': typeof AdminRouteLazyRouteWithChildren
-  '/events': typeof EventsLazyRoute
   '/guilds': typeof GuildsLazyRoute
   '/_shared/report': typeof SharedReportRoute
   '/admin/bug-reports': typeof AdminBugReportsRoute
@@ -572,13 +572,13 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
+    | '/events'
     | '/exchange'
     | '/journal'
     | '/objectives'
     | '/ranking'
     | '/'
     | '/admin'
-    | '/events'
     | '/guilds'
     | '/report'
     | '/admin/bug-reports'
@@ -626,11 +626,11 @@ export interface FileRouteTypes {
     | '/outpost/$outpostId/world/movement/send'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/events'
     | '/exchange'
     | '/journal'
     | '/objectives'
     | '/ranking'
-    | '/events'
     | '/guilds'
     | '/report'
     | '/admin/bug-reports'
@@ -677,13 +677,13 @@ export interface FileRouteTypes {
     | '/outpost/$outpostId/world/movement/send'
   id:
     | '__root__'
+    | '/events'
     | '/exchange'
     | '/journal'
     | '/objectives'
     | '/ranking'
     | '/_shared'
     | '/admin'
-    | '/events'
     | '/guilds'
     | '/_shared/report'
     | '/admin/bug-reports'
@@ -733,13 +733,13 @@ export interface FileRouteTypes {
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
+  EventsRoute: typeof EventsRoute
   ExchangeRoute: typeof ExchangeRoute
   JournalRoute: typeof JournalRoute
   ObjectivesRoute: typeof ObjectivesRoute
   RankingRoute: typeof RankingRoute
   SharedRouteLazyRoute: typeof SharedRouteLazyRouteWithChildren
   AdminRouteLazyRoute: typeof AdminRouteLazyRouteWithChildren
-  EventsLazyRoute: typeof EventsLazyRoute
   GuildsLazyRoute: typeof GuildsLazyRoute
   InboxMailRoute: typeof InboxMailRoute
   InboxReportRoute: typeof InboxReportRoute
@@ -771,7 +771,7 @@ declare module '@tanstack/react-router' {
       id: '/events'
       path: '/events'
       fullPath: '/events'
-      preLoaderRoute: typeof EventsLazyRouteImport
+      preLoaderRoute: typeof EventsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/exchange': {
@@ -1298,13 +1298,13 @@ const OutpostOutpostIdRouteLazyRouteWithChildren =
   )
 
 const rootRouteChildren: RootRouteChildren = {
+  EventsRoute: EventsRoute,
   ExchangeRoute: ExchangeRoute,
   JournalRoute: JournalRoute,
   ObjectivesRoute: ObjectivesRoute,
   RankingRoute: RankingRoute,
   SharedRouteLazyRoute: SharedRouteLazyRouteWithChildren,
   AdminRouteLazyRoute: AdminRouteLazyRouteWithChildren,
-  EventsLazyRoute: EventsLazyRoute,
   GuildsLazyRoute: GuildsLazyRoute,
   InboxMailRoute: InboxMailRoute,
   InboxReportRoute: InboxReportRoute,

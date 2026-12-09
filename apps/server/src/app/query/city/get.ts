@@ -10,6 +10,7 @@ import { CityError } from '#core/city/error'
 import { ResourcesService } from '#core/resources/service'
 import { ResourceStockEntity } from '#core/resources/resource-stock/entity'
 import type { PlaceOccupationView } from '#core/occupation/view'
+import type { ProductionWorldEventLine } from '#core/production/multipliers'
 import type { RelicProductionLine } from '#core/relic/modifiers'
 import {
   cityUpkeepShare,
@@ -31,7 +32,7 @@ export interface CityGetQueryResponse {
   /** « Relique » lines (slice 050); absent or empty without relic effects on this city. */
   relic_production_lines?: RelicProductionLine[]
   /** World event over the city (slice 053). */
-  world_event?: { code: string, multiplier: number } | null
+  world_events?: ProductionWorldEventLine[]
   maximum_building_levels: number
   building_levels_used: number
   cell: CellEntity
@@ -123,7 +124,7 @@ export class CityGetQuery extends GenericQuery<CityGetQueryRequest, CityGetQuery
       technology_production_multiplier: production.technology_production_multiplier,
       faction_production_multiplier: production.faction_production_multiplier,
       relic_production_lines: production.relic_production_lines,
-      world_event: production.world_event,
+      world_events: production.world_events,
       maximum_building_levels,
       building_levels_used,
       cell,

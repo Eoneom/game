@@ -3,6 +3,16 @@ import { FactionService } from '#core/faction/service'
 import { TechnologyCode } from '#core/technology/constant/code'
 import { TechnologyService } from '#core/technology/service'
 import type { Resource } from '#shared/resource'
+import {
+  RADIATION_DOME_MAX_LEVEL,
+  RADIATION_DOME_STEP,
+} from '#core/building/constant/radiation-dome'
+import type { WorldEventCode } from '#core/world-event/constant/code'
+import {
+  CLEAR_SKY_SOLAR_MULTIPLIER,
+  FAVOURABLE_RESOURCE_MULTIPLIERS,
+  STORM_PRODUCTION_MULTIPLIER,
+} from '#core/world-event/constant/rules'
 
 /** Technology levels by code; a code without a row is level 0. */
 export type TechnologyLevels = Partial<Record<TechnologyCode, number>>
@@ -60,10 +70,89 @@ export const productionFactionMultipliers = ({
     }
 }
 
-/** The breakdown line of a world event over a place (slice 053 « Tempête radioactive »), `null` outside any storm. */
-export const productionWorldEvent = (storm_multiplier: number): { code: 'radioactive_storm', multiplier: number } | null => storm_multiplier === 1
-  ? null
-  : {
-    code: 'radioactive_storm',
-    multiplier: storm_multiplier,
+/**
+ * The world events over a place at the instant read (slices 053, 071, 076): whether a storm covers it, the product of
+ * the covering Embellies' resource multipliers, the clear sky's solar factor and the covering codes (breakdown lines).
+ * A Trouée lifts its event from this read (the modifier cache).
+ */
+export type WorldEventProductionModifiers = {
+  storm: boolean
+  resource: Resource
+  solar: number
+  codes: WorldEventCode[]
+}
+
+export const NEUTRAL_WORLD_EVENT_MODIFIERS: WorldEventProductionModifiers = {
+  storm: false,
+  resource: NEUTRAL_RESOURCE_MULTIPLIER,
+  solar: 1,
+  codes: [],
+}
+
+/** One breakdown line per covering event (slice 076): its effective multipliers, the clear sky's solar factor, the dome. */
+export type ProductionWorldEventLine = {
+  code: WorldEventCode
+  multipliers: Partial<Resource>
+  solar_multiplier?: number
+  dome_level?: number
+}
+
+/** The storm's production multiplier of a place: 0.70, + 0.04 per Coupole level in a city (slice 076 §3.2); 1 outside. */
+export const stormProductionMultiplier = (storm: boolean, dome_level = 0): number => storm
+  ? STORM_PRODUCTION_MULTIPLIER + RADIATION_DOME_STEP * Math.max(0, Math.min(dome_level, RADIATION_DOME_MAX_LEVEL))
+  : 1
+
+/** Faction-free world event multiplier per resource: `uniform(storm) × resource` (stacked clouds multiply, §3.4). */
+export const worldEventResourceMultiplier = (modifiers: WorldEventProductionModifiers, dome_level = 0): Resource => multiply(uniform(stormProductionMultiplier(modifiers.storm, dome_level)), modifiers.resource)
+
+const RESOURCES: (keyof Resource)[] = [
+  'plastic',
+  'mushroom',
+  'plasma',
+  'water',
+]
+
+/**
+ * The breakdown lines of a place (slice 076): the storm with its effective multiplier on all four resources (and the
+ * city's dome level), each Embellie with its own multipliers. `resources` keeps only what the place produces (an
+ * outpost: plastic and mushroom; a line left empty is dropped); `solar` false drops the clear sky's energy factor.
+ */
+export const productionWorldEvents = (
+  modifiers: WorldEventProductionModifiers,
+  {
+    dome_level,
+    resources = RESOURCES,
+    solar = true,
+  }: { dome_level?: number, resources?: (keyof Resource)[], solar?: boolean } = {}
+): ProductionWorldEventLine[] => {
+  const lines: ProductionWorldEventLine[] = []
+  for (const code of modifiers.codes) {
+    if (code === 'radioactive_storm') {
+      const multiplier = stormProductionMultiplier(true, dome_level)
+      lines.push({
+        code,
+        multipliers: Object.fromEntries(resources.map(resource => [
+          resource,
+          multiplier,
+        ])),
+        ...(dome_level !== undefined ? { dome_level } : {}),
+      })
+      continue
+    }
+    if (code !== 'fertile_rain' && code !== 'clear_sky' && code !== 'tailwind') {
+      continue
+    }
+    const multipliers = Object.fromEntries(Object.entries(FAVOURABLE_RESOURCE_MULTIPLIERS[code])
+      .filter(([ resource ]) => resources.includes(resource as keyof Resource)))
+    const solar_multiplier = solar && code === 'clear_sky' ? CLEAR_SKY_SOLAR_MULTIPLIER : undefined
+    if (Object.keys(multipliers).length === 0 && solar_multiplier === undefined) {
+      continue
+    }
+    lines.push({
+      code,
+      multipliers,
+      ...(solar_multiplier !== undefined ? { solar_multiplier } : {}),
+    })
   }
+  return lines
+}

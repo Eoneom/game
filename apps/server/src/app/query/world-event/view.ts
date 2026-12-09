@@ -1,13 +1,19 @@
-import type { WorldEventView } from '#core/world-event/view'
+import type {
+  WorldEventClearingView,
+  WorldEventView,
+} from '#core/world-event/view'
 import { Factory } from '#app/factory'
 import { STORY_EVENT_TEXTS } from '#content/world-events/story-texts'
 import type { FactionCode } from '#core/faction/constant/code'
 import type { WorldEventStatus } from '#core/world-event/constant/code'
 import {
+  CLEAR_SKY_SOLAR_MULTIPLIER,
+  FAVOURABLE_RESOURCE_MULTIPLIERS,
   MIST_ESPIONAGE_PENALTY,
   MIST_MOVEMENT_MULTIPLIER,
   STORM_MOVEMENT_MULTIPLIER,
   STORM_PRODUCTION_MULTIPLIER,
+  TAILWIND_MOVEMENT_MULTIPLIER,
 } from '#core/world-event/constant/rules'
 import {
   waveAt,
@@ -33,8 +39,53 @@ const KIND_ORDER: Record<WorldEventRecord['kind'], number> = {
 /** `current` order: horde, story, environment, opportunity, then start. */
 export const byKindThenStart = (a: WorldEventRecord, b: WorldEventRecord): number => KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || a.starts_at - b.starts_at
 
-/** What the viewer may see of a caravan: its price for the viewer's faction and their remaining cap. */
-type WorldEventViewer = { faction_code: FactionCode, caravan_lots_sold?: Record<string, number> }
+/**
+ * What the viewer may see of a caravan: its price for the viewer's faction and their remaining cap; the Trouées of
+ * each storm or mist, already resolved (slice 076).
+ */
+type WorldEventViewer = {
+  faction_code: FactionCode
+  caravan_lots_sold?: Record<string, number>
+  clearings?: Record<string, WorldEventClearingView[]>
+}
+
+/** The effects of an event (slices 053, 076): storm, mist and the Embellies, with their polarity. */
+const effectsOf = (code: WorldEventRecord['code']): WorldEventView['effects'] => {
+  switch (code) {
+  case 'radioactive_storm':
+    return {
+      polarity: 'harmful',
+      production_multiplier: STORM_PRODUCTION_MULTIPLIER,
+      movement_duration_multiplier: STORM_MOVEMENT_MULTIPLIER,
+    }
+  case 'mist':
+    return {
+      polarity: 'harmful',
+      movement_duration_multiplier: MIST_MOVEMENT_MULTIPLIER,
+      hides_incoming: true,
+      espionage_penalty: MIST_ESPIONAGE_PENALTY,
+    }
+  case 'fertile_rain':
+    return {
+      polarity: 'favourable',
+      resource_multipliers: { ...FAVOURABLE_RESOURCE_MULTIPLIERS.fertile_rain },
+    }
+  case 'clear_sky':
+    return {
+      polarity: 'favourable',
+      resource_multipliers: { ...FAVOURABLE_RESOURCE_MULTIPLIERS.clear_sky },
+      solar_multiplier: CLEAR_SKY_SOLAR_MULTIPLIER,
+    }
+  case 'tailwind':
+    return {
+      polarity: 'favourable',
+      resource_multipliers: { ...FAVOURABLE_RESOURCE_MULTIPLIERS.tailwind },
+      movement_duration_multiplier: TAILWIND_MOVEMENT_MULTIPLIER,
+    }
+  default:
+    return null
+  }
+}
 
 /**
  * The public view of an event (slice 053 API): the point of a convoy or « Résurgence » is hidden until it starts,
@@ -44,18 +95,7 @@ export async function toWorldEventView(event: WorldEventRecord, viewer: WorldEve
   const status = event.status === 'scheduled' ? 'announced' : event.status as Exclude<WorldEventStatus, 'scheduled'>
   const reveals_point_at_start = event.code === 'crashed_convoy' || event.code === 'relic_surfacing'
   const point = reveals_point_at_start && status === 'announced' ? null : event.point
-  const effects: WorldEventView['effects'] = event.code === 'radioactive_storm'
-    ? {
-      production_multiplier: STORM_PRODUCTION_MULTIPLIER,
-      movement_duration_multiplier: STORM_MOVEMENT_MULTIPLIER,
-    }
-    : event.code === 'mist'
-      ? {
-        movement_duration_multiplier: MIST_MOVEMENT_MULTIPLIER,
-        hides_incoming: true,
-        espionage_penalty: MIST_ESPIONAGE_PENALTY,
-      }
-      : null
+  const effects = effectsOf(event.code)
 
   let horde: WorldEventView['horde'] = null
   if (event.kind === 'horde') {
@@ -129,6 +169,7 @@ export async function toWorldEventView(event: WorldEventRecord, viewer: WorldEve
     region,
     point,
     effects,
+    clearings: viewer.clearings?.[event.id] ?? [],
     horde,
     caravan,
     convoy,

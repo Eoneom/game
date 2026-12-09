@@ -70,6 +70,21 @@ describe('technology research button', () => {
     expect(screen.getByRole('button', { name: 'Rechercher' })).toBeDisabled()
   })
 
+  it('stops « Météorologie » at level 3, counting the running and queued levels (slice 076)', () => {
+    const meteorology = { ...technology as object, code: TechnologyCode.METEOROLOGY } as never
+    state.list = { technologies: [ { code: TechnologyCode.METEOROLOGY, level: 3 } ], research_queue: [] }
+    const { rerender } = render(<TechnologyDetailsResearch cityId="c1" technology={meteorology} />)
+    expect(screen.getByRole('button', { name: 'Niveau maximum' })).toBeDisabled()
+
+    state.list = { technologies: [ { code: TechnologyCode.METEOROLOGY, level: 1, research_at: Date.now() + 1000 } ], research_queue: [ { id: 'q1', technology_code: TechnologyCode.METEOROLOGY } ] }
+    rerender(<TechnologyDetailsResearch cityId="c1" technology={meteorology} />)
+    expect(screen.getByRole('button', { name: 'Niveau maximum' })).toBeDisabled()
+
+    state.list = { technologies: [ { code: TechnologyCode.METEOROLOGY, level: 2 } ], research_queue: [] }
+    rerender(<TechnologyDetailsResearch cityId="c1" technology={meteorology} />)
+    expect(screen.getByRole('button', { name: 'Rechercher' })).toBeEnabled()
+  })
+
   it('is disabled before the list is loaded only when the city cannot pay', () => {
     state.list = undefined
     render(<TechnologyDetailsResearch cityId="c1" technology={technology} />)

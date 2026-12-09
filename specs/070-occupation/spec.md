@@ -584,3 +584,7 @@ The stock left in an occupied place is rounded to whole units before it is writt
 ## Entretien des troupes (slice 077)
 
 Occupation garrisons are En campagne, never helped by the occupied city's Réfectoire. Desertion can end an Occupation (`abandoned`) like Sabotage. An occupied city still pays its owner's Upkeep share. See [`077`](../077-troop-upkeep/spec.md).
+
+## Trouées (slice 076)
+
+A mist's effects are lifted inside its open Trouées (through `isMisted`). See [`076`](../076-favourable-weather-and-seeding/spec.md).

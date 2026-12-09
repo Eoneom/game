@@ -621,3 +621,13 @@ Own movement tokens open the drawer with « Halte » and « Modifier »; foreign
 ## Nuages mobiles (slice 071)
 
 Storms and mists drift: the events layer moves to its own Konva layer (five in all), right above the terrain, and is redrawn every 5 s so a drifting region stands where it is now. A drifting region draws its remaining track (a dashed pale line with an arrowhead and a tick per remaining whole hour); an announced one is drawn dashed at its start centre with its whole track. The storm hatching and the mist veil slide along the heading at most 4 times a second, paused while the tab is hidden and off under reduced motion. The legend gains a « Trajectoire » row; the minimap draws each region at its current position with the rest of its track; the hover card adds « Se déplace vers … · N cases/h » and « Atteint / Quitte cette case vers HH:MM ». See [`071`](../071-drifting-weather/spec.md).
+
+## Embellies et Trouées (slice 076)
+
+- Events layer textures: rain streaks `#7fb3e0`, a feathered clear-sky veil `#f2d17a` with a dotted border, three wind streamlines `#d8e8dc`.
+- Open Trouées are cut out of their cloud (even-odd clip) and ringed with a dashed `#e8c547` line.
+- Hover card: Embellie effects; « Trouée — ouverte par … · jusqu'à … ».
+- Cell menu: « Ensemencer » on an own or allied settlement under a storm or mist.
+- Minimap outlines in each event's colour; legend rows « Pluie fertile », « Ciel dégagé », « Vent porteur », « Trouée ».
+
+See [`076`](../076-favourable-weather-and-seeding/spec.md).

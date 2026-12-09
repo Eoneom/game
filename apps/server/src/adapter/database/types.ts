@@ -1140,6 +1140,24 @@ export interface WorldEvent {
   status: string;
 }
 
+export interface WorldEventClearing {
+  center_x: number;
+  center_y: number;
+  cost_json: Json;
+  created_at: Generated<Timestamp>;
+  end_notified_at: Timestamp | null;
+  ends_at: Timestamp;
+  id: Generated<string>;
+  launch_city_id: string | null;
+  player_id: string;
+  radius: number;
+  refunded_at: Timestamp | null;
+  starts_at: Timestamp;
+  target_id: string;
+  target_kind: string;
+  world_event_id: string;
+}
+
 export interface WorldEventParticipant {
   horde_value_destroyed: Generated<Int8>;
   lots_sold: Generated<number>;
@@ -1153,6 +1171,7 @@ export interface WorldEventParticipant {
 
 export interface WorldEventSettings {
   anchor_at: Timestamp;
+  code_anchors_json: Generated<Json>;
   id: number;
   scheduler_enabled: Generated<boolean>;
 }
@@ -1256,6 +1275,7 @@ export interface DB {
   troop_recruit_queue: TroopRecruitQueue;
   world: World;
   world_event: WorldEvent;
+  world_event_clearing: WorldEventClearing;
   world_event_participant: WorldEventParticipant;
   world_event_settings: WorldEventSettings;
   world_journal_entry: WorldJournalEntry;

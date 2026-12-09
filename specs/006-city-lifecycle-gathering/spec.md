@@ -159,3 +159,7 @@ Checked on a scratch copy of the local database with two connections: a spend of
 ## Troop upkeep (slice 077)
 
 The gathering pulse is unchanged. Every game minute `troop.upkeep` debits city mushroom with `resource_stock.debitMushroom` (a delta, never below 0, clocks untouched). `GET /city/:city_id` adds `upkeep: { mushroom_per_second, charged }`, the city's Upkeep share; `earnings_per_second` stays gross. See [`077`](../077-troop-upkeep/spec.md).
+
+## Coupole antiradiations (slice 076)
+
+The Coupole antiradiations (`radiation_dome`) counts in the building level cap like any other building. While a storm covers the city, the storm multiplier is `0.70 + 0.04 × level` (0.90 at level 5). See [`076`](../076-favourable-weather-and-seeding/spec.md).

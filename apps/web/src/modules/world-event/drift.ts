@@ -4,7 +4,7 @@ import { DRIFT_APPROACH_NOTICE_MS } from '@server-core/world-event/constant/rule
 import { regionShapeContains, type ShapedRegion } from '@server-core/world-event/region-shape'
 
 import { formatGameTime } from '#ui/game-time'
-import { WORLD_EVENT_COPY, formatCountdown } from '#world-event/translations'
+import { WORLD_EVENT_COPY, WORLD_EVENT_NAMES, formatCountdown, formatSignedPercent, untilText } from '#world-event/translations'
 
 /**
  * Drifting storms and mists on the web (slice 071): the same pure functions as the server (`@server-core`), fed with
@@ -33,7 +33,7 @@ export const eventCoversAt = (event: Pick<WorldEventView, 'region' | 'starts_at'
 }
 
 /** When the cloud covers the cell during the event, `null` when never. */
-const eventCoverWindow = (event: Pick<WorldEventView, 'region' | 'starts_at' | 'ends_at'>, cell: Coordinates): CoverWindow | null => {
+export const eventCoverWindow = (event: Pick<WorldEventView, 'region' | 'starts_at' | 'ends_at'>, cell: Coordinates): CoverWindow | null => {
   const region = eventRegion(event)
   return region ? coverWindow(region, event.starts_at, event.ends_at, cell) : null
 }
@@ -99,30 +99,80 @@ export const settlementWindows = (
 
 interface WeatherChip {
   key: string
-  code: 'radioactive_storm' | 'mist'
+  code: string
   text: string
   /** Covered now (danger) or approaching (warning). */
   covered: boolean
+  /** Slice 076: harmful cloud, Embellie (good news) or an open Trouée over the place. */
+  tone: 'harmful' | 'favourable' | 'clearing'
+  /** A storm or a mist over the place now or within the hour, outside a Trouée: « Ensemencer » (slice 076). */
+  seedable: boolean
+  world_event_id: string
 }
+
+/** « champignons +40 % » … the short effect of an Embellie's chip (slice 076). */
+const EMBELLIE_CHIP_EFFECTS: Record<string, string> = {
+  fertile_rain: 'champignons +40 %',
+  clear_sky: 'plasma +40 %',
+  tailwind: 'déplacements −20 %',
+}
+
+const CLEARING_LEAD_MS = 60 * 60_000
+
+/** An open Trouée of the event over the cell (slice 076). */
+const clearingOver = (event: WorldEventView, cell: Coordinates, now: number) => (event.clearings ?? []).find(clearing =>
+  clearing.starts_at <= now && now < clearing.ends_at
+  && Math.abs(clearing.center.x - cell.x) + Math.abs(clearing.center.y - cell.y) <= clearing.radius)
 
 /**
  * Dashboard chips of a settlement (§6): « Tempête −30 % · encore 2 h 10 » while a storm covers it, « Tempête dans
  * 1 h 20 » when its window starts within 2 h; « Brume · encore 1 h 05 » / « Brume dans 40 min » for the mist.
+ * Slice 076: the storm's own multiplier (Coupole), « Trouée · jusqu'à 16:40 » inside a Trouée, the Embellies
+ * (« Pluie fertile · champignons +40 % · encore 2 h 10 », « Pluie fertile dans 1 h 20 »).
  */
-export const weatherChips = (events: WorldEventView[] | undefined, cell: Coordinates, now: number): WeatherChip[] =>
+export const weatherChips = (
+  events: WorldEventView[] | undefined,
+  cell: Coordinates,
+  now: number,
+  { stormMultiplier }: { stormMultiplier?: number } = {}
+): WeatherChip[] =>
   (events ?? []).flatMap((event): WeatherChip[] => {
-    if (event.code !== 'radioactive_storm' && event.code !== 'mist') return []
+    const harmful = event.code === 'radioactive_storm' || event.code === 'mist'
+    const favourable = EMBELLIE_CHIP_EFFECTS[event.code] !== undefined
+    if (!harmful && !favourable) return []
     if (event.status !== 'active' && event.status !== 'announced') return []
-    const label = event.code === 'radioactive_storm' ? 'Tempête' : 'Brume'
+    const label = event.code === 'radioactive_storm' ? 'Tempête' : event.code === 'mist' ? 'Brume' : WORLD_EVENT_NAMES[event.code]
     const covered = event.status === 'active' && event.starts_at <= now && now < event.ends_at && eventCoversAt(event, cell, now)
     const window = eventCoverWindow(event, cell)
+    const base = { key: event.id, code: event.code, world_event_id: event.id, tone: favourable ? 'favourable' as const : 'harmful' as const }
+    const clearing = harmful ? clearingOver(event, cell, now) : undefined
+    if (covered && clearing) {
+      return [ { ...base, text: `Trouée · ${untilText(clearing.ends_at, now)}`, covered: true, tone: 'clearing', seedable: false } ]
+    }
     if (covered) {
       const until = isDriftingEvent(event) && window ? window.to : event.ends_at
-      const name = event.code === 'radioactive_storm' ? WORLD_EVENT_COPY.stormChip : label
-      return [ { key: event.id, code: event.code, text: `${name} · encore ${formatCountdown(until - now)}`, covered: true } ]
+      const name = event.code === 'radioactive_storm'
+        ? (stormMultiplier !== undefined ? `Tempête ${formatSignedPercent(stormMultiplier).replace(' ', ' ')}` : WORLD_EVENT_COPY.stormChip)
+        : favourable ? `${label} · ${EMBELLIE_CHIP_EFFECTS[event.code]}` : label
+      return [ { ...base, text: `${name} · encore ${formatCountdown(until - now)}`, covered: true, seedable: harmful } ]
     }
     if (window && window.from > now && window.from - now <= DRIFT_APPROACH_NOTICE_MS) {
-      return [ { key: event.id, code: event.code, text: `${label} dans ${formatCountdown(window.from - now)}`, covered: false } ]
+      return [ { ...base, text: `${label} dans ${formatCountdown(window.from - now)}`, covered: false, seedable: harmful && window.from - now <= CLEARING_LEAD_MS } ]
     }
     return []
   })
+
+/**
+ * The storm or mist the viewer could seed over a cell (slice 076 cell menu): one covering the cell now, or whose window
+ * opens within the hour, outside an open Trouée; `undefined` otherwise. The dialog and the server check the rest.
+ */
+export const seedableEventAt = (events: WorldEventView[] | undefined, cell: Coordinates, now: number): WorldEventView | undefined =>
+  (events ?? []).find(event => {
+    if (event.code !== 'radioactive_storm' && event.code !== 'mist') return false
+    if (event.status !== 'active' && event.status !== 'announced') return false
+    if (clearingOver(event, cell, now)) return false
+    const covered = event.status === 'active' && event.starts_at <= now && now < event.ends_at && eventCoversAt(event, cell, now)
+    const window = eventCoverWindow(event, cell)
+    return covered || Boolean(window && window.from > now && window.from - now <= CLEARING_LEAD_MS)
+  })
+

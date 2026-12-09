@@ -20,6 +20,7 @@ import { Terrain } from '#core/world/value/terrain'
 import type { Coordinates } from '#core/world/value/coordinates'
 import type { WorldEventStatus } from '#core/world-event/constant/code'
 import type {
+  WorldEventClearingRecord,
   ReportCaravanMetadata,
   ReportWorldEventMetadata,
   WorldEventParticipantRecord,
@@ -49,10 +50,16 @@ export class WorldEventWorld {
   readonly cancelled_jobs: string[] = []
   counters: Record<string, number> = {}
   trade_prices: number[] = []
-  settings = {
+  settings: { anchor_at: number, scheduler_enabled: boolean, code_anchors: Partial<Record<string, number>> } = {
     anchor_at: 0,
     scheduler_enabled: true,
+    code_anchors: {},
   }
+  /** Slice 076: the Trouées, and the active human players (every human one unless set). */
+  readonly clearings: WorldEventClearingRecord[] = []
+  active_player_ids: string[] | null = null
+  /** Building rows (the Coupole antiradiations of slice 076). */
+  readonly buildings: { city_id: string, code: string, level: number }[] = []
   readonly wreckage = testWreckageRepositories()
   readonly repository: Repository
 
@@ -205,7 +212,44 @@ export class WorldEventWorld {
           event.finished_at,
         ]))),
         listRecentRegions: vi.fn(async () => []),
-        getSettings: vi.fn(async () => ({ ...this.settings })),
+        listFinishedSince: vi.fn(async ({
+          codes,
+          since,
+        }: { codes: string[], since: number }) => [ ...events.values() ].filter(event => event.status === 'finished' && codes.includes(event.code) && event.ends_at >= since)),
+        getSettings: vi.fn(async () => ({
+          ...this.settings,
+          code_anchors: { ...this.settings.code_anchors },
+        })),
+        createClearing: vi.fn(async (record: Omit<WorldEventClearingRecord, 'created_at' | 'end_notified_at' | 'refunded_at'>) => {
+          if (this.clearings.some(clearing => clearing.world_event_id === record.world_event_id && clearing.target_kind === record.target_kind && clearing.target_id === record.target_id)) {
+            throw new Error('duplicate key value violates unique constraint')
+          }
+          this.clearings.push({
+            ...record,
+            end_notified_at: null,
+            refunded_at: null,
+            created_at: record.starts_at,
+          })
+        }),
+        listClearings: vi.fn(async (ids: string[]) => this.clearings.filter(clearing => ids.includes(clearing.world_event_id)).map(clearing => ({ ...clearing }))),
+        listClearingsToClose: vi.fn(async (at: number) => this.clearings.filter(clearing => clearing.end_notified_at === null && clearing.refunded_at === null && clearing.ends_at <= at).map(clearing => ({ ...clearing }))),
+        markClearingsNotified: vi.fn(async ({
+          ids,
+          at,
+        }: { ids: string[], at: number }) => {
+          for (const clearing of this.clearings.filter(candidate => ids.includes(candidate.id))) {
+            clearing.end_notified_at = at
+          }
+        }),
+        markClearingsRefunded: vi.fn(async ({
+          ids,
+          at,
+        }: { ids: string[], at: number }) => {
+          for (const clearing of this.clearings.filter(candidate => ids.includes(candidate.id))) {
+            clearing.refunded_at = at
+            clearing.end_notified_at = at
+          }
+        }),
         setSchedulerEnabled: vi.fn(async (enabled: boolean) => {
           this.settings.scheduler_enabled = enabled
         }),
@@ -238,7 +282,7 @@ export class WorldEventWorld {
         countParticipants: vi.fn(async () => ({})),
         markRewarded: vi.fn(async () => undefined),
         listHumanSettlements: vi.fn(async () => this.settlements.filter(settlement => !this.players.find(player => player.id === settlement.player_id)?.system_controlled)),
-        listActiveHumanIds: vi.fn(async () => this.players.filter(player => !player.system_controlled).map(player => player.id)),
+        listActiveHumanIds: vi.fn(async () => this.active_player_ids ?? this.players.filter(player => !player.system_controlled).map(player => player.id)),
         listHumanPlayerIds: vi.fn(async () => this.players.filter(player => !player.system_controlled).map(player => player.id)),
         sumCounter: vi.fn(async (counter: string) => this.counters[counter] ?? 0),
         listTradePrices: vi.fn(async () => [ ...this.trade_prices ]),
@@ -297,6 +341,7 @@ export class WorldEventWorld {
         listSystemControlled: vi.fn(async () => this.players.filter(player => player.system_controlled)),
         listByIds: vi.fn(async (ids: string[]) => this.players.filter(player => ids.includes(player.id))),
       },
+      building: { listByCityIds: vi.fn(async (city_ids: string[]) => this.buildings.filter(building => city_ids.includes(building.city_id))) },
       // Base production of the stash (none in these tests).
       city: { list: vi.fn(async () => []) },
       outpost: { list: vi.fn(async () => []) },

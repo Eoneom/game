@@ -233,6 +233,38 @@ describe('TroopMovementEstimateQuery', () => {
     expect(repository.cell.getCell).toHaveBeenCalledWith({ coordinates: destination })
   })
 
+  it('lists the world event lines and multiplies the duration by them: storm and wind (slices 053, 076)', async () => {
+    const troop_codes = [ TroopCode.EXPLORER ]
+    const lines = [
+      {
+        code: 'radioactive_storm' as const,
+        multiplier: 1.25,
+      },
+      {
+        code: 'tailwind' as const,
+        multiplier: 0.8,
+      },
+    ]
+    const getMovementWorldEvent = vi.spyOn(Factory.getWorldEventService(), 'getMovementWorldEvent').mockReturnValue(lines)
+    const result = await new TroopMovementEstimateQuery().run({
+      origin,
+      destination,
+      troop_codes,
+      player_id,
+    })
+    expect(getMovementWorldEvent).toHaveBeenCalledWith(origin, destination, expect.any(Number))
+    expect(result.world_events).toEqual(lines)
+    expect(result.duration).toBe(TroopService.getMovementDuration({
+      distance: WorldService.getDistance({
+        origin,
+        destination,
+      }),
+      troop_codes,
+      duration_multiplier: 1.25 * 0.8,
+    }) / 1000)
+    getMovementWorldEvent.mockRestore()
+  })
+
   it('shows the Confederation logistics bonus on non-combat movements and carriers (slice 039)', async () => {
     vi.spyOn(AppService, 'getLogisticsModifier').mockResolvedValue({
       transport_capacity: 1.1,

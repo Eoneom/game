@@ -1,7 +1,10 @@
 import React from 'react'
 import classNames from 'classnames'
 
+import type { ProductionWorldEventLine } from '@eoneom/api-client'
+
 import type { City, Outpost } from '#types'
+import { WORLD_EVENT_NAMES, formatSignedPercent, resourceEffects } from '#world-event/translations'
 import { formatCompact, formatExactHourly } from '#helpers/number'
 import { ResourceIcon, amountName, resourceLabel } from '#ui/resource/resources'
 
@@ -114,8 +117,8 @@ interface Props {
   relicLines?: RelicProductionLine[]
   /** `production_energy_ratio` (cities); omitted for outposts, which hides the « Énergie » column. */
   energyRatio?: number
-  /** A world event over the city (slice 053), already included in the faction column and « Actuelle ». */
-  worldEvent?: { code: string, multiplier: number } | null
+  /** The world events over the place (slices 053, 076), already included in « Actuelle ». */
+  worldEvents?: ProductionWorldEventLine[]
 }
 
 const headClass = 'px-3 py-2 text-right text-caption uppercase tracking-wider text-label'
@@ -125,13 +128,22 @@ const cellClass = 'px-3 py-2 text-right font-mono text-body tabular-nums'
  * Per-hour production breakdown (slice 041): Actuelle = base × terrain × faction × techno × énergie.
  * Replaces the former production / terrain readout.
  */
-const WORLD_EVENT_LINE_NAMES: Record<string, string> = { radioactive_storm: 'Tempête radioactive' }
+/**
+ * « Tempête radioactive −30 % », « Tempête radioactive −22 % (Coupole antiradiations niv. 2) », « Pluie fertile :
+ * champignons +40 %, eau pure +20 % », « Ciel dégagé : plasma +40 % » (slices 053, 076).
+ */
+export const productionWorldEventText = (line: ProductionWorldEventLine): string => {
+  const name = WORLD_EVENT_NAMES[line.code] ?? 'Événement'
+  if (line.code === 'radioactive_storm') {
+    const dome = line.dome_level ? ` (Coupole antiradiations niv. ${line.dome_level})` : ''
+    return `${name} ${formatSignedPercent(line.multipliers.plastic ?? line.multipliers.mushroom ?? 1)}${dome}`
+  }
+  return `${name} : ${resourceEffects(line.multipliers)}`
+}
 
-/** « Tempête radioactive −30 % ». */
-const worldEventLineText = (event: { code: string, multiplier: number }): string =>
-  `${WORLD_EVENT_LINE_NAMES[event.code] ?? 'Événement'} ${formatTechnologyBonus(event.multiplier).replace('-', '−')}`
-
-export const ProductionBreakdownTable: React.FC<Props> = ({ rows, relicLines, energyRatio, worldEvent = null }) => {
+export const ProductionBreakdownTable: React.FC<Props> = ({ rows, relicLines, energyRatio, worldEvents = [] }) => {
+  // The clear sky's solar factor shows in the energy panel; a line without a resource effect is left out here.
+  const eventLines = worldEvents.filter(line => line.code === 'radioactive_storm' || resourceEffects(line.multipliers) !== '')
   const showEnergy = energyRatio !== undefined
   const energyPercent = showEnergy ? Math.round(energyRatio * 100) : 100
   const energyShort = showEnergy && energyRatio < 1
@@ -180,12 +192,14 @@ export const ProductionBreakdownTable: React.FC<Props> = ({ rows, relicLines, en
         </tbody>
       </table>
       <p className="m-0 text-meta text-amber-dim">
-        Actuelle = base × terrain × faction{relicLines?.length ? ' × relique' : ''}{worldEvent ? ' × événement' : ''} × techno{showEnergy ? ' × énergie' : ''} (valeurs arrondies par le serveur).
+        Actuelle = base × terrain × faction{relicLines?.length ? ' × relique' : ''}{eventLines.length ? ' × événement' : ''} × techno{showEnergy ? ' × énergie' : ''} (valeurs arrondies par le serveur).
       </p>
       {relicLines?.map(line => (
         <p key={`${line.power_id}-${line.resource}`} className="m-0 text-meta text-amber">{relicProductionLineText(line)}</p>
       ))}
-      {worldEvent ? <p className="m-0 text-meta text-danger">{worldEventLineText(worldEvent)}</p> : null}
+      {eventLines.map(line => (
+        <p key={line.code} className={`m-0 text-meta ${line.code === 'radioactive_storm' ? 'text-danger' : 'text-terminal'}`}>{productionWorldEventText(line)}</p>
+      ))}
       {energyShort ? (
         <p className="m-0 text-meta text-danger">
           Production réduite à {energyPercent} % par manque d&apos;énergie.

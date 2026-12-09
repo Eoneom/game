@@ -209,7 +209,7 @@ export async function loadCityProductionInputs({
           resource_coefficient: cell.resource_coefficient,
           solar_coefficient: cell.solar_coefficient,
         },
-        storm_multiplier: world_events.getProductionMultiplier(cell.coordinates, at),
+        world_event: world_events.getProductionModifiers(cell.coordinates, at),
       },
     })
   }
@@ -268,7 +268,7 @@ export async function loadOutpostProductionInputs({
         troops: own,
         role: TroopRole.SALVAGER,
       }),
-      storm_multiplier: world_events.getProductionMultiplier(cell.coordinates, at),
+      world_event: world_events.getProductionModifiers(cell.coordinates, at),
     })
   }
   return inputs

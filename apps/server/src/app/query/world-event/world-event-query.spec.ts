@@ -752,6 +752,63 @@ describe('world event queries (slices 053, 070)', () => {
       assert.equal(single.pending_movement_count, 0)
     })
 
+    it('lists the Trouées of a storm with their launcher, cost and refund (slice 076)', async () => {
+      addEvent({
+        id: 'storm-soon',
+        code: 'radioactive_storm',
+        kind: 'environment',
+        status: 'active',
+        starts_at: AT - HOUR,
+      })
+      const seeder = world.addPlayer({ name: 'Joueur Semeur' })
+      world.clearings.push({
+        id: 'clearing-1',
+        world_event_id: 'storm-soon',
+        player_id: seeder.id,
+        launch_city_id: 'city-1',
+        target_kind: 'city',
+        target_id: 'city-1',
+        center: {
+          x: 4,
+          y: 5,
+        },
+        radius: 2,
+        starts_at: AT,
+        ends_at: AT + HOUR,
+        cost: {
+          plastic: 300,
+          mushroom: 300,
+          plasma: 30,
+        },
+        end_notified_at: null,
+        refunded_at: null,
+        created_at: AT,
+      })
+      const view = await listAdminWorldEvents()
+      assert.deepEqual(view.events.find(event => event.id === 'storm-soon')?.clearings, [
+        {
+          id: 'clearing-1',
+          player_id: seeder.id,
+          player_name: 'Joueur Semeur',
+          target_kind: 'city',
+          target_id: 'city-1',
+          center: {
+            x: 4,
+            y: 5,
+          },
+          radius: 2,
+          cost: {
+            plastic: 300,
+            mushroom: 300,
+            plasma: 30,
+          },
+          starts_at: AT,
+          ends_at: AT + HOUR,
+          refunded_at: null,
+        },
+      ])
+    })
+
     it('previews the wave 1 horde of every human city', async () => {
       const first = world.addPlayer({ name: 'First' })
       const second = world.addPlayer({ name: 'Second' })
